@@ -47,6 +47,10 @@ These concern the audit itself and required no approval.
 | A-05 | 8 Dec | An initial `RISK_REGISTER.md` delivered now, with deadlines relative to the approval date | Risk is an input to the direction decision |
 | A-06 | 8 Dec | Documents written in English | The master prompt and its required file names are in English. A Turkish version can be produced on request |
 | A-07 | 8 Dec | `EXECUTIVE_SUMMARY.md` delivered in a follow-up step on the same day. Until then the Phase 1 to 5 delivery noted in A-04 was incomplete by that one document | The first delivery was interrupted before the summary was written |
+| A-08 | 8 Dec | The audit document set, the audit evidence and the master prompt pushed to `github.com/mythril33/ISAC` under `docs/`. The original project files (lessons, plans, simulation) were not pushed | Requested by the candidate. The repository is public, and the project files were not part of the request |
+| A-09 | 8 Dec | A conditional work plan created at the candidate's request before PD-1 to PD-4 were answered: `PLAN.md` v0.1 in the repository, plus 30 GitHub issues in 8 milestones. It assumes PD-1 is approved as proposed, keeps the pending decisions as its first milestone, and does not replace the Phase 6 documents | The candidate asked for a plan. Calendar inputs (OI-01) are still missing, so dates are relative to T0 and durations assume about 10 hours per week |
+| A-10 | 8 Dec | Plan and issues written in Turkish. Audit documents remain in English | Working language of the candidate. Identifiers (PD, OI, F, R, G) are shared |
+| A-11 | 8 Dec | The identifiability gate in the plan (issue 19) is evaluated at nuisance stage N3, the last stage of the minimum viable thesis. `THESIS_TOPIC_SELECTION.md` Section 3.5 names stage N4, which is optional in `THESIS_PROPOSAL.md` Section 8 | Removes an inconsistency between the two documents without editing either |
 
 ---
 
