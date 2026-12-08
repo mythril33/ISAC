@@ -1,0 +1,283 @@
+######## claude_leo_isac_pnt_edge_sim.py
+E1  mean visible = 17.8, max |f_D| = 238 kHz
+
+E2  3D position error [m]  (window: RMSE / CRB)
+    Doppler only                 10s:    1.2/   1.2  30s:    0.6/   0.7  60s:    0.5/   0.5  120s:    0.3/   0.3  300s:    0.2/   0.2
+    Doppler, 100 m eph. err      10s:   84.9/   1.2  30s:   96.7/   0.7  60s:   89.5/   0.5  120s:   80.3/   0.3  300s:   41.7/   0.2
+    Doppler + delay              10s:    0.8/   0.8  30s:    0.5/   0.5  60s:    0.3/   0.3  120s:    0.2/   0.2  300s:    0.1/   0.1
+    Doppler + delay, 100 m eph.  10s:   44.5/   0.8  30s:   46.9/   0.5  60s:   45.7/   0.3  120s:   38.7/   0.2  300s:   26.7/   0.1
+E3  RCS      10 m²: max Rx range for 13 dB = 41.0 km
+E3  RCS     100 m²: max Rx range for 13 dB = 129.0 km
+E3  RCS   10000 m²: max Rx range for 13 dB = 1000.0 km
+E5  pos. err     10 m -> residual Doppler     4.4 Hz, timing err ≤   0.03 µs (NR CP 15 kHz = 4.69 µs, 120 kHz = 0.59 µs)
+E5  pos. err   1000 m -> residual Doppler   439.6 Hz, timing err ≤   3.34 µs (NR CP 15 kHz = 4.69 µs, 120 kHz = 0.59 µs)
+E5  pos. err  10000 m -> residual Doppler  4396.0 Hz, timing err ≤  33.36 µs (NR CP 15 kHz = 4.69 µs, 120 kHz = 0.59 µs)
+
+E6  cut after stage -> latency @1 / 10 Gbit/s feeder, on-board energy
+    raw I/Q capture                3856.2 ms /   400.2 ms     3.84 J
+    matched filter -> RD map        762.2 ms /   531.8 ms     1.26 J
+    CFAR + delay/Doppler/angle      556.2 ms /   555.3 ms     1.10 J
+    EKF tracking / PNT fix          556.2 ms /   556.2 ms     1.10 J
+    multi-beam fusion / app         566.0 ms /   566.0 ms     1.12 J
+
+saved leo_isac_results.png
+
+######## claude_lesson01_ula.py
+Broadside, d = lambda/2
+  N  HPBW(deg)  FNBW(deg)  PSL(dB)  D(dBi)  0.886/(N d) (deg)
+  8      12.80      28.95   -12.80    9.03              12.69
+ 16       6.36      14.36   -13.15   12.04               6.35
+ 32       3.18       7.17   -13.23   15.05               3.17
+
+Steering, N=8, d=lambda/2
+ th0    HPBW     PSL   applied phases c_n (deg, wrapped)
+   0   12.80  -12.80   [-0. -0. -0. -0. -0. -0. -0. -0.]
+  30   14.84  -12.80   [ -0.  90. 180. -90.  -0.  90. 180. -90.]
+  60   28.84   -4.52   [  -0.   155.9  -48.2  107.7  -96.5   59.4 -144.7   11.2]
+
+Grating lobes, N=8
+  th0= 0, d=0.5 : grating lobes at [] deg ; no-GL limit d <= 1.000 lambda
+  th0= 0, d=0.75: grating lobes at [] deg ; no-GL limit d <= 1.000 lambda
+  th0= 0, d=1.0 : grating lobes at [-90.  90.] deg ; no-GL limit d <= 1.000 lambda
+  th0=30, d=0.5 : grating lobes at [] deg ; no-GL limit d <= 0.667 lambda
+  th0=30, d=0.75: grating lobes at [-56.4] deg ; no-GL limit d <= 0.667 lambda
+  th0=30, d=1.0 : grating lobes at [-30.] deg ; no-GL limit d <= 0.667 lambda
+  th0=60, d=0.5 : grating lobes at [] deg ; no-GL limit d <= 0.536 lambda
+  th0=60, d=0.75: grating lobes at [-27.9] deg ; no-GL limit d <= 0.536 lambda
+  th0=60, d=1.0 : grating lobes at [-7.7] deg ; no-GL limit d <= 0.536 lambda
+
+Progressive phase psi -> peak at asin(psi/pi): [np.float64(0.0), np.float64(14.48), np.float64(30.0)]
+
+Hamming taper N=8: HPBW=20.41 deg, PSL=-33.62 dB, D=7.28 dBi
+
+######## claude_lesson02_waveform_requirements.py
+Range resolution c/2B, B=100 MHz        : 1.50 m
+Range CRLB (flat 100 MHz), E/N0=10 dB  : 18.49 cm
+Range CRLB (flat 100 MHz), E/N0=20 dB  : 5.85 cm
+Range CRLB (flat 100 MHz), E/N0=30 dB  : 1.85 cm
+GPS C/A chip length                     : 293 m
+f=  28 GHz, T= 2.28 ms: Doppler res  438.6 Hz, velocity res 2.35 m/s
+f=  12 GHz, T=10.00 ms: Doppler res  100.0 Hz, velocity res 1.25 m/s
+R_ua * v_ua = c*lam/8 at 28 GHz        : 4.018e+05 m^2/s
+R_ua * v_ua = c*lam/8 at 12 GHz        : 9.375e+05 m^2/s
+OFDM (120 kHz, 7% CP, 28 GHz): R_ua = 1250 m, v_ua = +/-300 m/s
+PAPR exceeded w.p. 1e-3: OFDM-QPSK N=1024 (4x os) 11.6 dB [analytic ln(N/1e-3) -> 11.4 dB]; SC-QPSK RRC 0.2 5.6 dB
+  4-QAM: reciprocal-filter SNR loss E|X|^2 E[1/|X|^2] = 0.00 dB ; var|X|^2 = 0.000 -> MF data floor -inf dB (N=1024), -inf dB (N*M=1024*256)
+ 16-QAM: reciprocal-filter SNR loss E|X|^2 E[1/|X|^2] = 2.77 dB ; var|X|^2 = 0.321 -> MF data floor -35.0 dB (N=1024), -59.1 dB (N*M=1024*256)
+ 64-QAM: reciprocal-filter SNR loss E|X|^2 E[1/|X|^2] = 4.29 dB ; var|X|^2 = 0.383 -> MF data floor -34.3 dB (N=1024), -58.4 dB (N*M=1024*256)
+256-QAM: reciprocal-filter SNR loss E|X|^2 E[1/|X|^2] = 5.35 dB ; var|X|^2 = 0.394 -> MF data floor -34.1 dB (N=1024), -58.2 dB (N*M=1024*256)
+Noise-like AF pedestal ~ -10log10(BT), B=100 MHz, T=2.28 ms: -53.6 dB
+Fig2 check: 16QAM-MF single-symbol floor mean -35.1 dB, max -27.7 dB; weak target at -31.7 dB
+
+######## claude_lesson03_architectures.py
+Noise floor (100 MHz, NF 7 dB)                 : -87.0 dBm
+Monostatic echo, car, 10 m^2 @ 200 m         :  -64.4 dBm, SNR/sample  22.6 dB
+Monostatic echo, pedestrian, 0.5 m^2 @ 100 m :  -65.4 dBm, SNR/sample  21.6 dB
+Monostatic echo, small drone, 0.01 m^2 @ 50 m:  -70.3 dBm, SNR/sample  16.6 dB
+Total SI suppression to reach the noise floor  : 127 dB
+SI after 60 dB antenna + 25 dB analog      : -45 dBm (42 dB above noise)
+ADC dynamic range needed (+12 dB PAPR, +10 dB margin): 64 dB -> ENOB 10.3 bits
+Digital cancellation still needed              : 42 dB
+Half-duplex blind range: 1 symbol 1.34 km, 1 slot (14 symbols) 18.73 km
+Bistatic angle   0 deg: range resolution c/(2B cos(b/2)) =  1.50 m
+Bistatic angle  60 deg: range resolution c/(2B cos(b/2)) =  1.73 m
+Bistatic angle  90 deg: range resolution c/(2B cos(b/2)) =  2.12 m
+Bistatic angle 120 deg: range resolution c/(2B cos(b/2)) =  3.00 m
+Bistatic angle 150 deg: range resolution c/(2B cos(b/2)) =  5.80 m
+Bistatic angle 170 deg: range resolution c/(2B cos(b/2)) = 17.21 m
+Pilot comb-4 : R_ua = c/(2K df) =  312.5 m, processing-gain loss  6.0 dB
+Pilot comb-12: R_ua = c/(2K df) =  104.2 m, processing-gain loss 10.8 dB
+Decision-directed reference at SER 1e-2: coherent loss -0.09 dB
+Radar-centric FMCW, 50 us chirps, 1 QPSK symbol per chirp: 40 kb/s
+LEO bistatic: echo -149.1 dBm, noise -92.9 dBm, SNR/sample -56.2 dB, +BT 64 dB -> 7.7 dB
+LEO direct path into a 0 dBi sidelobe: -102.1 dBm = 47 dB above the echo
+Bistatic vs. monostatic geometry gain (Rt/Rr)^2: 52 dB
+Hypothetical monostatic LEO (40 dBi RX): SNR after 10 ms -24.3 dB
+GEO bistatic (60 dBW EIRP), CPI     10 ms: SNR -5.8 dB
+GEO bistatic (60 dBW EIRP), CPI   1000 ms: SNR 14.2 dB
+LEO range walk in 10 ms at 7 km/s range-rate: 70 m vs range cell 0.6 m
+figure written
+
+######## claude_lesson04_pareto.py
+Terrestrial: frequency-selective, 20 dB
+  comm-optimal : R = 5.901 b/s/Hz, S = 1.001, range RMSE 5.85 cm
+  uniform OFDM : R = 5.889 b/s/Hz, S = 1.000, range RMSE 5.85 cm
+  sensing-opt. : R = 3.359 b/s/Hz, S = 1.750, range RMSE 4.42 cm (CRB -2.43 dB vs uniform)
+  S = 1.25: frontier R = 5.856 (loss 0.8 %), time-sharing R = 5.057 (loss 14.3 %), RMSE 5.23 cm
+  S = 1.50: frontier R = 5.705 (loss 3.3 %), time-sharing R = 4.208 (loss 28.7 %), RMSE 4.78 cm
+Satellite: flat LoS, 0 dB
+  comm-optimal : R = 1.000 b/s/Hz, S = 1.000, range RMSE 5.85 cm
+  uniform OFDM : R = 1.000 b/s/Hz, S = 1.000, range RMSE 5.85 cm
+  sensing-opt. : R = 0.792 b/s/Hz, S = 1.750, range RMSE 4.42 cm (CRB -2.43 dB vs uniform)
+  S = 1.25: frontier R = 0.987 (loss 1.3 %), time-sharing R = 0.931 (loss 6.9 %), RMSE 5.23 cm
+  S = 1.50: frontier R = 0.947 (loss 5.3 %), time-sharing R = 0.862 (loss 13.8 %), RMSE 4.78 cm
+cvxpy vs closed-form KKT (flat channel), max rate difference: 9.8e-10 b/s/Hz
+Flat channel, S = 1.5 (CRB -1.76 dB):
+  SNR  -20 dB: R0 = 0.014, R = 0.014, loss 0.000 b/s/Hz = 0.2 %
+  SNR  -10 dB: R0 = 0.138, R = 0.136, loss 0.002 b/s/Hz = 1.3 %
+  SNR   -5 dB: R0 = 0.396, R = 0.384, loss 0.013 b/s/Hz = 3.2 %
+  SNR    0 dB: R0 = 1.000, R = 0.947, loss 0.053 b/s/Hz = 5.3 %
+  SNR    5 dB: R0 = 2.057, R = 1.935, loss 0.123 b/s/Hz = 6.0 %
+  SNR   10 dB: R0 = 3.459, R = 3.283, loss 0.177 b/s/Hz = 5.1 %
+  SNR   20 dB: R0 = 6.658, R = 6.447, loss 0.211 b/s/Hz = 3.2 %
+  SNR   30 dB: R0 = 9.967, R = 9.752, loss 0.215 b/s/Hz = 2.2 %
+Delay cut, uniform                 : S = 1.000, CRB  0.00 dB, PSLR  -13.3 dB, first minimum at 1.00/B
+Delay cut, frontier S=1.25 (flat)  : S = 1.250, CRB -0.97 dB, PSLR   -9.0 dB, first minimum at 0.87/B
+Delay cut, frontier S=1.5 (flat)   : S = 1.500, CRB -1.76 dB, PSLR   -5.6 dB, first minimum at 0.75/B
+Delay cut, sensing-opt kappa=2     : S = 1.750, CRB -2.43 dB, PSLR   -1.6 dB, first minimum at 0.69/B
+Delay cut, sensing-opt kappa=4     : S = 2.313, CRB -3.64 dB, PSLR   -0.3 dB, first minimum at 0.56/B
+Delay cut, two edge tones          : S = 2.977, CRB -4.74 dB, PSLR   -0.0 dB, first minimum at 0.50/B
+figures written
+
+######## claude_lesson05_radar_range.py
+
+--- A1 28 GHz monostatic gNB, car 10 m^2 @200 m, 400 MHz, CPI 1 ms ---
+  fspl_t         107.4 dB
+  g_sigma         60.4 dB
+  fspl_r         107.4 dB
+  Pr_dbw        -102.4 dB
+  N_dbw         -110.0 dB
+  snr_sample       7.5 dB
+  pg              56.0 dB
+  snr_out         63.6 dB
+
+--- A2 LEO monostatic, ship 30 dBsm @550 km, 12 GHz, 250 MHz, CPI 10 ms ---
+  fspl_t         168.8 dB
+  g_sigma         73.0 dB
+  fspl_r         168.8 dB
+  Pr_dbw        -189.6 dB
+  N_dbw         -115.2 dB
+  snr_sample     -74.4 dB
+  pg              64.0 dB
+  snr_out        -10.4 dB
+
+--- A3 LEO bistatic, ship 30 dBsm, Rt 550 km, Rr 20 km, 0.6 m dish ---
+  fspl_t         168.8 dB
+  g_sigma         73.0 dB
+  fspl_r         140.1 dB
+  Pr_dbw        -163.9 dB
+  N_dbw         -122.9 dB
+  snr_sample     -41.0 dB
+  pg              64.0 dB
+  snr_out         23.0 dB
+  direct-path power (0 dBi sidelobe)  -128.8 dBW; echo  -163.9 dBW -> DPI/echo = 35.0 dB
+  geometric ratio sigma/(4 pi Rr^2) = -67.0 dB
+
+Albersheim single-look SNR for Pd=0.9, Pfa=1e-6: 13.1 dB
+  A2 LEO mono: CPI needed = 2.27 s
+  A3 LEO bistatic: CPI needed = 0.00104 s
+
+B. Resolution and CRB accuracy (flat spectrum)
+  B [MHz]   dR [m]   sigma_R@10dB [cm]  @20dB  @30dB
+      20    7.495      92.40          29.22   9.24
+     100    1.499      18.48           5.84   1.85
+     250    0.600       7.39           2.34   0.74
+     400    0.375       4.62           1.46   0.46
+    1000    0.150       1.85           0.58   0.18
+
+C. OFDM range estimation, N=256, B=100 MHz, Rmax=384 m, dR=1.50 m
+  E/N0[dB]  RMSE[m]    CRB[m]   ratio
+   -10.0   112.5786    1.8479    60.92
+    -7.5   109.6630    1.3857    79.14
+    -5.0   108.6040    1.0392   104.51
+    -2.5   109.9475    0.7793   141.09
+     0.0   106.0579    0.5844   181.49
+     2.5   105.9904    0.4382   241.87
+     5.0   103.7484    0.3286   315.72
+     7.5    80.6595    0.2464   327.32
+    10.0    40.9073    0.1848   221.37
+    12.5    10.2453    0.1386    73.93
+    15.0     0.1098    0.1039     1.06
+    17.5     0.0790    0.0779     1.01
+    20.0     0.0611    0.0584     1.05
+    22.5     0.0437    0.0438     1.00
+    25.0     0.0336    0.0329     1.02
+    27.5     0.0258    0.0246     1.05
+    30.0     0.0180    0.0185     0.97
+  outlier-probability estimate (N-1)Q(sqrt(E/N0)):
+      5.0 dB: 1.00e+00
+     10.0 dB: 2.00e-01
+     12.5 dB: 3.16e-03
+     15.0 dB: 2.39e-06
+     20.0 dB: 1.94e-21
+
+figures written: fig_l5_accuracy_resolution.png, fig_l5_leo_budget.png
+
+######## claude_mimo_lesson02_sdr_crb.py
+A. CRB check: closed-form 6.3737e-05, brute-force FIM 6.3737e-05 rad^2
+
+B. Beampattern matching (sector 30..50 deg), users at [-30.0, 10.0] deg, total power P
+  SINR>=10.0 dB | SDR: rank(W_k)=[13, 13] -> rank-one rebuild: min SINR 10.71 dB, min eig(R_r) 5e-10, rank(R_r)=13, MSE 0.2272, power to sensing 0.94 | comm-only (rank 2): MSE 0.2598 (1.1x)
+  SINR>=20.0 dB | SDR: rank(W_k)=[13, 13] -> rank-one rebuild: min SINR 20.00 dB, min eig(R_r) 1e-12, rank(R_r)=12, MSE 0.2489, power to sensing 0.66 | comm-only (rank 2): MSE 0.2849 (1.1x)
+  SINR>=25.0 dB | SDR: rank(W_k)=[15, 15] -> rank-one rebuild: min SINR 25.00 dB, min eig(R_r) 2e-09, rank(R_r)=14, MSE 0.6098, power to sensing 0.00 | comm-only (rank 2): MSE 0.6102 (1.0x)
+
+B2. Extended target: CRB(G) = (sigma^2 N_r / L) tr(Rx^-1). Isotropic optimum tr = N^2/P = 256
+  SINR>= 0.0 dB: tr(Rx^-1) with R_r =    256.0 (-0.00 dB vs isotropic), power to sensing 0.92, rebuild min SINR 2.16 dB | comm only: rank 2 < N -> infinite
+  SINR>=10.0 dB: tr(Rx^-1) with R_r =    256.0 (-0.00 dB vs isotropic), power to sensing 0.88, rebuild min SINR 10.93 dB | comm only: rank 2 < N -> infinite
+  SINR>=20.0 dB: tr(Rx^-1) with R_r =    256.0 (-0.00 dB vs isotropic), power to sensing 0.87, rebuild min SINR 19.99 dB | comm only: rank 2 < N -> infinite
+  SINR>=25.0 dB: tr(Rx^-1) with R_r =    256.3 (+0.01 dB vs isotropic), power to sensing 0.87, rebuild min SINR 20.59 dB | comm only: rank 2 < N -> infinite
+
+C. CRB beamforming, target at 40 deg, echo SNR -20 dB per element per snapshot, L = 256
+  sensing only (no users): root-CRB 142.7 mdeg, rank(Rx) = 2
+  isotropic Rx = P/N I   : root-CRB 403.5 mdeg
+  single beam at target  : root-CRB 142.7 mdeg
+  Gamma  0.0 dB: root-CRB with R_r   142.7 mdeg (rank-one rebuild: min SINR 2.16 dB, min eig(R_r) -3e-08, tr R_r 0.26, power used 1.000) | comm-only   142.7 mdeg
+  Gamma  2.5 dB: root-CRB with R_r   142.7 mdeg (rank-one rebuild: min SINR 2.75 dB, min eig(R_r) -5e-09, tr R_r 0.25, power used 1.000) | comm-only   142.7 mdeg
+  Gamma  5.0 dB: root-CRB with R_r   142.7 mdeg (rank-one rebuild: min SINR 5.13 dB, min eig(R_r) -3e-08, tr R_r 0.10, power used 1.000) | comm-only   142.7 mdeg
+  Gamma  7.5 dB: root-CRB with R_r   142.7 mdeg (rank-one rebuild: min SINR 7.50 dB, min eig(R_r) -2e-07, tr R_r 0.00, power used 1.000) | comm-only   142.7 mdeg
+  Gamma 10.0 dB: root-CRB with R_r   142.7 mdeg (rank-one rebuild: min SINR 10.00 dB, min eig(R_r) -3e-07, tr R_r 0.00, power used 1.000) | comm-only   142.7 mdeg
+  Gamma 12.5 dB: root-CRB with R_r   142.9 mdeg (rank-one rebuild: min SINR 12.50 dB, min eig(R_r) -3e-07, tr R_r 0.00, power used 1.000) | comm-only   142.9 mdeg
+  Gamma 15.0 dB: root-CRB with R_r   143.4 mdeg (rank-one rebuild: min SINR 15.00 dB, min eig(R_r) -4e-07, tr R_r 0.00, power used 1.000) | comm-only   143.4 mdeg
+  Gamma 17.5 dB: root-CRB with R_r   144.7 mdeg (rank-one rebuild: min SINR 17.50 dB, min eig(R_r) -1e-07, tr R_r 0.00, power used 1.000) | comm-only   144.7 mdeg
+  Gamma 20.0 dB: root-CRB with R_r   147.5 mdeg (rank-one rebuild: min SINR 20.00 dB, min eig(R_r) -1e-07, tr R_r 0.00, power used 1.000) | comm-only   147.5 mdeg
+  Gamma 22.5 dB: root-CRB with R_r   153.8 mdeg (rank-one rebuild: min SINR 22.50 dB, min eig(R_r) -1e-07, tr R_r 0.00, power used 1.000) | comm-only   153.9 mdeg
+  Gamma 25.0 dB: root-CRB with R_r   169.5 mdeg (rank-one rebuild: min SINR 25.00 dB, min eig(R_r) -2e-09, tr R_r -0.00, power used 1.000) | comm-only   169.5 mdeg
+  Gamma 27.5 dB: root-CRB with R_r   225.0 mdeg (rank-one rebuild: min SINR 27.50 dB, min eig(R_r) -4e-08, tr R_r 0.00, power used 1.000) | comm-only   225.1 mdeg
+
+######## claude_mimo_lesson03_distributed.py
+lambda = 8.57 cm, beta_rms = 28.86 MHz, fc/beta = 121
+check: g'Jg numeric = 4.569555e+01, closed form = 4.569555e+01
+
+=== Table 1: position root-CRB at target (60,35) m ===
+A: monostatic only (4 full-duplex)     noncoh    10.91 cm | noncoh+clock-unknown      10.91 cm | coherent   0.956 mm
+B: 1 TX + 4 RX (node 0 transmits)      noncoh    17.68 cm | noncoh+clock-unknown        inf cm | coherent   1.875 mm
+C: full MIMO (16 pairs)                noncoh     7.75 cm | noncoh+clock-unknown       7.75 cm | coherent   0.651 mm
+D: 1 TX + 3 RX, bistatic only          noncoh    23.07 cm | noncoh+clock-unknown        inf cm | coherent   3.106 mm
+
+=== Table 2: coherent with per-node phase-offset prior sigma_phi (root-CRB, mm) ===
+sigma_phi[deg] B | C | D
+         0.1      1.875 |     0.651 |     3.107
+         1.0      1.891 |     0.651 |     3.127
+         3.0      2.013 |     0.651 |     3.289
+        10.0      3.063 |     0.651 |     4.757
+        30.0      7.451 |     0.651 |    11.234
+        90.0     21.510 |     0.651 |    32.177
+     10000.0    176.215 |     0.651 |   229.992
+B: perfect sync 1.875 mm, noncoh 176.79 mm
+C: perfect sync 0.651 mm, noncoh 77.53 mm
+D: perfect sync 3.106 mm, noncoh 230.66 mm
+
+=== Table 3: distributed TX beamforming power gain vs non-coherent (Monte Carlo 20000) ===
+M= 4 sigma=  0 deg: gain over noncoh =  6.02 dB (theory  6.02 dB, max 6.02)
+M= 4 sigma= 10 deg: gain over noncoh =  5.92 dB (theory  5.92 dB, max 6.02)
+M= 4 sigma= 30 deg: gain over noncoh =  5.16 dB (theory  5.16 dB, max 6.02)
+M= 4 sigma= 60 deg: gain over noncoh =  3.04 dB (theory  3.01 dB, max 6.02)
+M= 4 sigma= 90 deg: gain over noncoh =  1.01 dB (theory  0.98 dB, max 6.02)
+M=16 sigma=  0 deg: gain over noncoh = 12.04 dB (theory 12.04 dB, max 12.04)
+M=16 sigma= 10 deg: gain over noncoh = 11.92 dB (theory 11.92 dB, max 12.04)
+M=16 sigma= 30 deg: gain over noncoh = 10.94 dB (theory 10.94 dB, max 12.04)
+M=16 sigma= 60 deg: gain over noncoh =  7.81 dB (theory  7.79 dB, max 12.04)
+M=16 sigma= 90 deg: gain over noncoh =  3.53 dB (theory  3.56 dB, max 12.04)
+
+=== Table 4: pair (0,1) only, target moved toward baseline y->0 (noncoh, 1 pair) ===
+y= 35.0 m: |grad of bistatic range| = 1.1677, sqrt(FIM along grad) = 6.760e+00
+y= 10.0 m: |grad of bistatic range| = 0.4073, sqrt(FIM along grad) = 3.471e+00
+y=  3.0 m: |grad of bistatic range| = 0.1247, sqrt(FIM along grad) = 1.106e+00
+y=  1.0 m: |grad of bistatic range| = 0.0417, sqrt(FIM along grad) = 3.708e-01
+y=  0.3 m: |grad of bistatic range| = 0.0125, sqrt(FIM along grad) = 1.113e-01
+
+Ambiguity over ±1.5 m: central -3 dB width along x: coherent 1.50 cm, noncoh 276.0 cm
+coherent: highest peak beyond 2λ = -0.10 dB; area fraction beyond 2λ above -1 dB = 0.1 %, above -3 dB = 1.7 %
+strongest false coherent peak at dx=15.0 cm, dy=-9.0 cm
+figures saved
+

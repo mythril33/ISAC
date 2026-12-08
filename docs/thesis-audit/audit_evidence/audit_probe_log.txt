@@ -1,0 +1,64 @@
+# Audit evidence log — generated 2026-12-08
+python 3.12.3 numpy 2.5.4 scipy 1.18.1 matplotlib 3.11.2 cvxpy 1.9.4 clarabel 0.11.1
+
+######## audit_leo.py
+== P1 orbit physics
+ inertial speed km/s min/max: 7.585088535158761 7.585088535158765  expected 7.585088535158763
+ radius err m: 1.862645149230957e-09
+ ECEF velocity vs finite difference, max abs err m/s: 2.5127501430688426e-06
+ max lat deg: 53.0
+== P2 Doppler zero at closest approach
+ sat 1563 t_ca 333.90000000000003 range km 558.4254327150205 range-rate at CA m/s 1.9899211404781454  (step 0.1 s; |rdd|*dt bound ~ 8.735443595294782 )
+ range-rate vs d(range)/dt max err m/s: 0.0015676314469601493
+== P3 Jacobian vs finite differences
+ use_pr=False: max |H-Hfd| = 4.472e-10  (max|H|=1.000e+00)
+ use_pr=True: max |H-Hfd| = 6.892e-08  (max|H|=1.000e+00)
+== P4 FIM conditioning (Doppler-only, 30 s) with/without altitude aid
+  no-aid cond(J)=1.67e+05  sigma E/N/U [m] = [0.47971991852556417, 0.25462352167233976, 0.4366859470040012]  sigma drift m/s=0.0024
+  aid cond(J)=1.67e+05  sigma E/N/U [m] = [0.4797192992534783, 0.25462133285121746, 0.43627002884316135]  sigma drift m/s=0.0024
+
+######## audit_leo2.py
+== P5 baseline consistency (no ephemeris error), MC=400: RMSE, CRB, ratio, mean NEES (expect dim), |mean error|
+  use_pr=False W= 10s RMSE=1.170 CRB=1.171 ratio=0.999 NEES=4.17 (dim 4) |bias|=0.100
+  use_pr=False W= 60s RMSE=0.488 CRB=0.487 ratio=1.002 NEES=4.02 (dim 4) |bias|=0.026
+  use_pr=True  W= 10s RMSE=0.830 CRB=0.793 ratio=1.046 NEES=5.47 (dim 5) |bias|=0.035
+  use_pr=True  W= 60s RMSE=0.339 CRB=0.325 ratio=1.040 NEES=5.03 (dim 5) |bias|=0.015
+== P6 ephemeris error (along-track, iid per sat), MC=300
+  use_pr=False eph=    10 m  RMSE@10/60/300 s =     9.3     9.4    -  
+  use_pr=False eph=   100 m  RMSE@10/60/300 s =    92.2    93.9    42.8
+  use_pr=False eph=  1000 m  RMSE@10/60/300 s =   921.9   939.4    -  
+  use_pr=True  eph=    10 m  RMSE@10/60/300 s =     5.0     4.9    -  
+  use_pr=True  eph=   100 m  RMSE@10/60/300 s =    48.8    49.1    28.3
+  use_pr=True  eph=  1000 m  RMSE@10/60/300 s =   488.1   490.9    -  
+== P6b scaling with Doppler noise (Doppler-only, W=60, eph=100 m), MC=200
+  sig_fd=     1 Hz: RMSE eph100=    94.0 m | RMSE eph0=    0.49 m (CRB 0.49)
+  sig_fd=    10 Hz: RMSE eph100=    91.7 m | RMSE eph0=    4.76 m (CRB 4.79)
+  sig_fd=   100 Hz: RMSE eph100=    86.4 m | RMSE eph0=   37.59 m (CRB 38.87)
+  sig_fd=  1000 Hz: RMSE eph100=   396.1 m | RMSE eph0=  374.52 m (CRB 376.91)
+== P6c S-band 2 GHz (Doppler-only, W=60): same 1 Hz noise
+  eph0 RMSE=2.75 CRB=2.74; eph100 RMSE=91.2
+
+######## audit_leo3.py
+== P7 clock-model consistency: truth bias b(t)=b0+d*t (physically required when drift d!=0) vs sim's constant-bias model, Doppler+delay
+  W= 10s drift=0.5 m/s: RMSE sim-as-is=0.85 m | with consistent clock truth=0.86 m
+  W= 60s drift=0.5 m/s: RMSE sim-as-is=0.34 m | with consistent clock truth=0.38 m
+  W=300s drift=0.5 m/s: RMSE sim-as-is=0.15 m | with consistent clock truth=3.28 m
+   (0.5 m/s = 1.7e-9 fractional frequency; a TCXO-class UE at 1e-7..1e-6 gives 30..300 m/s)
+== P9 observability probe: augmented state [p(3), drift, (bias), delta_k per visible sat (along-track, m)]
+  use_pr=False W= 10s K=18 meas=  174 dim=22 rank=22 cond=1.2e+10 | no-eph CRB=1.17 m, naive predicted RMSE=93.9 m, bound with 100 m prior (joint/MAP)=31.93 m
+  use_pr=False W= 60s K=21 meas= 1041 dim=25 rank=25 cond=4.3e+08 | no-eph CRB=0.49 m, naive predicted RMSE=92.7 m, bound with 100 m prior (joint/MAP)=3.65 m
+  use_pr=False W=300s K=38 meas= 5354 dim=42 rank=42 cond=3.5e+08 | no-eph CRB=0.22 m, naive predicted RMSE=45.8 m, bound with 100 m prior (joint/MAP)=0.57 m
+  use_pr=True  W= 10s K=18 meas=  348 dim=23 rank=23 cond=4.4e+06 | no-eph CRB=0.79 m, naive predicted RMSE=50.5 m, bound with 100 m prior (joint/MAP)=1.50 m
+  use_pr=True  W= 60s K=21 meas= 2082 dim=26 rank=26 cond=6.6e+06 | no-eph CRB=0.33 m, naive predicted RMSE=48.4 m, bound with 100 m prior (joint/MAP)=0.56 m
+  use_pr=True  W=300s K=38 meas=10708 dim=43 rank=43 cond=3.0e+07 | no-eph CRB=0.14 m, naive predicted RMSE=28.2 m, bound with 100 m prior (joint/MAP)=0.19 m
+
+######## audit_e3.py
+Art.21 (10.7-11.7 GHz, el>25deg) -116 dBW/m2/MHz, B=240 MHz, Rt=550 km -> max EIRP 33.6 dBW
+Art.21 (10.7-11.7 GHz, el>25deg) -116 dBW/m2/MHz, B=240 MHz, Rt=700 km -> max EIRP 35.7 dBW
+PFD implied by E3 (55 dBW @700 km): -96.69617185762218 dBW/m2/MHz for 240 MHz carrier
+PFD implied by lessons 03/05 (40 dBW, 250 MHz, 550 km, 12 GHz): -109.7787525168262 dBW/m2/MHz (limit -114 in 11.7-12.7 GHz)
+EIRP  55.0 dBW: 13 dB range km for RCS 10/100/1e4 m2 = 41.7 / 132.1 / 1000.0
+EIRP  40.0 dBW: 13 dB range km for RCS 10/100/1e4 m2 = 7.4 / 23.5 / 234.3
+EIRP  35.7 dBW: 13 dB range km for RCS 10/100/1e4 m2 = 4.5 / 14.3 / 142.8
+direct(0 dBi sidelobe)/echo(35 dBi main) at RCS 10 m2, 41 km: 58.2 dB
+direct(0 dBi sidelobe)/echo(35 dBi main) at RCS 100 m2, 129 km: 58.2 dB
