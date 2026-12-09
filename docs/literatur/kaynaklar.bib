@@ -59,14 +59,14 @@
 @misc{ma2025orbital,
   author       = {Jie Ma and Pinjun Zheng and Xing Liu and Yuchen Zhang and Ali A. Nasir and Tareq Y. Al-Naffouri},
   title        = {{Orbital Errors in LEO Satellite Positioning: Modeling, Analysis, and Bayesian Calibration}},
-  howpublished = {arXiv:2511.06060 [eess.SP]},
+  howpublished = {arXiv:2511.06060v2 [eess.SP]},
   year         = {2025},
   month        = nov,
   eprint       = {2511.06060},
   archiveprefix= {arXiv},
   primaryclass = {eess.SP},
   doi          = {10.48550/arXiv.2511.06060},
-  note         = {Okunan sürüm: arXiv v2 (7 Eylül 2026). v1 (8 Kasım 2025) farklı başlık ve içerikle; karşılaştırma için okundu.},
+  note         = {Okunan sürüm: arXiv v2 (7 Eylül 2026). v1 (8 Kasım 2025) farklı başlık ve içerikle; karşılaştırma için okundu. Atıf v2 sürümüne yapılmalı: TLE yaşına bağlı yörünge hatası istatistikleri ve Bayesçi kalibrasyon yalnızca v2'de var; v1 ve onun bildiri sürümü (ma2026leobased) bunları içermiyor. Hiçbir sürüm TA ya da Doppler ön-düzeltme hatası hesaplamıyor.},
 }
 
 @article{thornton2026orbital,
@@ -584,6 +584,61 @@
   month        = jun,
   doi          = {10.1109/JSAC.2022.3156632},
   note         = {Okuma düzeyi C (yalnızca künye). ISAC'ın temel derlemesi; çerçeve sorusu (Bölüm 5) için önce okunmalı.},
+}
+
+@inproceedings{ma2026leobased,
+  author       = {Jie Ma and Pinjun Zheng and Xing Liu and Yuchen Zhang and Ali A. Nasir and Tareq Y. Al-Naffouri},
+  title        = {{LEO-Based Positioning Under Orbital Errors}},
+  booktitle    = {ICC 2026 - IEEE International Conference on Communications},
+  pages        = {1--6},
+  year         = {2026},
+  month        = may,
+  doi          = {10.1109/ICC59461.2026.11587810},
+  note         = {Okuma düzeyi B (yalnızca özet, OpenAlex). arXiv:2511.06060v1'in bildiri sürümü; aynı altı yazar. Özet v1 içeriğini taşıyor ve Bayesçi kalibrasyonu anmıyor; bu sonuç için ma2025orbital (v2) kullanılmalı.},
+}
+
+@article{yeo2024uplink,
+  author       = {Woon-Young Yeo and Dong-Jun Lee},
+  title        = {{Uplink Time Synchronization Based on Time Drift Measurements in Non-Terrestrial Networks}},
+  journal      = {IEEE Access},
+  volume       = {12},
+  pages        = {168877--168893},
+  year         = {2024},
+  doi          = {10.1109/ACCESS.2024.3496734},
+  note         = {Okuma düzeyi B (yalnızca özet, OpenAlex). Aşağı bağlantı zaman kayması ölçümlerinden EKF ile GNSS'siz uplink zamanlaması (TA); G2 ve H4 için K2'den önce okunmalı.},
+}
+
+@inproceedings{qin2026elevation,
+  author       = {Jiawen Qin and Guangxia Li and Jian Cheng},
+  title        = {{Elevation-Adaptive Weighted Joint Estimation for Positioning and Synchronization in Single-Satellite LEO IoT Networks}},
+  booktitle    = {2026 IEEE 8th International Conference on Communications, Information System and Computer Engineering (CISCE)},
+  pages        = {49--53},
+  year         = {2026},
+  month        = mar,
+  doi          = {10.1109/CISCE69494.2026.11504768},
+  note         = {Okuma düzeyi B (yalnızca özet, OpenAlex). Tek uydudan konum, saat ofseti ve kayması; yükseklik açısına göre ağırlıklı ortak kestirim; G1 ve G4.},
+}
+
+@inproceedings{binder2026remarks,
+  author       = {Florian Binder and Christian A. Lichtenberger and Thomas Pany and Ottavio M. Picchi and Jón Winkel and Marco Rotoloni and Francesco Menzione and Francis Soualle},
+  title        = {{Remarks on Tracking 5G NTN Signals with a GNSS-Centric SDR: CRLB, GPU/CPU-Based Correlation and C/N0-Estimation}},
+  booktitle    = {Proceedings of the 2026 International Technical Meeting of The Institute of Navigation},
+  pages        = {60--75},
+  year         = {2026},
+  month        = feb,
+  doi          = {10.33012/2026.20526},
+  note         = {Okuma düzeyi C (yalnızca künye). 5G NTN sinyallerinin GNSS merkezli SDR ile izlenmesi: CRLB ve C/N0 kestirimi; Menzione vd.'nin varış frekansı (FoA) sınırının kaynağı; G4. Bildiri kitabının adı Crossref kaydının ikinci başlığından.},
+}
+
+@article{edjekouane2025user,
+  author       = {Idir Edjekouane and Alejandro González-Garrido and Jorge Querol and Symeon Chatzinotas},
+  title        = {{User Equivalent Range Error and Positioning Accuracy Analysis for ToA-Based Techniques Using PRS and SSB in 5G/6G NTN}},
+  journal      = {IEEE Open Journal of the Communications Society},
+  volume       = {6},
+  pages        = {9052--9072},
+  year         = {2025},
+  doi          = {10.1109/OJCOMS.2025.3623669},
+  note         = {Okuma düzeyi C (yalnızca künye). PRS ve SSB ile ToA tabanlı tekniklerde kullanıcı eşdeğer mesafe hatası (UERE) ve konum doğruluğu; G4. Menzione vd. v1 kaynakçasında var, yayın sürümünün kaynakçasında yok.},
 }
 
 @misc{3gpp_r4_2606933,

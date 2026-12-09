@@ -4334,7 +4334,117 @@
      "R4-2607873, 'Summary of RAN4 analysis for GNSS-resilient study for NTN NR operation'. RAN4 view on Te_NTN, the ±0.1 ppm requirement and the satellite-position-error margin."
     ]
    },
-   "dogrulayici": null,
+   "dogrulayici": {
+    "source_key": "3gpp_rel20_gnss_resilient",
+    "could_access": true,
+    "access_level_confirmed": "A",
+    "bib_check": {
+     "matches": true,
+     "corrections": "No corrections needed. I downloaded 38742-k00.zip myself. The cover reads '3GPP TR 38.742 V20.0.0 (2026-06)'. The title and Release 20 match, and the issuing body is TSG RAN. Annex A lists v2.0.0 as RP-261093 (RAN#112), then 20.0.0 with the note 'approved by RANP – under change control from Rel-20 onwards'. In the RAN#112 TDoc list, RP-261093 (draft TR v2.0.0, source 'Rapporteur (THALES)') has status 'approved'. The spec archive holds versions 001, 002, 010, 100, 110, 120, 200 and k00; 38742-k00.zip is dated 2026/06/23 and nothing later exists (checked 2026-12-09). Crossref (query.bibliographic) and OpenAlex (search) have no record of the TR, because 3GPP TRs carry no DOI. They return only unrelated 2026 papers. arXiv does not apply."
+    },
+    "claim_checks": [
+     {
+      "id": "C1",
+      "verdict": "confirmed",
+      "evidence": "Clause 8, verbatim: 'For GNSS-resilient Initial Access in NTN, for scenario 1 and scenario 2 (see clause 5), the following enhancements are recommended by RAN1: - UE side time/frequency pre-compensation based on reference location(s) or TA/Doppler compensation information provided by gNB.' The same list contains multiple PRACH transmissions, two PRACH sequences with different roots, Msg2 enhanced TAC/FAC, 'UE reference location update is not precluded' and the last known GNSS location. It has no DL-TDOA and no Solution 2A. The NOTE is verbatim: 'The recommendation above is based on the design constraint of the SID. If such design constraint had not been there, the recommendation above might have been different.'"
+     },
+     {
+      "id": "C2",
+      "verdict": "confirmed",
+      "evidence": "Clause 7.1.9.3, verbatim, after 'Many companies [19] [16] [14] [30] [45] proposed Solution 2A ...'. The next sentence supports the second part: 'It was further observed that such positioning accuracy may enable UE time/frequency pre-compensation for PRACH transmission within the tolerance of existing PRACH formats.' Minor caveat: 'reusing existing specifications' follows 7.1.9.1 ('based on current specifications'), but 7.1.9.4 records that other companies raised concerns about additional specification work (PRS search windows, expected RSTD)."
+     },
+     {
+      "id": "C3",
+      "verdict": "refuted",
+      "evidence": "Refuted on wording only. The quote is verbatim and correctly placed in 7.1.9.3, but the TR introduces it with 'Some companies also noted that'. The claim turns the hedged company remark into a flat statement: 'needs long measurement durations and gives only km-level accuracy', where the TR has 'may require long measurement duration and may provide only several-kilometer-level accuracy'. 'The TR gives no quantitative model' is correct: Table 7.1.9.1 lists 'Ue clock drift/error | To be reported'. Fix: 'Some companies noted that single-satellite DL-TDOA may require long measurement durations and may provide only several-kilometre accuracy, and that realistic UE clock drift, LO accuracy and finite search windows may significantly degrade performance.'"
+     },
+     {
+      "id": "C4",
+      "verdict": "confirmed",
+      "evidence": "Clause 7.1.11.3 (Solution 2C, performance evaluation), verbatim: 'However, several companies observed that a downlink timestamp alone cannot separate UE clock offset from one-way propagation delay and therefore cannot by itself determine the required uplink timing for PRACH transmission.' The attribution is kept. 'Inherent ambiguity' is the reader's word. It is fair only for a timestamp used alone: the same solution also describes joint LS/KF estimation of clock error, propagation delay and Doppler [13] (7.1.11.1) and multi-satellite delay/Doppler/position results [49] (7.1.11.3)."
+     },
+     {
+      "id": "C5",
+      "verdict": "confirmed",
+      "evidence": "Clause 6.1.5, verbatim: 'For Scenario 2, where a previously acquired GNSS-based position is available, a subset of PRACH formats can meet the differential delay and Doppler constraints across all elevation angles for certain values of X.' Table 6.1.5-8 (short formats, S band) for LEO 600 km: X=1 km 'A2-15; A3-15/30; B3-15; B4-15/30; C0-15/30; C2-15/30'; X=5 km 'C2-15 only'; X=10 and 25 km 'None'. The values match. 'Only for small X' is a loose generalisation: in Table 6.1.5-7 (long formats), Format 1/2 Type B still work at X=10 km for LEO, and Format 1 Unrestricted works at X=25 km for GEO."
+     },
+     {
+      "id": "C6",
+      "verdict": "confirmed",
+      "evidence": "Clause 7.4 (RF paragraph), verbatim. The context: 'several companies observed that initial frequency offset requirements may be impacted, in particular the applicability of the current ±0.1 ppm requirement in TS 38.101-5 [56]'. 'Such requirements' in the TR means the relaxed or redefined initial frequency-accuracy requirement. In the claim, 'new requirements' sits after the ±0.1 ppm sentence, so it reads correctly; it should not be lifted out of that context (see S4). 'The TR leaves that bounding open' is correct."
+     },
+     {
+      "id": "C7",
+      "verdict": "refuted",
+      "evidence": "The quote is verbatim in clause 7.2.2.5, attributed to 'Other company inputs' and [17] (one source). The TA drift / two-way Doppler link is supported: 7.2.2.1 says 'TA drift corresponds to the rate of change of the two-way propagation delay and may be derived from the two-way Doppler shift'. Three overstatements: (1) 'cannot always be derived reliably' drops 'may not always'; (2) 'because clock (oscillator) offset contaminates that state' is the reader's mechanism, while the TR only says 'e.g. due to clock-offset-related effects'; (3) 'standardised' is premature. RP-262891 §2.1.1.2 (RAN1#127) records an agreement: 'The TA drift rate (TA_drift) is derived from the accumulated closed-loop frequency adjustment (FA)', with TA_drift = FA/f_UL, and 'It is up to the spec editor how the capture the above in the specs'. The RAN1 CR pack RP-262866 (e.g. R1-2611067, CR 0191 to TS 38.211) was only submitted to RAN#114 (Dec 7-10, 2026). Say 'RAN1 agreed to specify'."
+     },
+     {
+      "id": "C8",
+      "verdict": "confirmed",
+      "evidence": "RP-261568 (TSG RAN#112, Singapore, June 8-11, 2026; 'Document type New WID'; acronym NR_NTN_GNSS_resilient; normative WI with Stage 2 and 3 ticked; Rel-20), clause 4.1. The quote is verbatim, under 'For both connected and idle mode, specify the following enhancements'. The sub-bullets are reference-location-based approach for (quasi) Earth-fixed cells, common TA/Doppler for Earth-moving cells, and satellite ephemeris, plus the still-valid last GNSS location. There is no self-positioning objective. In the RAN#112 TDoc list, RP-261568 has status 'approved'. RP-261631 (RAN#113): my diff against RP-261568 shows only header changes, unique ID 1120122 and the added supporter Toyota. RP-262891 cover: RAN1 100%, core overall 78%, core target 03/2027, performance part 09/2027."
+     }
+    ],
+    "our_statements_check": [
+     {
+      "id": "S1",
+      "verdict": "overstated",
+      "evidence": "Minor. Clause 7.1.9.3: 'multiple companies observed that multi-satellite DL-TDOA can significantly reduce UE location uncertainty and, under favorable deployment and visibility conditions, can provide coarse UE location accuracy at around 1 km or below'. The degradation remark is a separate sentence by a different group ('Some companies also noted that single-satellite DL-TDOA may require long measurement duration ... and that realistic assumptions such as UE clock drift, LO accuracy, and finite search windows may significantly degrade the achievable performance'). S1 merges the two groups and attaches the degradation explicitly to the ~1 km multi-satellite figure. The TR does not do that: it says 'the achievable performance', in a sentence that opens with single-satellite DL-TDOA. The search-window degradation is also attributed separately to one company [47].",
+      "suggested_wording": "Clause 7.1.9.3: multiple companies observed that multi-satellite DL-TDOA can provide coarse UE location accuracy of around 1 km or below under favourable deployment and visibility conditions. Some companies also noted that single-satellite DL-TDOA may need long measurement durations and may give only several-kilometre accuracy, and that realistic assumptions such as UE clock drift, LO accuracy and finite search windows may significantly degrade the achievable performance. One company [47] reported a significant drop once the TS 38.214 PRS search-window limits are applied."
+     },
+     {
+      "id": "S2",
+      "verdict": "supported",
+      "evidence": "Clause 7.1.11.3 (Solution 2C, DL timestamps): 'However, several companies observed that a downlink timestamp alone cannot separate UE clock offset from one-way propagation delay and therefore cannot by itself determine the required uplink timing for PRACH transmission.' The content and location are correct; only the attribution is dropped. Note that the same solution text describes joint LS/KF estimation of clock error, delay and Doppler [13] and multi-satellite results [49], so the limitation applies to a single timestamp used alone.",
+      "suggested_wording": "Clause 7.1.11.3: several companies observed that a downlink timestamp alone cannot separate the UE clock offset from the one-way propagation delay and so cannot by itself determine the uplink timing for PRACH."
+     },
+     {
+      "id": "S3",
+      "verdict": "supported",
+      "evidence": "Clause 8 recommends, for initial access in Scenarios 1 and 2: UE-side pre-compensation 'based on reference location(s) or TA/Doppler compensation information provided by gNB'; multiple PRACH transmissions; two PRACH sequences with different roots; Msg2 TAC/FAC; UE reference location update not precluded; and the last known GNSS location. DL-TDOA / Solution 2A is absent. Two caveats. First, the NOTE: 'The recommendation above is based on the design constraint of the SID. If such design constraint had not been there, the recommendation above might have been different.' Second, the connected-mode recommendation includes open-loop pre-compensation from 'UE location information available at UE', which does not name a source. The WID RP-261568 likewise has no self-positioning objective.",
+      "suggested_wording": "Clause 8: for initial access, RAN1 recommended UE-side time/frequency pre-compensation based on reference location(s) or gNB-provided TA/Doppler information, alongside multiple and two-root PRACH and Msg2 TAC/FAC enhancements. DL-TDOA self-positioning (Solution 2A) is not among the recommendations. A NOTE states that the recommendations reflect the SID design constraint and might otherwise have differed."
+     },
+     {
+      "id": "S4",
+      "verdict": "overstated",
+      "evidence": "The scope is generalised. Clause 7.4 (RF paragraph, summarising RAN4 views [54]): 'Some companies therefore proposed relaxation or redefinition of the initial frequency accuracy requirement, while others considered that the need for such requirements depends on whether the positioning error can be bounded.' 'Such requirements' refers to the relaxed or redefined initial frequency-offset requirement (the current ±0.1 ppm of TS 38.101-5), not to new requirements in general.",
+      "suggested_wording": "Clause 7.4 (RF): on the current ±0.1 ppm initial frequency-offset requirement of TS 38.101-5, some companies proposed relaxing or redefining it, while others considered that the need for such requirements depends on whether the positioning error can be bounded."
+     },
+     {
+      "id": "S5",
+      "verdict": "overstated",
+      "evidence": "The first half is supported. The TR never mentions Fisher, Cramér or CRB. Its two 'bound' hits are Solution 1F ('bounded residual timing uncertainty') and 7.4 ('positioning error can be bounded'). Ephemeris inaccuracy appears only as a cause of insufficient open-loop timing (7.2.2.2), and satellite position error only as an uncertainty to account for in Te_NTN (7.4). All 13 'clock' hits concern the UE clock; satellite clock residuals never appear. The second half is inaccurate. Clause 6.1 says the initial-access evaluation 'is based on an analytical method' and 'provides a clear pass/fail classification and quantitative risk indicators without extensive simulations'. Those tables are compiled and averaged from several sources (6.1.2.3). Company simulations appear mainly in the connected-mode results (6.2.3; e.g. [44] used link-level simulations) and in some solution evaluations. Clause 7 is mostly a qualitative consolidation of company views.",
+      "suggested_wording": "The TR has no error model and no Fisher/CRB-type bound for ephemeris (orbit) error, and it never mentions satellite clock residuals (every clock reference concerns the UE). Its results consolidate company inputs: an analytical worst-case calculation of differential delay and Doppler against PRACH tolerances (cl. 6.1), company-reported connected-mode evaluations (cl. 6.2.3), and largely qualitative company observations on the candidate solutions (cl. 7)."
+     },
+     {
+      "id": "S6",
+      "verdict": "supported",
+      "evidence": "The cover reads '3GPP TR 38.742 V20.0.0 (2026-06)'. Annex A: '2026-06 RAN#112 ... TR 38.742 approved by RANP – under change control from Rel-20 onwards 20.0.0'. The archive zip is dated 2026/06/23. RP-261568 is a 'New WID' (RAN#112, June 8-11, 2026), normative (Stage 2/3), Rel-20, acronym NR_NTN_GNSS_resilient; the RAN#112 TDoc list gives its status as 'approved'. The WID was approved at the same meeting as the TR. It was later revised as RP-261631 (RAN#113, unique ID 1120122, objectives unchanged), which RP-262891 lists as the latest approved WID.",
+      "suggested_wording": "TR 38.742 V20.0.0 (2026-06) was approved at TSG RAN#112 and placed under change control. The normative Rel-20 work item NR_NTN_GNSS_resilient followed (new WID RP-261568, approved at the same meeting; latest revision RP-261631)."
+     }
+    ],
+    "relation_disputes": [
+     {
+      "item": "G2 (explanation and threat)",
+      "reader_verdict": "partially_covers, threat low; 'X ≈ 1 km keeps many formats workable and X = 5 km almost none'",
+      "your_verdict": "partially_covers, threat low-to-medium; the X = 5 km statement needs correcting",
+      "reason": "(1) Factual slip. 'X = 5 km almost none' holds only for short formats (Table 6.1.5-8, S band: 'C2-15 only'). For long formats, Table 6.1.5-7 lists at X=5 km: LEO-600 'Format 0-2 Type A/B all γ; Format 3 Unrestricted'; LEO-1200 and GEO 'All formats, except Format 3 Type A/B'. (2) 3GPP already practises the chain from positioning error to pre-compensation error to requirement, though not with bounds: Table 7.1.9.1 defines the metric 'Residual UL timing and frequency error after applying pre-compensation based on positioning'. Clause 7.1.9.3 says ~1 km accuracy 'may enable UE time/frequency pre-compensation for PRACH transmission within the tolerance of existing PRACH formats'. Clause 7.1.11.3 cites [41]: combined delay and Doppler outage probability ~0.2% at the nadir beam against the PRACH C2 tolerance. Clause 7.2.3.2 concludes that open-loop compensation from network assistance or UE location 'is insufficient for maintaining required frequency accuracy'. Only the bound-based propagation of orbit and clock uncertainty with structured nuisances is untouched. An unqualified G2 claim therefore faces a low-to-medium threat; a G2 claim narrowed to bounds and orbit/clock nuisances stays low."
+     },
+     {
+      "item": "H4",
+      "reader_verdict": "supports",
+      "your_verdict": "partially consistent (clock part only); the orbit-cancellation part is not addressed, and 3GPP's own framework treats orbit error as additive",
+      "reason": "Clause 7.1.11.3 only says that a timestamp alone cannot separate the clock offset from the delay. The TR treats ephemeris inaccuracy (7.2.2.2) and satellite position error (7.4) as additive error sources. In the WI, RAN4 removed the satellite-positioning-error margin only for Earth-moving cells, 'since not an error generated by UE estimation'. For Earth-fixed (reference-location) cells, the Te_NTN options keep a larger value than legacy TN (19/16/17×64Tc vs 12×64Tc; RP-262891, RAN4#121). This contrasts with H4 but does not test it. Outside the TR text, the cited contribution [49] (R1-2603080) reports a one-way delay error far below the position error with two satellites at 1.52 s (delay <0.1 µs in 80% of runs; position <1.2 km in 'almost all cases'). That is an empirical, noise-only precedent for the sensitivity part of H4, but not for the orbit-cancellation mechanism, because [49] models no structured orbit error."
+     },
+     {
+      "item": "H2",
+      "reader_verdict": "related",
+      "your_verdict": "tangential",
+      "reason": "The confound in 7.2.2.5 is that TA drift 'may not always be reliably determined from frequency adjustment behavior alone, e.g. due to clock-offset-related effects [17]'. That is a network-side, closed-loop UE-oscillator issue in connected mode. It is not about separating an along-track orbit error from a per-satellite frequency offset in a short downlink window. The reader's remark that TA_drift = FA/f_UL 'implicitly assumes the accumulated FA is pure Doppler' is the reader's own inference; RP-262891 does not say it."
+     }
+    ],
+    "threat_disputes": "G2: raise from low to low-to-medium (see the G2 relation dispute). The TR and the WI already map location uncertainty or positioning error onto residual timing and Doppler against PRACH tolerances and the ±0.1 ppm requirement, qualitatively and through company numbers. What remains open is the bound-based (CRB / hybrid CRB) propagation of orbit and clock uncertainty with structured nuisances, and the thesis should state G2 in that narrower form. Requirement framing also matters for G2. RAN4 defines the UE frequency error relative to 'ideally pre-compensated' frequency, computed 'with the information available to the UE (GNSS-based location or reference location, ephemeris and explicit frequency adjustment commands)' (RP-262891, RAN4#120-bis). Te_NTN for Scenario 1 uses legacy TN values for Earth-moving cells, while Earth-fixed options of 19/16/17×64Tc versus 12×64Tc are still open (RAN4#121). So orbit-induced pre-compensation error should be compared with PRACH tolerances or gNB-side limits, not with the UE ±0.1 ppm requirement, which excludes ephemeris error by construction. G1: keep low for the TR itself, which has no rank, conditioning or Fisher analysis and no structured orbit nuisance. Cited contributions show the concept is not new, though. [49] R1-2603080 solves for position and UE clock bias from multi-satellite DL timestamps by constrained least squares and lumps 'UE clock drift and satellite position drift' into i.i.d. truncated-Gaussian noise (std 30/50 ns). It has no CRB; it only cites a GDOP/CRB paper from 1994. [16] R1-2601963 simulates DL-TDOA with a 50 ns inter-satellite synchronisation error, which raises the 95th-percentile horizontal error from 67.6 m to 334 m at 0° latitude with a 20° mask, and to up to about 1 km with a 30° mask. G1's novelty therefore has to rest on the identifiability analysis with structured nuisances. G4: keep low. There is no variance derivation from the reference-signal structure, no C/N0-versus-elevation model and no threshold effect. [49] assumes its timing-noise level, and the TR has only qualitative remarks that estimation degrades 'under low SNR and small BW' (7.2.2.3, 7.2.3.3).",
+    "missed_points": "1) Clause 7.2.3.2 (G2) concludes qualitatively that 'uncertainties in UE position, as well as the dynamics of the orbital environment, can lead to a mismatch between the frequency offset estimated by the UE and the actual uplink frequency offset', and that open-loop compensation 'is insufficient for maintaining required frequency accuracy'. 2) Clause 7.1.9.1 names the H4 setting without analysing it: 'UE can use the estimated UE position together with the ephemeris to perform time/frequency pre-compensation for the uplink transmission.' 3) Clause 7.1.11.3, [41] ETRI: combined delay and Doppler outage probability ~0.2% at the nadir beam (LEO-600, 2 GHz, PRACH C2, 1.6 s window). At the edge beam the residual timing may briefly exceed the PRACH tolerance. This is the closest error-to-requirement mapping in the TR (timestamps, no orbit error). 4) Clause 7.4 (RRM): Te_NTN may need to account for 'reference location usage, stale UE position, satellite position error, or alternative positioning methods', a direct hook for G2. 5) Clause 7.2.5 introduces a 'UE pseudo-position' used only for pre-compensation, and 7.2.5.5 says 'PAC does not fundamentally provide different assistance information from combined TAC/FAC, since both are related to timing and Doppler correction'. This is conceptually close to H4. 6) RP-262891, RAN4#121: for Earth-moving cells 'where both GNSS-error and satellite error are removed', the legacy TN Te_NTN values apply (agreed). For Earth-fixed cells only the GNSS error is removed, and the options 19×64Tc (Ericsson, MTK), 16×64Tc (CMCC) and 17×64Tc (Nokia), about 0.62/0.52/0.55 µs by my conversion against 0.39 µs legacy, are still open. RAN4 also agreed not to consider the reference-location granularity in Te_NTN. 7) The WI parameter ranges are sized from the TR tables. The Msg2 TAC range [-2903.8, +2×2903.8] µs equals the GEO S-band Set-2 differential RTD at 12.5° (Table 6.1.2.3-2). FAC ±15.44 kHz for S/L matches LEO-1200 S Set-2 nadir, 15.444 kHz. The RAN1#126-bis working assumption ±127.08 kHz equals LEO-600 Ka Set-2 nadir. 8) [49] R1-2603080, which I read in its own text. Model: xi = tau + t_b + v; Doppler from a Taylor fit of the delay rate; timestamps every 80 ms; noise std 30/50 ns; constrained NLS with fmincon and MultiStart. Its Table 1 gives 0.086 ppm at 1.6 s (first-order model). The TR's '~570 m with three satellites' does not appear in the contribution's text. The text gives <1.2 km in 'almost all cases' for two satellites at 1.52 s, and <10 m in 52% of runs for three satellites at 0.88 s. The full three-satellite CDF is an EMF figure that I could not render, so cite 570 m only as the TR's statement. With two satellites the delay error is <0.1 µs in 80% of runs, and Fig. 8 shows a tail up to about 3.4 µs. 9) [16] Airbus R1-2601963: LEO-1200 constellation of 263 satellites, 8.64 MHz DL-PRS at 2 GHz, barometer, at least 3 satellites. A 50 ns satellite synchronisation error dominates the 95th-percentile horizontal error (Tables 3 and 4). This is a satellite clock residual, which the TR never mentions. 10) [45] ESA R1-2602939: with ephemeris-aided PRS search, 'the residual frequency uncertainty is driven mainly by ephemeris error and UE oscillator error'. For FR2 VSAT, 'multi-epoch single-satellite positioning' is the more realistic path (H3, G1). It cites Huawei R1-2600077 (600 m–1 km at the 90th percentile, 0.1 ppm clock drift) and R1-2601265 (>25 km once the search-window limits are applied). 11) Bookkeeping: RP-262891 revises RP-262674 and changes only the latest-WID field (RP-261568 to RP-261631). R1-2606310 (Sateliot, single-satellite multi-epoch) is confirmed in RP-262190 under RAN1#126 (Maastricht, Aug 24-28, 2026). 12) Editorial: clause 6.1.2.2 points to full-elevation results 'in the annex', but V20.0.0 has only Annex A (change history). The Doppler tables 'do not consider Earth rotation'. 13) Leads from Crossref/OpenAlex, titles only and not read: 10.1002/sat.1535 ('5G-NR GNSS Independent Time and Frequency Synchronization in NTN Scenarios'); 10.1109/ictc71249.2026.11797073; 10.1109/mvt.2026.3680471; 10.1109/vtc2026-fall68024.2026.11758154. All downloads are in <karalama>/lit/3gpp_rel20_gnss_resilient/verifier/"
+   },
    "duzeltmeler": []
   },
   {
@@ -4570,7 +4680,111 @@
      "3GPP TR 38.821 'Solutions for NR to support non-terrestrial networks' (not cited in the clauses read; Rel-16 study of GNSS-based UL timing/frequency pre-compensation; check for error analysis relevant to G2)"
     ]
    },
-   "dogrulayici": null,
+   "dogrulayici": {
+    "source_key": "3gpp_ntn_requirements",
+    "could_access": true,
+    "access_level_confirmed": "A",
+    "bib_check": {
+     "matches": true,
+     "corrections": "No correction needed. I fetched the title pages myself from www.3gpp.org/ftp/specs/PDF/2026-09/. They confirm: 3GPP TS 38.133 V19.6.0 (2026-09) 'NR; Requirements for support of radio resource management (Release 19)' (6921 pp.); TS 38.101-5 V19.6.0 (2026-09) 'NR; User Equipment (UE) radio transmission and reception; Part 5: Satellite access Radio Frequency (RF) and performance requirements (Release 19)'. Supporting specs: TS 38.300 V19.4.0, TS 38.213 V19.5.0 and TS 38.211 V19.5.0, all (2026-09); file names 38133-j60, 38101-5-j60, 38300-j40, 38213-j50, 38211-j50. Crossref and OpenAlex searches return no record (3GPP TSs have no DOI), so the title pages are the authoritative metadata. For the bibliography: the same 2026-09 set also contains TS 38.133 V17.23.0 (Rel-17) and V20.1.0 (Rel-20). Clause 7.1C and both T_GNSS_margin values are identical in all three versions."
+    },
+    "claim_checks": [
+     {
+      "id": "C1",
+      "verdict": "confirmed",
+      "evidence": "TS 38.133 V19.6.0 7.1C.2, PDF p.567 (printed 514): the quote is present verbatim. Table 7.1C.2-1, PDF p.568 (printed 515): 15/15 29*64*Tc; 15/30 24*64*Tc; 15/60 N/A; 30/15 24*64*Tc; 30/30 22*64*Tc; 30/60 N/A. Terrestrial Table 7.1.2-1, PDF p.562 (printed 509): 12/10/10/8/8/7*64*Tc, so the ratios are 2.42/2.4/3.0/2.75 and '2.4-3x' holds. The applicability list and the condition 'at least one SSB is available at the UE during the last 160 ms' are on p.567. Minor omission: the list also covers the first PUSCH after RACH-less conditional handover. Rel-17 V17.23.0 Table 7.1C.2-1 (PDF pp.324-325) is identical, and Rel-20 V20.1.0 7.1C is textually identical."
+     },
+     {
+      "id": "C2",
+      "verdict": "confirmed",
+      "evidence": "TS 38.211 V19.5.0 4.3.1, p.12: the quote is present verbatim. The sentence continues 'or is computed by the UE based on UE position and gNB location provided by atg-gNB-Location if configured, otherwise N_TA,adj^UE = 0'. The reference point 'downlink timing of the reference cell minus (N_TA + N_TA-offset + N_TA,adj^common + N_TA,adj^UE) × Tc' is verbatim in TS 38.133 7.1C.2, PDF p.567. A.14.3.1.1.2 step 2c (PDF p.5541) has near-identical wording. TS 38.213 V19.5.0 4.2, p.15 states that the UE 'pre-compensates the two-way transmission delay on the service link'. The ta-Common/ta-CommonDrift/ta-CommonDriftVariant derivation is in 38.211 p.12."
+     },
+     {
+      "id": "C3",
+      "verdict": "confirmed",
+      "evidence": "TS 38.133 V19.6.0 A.14.3.1.1.2 step 2e, PDF p.5541 (printed 5534): the quote is verbatim; the ellipsis drops ', due to the usage of AT commands or any other pre-configured means in the test.' The text gives 'T_GNSS_margin = 327,68 × T_c'. FR2-NTN: 'T_GNSS_margin = 98.304 × T_c' in A.14.3.1.2.2 step 2e, PDF p.5544 (printed 5537). The UE position is set by AT command (Table A.14.3.1.1.1-2 NOTE 8, p.5540), and the DL path is adjusted 'according to the serving-satellite-ephemeris-related higher-layers parameters' (step 3, p.5541). Rel-17 V17.23.0 PDF p.4852 has the same 327,68 × Tc. Arithmetic: 327.68*Tc = 166.67 ns, which is exactly 50 m/(3e8 m/s). Caution: the gloss 'i.e. 50 m/c' is the reader's own arithmetic, not spec text. Under the two-way definition in TS 38.213 4.2, 166.67 ns maps to about 25 m of line-of-sight position error, not 50 m."
+     },
+     {
+      "id": "C4",
+      "verdict": "confirmed",
+      "evidence": "TS 38.101-5 V19.6.0 6.4.1: the clause starts on p.61 ('basic measurement interval ... is 1 UL slot'), and the quote is verbatim on p.62. The NOTE that defines the reference is in square brackets on p.62. VSAT 9.4.1 (p.118) has the same limit; its NOTE adds 'For the test case, the location of the NTN VSAT is explicitly provided to the NTN VSAT from the test equipment.' A.4.2 (p.193) tests at zero Doppler and at a constant Doppler 'up to [0.93] ppm' (GSO) or 'up to 24 ppm' (NGSO). For FR1, 'UE location known' rests on Annex G.4.2 (p.215: 'provided to the UE via pre-configured means', AT command not precluded), not on A.4.2. V17.16.0 6.4.1 (pp.24-25) is identical. Checks: 0.1 ppm x c = 29.98 m/s; 198-201 Hz over n256 UL 1980-2010 MHz (Table 5.2.2-1, p.19)."
+     },
+     {
+      "id": "C5",
+      "verdict": "confirmed",
+      "evidence": "TS 38.300 V19.4.0 16.14.2.2, p.237: the quote is verbatim. 16.14.1, p.236: 'In this release, the UE supporting NTN is GNSS-capable.' Also p.237: 'The UE shall have valid GNSS position as well as ephemeris and Common TA before connecting to an NTN cell.' I grepped every GNSS mention in 38.300; none describes a GNSS-free mode. 'GNSS-free operation is outside this baseline' is a fair inference."
+     },
+     {
+      "id": "C6",
+      "verdict": "confirmed",
+      "evidence": "TS 38.300 V19.4.0 16.14.2.2, p.238: the quote is verbatim. The second sentence of the claim ('so a residual per-satellite frequency offset ... is a realistic nuisance') is the reader's inference. The spec only assigns responsibility to network implementation and gives no residual magnitude."
+     },
+     {
+      "id": "C7",
+      "verdict": "confirmed",
+      "evidence": "TS 38.300 V19.4.0 16.14.10, p.243: the quote is verbatim. Reported: gNB Rx-Tx at the RP, UE Rx-Tx, UE Rx-Tx subframe offset and DL timing drift. Assistance to the CN 'may include ephemeris information including accurate satellite position and velocity at the time of multi-RTT measurement', plus common TA parameters and epoch time. TS 38.133 9.9C.4 (PDF pp.1408-1411) applies on an LMF request; 10.1.25C is on PDF pp.1686-1687. No solvability or identifiability conditions appear anywhere."
+     },
+     {
+      "id": "C8",
+      "verdict": "confirmed",
+      "evidence": "TS 38.133 V19.6.0 10.1.25C.2, PDF p.1687 (printed 1688): the table title is verbatim. Rows: ±59+margin at PRS Es/Iot 0 dB, >=52 PRB, 15 kHz; ±75+margin at -6 dB. Table 10.1.25C.2-2: margin 80 Tc for min(PRS BW, SRS BW) >=52 PRB at 15 kHz, 56 Tc from >=104 PRB. Conditions are AWGN and reference sensitivity (p.1686). 59+80 = 139 Tc = 70.7 ns. These are requirement tables with no RS-structure derivation."
+     }
+    ],
+    "our_statements_check": [
+     {
+      "id": "S1",
+      "verdict": "supported",
+      "evidence": "TS 38.300 V19.4.0 16.14.1, PDF/printed p.236: 'In this release, the UE supporting NTN is GNSS-capable.' 16.14.2.2, p.237: 'If the UE does not have a valid GNSS position and/or valid ephemeris and Common TA, it shall not transmit until both are regained.' 'Without (GNSS and ephemeris/Common TA)' is logically equivalent to the spec's 'and/or'. The 2026-09 set has no Rel-20 38.300, so this is the latest published Stage-2 text.",
+      "suggested_wording": "TS 38.300 V19.4.0 states that 'in this release' the UE supporting NTN is GNSS-capable (cl. 16.14.1). Per cl. 16.14.2.2, a UE without a valid GNSS position and/or valid ephemeris and Common TA shall not transmit until both are regained."
+     },
+     {
+      "id": "S2",
+      "verdict": "supported",
+      "evidence": "TS 38.211 V19.5.0 4.3.1, p.12: N_TA,adj^UE 'is computed by the UE based on UE position and serving-satellite-ephemeris-related higher-layers parameters if configured' (otherwise 0; an ATG alternative also exists). The symbol list (p.10) calls it a 'UE-derived timing correction'. TS 38.213 V19.5.0 4.2, p.15: 'a UE pre-compensates the two-way transmission delay on the service link [...] based on N_TA,adj^UE that the UE determines using the serving satellite position [...] and its own position'. Neither clause says GNSS.",
+      "suggested_wording": "N_TA,adj^UE (a 'UE-derived timing correction') is computed by the UE from its own position and the serving-satellite ephemeris parameters, when configured, and pre-compensates the two-way service-link delay (TS 38.211 cl. 4.3.1; TS  38.213 cl. 4.2); the PHY clauses say 'UE position', not 'GNSS position'."
+     },
+     {
+      "id": "S3",
+      "verdict": "supported",
+      "evidence": "TS 38.133 V19.6.0 Table 7.1C.2-1, PDF p.568 (printed 515): 29*64*Tc (15/15), 24*64*Tc (15/30 and 30/15), 22*64*Tc (30/30); UL 60 kHz is N/A. With Tc = 1/(480 kHz*4096) these are 944.0, 781.3 and 716.1 ns, i.e. 0.72-0.94 us. The requirement is 'less than or equal to Te_NTN' for initial transmissions, provided an SSB was received in the last 160 ms (p.567). The table is identical in Rel-17 V17.23.0 and Rel-20 V20.1.0.",
+      "suggested_wording": "Optional precision: '... 22*64*Tc (30/30 kHz), i.e. about 0.72-0.94 us (UL 60 kHz: N/A; it applies to initial transmissions given an SSB within the last 160 ms; unchanged from Rel-17 V17.23.0 to Rel-20 V20.1.0).'"
+     },
+     {
+      "id": "S4",
+      "verdict": "supported",
+      "evidence": "A.14.3.1.1.2 step 2e, PDF p.5541 (printed 5534): 'The T_GNSS_margin counts for the margin for the GNSS position definition error considered in the core requirement, which needs to be substracted for the test requirement' and 'T_GNSS_margin = 327,68 × T_c' (= 166.67 ns). My scan of all 6921 pages of 38.133 finds the margin only in A.14.3.1.1.2 and A.14.3.1.2.2 (pp.5541-5545), always in Tc and never in metres. The only GNSS-related metre figure is the mobile-VSAT condition 'exceeding 10 meters' (Table 7.1C.2-3 NOTE 2, p.568). Your two-way reading matches TS 38.213 4.2 ('pre-compensates the two-way transmission delay on the service link'): c*166.67 ns/2 = 24.98 m along the LOS. Caveat: 327.68*Tc is exactly 50 m/(3e8 m/s). In two RAN4 draft email summaries I read ([98-bis-e][223], [99-e][230], 2021), Qualcomm wrote '5*64*Tc (corresponding to 50m service link distance estimation error)' (a one-way conversion), CMCC assumed '50m as the worst case', and CATT proposed 'Te plus 2*∆Pos/c'. RAN4 may therefore have intended '50 m', and the TS does not settle it.",
+      "suggested_wording": "TS 38.133 (A.14.3.1.1.2, step 2e) states that the core FR1-NTN Te_NTN contains a margin for the 'GNSS position definition error', T_GNSS_margin = 327.68*Tc (about 166.7 ns), which conformance tests subtract because the UE position is pre-configured. The specification gives this margin only in Tc, never in metres. Our own reading: because N_TA,adj^UE compensates the two-way service-link delay (TS 38.213 cl. 4.2), 166.7 ns corresponds to about 25 m of position error projected on the line of sight. Note that 327.68*Tc is exactly 50 m/(3e8 m/s), and 2021 RAN4 inputs spoke of a 50 m worst-case GNSS error, so a reviewer may read the margin as '50 m'. We use the two-way interpretation."
+     },
+     {
+      "id": "S5",
+      "verdict": "supported",
+      "evidence": "TS 38.101-5 V19.6.0 6.4.1, p.62: 'The mean value of basic measurements of NTN UE modulated carrier frequency shall be accurate to within ± 0.1 PPM observed over a period of 1 ms of cumulated measurement intervals compared to ideally pre-compensated reference uplink carrier frequency.' The basic measurement interval is 1 UL slot (p.61). The defining NOTE is in square brackets. Same in V17.16.0 (pp.24-25) and VSAT 9.4.1 (p.118). 38.101-5 never mentions GNSS, and the clause has no position-error allowance.",
+      "suggested_wording": "Optional precision: 'TS 38.101-5 cl. 6.4.1: the mean of the 1-slot UL carrier-frequency measurements over 1 ms must lie within ±0.1 ppm of the ideally pre-compensated reference UL carrier (signalled UL carrier plus UL pre-compensated Doppler, per a NOTE still in square brackets); unlike the timing requirement, it contains no GNSS/position-error allowance.'"
+     }
+    ],
+    "relation_disputes": [
+     {
+      "item": "G1 (threat rating)",
+      "reader_verdict": "related; threat none",
+      "your_verdict": "related; threat low",
+      "reason": "TS 38.300 16.14.10 (p.243) together with TS 38.133 9.9C.4/10.1.25C already standardise a network-cooperative localisation function for NTN that does not depend on the UE's GNSS: single-satellite multi-RTT from UE and gNB Rx-Tx differences plus 'DL timing drift' (a range-rate-type observable). This removes any novelty claim for cooperative LEO delay-plus-rate positioning as such. G1 survives only as the identifiability/conditioning map under a structured nuisance set. The specs contain no such map and assume the nuisance away, because the CN gets 'accurate satellite position and velocity'."
+     },
+     {
+      "item": "H2",
+      "reader_verdict": "related ('supports H2's premise')",
+      "your_verdict": "related (consistent with H2's premise, not evidence for it)",
+      "reason": "TS 38.300 16.14.2.2 (p.238) only leaves feeder-link Doppler and transponder frequency error to network implementation. It says nothing about whether a residual remains at the UE or how large it is. A per-satellite DL frequency offset is a plausible modelling choice, but the spec does not show that it is non-negligible."
+     },
+     {
+      "item": "H4",
+      "reader_verdict": "related",
+      "your_verdict": "related; not addressed by the source (I agree with the reader's caveat)",
+      "reason": "No clause analyses whether orbit error cancels in the pre-compensation. The specs fix only the construct: the reference uses N_TA,adj^UE from UE position and broadcast ephemeris (7.1C.2, p.567), and tests use a known UE position and an ephemeris-consistent channel (A.14.3.1.1.2, pp.5540-5541). So a literal Te_NTN check charges an orbit-induced position bias to the UE even when the physical alignment improves, exactly as the reader says. Added context from the RAN4 drafts (non-normative): several companies counted satellite-ephemeris error inside the UE-specific TA estimation error. Huawei wrote 'RAN4 agreed that UE specific TA estimation error is counted into UE initial transmit timing error'. Te_NTN may therefore implicitly hold an ephemeris allowance that the TS does not itemise."
+     }
+    ],
+    "threat_disputes": "G1: raise from 'none' to 'low'. 38.300 16.14.10 plus 38.133 9.9C.4/10.1.25C standardise network-side single-satellite multi-RTT with RTT and DL-timing-drift observables, supported by accurate satellite position/velocity. The concept of network-cooperative LEO delay+rate positioning is therefore not new. What remains open is the identifiability map with a structured nuisance set (orbit error incl. along-track growth, clock bias and drift); the standard does not provide it and assumes accurate orbits. G2: keep 'low'. Nothing in Rel-19 propagates orbit or clock uncertainty through GNSS-free positioning into TA/Doppler error. I checked TS 38.133 V20.1.0 (Rel-20, 2026-09): clause 7.1C is textually identical and T_GNSS_margin is unchanged (327,68 Tc FR1, 98.304 Tc FR2). The 2026-09 Rel-20 folder has no 38.300/38.211/38.213, so the comparison targets are stable. G4: keep 'low'. There are only requirement tables (UE Rx-Tx vs PRS BW/SCS/Es/Iot): no RS-structure derivation, no C/N0-versus-elevation model, no threshold effect. H4: the source does not already address it; see the relation disputes for the reference-construct issue.",
+    "missed_points": "1) (G2) Timing and frequency are budgeted asymmetrically. TS 38.101-5 never mentions GNSS, and its ±0.1 ppm requirement has no position-error allowance; in tests the UE location is pre-configured or set by AT command (Annex G.4.2, p.215; VSAT NOTE 9.4.1, p.118). By contrast, Te_NTN has an explicit T_GNSS_margin. A GNSS-free UE's Doppler pre-compensation error therefore has no dedicated sub-budget and must fit inside ±0.1 ppm together with oscillator and implementation error. My derivation: 0.1 ppm ~ 30 m/s range-rate, and since range-rate sensitivity to UE position is of order v_sat/range, km-level position errors may still fit; check this in the thesis.\n2) (G2 framing) The PHY specs do not care where the position comes from. 38.211 4.3.1 and 38.213 4.2 say 'UE position' / 'its own position', and the 38.211 symbol list (p.10) calls N_TA,adj^UE a 'UE-derived timing correction'. The GNSS dependence comes only from Stage-2 38.300 ('In this release'). A GNSS-free position estimate therefore plugs into the standard N_TA,adj^UE and Doppler formulas unchanged; only the Stage-2 rule would need to change.\n3) (H1/H2/G2 orbit model) The specs explicitly exempt ephemeris-update steps. 7.1C.2.1 (p.569) excludes 'a change of N_TA,adj^UE due to satellite position update' from the Tq_NTN/Tp_NTN limits, and 7.3C.2.2 (p.574) excludes N_TA,adj^UE and N_TA,adj^common changes from the TA-adjustment accuracy. The standard thus tolerates TA jumps when a new ephemeris is applied, consistent with a prediction error that grows between epochs (LEO test values: epochs every 2.56 s, validity 5 s; Table A.3.36.5-1, PDF p.2057).\n4) (G1/H4) The phrase 'accurate satellite position and velocity at the time of multi-RTT measurement' in 38.300 16.14.10 means the standard distinguishes accurate orbit data from the broadcast SIB19 ephemeris. The network-side method assumes the accurate one, which removes exactly the orbit-error nuisance the thesis studies.\n5) (S4/G2/H4) RAN4 background, outside the TS. I read two draft email-discussion summaries on www.3gpp.org: RAN4#98-bis-e [223] and RAN4#99-e [230], 2021, moderator Xiaomi; both are non-normative.\n- GNSS assumptions: CMCC proposed 'For GNSS accuracy, take 50m as the worst case and 20m as the typical case', with a worst-case Te of '(12+[5])*64*T_(c)'. Qualcomm wrote that the allowance 'should be at least 5*64*Tc (corresponding to 50m service link distance estimation error)', a one-way mapping. CATT proposed 'current requirements Te plus 2*∆Pos/c', a two-way mapping.\n- Ephemeris error: Xiaomi, Apple, CATT, Huawei, LGE and Qualcomm included satellite-ephemeris/position error in the UE-specific TA error. Huawei states that RAN4 agreed to count that error into the initial transmit timing error.\n- Consequences: 327.68*Tc is exactly 50 m/(3e8 m/s). The 17*64*Tc (~553 ns) NTN increment over terrestrial Te may contain more than the 166.7 ns GNSS margin, but the TS does not itemise it. I could not locate the final WF/CR that derived T_GNSS_margin.\n6) Minor:\n- 38.133 4.2.2.12 (p.238) adds 'T_GNSS is TTFF (Time To First Fix) of which value is left undefined in RRM spec' to NTN-carrier measurement delays, a further GNSS dependence.\n- All NTN RRM tests set ta-Common, ta-CommonDrift and ta-CommonDriftVariant to 0 (Table A.3.36.5-1, p.2057), so the common-TA residual (H3's analogue of a per-satellite time offset) is never exercised in conformance testing.\n- My files are in <karalama>/lit/3gpp_ntn_requirements/verifier/, with the RAN4 drafts in its ran4/ subfolder."
+   },
    "duzeltmeler": []
   },
   {

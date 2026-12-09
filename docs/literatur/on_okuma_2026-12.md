@@ -1,6 +1,6 @@
 # Literatür ön okuması — Aralık 2026
 
-> **Durum.** Taslak, 9 Aralık 2026. Çürütme katmanı sürüyor: on doğrulayıcı ajandan sekizi bitti, ikisi çalışıyor (Bölüm 6). Belge, doğrulayıcılar bittikçe güncellenir.
+> **Durum.** 9 Aralık 2026. Asistanın ön okuması ve çürütme katmanı tamamlandı: 21 okuma kaydı, on doğrulayıcı (Bölüm 6). Belge K2'de adayın kendi okumasıyla güncellenir.
 >
 > **Kimin için.** Aday için K2 kapısında başlangıç noktası, danışman paketi için de özgünlük bölümünün (Belge A §6) dayanağı. Bu, asistanın ön okumasıdır ve adayın okumasının yerine geçmez. Tezde bir kaynağa atıf yapılmadan önce aday ilgili bölümü kendisi okur. **K2 kararı adayındır.**
 
@@ -8,7 +8,11 @@
 
 - **Kapsam.** 21 okuma kaydının tamamı tam metinden okundu (A düzeyi). Kayıtlar 27 künyeye dayanıyor: 18 makale, bildiri ve tez ile 9 3GPP belgesi. Bir istisna var: MIT tezinin (Morrison 2025) yalnızca özeti okunabildi (B düzeyi).
 - **Alıntılar kaynakta var.** Okuyucuların 168 alıntısının hepsi kaynak metinde bulundu. Bunlardan 44 iddia ayrıca elle, bağlamıyla okundu; hepsi destekleniyor.
-- **Tam kapsama ya da çelişki yok.** Okuyucu hükümlerine göre hiçbir kaynak bir hedefi ya da hipotezi tam kapsamıyor, hiçbiri bir hipotezle çelişmiyor. Çürütme katmanı sürüyor.
+- **Tam kapsama ya da çelişki yok.** Okuyucu hükümlerine göre hiçbir kaynak bir hedefi ya da hipotezi tam kapsamıyor, hiçbiri bir hipotezle çelişmiyor. Çürütme katmanı bu sonucu değiştirmedi.
+- **Çürütme katmanı.** On doğrulayıcı, kararı taşıyan 11 okuma kaydını kaynağın kendisinden yeniden okudu (Bölüm 6).
+  - Okuyucuların 88 iddiasından 82'si doğrulandı. Çürütülen 6 iddianın hepsi ifade düzeyinde abartı.
+  - Belgelerdeki 39 cümlemizden 26'sı desteklendi, 13'ü abartılı bulundu, hiçbiri yanlış bulunmadı. Abartılı 13 cümle düzeltildi.
+  - 22 ilişki hükmüne itiraz edildi; bunlardan 7'si hükmü değiştirdi.
 - **G4 en çok daralan hedef.** Bachl, Lei ve Nabeel (2026), SSB'nin gerçek yapısından ölçüm varyansı türetiyor ve saat sapmasıyla kaymasını da içeren çok epoklu bir CRB'yi Monte Carlo ile doğruluyor. Doğrulayıcı bu kaynağın G4 için tehdidini "orta-yüksek" buldu. "G4'ün çoğu kapsanmış" ifademizi ise abartılı saydı. Açık kalanlar şunlar:
   - eşik etkisi ve PBCH çözme eşiği;
   - gerçekçi bağ bütçesi;
@@ -21,18 +25,23 @@
   - Asistanın kontrolüne göre makalenin "tek uydu, dört zaman dilimi" sonucu fiziksel olmayan bir geometriye dayanıyor. Gerçek bir geçişte koşul sayısı gecikme için 1e8–1e12, Doppler için 1e5–1e9 mertebesinde (Bölüm 5.1).
   - Yörünge hataları serbest bırakılırsa ölçümleri değiştirmeyen ortak hareketler kalır. Hangisinin tam olduğu hata modeline bağlı: uydu başına serbest konum ofsetlerinde ortak öteleme; Kepler öğeleriyle tanımlı hatalarda, Dünya'nın dönüşü varken, dönme ekseni etrafındaki ortak dönme (Bölüm 5.1). Bu yüzden harita önselsiz durumda hep rank eksik çıkar; anlamlı soru "hangi önsel ve hangi geometride iyi koşullu" sorusudur.
   - MIT tezinin (Morrison 2025) tam metni okunamadı. Özetine göre çok epoklu işbirliği ve Fisher bilgisiyle doğruluk sınırları içeriyor. Geçiş boyunca değişen geometriyle uydu başına ofsetleri ayırıyorsa G1'i daraltabilir; tez K2'den önce edinilmeli (Bölüm 8).
+  - 3GPP, terminalin GNSS'ine dayanmayan ağ tarafı bir konumlamayı zaten belirtiyor: tek uydulu çoklu RTT, aşağı bağlantı zamanlama kaymasıyla birlikte (TS 38.300 §16.14.10). Ama ağın uydu konumunu ve hızını doğru bildiğini varsayıyor. Gecikme ve hız ölçümüyle LEO konumlama kavramı bu yüzden yeni değil; G1'in özgünlüğü yalnızca yapılandırılmış nuisance kümesi altındaki tanımlanabilirlik haritasında (Bölüm 5.1).
 - **G2 kısmen kapsanmış; açık kısım 3GPP RAN4'ün açık sorusuyla örtüşüyor.**
-  - GNSS'siz konumdan TA ve Doppler ön-düzeltmesine giden zincir birçok çalışmada var.
+  - GNSS'siz konumdan TA ve Doppler ön-düzeltmesine giden zincir birçok çalışmada var. 3GPP de zinciri nitel olarak ve şirket sayılarıyla kuruyor: TR 38.742'nin ölçütlerinden biri "konuma dayalı ön-düzeltmeden sonra kalan uplink zamanlama ve frekans hatası" (Tablo 7.1.9.1). Doğrulayıcı bu yüzden TR'nin G2 tehdidini "düşük"ten "düşük-orta"ya çıkardı.
   - Yörünge ve saat hatasını GNSS'siz konum hatasına sınırla taşıyan iki çalışma var, ikisi de tek uyduyla: Khairallah ve Kassas (2024) deterministik en kötü durum sınırıyla, Ma vd. (2025, arXiv v2) MCRB ile. Ama hiçbiri bunu TA ve Doppler ön-düzeltme hatasına taşımıyor, önselli istatistiksel bir sınır kullanmıyor, çok uyduyla çalışmıyor ya da sonucu 3GPP gereksinimiyle karşılaştırmıyor.
   - Menzione vd. (2026), GNSS'siz öz-konumlamadan TA hatasına giden anlatıyı 3GPP PRACH sınırlarıyla zaten kuruyor; benzetimdeki efemeris ve uydu saati hataları TA sayılarına örtük olarak giriyor. Bu yüzden tezin iddiası bu taşımanın kendisi olamaz. İddia, sınır temelli ve ayrıştırılmış ele alış, yapılandırılmış nuisance'lar, Doppler ön-düzeltmesi ve H4 üzerine kurulmalı (Bölüm 5.2).
-  - RAN4 katkıları kullanıcı ve uydu konum hatalarını toplamalı biçimde bütçeliyor. "Konumlama hatası sınırlanabilir mi" sorusunu da açık bırakıyor.
+  - RAN4 katkıları kullanıcı ve uydu konum hatalarını toplamalı biçimde bütçeliyor. Başlangıç frekans doğruluğu gereksiniminin (±0,1 ppm) gevşetilmesi gerekip gerekmediğini de konumlama hatasının sınırlanıp sınırlanamayacağına bağlıyor (TR 38.742 §7.4).
+  - G2 bu yüzden dar biçimde yazılmalı: yörünge ve saat belirsizliğinin, yapılandırılmış nuisance'larla, sınır temelli (CRB, hibrit CRB) olarak TA ve Doppler ön-düzeltme hatasına taşınması.
+  - Karşılaştırma hedefi dikkatle seçilmeli. Zamanlama gereksinimi Te_NTN, GNSS konum hatası için açık bir pay içeriyor (T_GNSS_margin). ±0,1 ppm frekans gereksiniminde ise konum hatası payı yok. Üstelik bu gereksinim, yayınlanan efemerisle hesaplanan "ideal ön-düzeltilmiş" referansa göre tanımlı; efemeris hatası referansa da girdiği için gereksinimde görünmez. Yörüngeden gelen ön-düzeltme hatası bu yüzden PRACH toleranslarına ve ağ tarafı sınırlara karşı değerlendirilmeli (iki 3GPP doğrulayıcısı; Bölüm 5.2).
 - **H4'ü kapsayan kaynak bulunmadı.**
   - Mekanizmaya en yakın üç kaynak sönümlenmeyi hesaplamıyor: Khairallah ve Kassas 2024, Ma vd. 2025, Emenonye vd. 2026. Üçünün doğrulayıcıları da aynı sonuca vardı.
-  - TR 38.742, H4'ün saat kısmını destekliyor.
-  - H4 test edilirken başarı ölçütü açıkça tanımlanmalı: ağdaki fiziksel uplink hizalaması mı, yoksa TS 38.133 test referansı mı? (Bölüm 5.6)
+  - TR 38.742 H4'ün yalnızca saat kısmıyla tutarlı: zaman damgası tek başına saat ofsetini gecikmeden ayıramıyor. Yörünge hatasını ise toplamalı bir kaynak sayıyor (doğrulayıcı).
+  - H4'ün duyarlılık kısmının deneysel bir öncülü var. TR 38.742'de anılan bir şirket katkısında, iki uyduyla gecikme hatası koşuların %80'inde 0,1 µs'nin altında, konum hatası ise 1,2 km'ye kadar (R1-2603080, doğrulayıcının okuması). Modelde yapılandırılmış yörünge hatası yok, yani sönümlenme mekanizması sınanmıyor. Özgünlük mekanizmada ve onun sınır temelli analizinde.
+  - H4 test edilirken başarı ölçütü açıkça tanımlanmalı: ağdaki fiziksel uplink hizalaması mı, yoksa 3GPP test referansı mı? Zamanlamada (TS 38.133) ve frekansta (TS 38.101-5) test referansı gerçek kullanıcı konumuyla ve yayınlanan efemerisle kuruluyor (Bölüm 5.6).
 - **Standart motivasyonu.** RAN1, Rel-20'de terminal öz-konumlamasını değil, ağ destekli ön-düzeltmeyi seçti (TR 38.742 §8; RAN1#126 kararları, RP-262190). Tez bu yüzden "standardın yolu" olarak değil, şunların analizi olarak konumlanmalı:
   - öz-konumlama seçeneğinin sınırları;
   - genişletilen TAC ve FAC aralıklarının karşılaması gereken artık hatalar.
+- **GNSS bağımlılığı fizik katmanında değil.** TS 38.211 ve TS 38.213, terminale özgü TA düzeltmesini "UE konumu"ndan hesaplatıyor; GNSS demiyor. GNSS koşulu yalnızca Aşama 2 belirtimindeki "bu sürümde" kuralından geliyor (TS 38.300 §16.14.1). GNSS'siz bir konum kestirimi bu yüzden mevcut TA ve Doppler formüllerine değişmeden girer; değişmesi gereken yalnızca Aşama 2 kuralı (doğrulayıcı).
 - **Standarttan yeni bir model girdisi.** SIB19 efemerisi konumu 1,3 m, hızı 0,06 m/s adımla nicemliyor; yardım bilgisi 5–900 s geçerli (TS 38.331 V18.11.0 §6.3.2).
   - Hız nicemlemesi, efemeris çağından bu yana geçen süreyle doğrusal büyüyen bir hata üretir. Görüş doğrultusunda RMS değeri 60 s'de 1,1 m, 900 s'de 15,6 m; bu, 7 ns ve 104 ns TA hatası demek.
   - Bu hata uydudan uyduya bağımsızdır, yani yörünge belirleme kusursuz olsa bile kalan en küçük hatadır. Hem N2 aşaması hem H4 testi için somut bir girdidir (Bölüm 7).
@@ -126,8 +135,8 @@ Okuma düzeyleri:
 | vsat_rach_2609 | menzione2026enhancing | G2 | A | arXiv v1 | 1/7/0/0/0 | 2 | düşük/orta/orta | iddia 7/8 doğrulandı; cümle: 3 destek, 1 abartılı |
 | jrc147995_single_sat | menzione2026enhancing | G2 | A | arXiv v1 (JRC kaydı yalnızca künye) | 2/6/0/0/0 | 2 | düşük/orta/orta | iddia 8/8 doğrulandı; cümle: 3 destek, 1 abartılı |
 | ojcoms2026_pss_gnssfree | gallardoduval2026towards | G2 | A | yayıncı PDF'i | 3/3/1/1/0 | 2 | yok/düşük/düşük | planlanmadı |
-| 3gpp_rel20_gnss_resilient | 3gpp_tr38742, 3gpp_rp261568, 3gpp_rp262891 | G2 | A | TR 38.742 V20.0.0; RP-261568, RP-262891 | 8/0/0/0/0 | 2 | düşük/düşük/düşük | bekliyor |
-| 3gpp_ntn_requirements | 3gpp_ts38133, 3gpp_ts38101_5, 3gpp_ts38300, 3gpp_ts38211, 3gpp_ts38213 | G2 | A | TS 38.133 ve 38.101-5 V19.6.0; 38.300, 38.211, 38.213 ilgili maddeler | 5/3/0/0/0 | 2 | yok/düşük/düşük | bekliyor |
+| 3gpp_rel20_gnss_resilient | 3gpp_tr38742, 3gpp_rp261568, 3gpp_rp262891 | G2 | A | TR 38.742 V20.0.0; RP-261568, RP-262891 | 8/0/0/0/0 | 2 | düşük/düşük/düşük | iddia 6/8 doğrulandı; cümle: 3 abartılı, 3 destek |
+| 3gpp_ntn_requirements | 3gpp_ts38133, 3gpp_ts38101_5, 3gpp_ts38300, 3gpp_ts38211, 3gpp_ts38213 | G2 | A | TS 38.133 ve 38.101-5 V19.6.0; 38.300, 38.211, 38.213 ilgili maddeler | 5/3/0/0/0 | 2 | yok/düşük/düşük | iddia 8/8 doğrulandı; cümle: 5 destek |
 | ssb_crb_ntn | bachl2026achievable | G4 | A | arXiv v1 | 5/2/0/1/0 | 2 | düşük/yok/orta | iddia 8/8 doğrulandı; cümle: 3 destek, 1 abartılı |
 | you2024_ical | you2024integrated | G4 | A | arXiv v1 | 8/0/0/0/0 | 2 | yok/yok/düşük | planlanmadı |
 | mit_jcls | morrison2024sidelink, morrison2025joint | G4 | A | IEEE sürümü (NSF PAR); tezin yalnızca özeti | 3/4/1/0/0 | 3 | orta/yok/düşük | iddia 8/8 doğrulandı; ek kontrol 6/6; cümle: verilmedi |
@@ -141,7 +150,6 @@ Okuma düzeyleri:
 - **Elle:** bağlamıyla elle okunan iddia sayısı.
 - **Tehdit:** okuyucunun G1, G2 ve G4 için tehdit hükmü.
 - **Çürütme:** çürütme ajanının sonucu.
-  - "bekliyor": ajan çalışıyor.
   - "planlanmadı": bu kayıt için çürütme ajanı yok.
 
 ## 4. Hedef ve hipotez ilişkileri
@@ -163,7 +171,7 @@ Okuma düzeyleri:
 | vsat_rach_2609 | ilgili | kısmen | – | kısmen | – | –\* | ilgili | – |
 | jrc147995_single_sat | ilgili | kısmen | – | kısmen | ilgili\* | ilgili | ilgili | – |
 | ojcoms2026_pss_gnssfree | – | ilgili | – | kısmen | – | – | – | – |
-| 3gpp_rel20_gnss_resilient | ilgili | kısmen | – | ilgili | – | ilgili | – | destekler |
+| 3gpp_rel20_gnss_resilient | ilgili | kısmen | – | ilgili | – | ilgili\* | – | destekler\* |
 | 3gpp_ntn_requirements | ilgili | destekler | – | ilgili | – | ilgili | ilgili | ilgili |
 | ssb_crb_ntn | ilgili | – | – | kısmen | – | – | – | – |
 | you2024_ical | destekler | – | – | kısmen | – | – | – | – |
@@ -217,6 +225,11 @@ Hedefler ve hipotezler denetimin `RESEARCH_GAP_ANALYSIS.md` ve `THESIS_PROPOSAL.
   - Hata, RSW çerçevesine analitik olarak eşleniyor.
   - Efemeris, konumu bilinen bir alıcıyla izleniyor; yani çapalı mimari.
 - **Bilinen başka bir sonuç.** Efemeris önselli hibrit CRB'nin kendisi yeni değil: Fan vd. 2026 (B düzeyi) ve klasik Ho–Chan ile Sun–Ho çizgisi (eleştirmen).
+- **3GPP (iki 3GPP doğrulayıcısı).**
+  - TS 38.300 §16.14.10 ile TS 38.133 §9.9C.4 ve §10.1.25C, ağ tarafında tek uydulu çoklu RTT konumlamayı belirtiyor. Gözlemler terminal ve gNB alma-gönderme farkları ile aşağı bağlantı zamanlama kayması (mesafe hızı türünden bir gözlem). Çekirdek ağa "ölçüm anında doğru uydu konumu ve hızı" veriliyor; yani yöntem, tezin incelediği yörünge hatasını varsayımla dışarıda bırakıyor. Doğrulayıcı bu yüzden G1 tehdidini "yok"tan "düşük"e çıkardı.
+  - R1-2603080 (TR 38.742'nin [49] numaralı kaynağı): çok uydulu aşağı bağlantı zaman damgalarından konumu ve terminal saat sapmasını kısıtlı en küçük karelerle çözüyor. Terminal saat kayması ile uydu konum kaymasını bağımsız, kesik Gauss gürültüye (30 ve 50 ns) katıyor; CRB yok.
+  - R1-2601963 ([16]): 50 ns'lik uydular arası eşzamanlama hatası, DL-TDOA'nın %95'lik yatay hatasını 67,6 m'den 334 m'ye çıkarıyor (0° enlem, 20° maske). Bu bir uydu saati artığı; TR bunu hiç anmıyor.
+  - Bu katkıları asistan okumadı; doğrulayıcı kendi metinlerinden okudu.
 
 **Asistanın kontrolü.** Kaynak: `docs/literatur/tek_uydu_kosul.py` ve çıktısı.
 
@@ -253,7 +266,7 @@ Eleştirmen bu bileşimi kapsayan bir çalışma bulamadı.
   - Zhou vd. 2025 (SPOC, eşzamanlı konumlama ve yörünge düzeltmesi, çapasız) yalnızca özetinden okundu.
   - Morrison'un MIT tezi (2025) yalnızca özetinden okundu. Özete göre tez, zaman boyunca bir yumuşak bilgi filtresi ve Fisher bilgisiyle "konumlama ve eşzamanlama doğruluk sınırları" içeriyor. MIT DSpace bir CAPTCHA sayfası döndürüyor; arXiv ya da dergi sürümü bulunamadı. Doğrulayıcıya göre tez, geçiş boyunca değişen geometrinin uydu başına ofsetleri ayırdığı çok epoklu bir FIM içeriyorsa H3'e değer ve G1 tehdidini orta-yükseğe çıkarır.
 
-**Hüküm:** kısmen kapsanmış. G1, "hibrit CRB" olarak değil, "yapılandırılmış nuisance ve önsel altında Kepler geometrisinde koşul sayısı haritası" olarak ayakta.
+**Hüküm:** kısmen kapsanmış. G1, "hibrit CRB" olarak değil, "yapılandırılmış nuisance ve önsel altında Kepler geometrisinde koşul sayısı haritası" olarak ayakta. 3GPP'nin ağ tarafı çoklu RTT konumlaması ve şirket katkıları kavramı yeni olmaktan çıkarıyor; harita ise hiçbirinde yok.
 
 ### 5.2 G2 — GNSS'siz uplink senkronizasyonu
 
@@ -288,13 +301,26 @@ Eleştirmen bu bileşimi kapsayan bir çalışma bulamadı.
   - Baz istasyonlarıyla MAP yörünge kalibrasyonundan sonra bile konum hatası bir tabana oturuyor: en yüksek güçte (80 dBm) yaklaşık 120 m, sınır yaklaşık 37 m (Şekil 9).
 - **He vd. (2026).** GNSS tabanlı ön-düzeltmeden sonra kalan TA hatasını inceliyor. Efemeris ve kullanıcı konumu hatalarını bağımsız terimler olarak topluyor (Denk. 11).
 - **TR 38.742 ve durum raporları.**
-  - Çözüm 2A (tek ya da çok uydulu DL-TDOA): elverişli koşullarda yaklaşık 1 km ya da daha iyi (§7.1.9.3).
-  - Öneri: referans konuma ya da ağın verdiği TA ve Doppler bilgisine dayalı ön-düzeltme (§8).
-  - RAN1#126, bu ön-düzeltmeyi ve genişletilmiş TAC ile FAC aralıklarını kabul etti (RP-262190).
+  - Çözüm 2A (DL-TDOA, §7.1.9.3). Birçok şirkete göre çok uydulu DL-TDOA, elverişli konuşlanma ve görünürlük koşullarında yaklaşık 1 km ya da daha iyi kaba konum verebilir. Bazı şirketlere göre tek uydulu DL-TDOA uzun ölçüm süresi gerektirebilir ve ancak birkaç km doğruluk verebilir; gerçekçi saat kayması, LO doğruluğu ve sınırlı arama pencereleri başarımı belirgin biçimde düşürebilir. Bir şirket, TS 38.214'teki PRS arama penceresi sınırları uygulanınca belirgin bir düşüş bildiriyor.
+  - §7.1.9.3'e göre yaklaşık 1 km doğruluk, PRACH ön-düzeltmesini mevcut formatların toleransı içinde tutabilir. TR'nin ölçütlerinden biri doğrudan G2'nin büyüklüğü: "konuma dayalı ön-düzeltmeden sonra kalan uplink zamanlama ve frekans hatası" (Tablo 7.1.9.1).
+  - TR'deki en yakın hata-gereksinim eşlemesi ETRI'nin katkısı ([41], §7.1.11.3): zaman damgalarıyla, başucu hüzmesinde birleşik gecikme ve Doppler kesinti olasılığı yaklaşık %0,2 (LEO 600 km, 2 GHz, PRACH C2, 1,6 s pencere). Yörünge hatası yok.
+  - §7.2.3.2'nin nitel sonucu: kullanıcı konumundaki belirsizlik ve yörünge dinamiği, kestirilen ile gerçek uplink frekans ofseti arasında uyumsuzluk yaratabilir; açık döngü düzeltme gereken frekans doğruluğunu korumaya yetmez.
+  - Senaryo 2 (önceden alınmış GNSS konumu, X km konum belirsizliği), LEO 600 km. Kısa PRACH formatlarında X = 1 km'de birçok format çalışıyor, X = 5 km'de yalnızca C2-15 (Tablo 6.1.5-8, S bandı). Uzun formatlarda X = 5 km'de Format 0–2 (Tip A ve B) ile sınırsız Format 3 çalışıyor; X = 10 km'de Format 1 ve 2 Tip B hâlâ çalışıyor (Tablo 6.1.5-7).
+  - Öneri (§8): ilk erişim için referans konuma ya da ağın verdiği TA ve Doppler bilgisine dayalı ön-düzeltme. DL-TDOA ile öz-konumlama (Çözüm 2A) öneriler arasında yok. §8'in notuna göre öneri, çalışma kaleminin tasarım kısıtına dayanıyor; kısıt olmasaydı farklı olabilirdi.
+  - RAN1#126, bu ön-düzeltmeyi ve genişletilmiş TAC ile FAC aralıklarını kabul etti (RP-262190). RAN1#127, TA kayma hızının birikmiş kapalı döngü frekans ayarından türetilmesini (TA_drift = FA/f_UL) belirtime eklemeye karar verdi. Değişiklik istekleri RAN#114'e (7–10 Aralık 2026) sunuldu; henüz belirtimde değil (RP-262891, doğrulayıcı).
+  - Yöntem notu (doğrulayıcı). TR'nin ilk erişim sonuçları analitik bir en kötü durum hesabı (§6.1). Bağlı mod sonuçları şirketlerin bildirdiği değerlendirmeler (§6.2.3). §7 çoğunlukla şirket görüşlerinin nitel bir derlemesi. TR'de yörünge hatası için model ya da Fisher/CRB türü bir sınır yok; uydu saati artığı hiç geçmiyor ("clock" geçişlerinin hepsi terminal saati).
 - **RAN4.** Asistan alıntıları indirilen metinde buldu.
   - R4-2606933, gidiş-dönüş gecikme kestirim hatasını kullanıcı ve uydu konum hatalarının toplamı olarak yazıyor: "Tp = Tp,ue + Tp,sat". Sayısal değerler hâlâ [X] m ve [Y] m.
   - R4-2607873'te CMCC'ye göre Çözüm 2A, Te_NTN'yi hem kullanıcı konumu hem uydu hatasıyla genişletiyor.
   - Aynı belgede Ericsson, RAN4'ün "konumlama hatasının sınırlanıp sınırlanamayacağını" tartışması gerektiğini; sınırlanamıyorsa açık döngü frekans gereksiniminin gereksiz olduğunu yazıyor.
+- **RAN4, GNSS'siz işletim (RP-262891; doğrulayıcının okuması).**
+  - Terminal frekans hatası, terminalin elindeki bilgiyle (GNSS konumu ya da referans konum, efemeris, açık frekans ayarı komutları) hesaplanan "ideal ön-düzeltilmiş" frekansa göre tanımlanıyor (RAN4#120-bis).
+  - Te_NTN (RAN4#121). Dünya'ya göre hareket eden hücrelerde GNSS hatası da uydu hatası da çıkarıldığı için karasal değerler geçerli (12·64·Tc ≈ 0,39 µs); bu kabul edildi. Dünya'ya sabit hücrelerde yalnızca GNSS hatası çıkarılıyor; seçenekler 19, 16 ve 17·64·Tc (yaklaşık 0,62, 0,52 ve 0,55 µs) hâlâ açık.
+  - TR 38.742 §7.4 (RRM): Te_NTN'nin "referans konum kullanımı, eskimiş UE konumu, uydu konum hatası ya da alternatif konumlama yöntemleri"ni hesaba katması gerekebilir. G2 için doğrudan bir bağlantı noktası.
+- **Gereksinimlerin yapısı (ntn doğrulayıcısı).**
+  - Zamanlama ve frekans asimetrik bütçeleniyor. Te_NTN'de GNSS konum hatası için açık bir pay var (T_GNSS_margin). TS 38.101-5 ise GNSS'i hiç anmıyor: ±0,1 ppm gereksiniminde konum hatası payı yok ve testte terminal konumu önceden veriliyor (Ek G.4.2). GNSS'siz bir terminalin Doppler ön-düzeltme hatası, ayrı bir alt bütçe olmadan, osilatör ve uygulama hatasıyla birlikte ±0,1 ppm'e sığmak zorunda.
+  - Doğrulayıcının mertebe hesabı: 0,1 ppm yaklaşık 30 m/s mesafe hızı. Mesafe hızının kullanıcı konumuna duyarlılığı v_uydu/mesafe mertebesinde; 1000 km mesafede yaklaşık 7,5·10⁻³ 1/s (asistanın sayısal örneği). Yani birkaç km'lik konum hatası bile sığabilir. Tezde sınanmalı.
+  - Efemeris güncellemesindeki sıçramalar muaf. Uydu konumu güncellenince N_TA,adj^UE'deki değişim zamanlama sınırlarına girmiyor (TS 38.133 §7.1C.2.1); TA ayarı doğruluğu da bunu kapsamıyor (§7.3C.2.2). Bu, efemeris çağları arasında büyüyen bir öngörü hatasıyla tutarlı. LEO testlerinde efemeris çağı 2,56 s'de bir, geçerlilik 5 s (Tablo A.3.36.5-1).
 - **Wang vd.'yi atıf yapan çalışmalar, yalnızca OpenAlex özetinden (doğrulayıcı).** Qin, Li ve Cheng (CISCE 2026): tek uydudan pseudorange ve Doppler ile konum, saat ofseti ve kaymasını yükseklik açısına göre ağırlıklandırarak birlikte kestiriyor (G1 nuisance'ları, G4). Yeo ve Lee (IEEE Access 2024): ölçülen aşağı bağlantı zaman kaymasından EKF ile GNSS'siz uplink TA kuruyor (G2, H4). İkisi de okunmadı.
 - **Eleştirmen, B düzeyi.** Aynı zincir SPIN (2023), Qi vd. (2025) ve SN2'de (2025) de var. SPIN ve SN2'nin tam metnine ulaşılamadı; G2'yi daraltabilecek iki kaynak bunlar.
 
@@ -303,11 +329,11 @@ Eleştirmen bu bileşimi kapsayan bir çalışma bulamadı.
 - hatanın TA ve Doppler ön-düzeltme hatasına eşlenmesi;
 - en kötü durum sınırı ya da uyumsuzluk analizi yerine önselli istatistiksel sınır (hibrit CRB, Schur tümleyeni);
 - çok uydulu ortak kestirim;
-- TS 38.133 ve TS 38.101-5 gereksinimleriyle karşılaştırma.
+- PRACH toleransları, Te_NTN ve ağ tarafı sınırlarla karşılaştırma. ±0,1 ppm, efemeris hatasını tanım gereği dışarıda bıraktığı için tek başına uygun hedef değil.
 
-Bu, RAN4'ün açık sorusuyla ("sınırlanabilir mi") doğrudan örtüşüyor.
+Bu, RAN4'ün başlangıç frekans doğruluğu için sorduğu soruyla ("konumlama hatası sınırlanabilir mi") doğrudan örtüşüyor.
 
-**Hüküm:** zincirin kendisi yeni değil. Yörünge ve saat hatasından konum hatasına sınır temelli ilk halka da tek uydu için yapılmış: deterministik olarak Khairallah ve Kassas, MCRB ile Ma vd. Doğrulayıcılar bu alt iddia için tehdidi "yüksek" ve "düşük-orta" buldu; G2'nin bütünü için "orta" hükmüne katıldılar. Önselli istatistiksel sınırla, çok uyduyla, TA ve Doppler ön-düzeltme hatasına kadar taşınan ve gereksinimle karşılaştırılan analiz açık görünüyor; tezin en ayırt edici parçası bu. Benzetimle örtük taşıma Menzione vd.'de var; özgünlük taşımanın kendisinde değil, sınır temelli ve ayrıştırılmış ele alışta, Doppler tarafında ve H4'te. Konumlama 3GPP'nin seçtiği yol olarak değil, şu ikisinin analizi olarak sunulmalı (eleştirmenin önerisi):
+**Hüküm:** zincirin kendisi yeni değil. Yörünge ve saat hatasından konum hatasına sınır temelli ilk halka da tek uydu için yapılmış: deterministik olarak Khairallah ve Kassas, MCRB ile Ma vd. Doğrulayıcılar bu alt iddia için tehdidi "yüksek" ve "düşük-orta" buldu; G2'nin bütünü için "orta" hükmüne katıldılar. Önselli istatistiksel sınırla, çok uyduyla, TA ve Doppler ön-düzeltme hatasına kadar taşınan ve gereksinimle karşılaştırılan analiz açık görünüyor; tezin en ayırt edici parçası bu. Benzetimle örtük taşıma Menzione vd.'de var; özgünlük taşımanın kendisinde değil, sınır temelli ve ayrıştırılmış ele alışta, Doppler tarafında ve H4'te. 3GPP de zinciri nitel olarak ve şirket sayılarıyla kuruyor (TR 38.742 Tablo 7.1.9.1). G2 bu yüzden dar biçimde yazılmalı: yörünge ve saat belirsizliğinin, yapılandırılmış nuisance'larla, sınır temelli olarak TA ve Doppler ön-düzeltme hatasına taşınması. Konumlama 3GPP'nin seçtiği yol olarak değil, şu ikisinin analizi olarak sunulmalı (eleştirmenin önerisi):
 
 - öz-konumlama seçeneğinin sınırları;
 - genişletilen TAC ve FAC aralıklarının karşılaması gereken artık hatalar.
@@ -359,7 +385,8 @@ Bu, RAN4'ün açık sorusuyla ("sınırlanabilir mi") doğrudan örtüşüyor.
   - Bachl vd. 40° maskeyle uydu başına yayın en çok yaklaşık 100 s sürdüğünü veriyor (330 km). Bu, kısa pencere testlerinin geometrisini sınırlar. Tezin 550 km senaryosunda geçiş daha uzun.
   - Menzione vd. (2026, s. 17–18): ilk kayma kestirimi, FoA hataları ile uydu efemerisinin izdüşüm hatasıyla sınırlanıyor; yani tek epokta efemeris hız hatası ile mesafe hızı ofseti karışıyor. Tek uydu izlendiğinden terminal kayma durumu uyduya özgü frekans ofsetini de emer. Doğrulayıcıya göre H2 ile bağ zayıf: pencere uzunluğu incelenmiyor ve uydu saatinin kararlılığı ihmal ediliyor.
   - Khairallah ve Kassas, tek uyduda alıcı ile uydu arasındaki fark kaymasını (yani uyduya özgü frekans ofsetini) along-track hatayla birlikte kestiriyor, ama konumu bilinen bir alıcıyla ve sıkı bir önselle. Doğrulayıcıya göre H2 orada sınanmıyor: çapa, sıkı frekans ofseti önseli ve ayrılabilirlik analizinin yokluğu yüzünden.
-- **H3.** Saroufim ve Kassas (2025, Teorem 1) efemeris ve zamanlama hatasını ayırıyor, ama konumu bilinen sabit bir alıcıyla. Yani doğrudan fakat çapalı bir öncül var. Tezin H3'ü çapasız durum için anlamlı. Saroufim–Kassas'ın tam metni K2'de A düzeyinde okunmalı. Khairallah ve Kassas'ın çapalı tek geçişinde radyal konum 100 m önselinin altına inmiyor; saat sapması da 5 dakikada yalnızca yaklaşık 300 m'den 100 m'nin altına iniyor (Şekil 4 ve 7, şekilden okuma). Bu, radyal ofset ile zaman ofsetinin tek geçişte zayıf ayrıldığıyla tutarlı, ama makale bunu incelemiyor. Menzione vd.'nin benzetiminde hüzme başına sapma, her hüzme değişiminde yeniden çekiliyor; Dünya'ya göre hareket eden hüzmelerde bu yaklaşık 20 s'de bir oluyor (Şekil 3, doğrulayıcının okuması). H3 için önemli: böyle bir mimaride uydu başına zaman ofseti geçiş boyunca sabit değil, hüzme başına parça parça sabit olabilir.
+  - 3GPP. TR 38.742 §7.2.2.5'teki karışma (TA kaymasının frekans ayarı davranışından her zaman güvenilir biçimde çıkarılamayabileceği) ağ tarafında, bağlı modda ve terminal osilatörüyle ilgili. Doğrulayıcıya göre H2 ile ilişkisi teğet. TS 38.300 §16.14.2.2 besleyici bağ Doppler'ini ve aktarıcı frekans hatasını ağ uygulamasına bırakıyor. Uydu başına bir frekans ofseti bu yüzden makul bir model seçimi, ama belirtim büyüklüğü hakkında bir şey söylemiyor: H2'nin öncülüyle tutarlı, kanıtı değil.
+- **H3.** Saroufim ve Kassas (2025, Teorem 1) efemeris ve zamanlama hatasını ayırıyor, ama konumu bilinen sabit bir alıcıyla. Yani doğrudan fakat çapalı bir öncül var. Tezin H3'ü çapasız durum için anlamlı. Saroufim–Kassas'ın tam metni K2'de A düzeyinde okunmalı. Khairallah ve Kassas'ın çapalı tek geçişinde radyal konum 100 m önselinin altına inmiyor; saat sapması da 5 dakikada yalnızca yaklaşık 300 m'den 100 m'nin altına iniyor (Şekil 4 ve 7, şekilden okuma). Bu, radyal ofset ile zaman ofsetinin tek geçişte zayıf ayrıldığıyla tutarlı, ama makale bunu incelemiyor. Menzione vd.'nin benzetiminde hüzme başına sapma, her hüzme değişiminde yeniden çekiliyor; Dünya'ya göre hareket eden hüzmelerde bu yaklaşık 20 s'de bir oluyor (Şekil 3, doğrulayıcının okuması). H3 için önemli: böyle bir mimaride uydu başına zaman ofseti geçiş boyunca sabit değil, hüzme başına parça parça sabit olabilir. 3GPP'de de bir örnek var: R1-2601963'te 50 ns'lik (yaklaşık 15 m) uydular arası eşzamanlama hatası DL-TDOA hatasına baskın (Bölüm 5.1). Tüm NTN RRM uygunluk testlerinde ise ortak TA parametreleri sıfır; yani uydu başına zaman ofsetinin 3GPP'deki karşılığı testte hiç sınanmıyor (TS 38.133 Tablo A.3.36.5-1).
 
 ### 5.6 H4 — Ön-düzeltmede yörünge hatasının sönümlenmesi
 
@@ -372,7 +399,11 @@ Bu, RAN4'ün açık sorusuyla ("sınırlanabilir mi") doğrudan örtüşüyor.
 - **Emenonye vd. (2026).** Makale H4'ü ele almıyor. Ek A'daki gradyan yapısından çıkan, bizim çıkarımımız: kullanıcıya ve tüm uydu ofsetlerine uygulanan ortak öteleme ve hız kayması, tüm gecikmeleri ve Doppler'leri değiştirmiyor. Doğrulayıcının notu: makalenin ortak modelinde bu doğrultu konuma emilmiyor, tanımlanamıyor. Emilme ancak terminalin inanılan yörüngeyi kullandığı uyumsuz modelde ortaya çıkar; H4'ün mekanizması budur ve makale bu durumu incelemiyor. Bu yüzden makaleye yalnızca gradyan yapısı için atıf yapılmalı, H4 bağlantısı tezin kendi türetimi olarak sunulmalı.
 - **Morrison (MILCOM 2024).** Makale H4'ü ele almıyor: TA, uplink zamanlaması, Doppler ya da yörünge hatası yok. Doğrulayıcının kendi çıkarımı: uydu başına saat ofsetleri (H3'e göre radyal yörünge ofsetlerine denk) önselsiz serbest bırakılırsa, saatin mesafeden ayrılmasından kalan terim görüş doğrultusundaki konum hatası kadar büyük olur. Yani H4'teki sönümlenme, bu terimler üzerinde önsel ya da zamanla değişen geometri gerektirir. Bu, H4'ün kendi çekincesiyle ("artığı, terminal saat sapmasının mesafeden ne kadar iyi ayrıldığı belirler") tutarlı; onu çürütmüyor.
 - **Wang vd. (2021).** Yalnızca yörünge hatasız taban durum. Efemeris kusursuz olduğu için Senaryo 1'deki TA hatası, konum hatasının birinci uydu doğrultusundaki bileşeninden ibaret; yörünge hatası sönümlendikten sonra kalan bir artık değil. Doğrulayıcının kendi çıkarımı: tek uydulu TDOA ve FDOA çözümünün yer izine göre neredeyse ayna simetrik bir eşi var ve mesafe geçmişi neredeyse aynı. Bu tür bir hata TA'da pek görünmez, çünkü TA yalnızca konum hatasının görüş doğrultusundaki bileşenine bağlı.
-- **TR 38.742, §7.1.11.3.** Aşağı bağlantı zaman damgası tek başına kullanıcı saat ofsetini tek yönlü gecikmeden ayıramıyor. Bu, H4'ün saat kısmını destekliyor.
+- **TR 38.742.**
+  - §7.1.11.3: birçok şirkete göre aşağı bağlantı zaman damgası tek başına kullanıcı saat ofsetini tek yönlü gecikmeden ayıramıyor. Doğrulayıcıya göre bu, H4'ün yalnızca saat kısmıyla tutarlı; yörünge hatasının sönümlenmesi ele alınmıyor. Aynı çözümün metni saat hatası, gecikme ve Doppler'in birlikte kestirimini de anlatıyor; sınırlama yalnızca tek başına kullanılan zaman damgası için.
+  - §7.1.9.1, H4'ün düzenini adlandırıyor ama incelemiyor: terminal, kestirdiği konumu efemerisle birlikte uplink zaman ve frekans ön-düzeltmesinde kullanabilir.
+  - §7.2.5, yalnızca ön-düzeltme için kullanılan bir "UE sözde-konumu" tanımlıyor. §7.2.5.5'e göre PAC, birleşik TAC ve FAC'tan temelde farklı bir yardım bilgisi vermiyor. Kavram H4'e yakın: önemli olan konumun doğruluğu değil, ön-düzeltmeyi doğru yapması.
+  - R1-2603080 (TR'nin [49] numaralı kaynağı; doğrulayıcının okuması). İki uyduyla 1,52 s'de tek yönlü gecikme hatası koşuların %80'inde 0,1 µs'nin altında, konum hatası ise "hemen her durumda" 1,2 km'nin altında. Bu, H4'ün duyarlılık kısmı için deneysel bir öncül. Ama model yalnız gürültü içeriyor; yapılandırılmış yörünge hatası yok, yani sönümlenme mekanizması sınanmıyor. TR'deki "üç uyduyla yaklaşık 570 m" sayısı katkının metninde yok; yalnızca TR'nin ifadesi olarak anılmalı.
 - **Zhu vd. (2024).** Frekans tarafında benzer bir yapı var. Uplink frekans hatası 2·Δf_lo; hedef uydunun konum hatasından gelen Doppler hatası sönümleniyor. Ama bu konum hatası için gösteriliyor, yörünge hatası için değil. TA tarafında makale H4'ün tersini yapıyor: TA yalnızca kestirilen konumdan hesaplanıyor.
 
 **Sönümlenmeyi baştan dışlayan bütçeler.** H4'ün sınayacağı karşı varsayım bunlar.
@@ -381,13 +412,17 @@ Bu, RAN4'ün açık sorusuyla ("sınırlanabilir mi") doğrudan örtüşüyor.
 - **Menzione vd. (2026).** TA hatası, kestirilen ile gerçek konumun aynı uyduya olan geometrik gecikme farkı (s. 26). Yörünge hatası eşlemede yer almıyor ve sönümlenme tartışılmıyor (doğrulayıcı).
 - **RAN4.** R4-2606933, Tp = Tp,ue + Tp,sat. Eleştirmene göre Huawei, CMCC ve Qualcomm da toplamalı bütçeliyor; Nokia da Te'yi gerçek konuma göre değerlendiriyor.
 - **TR 38.742 (§7.2.2.2 ve §7.4).** Efemeris hatası ile uydu konum hatası, toplamalı artık zamanlama kaynakları olarak yazılıyor.
+- **RAN4, GNSS'siz işletim (RP-262891).** Uydu konum hatası payı yalnızca Dünya'ya göre hareket eden hücrelerde, "UE kestiriminin ürettiği bir hata olmadığı" için kaldırıldı. Dünya'ya sabit hücrelerin Te_NTN seçenekleri karasal değerden büyük kalıyor (19, 16 ya da 17·64·Tc; karasal 12·64·Tc). Bu, H4'e zıt bir varsayım, ama onu sınamıyor.
+- **RAN4, 2021 taslakları (Rel-17; doğrulayıcının okuması, normatif değil).** Xiaomi, Apple, CATT, Huawei, LGE ve Qualcomm uydu efemeris hatasını terminale özgü TA hatasına katıyor. Huawei'ye göre RAN4 bu hatanın ilk iletim zamanlama hatasına sayılmasında anlaştı. Yani Te_NTN, belirtimin ayrıca yazmadığı örtük bir efemeris payı içeriyor olabilir.
 
-**Başarı ölçütü çekincesi.** Okuyucu çıkarımı, eleştirmenin Nokia notuyla tutarlı. TS 38.133'ün test referansı, TA'yı gerçek kullanıcı konumu ve yayınlanan efemerisle kuruyor (A.14.3.1.1.2; testte kullanıcı konumu AT komutuyla veriliyor). Uyum bu referansa göre ölçülürse, öz-konumlama kestiriminin emdiği yörünge hatası terminale ceza olarak yazılır. Bu, ağdaki fiziksel uplink hizalaması iyileşse bile olur. Bu yüzden tez iki ölçütü ayrı ayrı raporlamalı:
+**Başarı ölçütü çekincesi.** Okuyucu çıkarımı, eleştirmenin Nokia notuyla tutarlı; ntn doğrulayıcısı da doğruladı. TS 38.133'ün test referansı, TA'yı gerçek kullanıcı konumu ve yayınlanan efemerisle kuruyor (§7.1C.2 ve A.14.3.1.1.2; testte kullanıcı konumu AT komutuyla veriliyor). Uyum bu referansa göre ölçülürse, öz-konumlama kestiriminin emdiği yörünge hatası terminale ceza olarak yazılır. Bu, ağdaki fiziksel uplink hizalaması iyileşse bile olur.
 
-- **(a) Fiziksel hizalama:** uplink sinyalinin ağın referans noktasındaki zamanlama hatası. H4 bununla ilgili.
-- **(b) Test referansından sapma:** TS 38.133 anlamında uyumluluk.
+Frekansta da yapı aynı. ±0,1 ppm, terminalin elindeki bilgiyle (konum, efemeris, frekans ayarı komutları) hesaplanan "ideal ön-düzeltilmiş" frekansa göre ölçülüyor ve testte konum önceden veriliyor (TS 38.101-5 §6.4.1 ve Ek G.4.2; RP-262891). Efemeris hatası referansa da girdiği için gereksinimde görünmez; konum hatası ise tümüyle terminale yazılır. Bu yüzden tez iki ölçütü, zamanlama ve frekans için ayrı ayrı raporlamalı:
 
-**Hüküm:** H4'ü kapsayan kaynak yok. Eleştirmen de aynı sonuca vardı. H4 en ayırt edici aday olmaya devam ediyor. SIB19 nicemlemesi (Bölüm 7) H4 için somut bir test durumu sağlıyor: uydudan uyduya bağımsız olduğu için tam sönümlenmesi beklenmez.
+- **(a) Fiziksel hizalama:** uplink sinyalinin ağın referans noktasındaki zamanlama ve frekans hatası; PRACH toleranslarına ve ağ tarafı sınırlara karşı. H4 bununla ilgili.
+- **(b) Test referansından sapma:** Te_NTN (TS 38.133) ve ±0,1 ppm (TS 38.101-5) anlamında uyumluluk.
+
+**Hüküm:** H4'ü kapsayan kaynak yok; eleştirmen ve iki 3GPP doğrulayıcısı da aynı sonuca vardı. Duyarlılık gözleminin (gecikme hatası konum hatasından çok küçük) bir 3GPP katkısında deneysel öncülü var; özgünlük sönümlenme mekanizmasında ve onun sınır temelli analizinde. H4 en ayırt edici aday olmaya devam ediyor. SIB19 nicemlemesi (Bölüm 7) H4 için somut bir test durumu sağlıyor: uydudan uyduya bağımsız olduğu için tam sönümlenmesi beklenmez.
 
 ### 5.7 Çerçeve: ISAC
 
@@ -448,7 +483,7 @@ Bu, RAN4'ün açık sorusuyla ("sınırlanabilir mi") doğrudan örtüşüyor.
 **ma2025_orbital_errors (Ma vd., arXiv:2511.06060v2).**
 
 - **İddialar.** 8 iddianın 6'sı doğrulandı, ikisi hafif abartılı bulundu.
-  - **Künye.** arXiv v2 (7 Eylül 2026) eşleşiyor. Eş bildiri ICC 2026'da yayımlandı (Crossref ile doğrulandı: "LEO-Based Positioning Under Orbital Errors", s. 1–6). Bildiri v1'in içeriğini taşıyor. v1'in başlığı ve içeriği farklı, bu yüzden atıf açıkça v2'ye yapılmalı.
+  - **Künye.** arXiv v2 (7 Eylül 2026) eşleşiyor. Eş bildiri ICC 2026'da yayımlandı (Crossref ile doğrulandı: "LEO-Based Positioning Under Orbital Errors", s. 1–6; künye `ma2026leobased`). Bildiri v1'in içeriğini taşıyor. v1'in başlığı ve içeriği farklı, bu yüzden atıf açıkça v2'ye yapılmalı.
   - **C4.** Şekil 5'te 12 saatte yalnızca Starlink-187 açıkça yüzlerce metrede (≈620 m). Kuiper ile Starlink-082'nin eğrileri kesişiyor; Kuiper açıkça daha kötü değil.
   - **C7.** MAP kalibrasyonundan sonra konum hatası sınırı her güçte izlemiyor. Yaklaşık 50 dBm'den sonra tabana oturuyor: 80 dBm'de ≈120 m, sınır ≈37 m (Şekil 9). Makalenin kendi "closely aligns" ifadesi de aynı ölçüde abartılı.
 - **Bizim cümlelerimiz.** S1, S3 ve S4 destekleniyor. S2 abartılı.
@@ -532,22 +567,71 @@ Bu, RAN4'ün açık sorusuyla ("sınırlanabilir mi") doğrudan örtüşüyor.
   6. **Çok uydulu ölçüm** Ku/Ka terminallerinde bugün desteklenmiyor (Bölüm 5.1).
   7. **Yayımlanan sürümün kaynakçası** bazı kaynakları çıkarıp başkalarını ekliyor. Eklenenlerin hiçbiri konum sınırı ya da yörünge hatası modeliyle ilgili değil. Doğrulayıcıya göre bu, yayımlanan metne bunların eklenmediğini düşündürüyor; doğrulanmadı.
 
-### 6.2 Bekleyenler
+**3gpp_rel20_gnss_resilient (TR 38.742 V20.0.0; RP-261568; RP-262891).**
 
-İki doğrulayıcı çalışıyor:
+- **İddialar.** 8 iddianın 6'sı doğrulandı. Künye eşleşiyor: TR 38.742 V20.0.0 (2026-06), RAN#112'de onaylandı (RP-261093); 9 Aralık 2026'da daha yeni sürüm yok. Çalışma kalemi RP-261568 aynı toplantıda onaylandı; RP-261631 yalnızca başlığı ve destekçi listesini değiştiriyor.
+  - **Çürütülen (C3, ifade düzeyinde).** Okuyucu bir şirket gözlemini kesin bir ifadeye çevirmişti. TR'de "bazı şirketlere göre" tek uydulu DL-TDOA uzun süre gerektirebilir ve ancak birkaç km doğruluk verebilir.
+  - **Çürütülen (C7).** TR, TA kaymasının frekans ayarından "her zaman güvenilir biçimde çıkarılamayabileceğini" söylüyor; saat ofsetinin bu kestirimi bozduğu ise okuyucunun mekanizması. "Standartlaştı" demek de erken: RAN1#127 belirtime eklemeye karar verdi, değişiklik istekleri RAN#114'e sunuldu.
+- **Bizim cümlelerimiz.** S2, S3 ve S6 destekleniyor; S1, S4 ve S5 abartılı. Üçü de düzeltildi (Bölüm 5.2).
+  - S1: çok uydulu yaklaşık 1 km gözlemi ile başarım düşüşü uyarısı iki ayrı şirket grubunun. İkincisi tek uydulu DL-TDOA ile ilgili.
+  - S4: "konumlama hatası sınırlanabilir mi" koşulu yalnızca ±0,1 ppm başlangıç frekans doğruluğu gereksiniminin gevşetilmesi için konuldu; genel olarak yeni gereksinimler için değil.
+  - S5: ilk yarı doğru: TR'de Fisher bilgisi ya da CRB yok, uydu saati artığı hiç geçmiyor. İkinci yarı yanlış: ilk erişim sonuçları analitik bir en kötü durum hesabı, şirket benzetimlerinin özeti değil.
+- **İlişki itirazları.**
+  - G2: "kısmen" kalıyor. Okuyucunun "X = 5 km'de neredeyse hiçbir format çalışmıyor" ifadesi yalnızca kısa formatlar için doğru (Bölüm 5.2).
+  - H4: "destekler" değil, "kısmen tutarlı (yalnızca saat kısmı)". TR yörünge hatasını toplamalı sayıyor (Bölüm 5.6).
+  - H2: "ilgili" değil, "teğet" (Bölüm 5.5).
+- **Tehdit.** G2 "düşük"ten "düşük-orta"ya çıktı: TR ve çalışma kalemi, konum hatasını artık zamanlama ve Doppler hatasına PRACH toleranslarına karşı nitel olarak ve şirket sayılarıyla zaten eşliyor. G1 TR için düşük, ama şirket katkıları kavramı yeni olmaktan çıkarıyor (Bölüm 5.1). G4 düşük.
+- **Atlanan noktalar.** Seçilmiş olanlar:
+  1. TR'nin ilk erişim tablolarındaki Doppler değerleri Dünya'nın dönüşünü içermiyor.
+  2. Çalışma kaleminin parametre aralıkları TR tablolarından boyutlanmış. Msg2 TAC aralığı [−2903,8; +2·2903,8] µs, GEO S bandı Set-2'nin 12,5°'deki diferansiyel gidiş-dönüş gecikmesine eşit. S ve L bandı için FAC ±15,44 kHz, LEO-1200 S bandı Set-2 başucu değerine; RAN1#126-bis'in ±127,08 kHz çalışma varsayımı ise LEO-600 Ka bandı Set-2 başucu değerine eşit.
+  3. R1-2602939 (ESA, [45]): efemeris destekli PRS aramasında kalan frekans belirsizliğini esas olarak efemeris hatası ve terminal osilatör hatası belirliyor. FR2 VSAT için çok epoklu tek uydulu konumlama daha gerçekçi yol (H3, G1).
+  4. §6.1.2.2 tam yükseklik açısı sonuçları için "eke" gönderme yapıyor; ama V20.0.0'da yalnızca Ek A (değişiklik geçmişi) var.
+  5. Crossref ve OpenAlex'ten yalnızca başlık olarak görülen ipuçları: 10.1002/sat.1535 ("5G-NR GNSS Independent Time and Frequency Synchronization in NTN Scenarios"), 10.1109/MVT.2026.3680471, 10.1109/VTC2026-FALL68024.2026.11758154 ve 10.1109/ICTC71249.2026.11797073. Hiçbiri okunmadı (Bölüm 8).
 
-- 3gpp_rel20_gnss_resilient;
-- 3gpp_ntn_requirements.
+**3gpp_ntn_requirements (TS 38.133, TS 38.101-5, TS 38.300, TS 38.211, TS 38.213).**
 
-Sonuçları geldikçe bu bölüm, kaynak tablosu ve `okuma_kayitlari.json` güncellenir.
+- **İddialar.** 8 iddianın 8'i doğrulandı. Künyeler belgelerin kapak sayfalarıyla eşleşiyor (2026-09 kümesi; 3GPP belirtimlerinin DOI'si yok). §7.1C ve T_GNSS_margin, Rel-17 (V17.23.0), Rel-19 ve Rel-20 (V20.1.0) sürümlerinde aynı.
+- **Bizim cümlelerimiz.** S1–S5 destekleniyor.
+  - **S4'e çekince (T_GNSS_margin).** 327,68·Tc tam olarak 50 m / c. 2021 RAN4 tartışmalarında (normatif değil) CMCC en kötü GNSS hatası olarak 50 m önerdi. Qualcomm payı tek yönlü eşlemeyle "50 m'lik servis bağı mesafe kestirim hatası" diye yazdı; CATT ise iki yönlü "Te + 2·ΔKonum/c" önerdi. RAN4 "50 m" demek istemiş olabilir; belirtim bunu çözmüyor. Bizim iki yönlü okumamız (yaklaşık 25 m) TS 38.213 §4.2 ile tutarlı, ama bir hakem payı "50 m" diye okuyabilir. Belgelerde ikisi birlikte yazılmalı (Bölüm 7).
+- **İlişki itirazları.**
+  - H2: "ilgili" kalıyor; belirtim öncülle tutarlı, ama kanıtı değil (Bölüm 5.5).
+  - H4: "ilgili, ele alınmıyor". Test referansının yapısı okuyucunun dediği gibi (Bölüm 5.6).
+- **Tehdit.** G1 "yok"tan "düşük"e çıktı: ağ tarafı çoklu RTT konumlaması zaten belirtimde (Bölüm 5.1). G2 düşük: Rel-19'da hiçbir şey yörünge ve saat belirsizliğini GNSS'siz konumlamadan TA ya da Doppler hatasına taşımıyor; karşılaştırma hedefleri Rel-20'de değişmedi. G4 düşük: yalnızca gereksinim tabloları var.
+- **Atlanan noktalar.**
+  1. Zamanlama ve frekans asimetrik bütçeleniyor (Bölüm 5.2).
+  2. Fizik katmanı belirtimleri "UE konumu" diyor, GNSS demiyor. GNSS koşulu yalnızca TS 38.300'deki "bu sürümde" kuralından geliyor (Özet).
+  3. Efemeris güncellemesindeki TA sıçramaları zamanlama sınırlarından muaf (Bölüm 5.2).
+  4. TS 38.300 §16.14.10'daki "doğru uydu konumu ve hızı" ifadesi, ağ yönteminin yayınlanan SIB19 efemerisinden daha doğru yörünge verisi varsaydığını gösteriyor.
+  5. NTN ölçüm gecikmelerine TTFF (ilk konum bulma süresi) ekleniyor ve değeri tanımsız bırakılıyor (TS 38.133 §4.2.2.12): bir başka GNSS bağımlılığı.
+  6. Tüm NTN RRM testlerinde ortak TA parametreleri sıfır; ortak TA artığı uygunluk testinde sınanmıyor (Bölüm 5.5).
+
+### 6.2 Toplam
+
+| Ölçü | Sayı |
+|---|---|
+| Doğrulayıcı | 10; 11 okuma kaydını kapsıyor (Menzione vd. iki kayıtta) |
+| Okuyucu iddiası | 88: 82 doğrulandı, 6 çürütüldü. Çürütülenlerin hepsi ifade düzeyinde abartı. |
+| Ek kontrol (mit_jcls) | 6: hepsi doğrulandı |
+| Bizim cümlelerimiz | 39: 26 destekleniyor, 13 abartılı, 0 yanlış. Abartılı 13 cümle düzeltildi. |
+| İlişki itirazı | 22. Yedisi hükmü değiştirdi (matriste yıldızlı); diğerleri yalnızca gerekçeyi düzeltti. |
+
+Hiçbir doğrulayıcı, bir hedefi tam kapsayan ya da bir hipotezle çelişen bir kaynak bulmadı. Doğrulayıcıların yükselttiği tehdit hükümleri:
+
+- G4: Bachl vd., "orta-yüksek".
+- G2: Khairallah ve Kassas, yörünge ve saat hatasının konum hatasına taşınması alt iddiası için "yüksek"; TR 38.742, "düşük-orta".
+- G1: TS 38.300'ün ağ tarafı konumlaması, "düşük".
+
+Doğrulayıcıların ham çıktıları `okuma_kayitlari.json` içinde.
 
 ## 7. Standarttan çıkan sayılar ve model girdileri
 
 | Büyüklük | Değer | Kaynak | Tezde kullanımı |
 |---|---|---|---|
-| İlk uplink iletimi zamanlama hatası Te_NTN (FR1-NTN) | 22·64·Tc ile 29·64·Tc arası: 716–944 ns. SCS 30/30 için 716, 15/30 ve 30/15 için 781, 15/15 için 944 ns | TS 38.133 V19.6.0 Tablo 7.1C.2-1 | G2/S1 karşılaştırma hedefi |
-| GNSS konum tanımı hatası payı T_GNSS_margin | 327,68·Tc = 166,7 ns. c·T = 50 m; TA iki yönlü olduğundan görüş doğrultusunda yaklaşık 25 m | TS 38.133 A.14.3.1.1.2. Metreye çevirme bizim yorumumuz; belirtim metre vermiyor | GNSS'li durumla karşılaştırma ölçeği |
-| Uplink frekans hatası | ±0,1 ppm: 2 GHz'te ±200 Hz; mesafe hızında ±30 m/s | TS 38.101-5 V19.6.0 §6.4.1 | G2/S1 frekans hedefi |
+| İlk uplink iletimi zamanlama hatası Te_NTN (FR1-NTN) | 22·64·Tc ile 29·64·Tc arası: 716–944 ns. SCS 30/30 için 716, 15/30 ve 30/15 için 781, 15/15 için 944 ns. Karasal değerlerin 2,4–3 katı. Son 160 ms'de SSB alınmışsa ilk iletimler için geçerli; Rel-17'den Rel-20'ye değişmedi | TS 38.133 V19.6.0 Tablo 7.1C.2-1 ve 7.1.2-1 | G2/S1 test referansı ölçeği (referans: gerçek konum ve yayınlanan efemeris) |
+| GNSS konum tanımı hatası payı T_GNSS_margin | 327,68·Tc = 166,7 ns (FR2-NTN: 98,304·Tc). c·T = 50 m; TA iki yönlü olduğundan görüş doğrultusunda yaklaşık 25 m. 2021 RAN4 tartışmalarında 50 m'lik en kötü GNSS hatası anılıyor; pay "50 m" diye de okunabilir | TS 38.133 A.14.3.1.1.2 ve A.14.3.1.2.2. Metreye çevirme bizim yorumumuz; belirtim metre vermiyor | GNSS'li durumla karşılaştırma ölçeği; iki okuma birlikte verilmeli |
+| Uplink frekans hatası | ±0,1 ppm, 1 ms üzerinden; ideal ön-düzeltilmiş referansa göre. 2 GHz'te ±200 Hz; mesafe hızında ±30 m/s. Konum hatası payı yok; efemeris hatası referansa da girdiği için gereksinimde görünmez | TS 38.101-5 V19.6.0 §6.4.1; referansın tanımı RP-262891 (RAN4#120-bis) | G2/S1 test referansı ölçeği; fiziksel hizalama için tek başına yeterli değil (Bölüm 5.6) |
+| GNSS'siz işletimde Te_NTN (Rel-20, çalışma sürüyor) | Dünya'ya göre hareket eden hücreler: karasal değerler (15 kHz'te 12·64·Tc ≈ 391 ns), kabul edildi. Dünya'ya sabit hücreler: 19, 16 ya da 17·64·Tc (≈ 618, 521 ve 553 ns), açık | RP-262891, RAN4#121 (doğrulayıcının okuması) | G2/S1 karşılaştırma hedefi; RAN4 kararı izlenmeli |
+| Efemeris güncellemesi (test değerleri) | LEO: efemeris çağı 2,56 s'de bir, geçerlilik 5 s; ortak TA parametreleri sıfır. Uydu konumu güncellenince TA sıçraması zamanlama sınırlarından muaf | TS 38.133 Tablo A.3.36.5-1, §7.1C.2.1, §7.3C.2.2 | N2 aşamasında efemeris yaşı modeli |
 | SIB19 efemeris nicemlemesi | Konum adımı 1,3 m, hız adımı 0,06 m/s | TS 38.331 V18.11.0 §6.3.2, EphemerisInfo | N2 aşaması ve H4 testi için en küçük yörünge hatası |
 | Yardım bilgisinin geçerlilik süresi | 5–60 s (5 s adımla), 120, 180, 240, 900 s | TS 38.331 V18.11.0, NTN-Config, ntn-UlSyncValidityDuration | Hız nicemleme hatasının büyüme süresi |
 
@@ -586,14 +670,17 @@ Bu, yörünge belirleme hatası sıfır olsa bile kalan en küçük hatadır ve 
 | 2 | Psiaki, NAVIGATION 2021 | LEO Doppler navigasyonu; denetimin listesinde | okunmadı | psiaki2021navigation |
 | 2 | Reid vd., NAVIGATION 2018 | Geniş bant LEO ile navigasyon; denetimin listesinde | okunmadı | reid2018broadband |
 | 2 | Graff ve Humphreys, IEEE TWC 2026 | OFDM'de bilinmeyen veriyle sınırlar ve eşik etkisi; G4 | B | graff2026ofdm |
-| 2 | Binder vd., ION ITM 2026, s. 60–75 | 5G NTN sinyallerinin GNSS alıcısıyla izlenmesi: CRLB ve C/N0 kestirimi; Menzione vd.'nin FoA sınırının kaynağı; G4 | okunmadı | DOI 10.33012/2026.20526 (Crossref ile doğrulandı) |
-| 2 | Edjekouane vd., IEEE OJ-COMS 2025 | PRS ve SSB ile ToA tabanlı tekniklerde kullanıcı eşdeğer mesafe hatası; G4. Doğrulayıcı yalnızca yazar ve dergiyi verdi; başlık Crossref aramasıyla eşleştirildi | okunmadı | DOI 10.1109/OJCOMS.2025.3623669 (Crossref ile doğrulandı) |
+| 2 | Binder vd., ION ITM 2026, s. 60–75 | 5G NTN sinyallerinin GNSS alıcısıyla izlenmesi: CRLB ve C/N0 kestirimi; Menzione vd.'nin FoA sınırının kaynağı; G4 | okunmadı | binder2026remarks |
+| 2 | Edjekouane vd., IEEE OJ-COMS 2025 | PRS ve SSB ile ToA tabanlı tekniklerde kullanıcı eşdeğer mesafe hatası; G4. Doğrulayıcı yalnızca yazar ve dergiyi verdi; başlık Crossref aramasıyla eşleştirildi | okunmadı | edjekouane2025user |
 | 2 | Fan vd., IEEE OJCOMS 2026 | Efemeris belirsizliği altında ağırlıklı en küçük kareler; hibrit sınır türü | B | fan2026mitigating |
 | 2 | 3GPP RAN4#119 belgeleri | Toplamalı bütçeler ve "sınırlanabilir mi" sorusu; G2 ve H4 | dört alıntı doğrulandı | 3gpp_r4_2606933, 3gpp_r4_2607873 |
+| 2 | 3GPP RAN1 katkıları R1-2603080 (TR 38.742 [49]), R1-2601963 ([16]) ve R1-2602939 ([45]) | Çok uydulu zaman damgasıyla konum ve saat; uydular arası eşzamanlama hatasının etkisi; efemeris hatasının PRS aramasına etkisi. G1, H3 ve H4'ün duyarlılık kısmı | doğrulayıcı okudu, asistan okumadı | künyesi doğrulanmadı |
+| 3 | RAN4 2021 e-posta tartışma özetleri [98-bis-e][223] ve [99-e][230] | T_GNSS_margin'in kökeni (50 m) ve efemeris hatasının TA hatasına katılması | doğrulayıcı okudu, asistan okumadı | künyesi doğrulanmadı |
+| 3 | Crossref ipuçları: 10.1002/sat.1535 ve üç 2026 bildirisi (Bölüm 6.1) | GNSS'siz zaman ve frekans eşzamanlaması | yalnızca başlık | künyesi doğrulanmadı |
 | 2 | Transit dönemi Doppler konumlama yazını; örnek: van Graas, PLANS 2023 derlemesi | H1'in olası öncülü | okunmadı | künyesi doğrulanmadı |
 | 3 | Qi vd., Symmetry 2025 | NB-IoT için konuma dayalı uplink eşzamanlaması; G2 | B | qi2025positioning |
-| 3 | Yeo ve Lee, IEEE Access 12, 2024 | Aşağı bağlantı zaman kaymasından EKF ile GNSS'siz uplink TA; G2 ve H4 | özet (OpenAlex) | DOI 10.1109/ACCESS.2024.3496734 (Crossref ile doğrulandı) |
-| 3 | Qin, Li ve Cheng, CISCE 2026 | Tek uydudan konum, saat ofseti ve kayması; yükseklik açısına göre ağırlık; G1 ve G4 | özet (OpenAlex) | DOI 10.1109/CISCE69494.2026.11504768 (Crossref ile doğrulandı) |
+| 3 | Yeo ve Lee, IEEE Access 12, 2024 | Aşağı bağlantı zaman kaymasından EKF ile GNSS'siz uplink TA; G2 ve H4 | özet (OpenAlex) | yeo2024uplink |
+| 3 | Qin, Li ve Cheng, CISCE 2026 | Tek uydudan konum, saat ofseti ve kayması; yükseklik açısına göre ağırlık; G1 ve G4 | özet (OpenAlex) | qin2026elevation |
 | 3 | De Beelde vd., npj Wireless Technology 2026 | Konumdan bağımsız eşzamanlama: G2'nin motivasyonuna rakip bir yol | B | debeelde2026enhancing |
 | 3 | Kassas ve Humphreys, IEEE T-ITS 2014 | İşbirlikli fırsat sinyalleriyle navigasyonda gözlenebilirlik; G1 | B | kassas2014observability |
 | 3 | F. Liu vd., IEEE JSAC 2022 | ISAC çerçevesi | okunmadı | liu2022integrated |
@@ -612,13 +699,13 @@ Bu, yörünge belirleme hatası sıfır olsa bile kalan en küçük hatadır ve 
 
 **Asistanın ön değerlendirmesi.** Karar adayındır.
 
-1. **G2'nin özü ayakta, ama daraldı.** Yörünge ve saat hatasından konum hatasına sınır temelli ilk halkayı iki çalışma tek uydu için kurdu: Khairallah ve Kassas deterministik, Ma vd. MCRB ile. Öz şu: önselli istatistiksel sınırla ve çok uyduyla TA ve Doppler ön-düzeltme hatasına taşıma, gereksinimle karşılaştırma ve H4. 3GPP RAN4'ün açık sorusuyla örtüşüyor. Daraltma riski taşıyan kaynaklar SPIN, SN2 ve Ma vd.'nin grubunun olası devam çalışmaları.
-2. **G1 ayakta, ama daraltılmalı.** Nuisance'sız gözlemler ve hibrit CRB türü yeni değil. Ayar simetrileri yüzünden soru "hangi önsel ve geometride iyi koşullu" biçiminde sorulmalı. Emenonye vd.'nin tek uydu sonucunun fiziksel olmayan geometriye dayanması, Kepler geometrisinde bir harita için iyi bir gerekçe. Daraltma riski taşıyan kaynaklar SPOC ve Morrison'un MIT tezi.
+1. **G2'nin özü ayakta, ama daraldı.** Yörünge ve saat hatasından konum hatasına sınır temelli ilk halkayı iki çalışma tek uydu için kurdu: Khairallah ve Kassas deterministik, Ma vd. MCRB ile. 3GPP de konum hatasından artık zamanlama ve Doppler hatasına giden zinciri nitel olarak ve şirket sayılarıyla kuruyor (TR 38.742). Öz şu: önselli istatistiksel sınırla ve çok uyduyla TA ve Doppler ön-düzeltme hatasına taşıma, doğru seçilmiş gereksinimle karşılaştırma ve H4. 3GPP RAN4'ün başlangıç frekans doğruluğu sorusuyla örtüşüyor. Daraltma riski taşıyan kaynaklar SPIN, SN2 ve Ma vd.'nin grubunun olası devam çalışmaları.
+2. **G1 ayakta, ama daraltılmalı.** Nuisance'sız gözlemler, hibrit CRB türü ve ağ tarafı gecikme-hız konumlaması (TS 38.300 §16.14.10) yeni değil. Ayar simetrileri yüzünden soru "hangi önsel ve geometride iyi koşullu" biçiminde sorulmalı. Emenonye vd.'nin tek uydu sonucunun fiziksel olmayan geometriye dayanması, Kepler geometrisinde bir harita için iyi bir gerekçe. Daraltma riski taşıyan kaynaklar SPOC ve Morrison'un MIT tezi.
 3. **G4 destek işi.** N0, Bachl vd.'ye atıfla kurulur.
 4. **Hipotezler.**
    - H1 yeniden yazılmalı (öneri Bölüm 5.4'te).
    - H3'ün çapalı öncülü var.
-   - H2 ve H4 açık.
+   - H2 ve H4 açık. H4'ün duyarlılık kısmının bir 3GPP katkısında deneysel öncülü var; özgünlük sönümlenme mekanizmasında.
 5. **Plan değişikliği önerilmiyor.** PLAN.md'deki M3–M5 bu bulgularla uyumlu. H1'in yeniden yazımı ve G4'ün daraltılması K2'de karar kaydına girer.
 
 **Adayın K2 için en az okuması.** Önerilen sıra:
@@ -627,7 +714,7 @@ Bu, yörünge belirleme hatası sıfır olsa bile kalan en küçük hatadır ve 
 2. Bachl vd. 2026: tamamı, 7 sayfa.
 3. Khairallah ve Kassas 2024: §IV-B.
 4. Ma vd. 2025, arXiv v2: §IV-B, Şekil 5 ve 9, Ek B.
-5. TR 38.742: §7.1.9, §7.1.11.3, §7.4 ve §8.
+5. TR 38.742: §6.1.5 (Tablo 6.1.5-7 ve 6.1.5-8), §7.1.9, §7.1.11.3, §7.2.5, §7.4 ve §8; TS 38.300 §16.14.
 6. Zhu vd. 2024: §III.
 7. SPIN ve SN2 tam metni ile Morrison'un MIT tezi: kütüphane erişimiyle.
 8. Saroufim ve Kassas 2025: §IV.

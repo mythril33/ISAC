@@ -36,13 +36,13 @@ Eşleşme düzeyleri:
 | kassas_eph_error_modeling | 1 | 8 | 8 | 0 | 0 | 0 | 0 |
 | hayek_saroufim_kassas | 1 | 8 | 5 | 3 | 0 | 0 | 0 |
 | zhu2024_ta_leo | 2 | 8 | 4 | 3 | 0 | 1 | 0 |
-| loc_based_ta_2105 | 1 | 8 | 4 | 3 | 1 | 0 | 0 |
+| loc_based_ta_2105 | 2 | 8 | 4 | 3 | 1 | 0 | 0 |
 | residual_timing_2604 | 2 | 8 | 4 | 2 | 0 | 2 | 0 |
 | vsat_rach_2609 | 2 | 8 | 1 | 7 | 0 | 0 | 0 |
 | jrc147995_single_sat | 2 | 8 | 2 | 6 | 0 | 0 | 0 |
 | ojcoms2026_pss_gnssfree | 1 | 8 | 3 | 3 | 1 | 1 | 0 |
-| 3gpp_rel20_gnss_resilient | 5 | 8 | 8 | 0 | 0 | 0 | 0 |
-| 3gpp_ntn_requirements | 11 | 8 | 5 | 3 | 0 | 0 | 0 |
+| 3gpp_rel20_gnss_resilient | 15 | 8 | 8 | 0 | 0 | 0 | 0 |
+| 3gpp_ntn_requirements | 34 | 8 | 5 | 3 | 0 | 0 | 0 |
 | ssb_crb_ntn | 10 | 8 | 5 | 2 | 0 | 1 | 0 |
 | you2024_ical | 2 | 8 | 8 | 0 | 0 | 0 | 0 |
 | mit_jcls | 7 | 8 | 3 | 4 | 1 | 0 | 0 |
@@ -164,14 +164,14 @@ karşılaştırma için yanına konmuştur.
 | zhu2024_ta_leo | C6 | sıkıştırma | 1.00 | reader/paper.txt s.13; verifier/paper.txt s.13; reader/paper.txt s.14… | pp. 13-14, Sec. V-B (Fig. 8b, 8c) |
 | zhu2024_ta_leo | C7 | sıkıştırma | 1.00 | reader/paper.txt s.13; verifier/paper.txt s.13 | p. 13, Sec. V-A and Table II (superscript transcribed) |
 | zhu2024_ta_leo | C8 | sıkıştırma | 1.00 | reader/paper.txt s.1; verifier/paper.txt s.1 | p. 1, Abstract; derivation in Sec. IV-A, eqs. 41-51, pp. 8-10 |
-| loc_based_ta_2105 | C1 | birebir | 1.00 | reader/paper.txt s.2 | p. 2, Sec. I (scenario definitions on p. 4, Sec. II-B) |
-| loc_based_ta_2105 | C2 | birebir | 1.00 | reader/paper.txt s.5; reader/paper.txt s.8 | p. 5, Sec. III-A; p. 8, Sec. IV-B (circular orbit and plane constrain… |
-| loc_based_ta_2105 | C3 | sıkıştırma | 1.00 | reader/paper.txt s.3 | p. 3, Sec. II-B (differencing: Eqs. (2a)-(2b)) |
-| loc_based_ta_2105 | C4 | sıkıştırma | 1.00 | reader/paper.txt s.12 | p. 12, Sec. VI-A (CRLB: p. 7, Sec. III-D, Eq. (34); Figs. 10-11 on p.… |
+| loc_based_ta_2105 | C1 | birebir | 1.00 | reader/paper.txt s.2; verifier/paper.txt s.2 | p. 2, Sec. I (scenario definitions on p. 4, Sec. II-B) |
+| loc_based_ta_2105 | C2 | birebir | 1.00 | reader/paper.txt s.5; verifier/paper.txt s.5; reader/paper.txt s.8; v… | p. 5, Sec. III-A; p. 8, Sec. IV-B (circular orbit and plane constrain… |
+| loc_based_ta_2105 | C3 | sıkıştırma | 1.00 | reader/paper.txt s.3; verifier/paper.txt s.3 | p. 3, Sec. II-B (differencing: Eqs. (2a)-(2b)) |
+| loc_based_ta_2105 | C4 | sıkıştırma | 1.00 | reader/paper.txt s.12; verifier/paper.txt s.12 | p. 12, Sec. VI-A (CRLB: p. 7, Sec. III-D, Eq. (34); Figs. 10-11 on p.… |
 | loc_based_ta_2105 | C5 | kesintili | 1.00 | reader/paper.txt s.11 | p. 11, Sec. VI-A (Figs. 8-9, p. 12) |
-| loc_based_ta_2105 | C6 | birebir | 1.00 | reader/paper.txt s.11 | p. 11, Sec. VI-A (CP 0.67 ms: p. 10, Sec. VI) |
-| loc_based_ta_2105 | C7 | birebir | 1.00 | reader/paper.txt s.10 | p. 10, Sec. V (results: p. 13, Sec. VI-B, Figs. 14-15) |
-| loc_based_ta_2105 | C8 | sıkıştırma | 1.00 | reader/paper.txt s.10 | p. 10, Sec. VI (integer-valued timing offset: p. 3, Sec. II-B) |
+| loc_based_ta_2105 | C6 | birebir | 1.00 | reader/paper.txt s.11; verifier/paper.txt s.11 | p. 11, Sec. VI-A (CP 0.67 ms: p. 10, Sec. VI) |
+| loc_based_ta_2105 | C7 | birebir | 1.00 | reader/paper.txt s.10; verifier/paper.txt s.10 | p. 10, Sec. V (results: p. 13, Sec. VI-B, Figs. 14-15) |
+| loc_based_ta_2105 | C8 | sıkıştırma | 1.00 | reader/paper.txt s.10; verifier/paper.txt s.10 | p. 10, Sec. VI (integer-valued timing offset: p. 3, Sec. II-B) |
 | residual_timing_2604 | C1 | birebir | 1.00 | reader/paper.txt s.5; reader/paper_html.txt | Sec. III-C (Timing error model), p. 5 |
 | residual_timing_2604 | C2 | sıkıştırma | 1.00 | reader/paper.txt s.11 | Appendix B-A (Uncertainty model), Eq. (11), p. 11 |
 | residual_timing_2604 | C3 | yakın | 0.96 | reader/paper_html.txt | Appendix B-A, Table 5 (two rows), p. 11 |
@@ -204,22 +204,22 @@ karşılaştırma için yanına konmuştur.
 | ojcoms2026_pss_gnssfree | C6 | sıkıştırma | 1.00 | reader/gage_OJCOMS2026.txt s.12 | p. 472 (PDF p. 12), Sec. VI-A.3; Tables 7 and 9 |
 | ojcoms2026_pss_gnssfree | C7 | birebir | 1.00 | reader/gage_OJCOMS2026.txt s.15 | p. 475 (PDF p. 15), Sec. VIII; Table 10 p. 473; Table 8 p. 472; Fig. … |
 | ojcoms2026_pss_gnssfree | C8 | kesintili | 1.00 | reader/gage_OJCOMS2026.txt s.12 | p. 472 (PDF p. 12), Sec. VI-A.3 |
-| 3gpp_rel20_gnss_resilient | C1 | birebir | 1.00 | reader/k00/38742-k00.txt | TR 38.742 V20.0.0, clause 8 (Conclusion and recommendations) |
-| 3gpp_rel20_gnss_resilient | C2 | birebir | 1.00 | reader/k00/38742-k00.txt | TR 38.742 V20.0.0, clause 7.1.9.3 |
-| 3gpp_rel20_gnss_resilient | C3 | birebir | 1.00 | reader/k00/38742-k00.txt | TR 38.742 V20.0.0, clause 7.1.9.3 |
-| 3gpp_rel20_gnss_resilient | C4 | birebir | 1.00 | reader/k00/38742-k00.txt | TR 38.742 V20.0.0, clause 7.1.11.3 |
-| 3gpp_rel20_gnss_resilient | C5 | birebir | 1.00 | reader/k00/38742-k00.txt | TR 38.742 V20.0.0, clause 6.1.5 (Tables 6.1.5-7 to 6.1.5-9) |
-| 3gpp_rel20_gnss_resilient | C6 | birebir | 1.00 | reader/k00/38742-k00.txt | TR 38.742 V20.0.0, clause 7.4 (RRM, RF and demodulation impacts) |
-| 3gpp_rel20_gnss_resilient | C7 | birebir | 1.00 | reader/k00/38742-k00.txt | TR 38.742 V20.0.0, clause 7.2.2.5; WI agreement in RP-262891 §2.1.1.2 |
-| 3gpp_rel20_gnss_resilient | C8 | birebir | 1.00 | reader/wid_rp261568/RP-261568.txt; reader/wid_rp261631/RP-261631.txt | RP-261568 (New WID, TSG RAN#112, June 2026), clause 4.1 |
-| 3gpp_ntn_requirements | C1 | birebir | 1.00 | reader/38133-j60_sel.txt s.567 | TS 38.133 V19.6.0 7.1C.2, PDF p.567 (printed p.514); Table 7.1C.2-1 P… |
-| 3gpp_ntn_requirements | C2 | sıkıştırma | 1.00 | reader/38211-j50_sel.txt s.12 | TS 38.211 V19.5.0 4.3.1, p.12 (symbol in plain text); reference point… |
-| 3gpp_ntn_requirements | C3 | sıkıştırma | 1.00 | reader/38133-hn0_sel.txt s.4853; reader/38133-j60_sel.txt s.5541 | TS 38.133 V19.6.0 A.14.3.1.1.2 step 2e, PDF p.5541 (printed p.5534); … |
-| 3gpp_ntn_requirements | C4 | birebir | 1.00 | reader/38101-5-hg0.txt s.25 | TS 38.101-5 V19.6.0 6.4.1, p.62 (clause starts p.61); VSAT 9.4.1 p.11… |
-| 3gpp_ntn_requirements | C5 | birebir | 1.00 | reader/38300-j40_sel.txt s.237 | TS 38.300 V19.4.0 16.14.2.2, p.237 ('In this release, the UE supporti… |
-| 3gpp_ntn_requirements | C6 | sıkıştırma | 1.00 | reader/38300-j40_sel.txt s.238 | TS 38.300 V19.4.0 16.14.2.2, p.238 |
-| 3gpp_ntn_requirements | C7 | birebir | 1.00 | reader/38300-j40_sel.txt s.243 | TS 38.300 V19.4.0 16.14.10, p.243; TS 38.133 V19.6.0 9.9C.4 (PDF p.14… |
-| 3gpp_ntn_requirements | C8 | birebir | 1.00 | reader/38133-j60_sel.txt s.1687 | TS 38.133 V19.6.0 10.1.25C.2, Tables 10.1.25C.2-1/-2, PDF p.1687 (pri… |
+| 3gpp_rel20_gnss_resilient | C1 | birebir | 1.00 | reader/k00/38742-k00.txt; verifier/tr/tr38742.txt | TR 38.742 V20.0.0, clause 8 (Conclusion and recommendations) |
+| 3gpp_rel20_gnss_resilient | C2 | birebir | 1.00 | reader/k00/38742-k00.txt; verifier/tr/tr38742.txt | TR 38.742 V20.0.0, clause 7.1.9.3 |
+| 3gpp_rel20_gnss_resilient | C3 | birebir | 1.00 | reader/k00/38742-k00.txt; verifier/tr/tr38742.txt | TR 38.742 V20.0.0, clause 7.1.9.3 |
+| 3gpp_rel20_gnss_resilient | C4 | birebir | 1.00 | reader/k00/38742-k00.txt; verifier/tr/tr38742.txt | TR 38.742 V20.0.0, clause 7.1.11.3 |
+| 3gpp_rel20_gnss_resilient | C5 | birebir | 1.00 | reader/k00/38742-k00.txt; verifier/contrib/R1-2602939/R1-2602939.txt;… | TR 38.742 V20.0.0, clause 6.1.5 (Tables 6.1.5-7 to 6.1.5-9) |
+| 3gpp_rel20_gnss_resilient | C6 | birebir | 1.00 | reader/k00/38742-k00.txt; verifier/tr/tr38742.txt | TR 38.742 V20.0.0, clause 7.4 (RRM, RF and demodulation impacts) |
+| 3gpp_rel20_gnss_resilient | C7 | birebir | 1.00 | reader/k00/38742-k00.txt; verifier/tr/tr38742.txt | TR 38.742 V20.0.0, clause 7.2.2.5; WI agreement in RP-262891 §2.1.1.2 |
+| 3gpp_rel20_gnss_resilient | C8 | birebir | 1.00 | reader/wid_rp261568/RP-261568.txt; reader/wid_rp261631/RP-261631.txt;… | RP-261568 (New WID, TSG RAN#112, June 2026), clause 4.1 |
+| 3gpp_ntn_requirements | C1 | birebir | 1.00 | reader/38133-j60_sel.txt s.567; verifier/38133_p560-577.txt s.567; ve… | TS 38.133 V19.6.0 7.1C.2, PDF p.567 (printed p.514); Table 7.1C.2-1 P… |
+| 3gpp_ntn_requirements | C2 | sıkıştırma | 1.00 | reader/38211-j50_sel.txt s.12; verifier/38211-j50.txt s.12 | TS 38.211 V19.5.0 4.3.1, p.12 (symbol in plain text); reference point… |
+| 3gpp_ntn_requirements | C3 | sıkıştırma | 1.00 | reader/38133-hn0_sel.txt s.4853; reader/38133-j60_sel.txt s.5541; ver… | TS 38.133 V19.6.0 A.14.3.1.1.2 step 2e, PDF p.5541 (printed p.5534); … |
+| 3gpp_ntn_requirements | C4 | birebir | 1.00 | reader/38101-5-hg0.txt s.25; verifier/38101-5-hg0.txt s.25 | TS 38.101-5 V19.6.0 6.4.1, p.62 (clause starts p.61); VSAT 9.4.1 p.11… |
+| 3gpp_ntn_requirements | C5 | birebir | 1.00 | reader/38300-j40_sel.txt s.237; verifier/38300-j40.txt s.237 | TS 38.300 V19.4.0 16.14.2.2, p.237 ('In this release, the UE supporti… |
+| 3gpp_ntn_requirements | C6 | sıkıştırma | 1.00 | reader/38300-j40_sel.txt s.238; verifier/38300-j40.txt s.238 | TS 38.300 V19.4.0 16.14.2.2, p.238 |
+| 3gpp_ntn_requirements | C7 | birebir | 1.00 | reader/38300-j40_sel.txt s.243; verifier/38300-j40.txt s.243 | TS 38.300 V19.4.0 16.14.10, p.243; TS 38.133 V19.6.0 9.9C.4 (PDF p.14… |
+| 3gpp_ntn_requirements | C8 | birebir | 1.00 | reader/38133-j60_sel.txt s.1687; verifier/38133_p1686-1688.txt s.1687 | TS 38.133 V19.6.0 10.1.25C.2, Tables 10.1.25C.2-1/-2, PDF p.1687 (pri… |
 | ssb_crb_ntn | C1 | birebir | 1.00 | reader/paper_html.txt; verifier/paper_html.txt | PDF p. 2, Sec. I (contributions) |
 | ssb_crb_ntn | C2 | yakın | 0.99 | reader/paper_html.txt | PDF p. 4, Sec. II-C |
 | ssb_crb_ntn | C3 | birebir | 1.00 | reader/paper_html.txt; verifier/paper_html.txt | PDF p. 6, Sec. IV-B |
