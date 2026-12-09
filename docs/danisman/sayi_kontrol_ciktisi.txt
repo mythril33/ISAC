@@ -1,0 +1,85 @@
+Danışman paketi sayı kontrolü
+numpy 2.5.5
+
+1. Dairesel LEO yörüngesi, 550 km
+---------------------------------
+yörünge hızı sqrt(mu/a)          = 7585.089 m/s  (denetim P1: 7585.088535 m/s)
+yörünge periyodu                 = 95.6 dk
+
+2. En büyük Doppler (tepeden geçiş, dönmeyen Dünya, yaklaşık)
+-------------------------------------------------------------
+yükseklik açısı >=  0.0 derece: |mesafe hızı| en çok 6.98 km/s; Doppler  263.8 kHz @ 11,325 GHz,  46.6 kHz @ 2 GHz
+yükseklik açısı >= 10.0 derece: |mesafe hızı| en çok 6.88 km/s; Doppler  259.8 kHz @ 11,325 GHz,  45.9 kHz @ 2 GHz
+yükseklik açısı >= 25.0 derece: |mesafe hızı| en çok 6.33 km/s; Doppler  239.1 kHz @ 11,325 GHz,  42.2 kHz @ 2 GHz
+
+3. 100 m along-track efemeris hatasının Doppler'e etkisi
+--------------------------------------------------------
+zaman kayması 100 m / v           = 13.18 ms  (denetim: 13 ms)
+mesafe hızı hatası 87 m/s^2 x kayma = 1.147 m/s (denetim: yaklaşık 1,15 m/s)
+Doppler hatası @ 11,325 GHz       = 43.3 Hz (denetim: 43 Hz)
+Doppler hatası @ 2 GHz            = 7.7 Hz
+Not: 87 m/s^2, denetimde simülasyondan ölçülen değerdir (MATHEMATICAL_MODEL_REVIEW.md, 2.4).
+
+4. Doppler gürültüsü ve saat terimlerinin metre karşılığı
+---------------------------------------------------------
+1 Hz Doppler gürültüsü = 0.0265 m/s mesafe hızı @ 11,325 GHz
+1 Hz Doppler gürültüsü = 0.1499 m/s mesafe hızı @ 2 GHz
+1 mikrosaniye saat sapması = 299.8 m
+kesirli frekans ofseti 1e-09 =     0.30 m/s saat kayması
+kesirli frekans ofseti 1e-07 =    29.98 m/s saat kayması
+kesirli frekans ofseti 1e-06 =   299.79 m/s saat kayması
+0,5 m/s saat kayması = 1.67e-09 kesirli frekans ofseti (denetim: 1,7e-9)
+
+5. Radyo Tüzüğü Madde 21 akı yoğunluğu sınırından en büyük EIRP
+---------------------------------------------------------------
+irtifa 550 km, 240 MHz, en kısa mesafe: en büyük EIRP = 33.6 dBW
+irtifa 700 km, 240 MHz, en kısa mesafe: en büyük EIRP = 35.7 dBW
+55 dBW EIRP, 700 km'de sınırı 19.3 dB aşar (denetim: 19,3 dB)
+Varsayımlar: düzgün spektral yoğunluk, serbest uzay, nadir mesafesi (denetim, audit_e3.py).
+
+6. Takvim: T0 = 9 Aralık 2026, haftalar
+---------------------------------------
+T0 +  2 hafta = 23 Ara 2026
+T0 +  3 hafta = 30 Ara 2026
+T0 +  6 hafta = 20 Oca 2027
+T0 +  9 hafta = 10 Şub 2027
+T0 + 14 hafta = 17 Mar 2027
+T0 + 17 hafta = 7 Nis 2027
+T0 + 24 hafta = 26 May 2027
+
+7. 3GPP NTN gereksinimleri: süre, frekans ve mesafe karşılıkları
+----------------------------------------------------------------
+Tc = 1/(480 kHz x 4096) = 0.5086 ns
+Te_NTN (FR1-NTN, SSB SCS / UL SCS). TA iki yönlü olduğundan görüş doğrultusundaki
+mesafe hatası δ, 2δ/c zamanlama hatası verir; bütçenin tamamı mesafeye harcanırsa:
+  15/15           29*64*Tc =  944.0 ns -> δ en çok  141.5 m (tek yönlü c*Te =  283.0 m)
+  15/30 ve 30/15  24*64*Tc =  781.2 ns -> δ en çok  117.1 m (tek yönlü c*Te =  234.2 m)
+  30/30           22*64*Tc =  716.1 ns -> δ en çok  107.3 m (tek yönlü c*Te =  214.7 m)
+T_GNSS_margin = 327,68*Tc = 166.7 ns; c*T = 50.0 m; iki yönlü yorumla δ = 25.0 m
+  (Belirtim bu payı 'GNSS konum tanımı hatası' için ayırır; metreye çevirme bizim yorumumuz.)
+±0,1 ppm uplink frekans hatası (ideal ön-düzeltilmiş referansa göre):
+    1525 MHz: ± 152.5 Hz
+    1980 MHz: ± 198.0 Hz
+    2000 MHz: ± 200.0 Hz
+  mesafe hızı karşılığı c x 1e-7 = ±29.98 m/s (taşıyıcıdan bağımsız)
+  tepeden geçişte |dṙ/dp| ≈ v/h = 0.0138 1/s -> yalnız konum hatasından ±0,1 ppm'e 2174 m
+  (dönmeyen Dünya, yörünge yarıçapı 6928 km; düşük yükseklik açısında pay büyür)
+
+8. SIB19 efemeris nicemlemesi (TS 38.331 V18.11.0 madde 6.3.2)
+--------------------------------------------------------------
+konum adımı 1.3 m: eksen başına en çok ±0.65 m, RMS 0.375 m
+hız adımı 0.06 m/s: eksen başına en çok ±0.030 m/s, RMS 0.0173 m/s
+Efemeris çağından bu yana geçen süreye göre görüş doğrultusundaki RMS hata ve TA karşılığı:
+     5 s: hız payı en çok ± 0.15 m/eksen; RMS  0.39 m -> TA    2.6 ns; T_GNSS_margin'e oranı %2
+    60 s: hız payı en çok ± 1.80 m/eksen; RMS  1.10 m -> TA    7.4 ns; T_GNSS_margin'e oranı %4
+   120 s: hız payı en çok ± 3.60 m/eksen; RMS  2.11 m -> TA   14.1 ns; T_GNSS_margin'e oranı %8
+   240 s: hız payı en çok ± 7.20 m/eksen; RMS  4.17 m -> TA   27.8 ns; T_GNSS_margin'e oranı %17
+   900 s: hız payı en çok ±27.00 m/eksen; RMS 15.59 m -> TA  104.0 ns; T_GNSS_margin'e oranı %62
+  (Uydudan uyduya bağımsız bir hata; yörünge belirleme hatası buna eklenir.)
+
+Denetim kanıt günlüğünden alınan, burada yeniden hesaplanmayan sayılar:
+  RMSE/CRB 0,999-1,046 (400 koşu), Doppler 10 s CRB 1,171 m: audit_probe_log.txt, P5
+  100 m efemeris hatası -> Doppler, 60 s: kör kestirici 93 m, sınır 3,65 m: P6, P9
+  1/10/100/1000 Hz gürültüde oran 192/19/2,3/~1: PROJECT_AUDIT.md F-03 (P6b)
+  Saat modeli, 300 s: 0,15 m -> 3,28 m: PROJECT_AUDIT.md F-05 (P7)
+  Algılama menzilleri 41/129 km -> 4,5/14 km: PROJECT_AUDIT.md F-06 (audit_e3.py)

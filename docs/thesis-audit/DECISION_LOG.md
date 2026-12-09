@@ -85,3 +85,64 @@ Each needs an explicit answer. Phase 6 does not start until PD-1 to PD-4 are ans
 
 ### PD-6 Adoption of the logging rules in this document
 - **Decided by:** candidate.
+
+---
+
+## 4. Decisions after the audit
+
+Opened 9 Dec 2026. On that day the candidate answered PD-1, PD-4 and OI-01, and approved a work plan that also settles PD-3, PD-6 and issue #5. Each entry follows rule 2 above. The prefix `DEC-` is used because `D01…` already numbers documents in `PROJECT_AUDIT.md` and `K1…` numbers the gates in `PLAN.md`.
+
+### DEC-01 — PD-1 approved conditionally; T0 = 9 Dec 2026
+
+- **Decision:** Primary direction D, narrowed, is the working direction: terminal positioning from LEO NTN downlink delay and Doppler under orbit and clock uncertainty, studied through identifiability, a hybrid CRB and GNSS-free uplink synchronisation accuracy. Fallback H, narrowed: bistatic target localisation with LEO illuminators. Out of scope: edge computing, OTFS/AFDM, beamforming optimisation, learning-based methods. Plans 01 to 07 are archived. T0 = 9 Dec 2026.
+- **Condition:** The direction becomes final only when the advisor answers PD-2 favourably and the literature gate K2 (#10) passes. If either fails, a switch to the fallback needs its own entry.
+- **Alternatives:** Unconditional approval now. Making the fallback primary. Deferring the decision until more literature evidence is in. Alternatives (a) to (c) under PD-1 in Section 3 were not chosen.
+- **Reason:** Direction-independent work can start now, while the framing risk (R-02) and the novelty risk (R-01) are settled by the advisor and by the literature gate.
+- **Cost:** The eight plans and the concept's edge and waveform questions are not pursued. A negative PD-2 or K2 outcome costs the direction-specific work done after T0; DEC-04 limits that work until K2.
+- **Replaces:** H-02, H-08 and H-13 as statements of the thesis topic. Settles, conditionally, the conflict noted after H-13.
+
+### DEC-02 — PD-4: clean rebuild of the code base
+
+- **Decision:** The simulation is rebuilt from the model definitions in `MATHEMATICAL_MODEL_REVIEW.md` and `THESIS_PROPOSAL.md`, with tests written alongside the code. No earlier code is used: not the starter script `claude_leo_isac_pnt_edge_sim.py`, not the 27 Oct `leopnt` repository, not the 23 Oct harness. The numbers in `audit_evidence/audit_probe_log.txt` and `audit_evidence/original_scripts_rerun_log.txt` become acceptance targets: exact for deterministic quantities, within a stated tolerance otherwise. Issue #11 (audit of `leopnt`) is not planned.
+- **Alternatives:** Upload the 27 Oct repository and audit it first (the PD-4 proposal). Defer the code decision until after K2.
+- **Reason:** The earlier files are not in the repository. A clean rebuild with physics tests gives one canonical, reproducible code base, and the audit numbers still allow a check against the old behaviour.
+- **Cost:** The 27 Oct work (a reference-aided estimator and a reported first version of G3) stays unaudited and unused. The old code's conventions (Walker phasing, satellite indexing, mask angle) must be recovered from the audit numbers.
+- **Replaces:** The PD-4 proposal. H-09 ("finish `leopnt` first") no longer applies.
+
+### DEC-03 — OI-01 working assumption: about 10 hours per week, no fixed dates
+
+- **Decision:** Durations in `PLAN.md` keep the assumption of about 10 hours per week. Dates are counted from T0 (DEC-01); the estimated end is T0 + 24 weeks, 26 May 2027. The plan is rescaled when the seminar and submission dates are known (#3).
+- **Alternatives:** About 20 hours per week. Fixed dates.
+- **Reason:** No calendar input exists yet.
+- **Cost:** Absolute dates are estimates and may move.
+- **Replaces:** Nothing.
+
+### DEC-04 — PD-3: literature gate kept, with an exception for direction-independent work
+
+- **Decision:** No thesis-specific orbit-error model (stage N2 onward), no hybrid-bound claim and no contribution statement before the literature gate K2 (#10). Exception: direction-independent infrastructure (orbit and geometry, measurement generator, Fisher engine, Monte Carlo harness), the defect fixes #13 and #14, and the N0/N1 reproduction may proceed before K2.
+- **Alternatives:** A strict gate with no code before K2. No gate.
+- **Reason:** `PLAN.md` Section 7: the fallback direction uses the same infrastructure, so this work survives a change of direction.
+- **Cost:** Some code may need adapting if K2 narrows the problem.
+- **Replaces:** The PD-3 proposal and the rule in `PLAN.md` v0.1, Section 1.
+
+### DEC-05 — PD-6: logging rules adopted
+
+- **Decision:** The three rules at the top of this log are adopted.
+- **Reason:** They were already followed. Adoption makes them binding.
+- **Cost:** None.
+- **Replaces:** Nothing.
+
+### DEC-06 — Issue #5: repository visibility
+
+- **Decision:** The repository stays public for now. Personal data and the candidate's private meeting-preparation note are never committed. The question is asked again before thesis writing (M7), or earlier if the advisor asks.
+- **Alternatives:** Make the repository private now. Keep code in a separate private repository.
+- **Reason:** Everything already in the repository is public, and the new material is of the same kind.
+- **Cost:** Drafts and code are visible to anyone until the decision is revisited.
+- **Replaces:** Nothing.
+
+### DEC-07 — PD-2 still open; advisor meeting package prepared
+
+- **Decision:** PD-2 stays open. An advisor-facing summary (`docs/danisman/DANISMAN_OZETI.md`, Turkish) and a meeting record form (`docs/danisman/GORUSME_KAYIT_FORMU.md`) are prepared. The advisor's answers will be logged as a new entry.
+- **Reason:** The candidate asked for a document to take to the advisor.
+- **Cost:** None.
+- **Replaces:** Nothing.

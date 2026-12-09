@@ -1,0 +1,8 @@
+Kullanıcı 45.0 K, 10.0 D. Uydu 1118.
+En yüksek nokta t = 2744 s, 89.6 derece.
+Dilim aralığı 10 s; yükseklik açıları [79.2 86.6 86.  78.7] derece
+  gerçek geçiş    : koşul sayısı gecikme 3.8e+12, Doppler 8.9e+08
+  makaledeki gibi : koşul sayısı gecikme 3.0e+03, Doppler 9.6e+01
+Dilim aralığı 80 s; yükseklik açıları [30.3 62.6 62.  29.9] derece
+  gerçek geçiş    : koşul sayısı gecikme 4.0e+08, Doppler 1.1e+05
+  makaledeki gibi : koşul sayısı gecikme 5.7e+01, Doppler 6.4e+00
