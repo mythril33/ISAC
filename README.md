@@ -20,6 +20,7 @@ Yedek yön: LEO aşağı bağlantı aydınlatıcılarıyla, senkronizasyon ve y�
 | [`docs/MASTER_PROMPT.md`](docs/MASTER_PROMPT.md) | Belgelerin atıf yaptığı görev tanımı |
 | [`src/leoloc/`](src/leoloc/) | Kod çekirdeği: WGS84 ve ENU çerçeveleri, Walker yörüngeleri, gecikme ve Doppler ölçüm modeli, Fisher bilgisi ve sınırlar, deney başına rastgele akış |
 | [`tests/`](tests/) | Fizik ve tutarlılık testleri; denetim sayılarına karşı hızlı regresyon testleri |
+| [`docs/literatur/`](docs/literatur/) | Literatür ön okuması (taslak), doğrulanmış künyeler (`kaynaklar.bib`), okuma kayıtları ve alıntı denetimi |
 | [`scripts/repro_audit_n0.py`](scripts/repro_audit_n0.py) | Denetim sayılarını yeniden üretir, eski kodun kabullerini geri çıkarır ve [`results/n0_reproduction.md`](results/n0_reproduction.md) dosyasını yazar |
 
 ## Okuma sırası
@@ -35,7 +36,7 @@ Diğer belgeler: `RESEARCH_HISTORY`, `CURRENT_ARCHITECTURE`, `LITERATURE_REVIEW`
 ## Bilinmesi gereken sınırlar
 
 - **Eski proje kodu bu depoda yok.** Denetlenen ders betikleri, simülasyon ve plan belgeleri buraya eklenmedi; DEC-02 ile eklenmeyecekler. Yeni kod `src/leoloc/` altında sıfırdan kuruluyor. Şu an yalnızca N0 çekirdeği var; kestirici, Monte Carlo, yörünge hatası modeli (N2 ve sonrası) ve sinyalden türetilen gürültü henüz yok. `audit_evidence/` altındaki betikler, yanlarında `claude_leo_isac_pnt_edge_sim.py` adıyla duran özgün simülasyon dosyası olmadan çalışmaz; kayıtlarındaki sayılar yeni kodun kabul hedefidir.
-- **Literatür taraması tohum düzeyindedir.** Hiçbir makale tam metin okunmadı. Belgelerdeki boşluklar hipotezdir, kanıtlanmış özgünlük iddiası değildir.
+- **Literatür ön okuması asistanındır.** 26 kaynak (dokuzu 3GPP belgesi) tam metinden okundu. Okuyucuların alıntılarının hepsi kaynak metinde bulundu; kararları taşıyan 11 kayıt ayrıca bağımsız bir çürütme okumasından geçiyor. Sonuçlar [`docs/literatur/on_okuma_2026-12.md`](docs/literatur/on_okuma_2026-12.md) dosyasında. Bu okuma adayın okumasının yerine geçmez: özgünlük hükmü ve K2 kararı adayındır. O zamana kadar belgelerdeki boşluklar hipotezdir, kanıtlanmış özgünlük iddiası değildir.
 - **27 Ekim tarihli `leopnt` deposu, 23 Ekim tarihli harness ve 11 Ekim tarihli inceleme raporu denetlenmedi.** Denetim sırasında erişilebilir değillerdi. DEC-02 ile kullanılmamalarına karar verildi; denetlenmemiş kalacaklar.
 - Henüz yazılmayan belgeler: `TECHNICAL_ROADMAP.md`, `VERIFICATION_AND_VALIDATION_PLAN.md`, `PRELIMINARY_SEMINAR_OUTLINE.md`. Kapsam onayına ve takvim bilgisine bağlılar.
 

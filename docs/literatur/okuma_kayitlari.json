@@ -1034,7 +1034,99 @@
      "Du, Qin, Zhao (2024), 'LEO satellites/INS integrated positioning framework considering orbit errors based on FKF', IEEE Trans. Instrum. Meas. 73 [v2 ref 11]. Orbit errors carried as filter states (G1)."
     ]
    },
-   "dogrulayici": null,
+   "dogrulayici": {
+    "source_key": "ma2025_orbital_errors",
+    "could_access": true,
+    "access_level_confirmed": "A",
+    "bib_check": {
+     "matches": true,
+     "corrections": "No corrections to the core record. The arXiv API gives the same title and the same 6 authors in the same order, v1 published 2025-11-08, v2 updated 2026-09-07, category eess.SP, and no journal_ref or comment. The v2 PDF footer reads 'arXiv:2511.06060v2 [eess.SP] 7 Sep 2026'. OpenAlex W7105041028 carries only DOI 10.48550/arxiv.2511.06060. A Crossref title search returns the companion paper 'LEO-Based Positioning Under Orbital Errors', ICC 2026, DOI 10.1109/icc59461.2026.11587810, issued 2026-05-24, same six authors. On retry, Crossref's DOI endpoint answered HTTP 429, so this record comes from the title search. The OpenAlex abstract of that paper (W7168249640) matches v1 content: non-spherical orbit model, wideband multipath model, MCRB, calibrate-then-position, 'kilometer-level position errors'. It does not mention Bayesian calibration, TA or 3GPP requirements. v1 has a different title ('Positioning Using LEO Satellite Communication Signals Under Orbital Errors', confirmed) and different content, so cite explicitly as arXiv:2511.06060v2."
+    },
+    "claim_checks": [
+     {
+      "id": "C1",
+      "verdict": "confirmed",
+      "evidence": "The quote is verbatim in Sec. III-A, p. 4. Eq. (7) defines o = [a,e,i,Ω,ω,γ]. Eq. (13) gives ∆o(T) ~ N(µo(T), Σo(T)), with the sample mean and covariance in (11)–(12). Sec. III-B, p. 5 computes the statistics from space-track TLEs 'using the SGP4 propagator as the orbit propagator F'. Σo is a full 6×6 matrix (eq. (54)), and the printed µo is non-zero (eq. (53), p. 11)."
+     },
+     {
+      "id": "C2",
+      "verdict": "confirmed",
+      "evidence": "The quote is verbatim in Sec. IV-A, p. 5. Remark 1 (pp. 5–6) says 'the fast-time, on the order of seconds, refers to the observation epochs at which signals are transmitted for UE positioning or orbit calibration'. No explicit error-growth term within the window appears anywhere. Two caveats. First, v2 is inconsistent about the window length: the quoted sentence equates the window with the satellite's visibility interval (minutes), while Remark 1 says seconds; v1 used an 'approximately 800 s observation window' (v1 p. 7). Second, v2 never says how the satellite states at the L fast-time epochs are generated. If they are propagated from õ as in App. A, an error in a would add a small implicit mean-motion along-track drift; the paper does not discuss this."
+     },
+     {
+      "id": "C3",
+      "verdict": "confirmed",
+      "evidence": "The quote is verbatim in Sec. IV-C, p. 7. It continues: 'in the high-power (high-SNR) regime, the MCRB is essentially unchanged and converges to the same limit even as more observations are added.' I measured the dash-dot bias line in a 400-dpi render of Fig. 4: with decade ticks at y=549 (10^3) and y=174 (10^4) and the line at y≈493.5, the floor is ≈1.41×10^3 m. The same level appears in Fig. 9. Caveat: the number is not in the text, and the paper does not say which satellite or which orbit-error realization Fig. 4 uses. It is one illustrative case and is well above the Fig. 5 TLE-sample averages."
+     },
+     {
+      "id": "C4",
+      "verdict": "refuted",
+      "evidence": "Minor overstatement. The quote is verbatim and correctly placed (Sec. IV-C, p. 8). My readings of Fig. 5 (400-dpi render, p. 7) at ≈11.5–12 h are: Starlink-187 ≈620 m, Kuiper ≈180 m, Starlink-082 ≈100 m, ORBCOMM and Iridium ≈30–35 m. Only Starlink-187 is clearly at 'hundreds of metres' at 12 h; the paper's own sentence is already generous. Kuiper is not clearly worse than Starlink-082, because the curves cross: at 9.5 h Starlink-082 ≈116 m vs Kuiper ≈79 m; at 14 h ≈221 vs ≈190 m; at 18 h Kuiper ≈265 vs ≈230 m. The paper's remark about newly deployed and low-altitude constellations (Sec. III-B, p. 5) is about the element-error statistics in Fig. 3, not the positioning bound. Correct reading: Starlink-187 is worst by far; Kuiper and Starlink-082 are comparable (≈0.2–0.27 km at 14–22 h); ORBCOMM and Iridium stay below 0.1 km."
+     },
+     {
+      "id": "C5",
+      "verdict": "confirmed",
+      "evidence": "The quote is verbatim in Sec. IV-C, p. 7. Eq. (28) is τℓ = ||p − ps,ℓ||/c + ∆, where ∆ is 'the UE-satellite clock bias' and is the same for every ℓ. Eq. (30) gives ξ = [p^T, ∆]^T. Estimation is by weighted NLS (eq. (18)) with no prior on ∆. The Doppler model (eq. (29)) is purely geometric. 'Drift', 'CFO' and 'frequency offset' do not occur in v2 or v1. With a single satellite, any satellite clock offset is absorbed into the relative bias ∆."
+     },
+     {
+      "id": "C6",
+      "verdict": "confirmed",
+      "evidence": "The quote is verbatim in Appendix B, p. 12. Sec. V, p. 8 calls UE-only calibration 'fundamentally ambiguous (see Appendix B for a proof)'. Neither the full read nor a keyword search finds any rank, condition-number, EFIM or Schur-complement analysis in v2."
+     },
+     {
+      "id": "C7",
+      "verdict": "refuted",
+      "evidence": "Partial overstatement. The quote is verbatim in Sec. VII-B, p. 11, which adds 'As the number of BSs increases, the performance gap between MAP and ML gradually narrows.' Figs. 7–8 support the first two sentences: with M ≥ 3 both methods reach ≈1–2 m semi-major-axis error and ≈33–35 m positioning RMSE. At M = 1 and T = 24 h, however, the MAP gain is small (≈98 m vs ≈105 m, Fig. 7). The last clause overstates Fig. 9 (p. 12). The calibrated-orbit RMSE follows the true-orbit bound only up to ≈50 dBm and then levels off: ≈1.5×10^2 m at 66 dBm and ≈1.2×10^2 m at 80 dBm, against bounds of ≈80 m and ≈37 m. Calibration therefore leaves a residual floor. The paper's own wording, 'closely aligns with the ideal CRB' (p. 12), overreaches in the same way. The reader's key_numbers already note this floor, but the claim omits it."
+     },
+     {
+      "id": "C8",
+      "verdict": "confirmed",
+      "evidence": "The quote is verbatim in Sec. VII, p. 10, and Table II matches (12.7 GHz, 120 kHz, 1024 subcarriers, 256 transmissions). Sec. IV-A, p. 6 models uℓ ~ N(0, Σℓ) as a 'zero-mean Gaussian estimation error'. v2 never states how Σℓ is obtained and contains no path-loss model at all. v1 (p. 6) states that the covariance is 'given by the inverse of the Fisher information matrix (FIM) at the channel-estimation stage' (Slepian–Bangs FIM, Schur complement), and v1 p. 7 adds TR 38.811 path-loss terms. v2 has no threshold effect, no elevation-dependent C/N0 law and no NR-NTN reference-signal model."
+     }
+    ],
+    "our_statements_check": [
+     {
+      "id": "S1",
+      "verdict": "supported",
+      "evidence": "Eqs. (7) and (13) (Secs. II-B and III-A, p. 4). The mean and covariance are learned with (11)–(12) from TLEs propagated with SGP4 (Sec. III-B, p. 5). µo is non-zero (eq. (53), p. 11). Sec. IV-A, p. 5: 'the orbital elements are assumed to remain constant throughout the L-epoch observation window, i.e., the time interval during which the considered satellite is visible.' Nuances: Remark 1 calls that same window fast time 'on the order of seconds'; the statistics are pooled per constellation; the Gaussian form is assumed, not tested.",
+      "suggested_wording": "Orbit error is modelled as an offset in the six Keplerian elements with an age-dependent Gaussian distribution N(µo(T), Σo(T)). Its non-zero mean and full covariance are learned per constellation from historical TLEs propagated with SGP4. The error is held constant over the observation window, which the paper describes as the satellite's visibility interval (elsewhere as fast time of the order of seconds)."
+     },
+     {
+      "id": "S2",
+      "verdict": "overstated",
+      "evidence": "The floor and its insensitivity to power and epoch count are supported: Sec. IV-C, p. 7 says the MCRB 'converges to the same limit even as more observations are added', and Sec. VIII, p. 12 says the error 'cannot be fully mitigated by increasing transmit power or collecting more observations'. Epoch counts tested are L = 6, 10 and 14; the window length is not stated. The 1.4 km figure does not appear in the text. It comes only from Fig. 4 (my pixel measurement: ≈1.41×10^3 m), a single satellite with one orbit-error realization at T = 24 h, neither of which is specified. The Fig. 5 averages over TLE samples (50 dBm) are much lower: at 14–22 h about 0.6 km for Starlink-187, about 0.2–0.27 km for Kuiper and Starlink-082, and below 0.1 km for ORBCOMM and Iridium. Written without a qualifier, 1.4 km reads as the typical 24 h floor.",
+      "suggested_wording": "An MCRB analysis (one satellite; AoD, delay and Doppler) shows that at high SNR the position-error bound converges to an orbit-mismatch bias floor that neither more transmit power nor more epochs (L = 6, 10, 14; window length not stated) reduce. In the illustrative T = 24 h case of Fig. 4 the floor is about 1.4 km (read from the plot; satellite and error realization not stated). The TLE-sample averages in Fig. 5 at 14–22 h are about 0.6 km for Starlink-187, 0.2–0.27 km for Kuiper and Starlink-082, and below 0.1 km for ORBCOMM and Iridium."
+     },
+     {
+      "id": "S3",
+      "verdict": "supported",
+      "evidence": "Sec. VI-A, p. 9: 'the anchors are assumed to be fixed terrestrial BSs equipped with antenna arrays and with known positions and orientations.' The MAP estimator with the learned prior is given in eqs. (35)–(38) (Sec. V, p. 8). The general framework also allows other anchors (Sec. V, p. 8): 'stable anchors such as GNSS satellites and terrestrial BSs can be employed to track LEO satellites and calibrate their orbits'. Clock: eq. (28), p. 7 models ∆ as a constant 'UE-satellite clock bias' (relative, not a UE clock alone). No drift or frequency-offset term exists; the Doppler in eq. (29) is purely geometric. BS delays are 'defined analogously', yet H_m(o) depends only on o, so anchor clock offsets are not modelled.",
+      "suggested_wording": "In the case study, orbit calibration uses fixed terrestrial BSs with antenna arrays and known positions and orientations, via MAP estimation with the learned age-dependent prior (the general framework also allows GNSS satellites as anchors). The only clock term is a constant UE–satellite clock bias in the delay model: no drift, no frequency offset, and no anchor clock offsets."
+     },
+     {
+      "id": "S4",
+      "verdict": "supported",
+      "evidence": "Eq. (23), p. 6 defines LB from the [1:3,1:3] position block only, and Figs. 4 and 9 plot sqrt(tr([Bias(ξ0)]1:3,1:3)). The clock part ∆0 of the pseudo-true parameter is never reported. 'Timing', 'uplink' and 'pre-comp' never occur in v2; in v1 'timing' appears only inside 'PNT'. 3GPP TR 38.811 and TR 22.870 are cited only in the Introduction (p. 1), as motivation.",
+      "suggested_wording": "It reports only the position block of the MCRB bias (eq. (23)). It does not report the clock part of the pseudo-true parameter or the remaining delay/Doppler misfit, computes no timing-advance or Doppler pre-compensation error, and cites 3GPP documents only as motivation."
+     }
+    ],
+    "relation_disputes": [
+     {
+      "item": "H1",
+      "reader_verdict": "supports",
+      "your_verdict": "related (partial: single-satellite ambiguity only)",
+      "reason": "The paper studies one satellite. It never analyses along-track orbit error versus UE displacement along the ground track, nor multiple planes. App. B (p. 12) proves invariance when the UE and satellite are rotated together, which is consistent with the single-plane half of H1 but is a different and idealized statement. Extended to many satellites with free orbit errors, the same argument keeps one exact gauge for any number of planes: a common rotation about Earth's spin axis (common RAAN shift plus UE longitude shift). On each satellite this gauge has an along-track component of about r·∆Ω·cos i. The paper's logic therefore warns that the multi-plane half of H1 holds only with per-satellite priors, structured errors or known satellites. The reader's own note says this, so 'supports' overstates; 'related' with this caveat is accurate."
+     },
+     {
+      "item": "G4",
+      "reader_verdict": "related",
+      "your_verdict": "related (agree; correct the explanation)",
+      "reason": "'Zero-mean Gaussian at CRB level' is stated only in v1 (inverse Slepian–Bangs FIM with Schur complement, v1 p. 6). v2 states only uℓ ~ N(0, Σℓ) plus the OFDM settings of [28] and Table II. It never says how Σℓ is computed and contains no path-loss model. The explanation should attribute the CRB-level and TR 38.811 path-loss details to v1."
+     }
+    ],
+    "threat_disputes": "G1 low: agree. App. B gives only the global-rotation gauge, which the thesis should cite but which is a basic gauge freedom; there is no rank or conditioning map, no anchor-free design and no structured nuisances. G4 low: agree. v1's Slepian–Bangs/Schur/TR 38.811 derivation is generic, v2 drops it, and neither version has a threshold effect or NR-NTN reference-signal structure. G2: low is defensible for the TA/Doppler endpoint, but I would rate the first link low-to-medium. v2 already gives a bound-based (MCRB) propagation of real, TLE-age-dependent orbit statistics into GNSS-free UE position error, averaged over TLE samples per constellation (Fig. 5). Its pseudo-true parameter ξ0 = [p0, ∆0] (Sec. IV-B) is exactly the quantity from which a TA error would follow, so a short follow-up by the same group could close G2. The ICC 2026 companion abstract shows no sign of this. G2's novelty must therefore be stated as: the TA/Doppler pre-compensation mapping, clock-uncertainty propagation (here ∆ is deterministic only), multi-satellite geometry, the 3GPP requirement comparison, and joint estimation with priors (hybrid CRB) rather than mismatch analysis. H4: nothing in v1, v2 or the ICC abstract addresses it. Only the position block of the bias is reported; ∆0 and the delay/Doppler misfit at ξ0 are never shown. The setting also includes satellite-side AoD, which shapes the pseudo-true compromise at high SNR, so the km-level floors cannot be carried over to H4's delay/Doppler-only setting in either direction.",
+    "missed_points": "(1) The printed prior in eqs. (53)–(54) appears to be Starlink-187 statistics, not Starlink-082 as stated. At T = 24 h, every diagonal entry of (54) matches Fig. 3's Starlink-187 curves if a is in km and the angles are in rad: std a = sqrt(3.3e-3) km ≈ 57 m; e ≈ 4.2e-5; i ≈ 1.76e-5 rad ≈ 1.0e-3°; Ω ≈ 3.6e-5 rad ≈ 2.07e-3°; ω ≈ 2.07°; γ ≈ 1.98°. Starlink-082 has std a ≈ 32 m, e ≈ 1.6e-5 and ω ≈ 1.5°. This settles the reader's 'units not stated' question (km and rad) and shows a labelling inconsistency: the case-study orbit is a Starlink-082 satellite (a = 6945 km) but the prior looks like the 360 km, 2024-launched shell. Fig. 8 fits the same pattern: its uncalibrated RMSE at T = 5 h (≈450 m) is close to Fig. 5's Starlink-187 average at 5 h (≈430 m) and far above Starlink-082's (≈60 m). This is my inference; the paper does not say it. Take care before reusing these magnitudes. (2) The ≈1.4 km floor (Figs. 4 and 9) is one illustrative case. Fig. 5 averages are 2–20× lower, and at 12 h only Starlink-187 is clearly in the hundreds of metres (≈620 m). (3) Fig. 9: after MAP calibration with 4 BSs, positioning still floors at ≈120 m at 80 dBm against a 37 m bound, so calibration leaves a residual floor. This matters for G2/H4 and contradicts the text's 'closely aligns'. (4) Reporting gaps in v2: no window duration or epoch spacing (v1 used ≈800 s), no UE or BS positions, no power for Figs. 7–8, no realization for Figs. 4/9, no trial counts, and an inconsistent window definition (seconds vs. visibility pass). The floor's independence of L therefore cannot be read as independence of window length, which is the geometry-change mechanism behind H1 and H3. (5) Table III uses S = Dη^-1 S0 Σo, i.e. the covariance rather than its square root (eq. (55)). Units are mixed, and with corr(ω,γ) ≈ −0.96 (my computation from (54)) the ω and γ columns are mixed through Σo. This is weak support for H2's premise; treat 'Doppler most sensitive' as a statement about an RMS-normalised metric. The rounded (54) entries also cannot recover var(ω+γ). (6) Nit on the reader's identifiability note: two-body Keplerian motion is rotation-invariant. The symmetry is broken by the Earth-fixed UE and by J2, which leaves rotations about the spin axis as the only exact gauges; the reader's conclusion still stands and matters for G1. (7) The ICC 2026 companion carries v1 content, so cite by version. Verifier files: <karalama>/lit/ma2025_orbital_errors/verifier/ (v1 and v2 PDFs and text, figure crops)."
+   },
    "duzeltmeler": []
   },
   {
@@ -1702,7 +1794,111 @@
     "identifiability_findings": "All findings are qualitative or empirical:\n- Satellite cross-track position and velocity are the least observable in tracking, in both simulation and experiment, because the motion lies in the along-track-radial plane (pp. 8, 13).\n- The differenced clock bias is unobservable with Doppler only, both in tracking (p. 8) and in localization (p. 12).\n- Fusing pseudorange and Doppler adds negligible information because the two are highly dependent (p. 8).\n- In single-satellite localization, high-elevation passes approach the singular case of a receiver in the orbital plane (p. 11, citing [67]).\n- Along-track error gives a sign-changing pseudorange residual that is near zero at zenith, and a single-signed Doppler residual that peaks near zenith. Radial and cross-track errors, and especially clock-bias errors, shift the zero crossing (p. 10). In the experiment the crossing comes about 50 s early, which the paper attributes to clock bias (p. 15).\n- Clock-state errors are negligible compared with the position error in single-satellite localization (p. 12).\n- Measurement Jacobians computed with km-level ephemeris error are nearly identical to the true ones (p. 14), which supports linearization.\n\nThe paper has no rank or conditioning analysis, no multi-plane study, and no joint ephemeris-user identifiability.",
     "assumptions_limitations": "Scope:\n- The receivers are stationary.\n- Each localization uses one satellite: in simulation each of the 20 satellites is used separately, and the experiment uses one Orbcomm satellite.\n- The analysis is first-order (linearized) with a single NLS iteration.\n- The bounds are deterministic worst-case bounds. The pseudorange version is not guaranteed, and the strict bound is about three orders of magnitude too loose.\n- There is no CRB or other statistical bound.\n- The user does not estimate ephemeris errors jointly.\n- Refining the ephemeris requires an anchor: a tracking receiver at a known position.\n\nModelling:\n- SGP4 is used as orbit truth when characterizing the process noise.\n- The atmosphere is assumed corrected, and noise is white with no temporal correlation.\n- The variance-scaling statement differs between Sec. III-C3 (square root of 1/(C/N0)) and Sec. V-A (1/(C/N0)).\n\nExperiment:\n- One Orbcomm VHF pass at 137-138 MHz, about 6 minutes long, with known receiver height.\n- The initial covariance was tuned to an observed TLE error of more than 7 km, which is unusually large.\n\nNot covered: uplink, timing advance, Doppler pre-compensation, and any 3GPP context.\n\nTwo notes from my reading:\n- The clock-bound expression in Sec. IV-A is printed as c[(100+10)x(1+0.1)t_vis]x1e-9 m, which is dimensionally inconsistent; a '+' was probably intended.\n- All text and page numbers come from the accepted preprint, not the final typeset version."
    },
-   "dogrulayici": null,
+   "dogrulayici": {
+    "source_key": "khairallah_kassas_tracking",
+    "could_access": true,
+    "access_level_confirmed": "A",
+    "bib_check": {
+     "matches": true,
+     "corrections": "No substantive corrections. Crossref (10.1109/TAES.2023.3325797) gives: 'Ephemeris Tracking and Error Propagation Analysis of LEO Satellites With Application to Opportunistic Navigation'; Nadim Khairallah and Zaher M. Kassas; IEEE Trans. Aerospace and Electronic Systems, vol. 60, no. 2, pp. 1242-1259; issued 2024-04; journal-article. OpenAlex W4387790133 has the same title, authors and biblio, with publication_date 2023-10-19 (publication_year 2023, the early-access date) and oa_status closed. Cite it as 2024, 60(2), but note that tools pulling the OpenAlex year will show 2023. The preprint title has lowercase 'with'. The open OSU preprint is 10,962,389 bytes, Last-Modified 16 Oct 2023, SHA-256 184e9402...18ac. It is byte-identical to the reader's copy. Its pages 1-17 are preprint pages, not journal pages. Small error in the reader's access note: page 1 does NOT carry the 'Preprint of article accepted...' header; pages 2-17 do. My own copy is at <karalama>/lit/khairallah_kassas_tracking/verifier_b/ (paper.pdf, paper.txt, meta/). Process note: for most of this check a plan-mode (read-only) restriction was active, so I streamed the PDF and parsed it in memory. One stray HTTP-header file was written to the scratchpad root by mistake and deleted at once. I saved the copy above after the restriction ended."
+    },
+    "claim_checks": [
+     {
+      "id": "C1",
+      "verdict": "confirmed",
+      "evidence": "Verbatim on preprint p. 2, Sec. I: '...the magnitude of the LEO SV position error as calculated from the SGP4-propagated TLE ephemeris can range from a few hundred meters to a few km, with most of the error concentrated in the along-track axis'. The claim is faithful. Caveats: that sentence carries no citation, and it concerns position error only. The paper puts the velocity error mainly in the radial axis (p. 7, p. 13, Sec. VI p. 15)."
+     },
+     {
+      "id": "C2",
+      "verdict": "confirmed",
+      "evidence": "Verbatim on p. 8, Sec. III-E. The next sentence reads 'This is suggested by the fact that both types of measurements are highly dependent (cf. (7)'. The run count is 103 SVs x 100 MC = 10,300 runs per observable set (p. 6). Each EKF tracks one SV from a known-position receiver. The claim's 'because' is slightly firmer than the paper's 'suggested by'."
+     },
+     {
+      "id": "C3",
+      "verdict": "confirmed",
+      "evidence": "Verbatim on p. 10, Sec. IV-A. The paper explains it by the TLE position lagging or leading along the orbit (Fig. 11), and adds that 'the separation between them is the greatest at around the SV's zenith which explains the higher magnitudes of pseudorange rate residuals around the SV's zenith in Fig. 10'. Faithful."
+     },
+     {
+      "id": "C4",
+      "verdict": "confirmed",
+      "evidence": "Verbatim on p. 10. On p. 15 (Sec. V-D) the experimental residual 'switches signs around 50 seconds earlier than the minimum of the bound curve that corresponds to an approximation of the SV's zenith', which the paper attributes to 'the discrepancy in the clock bias term'. Faithful. Note that the experimental residual is carrier phase, and 'zenith' is approximated by the minimum of the bound curve."
+     },
+     {
+      "id": "C5",
+      "verdict": "confirmed",
+      "evidence": "Verbatim on p. 10, Sec. IV-B. It is followed by 'This perturbation analysis can be captured in one iteration of the nonlinear least-squares (NLS)' and Eq. (19). Faithful. Δx is the receiver state (3-D ECEF position plus differenced clock states), and Δz spans one satellite's whole visibility window."
+     },
+     {
+      "id": "C6",
+      "verdict": "confirmed",
+      "evidence": "Verbatim on p. 11, Sec. IV-B. p. 11 also says 'the strict bound in (21) is not transposable to pseudorange measurements'. Eq. (22) 'is not a strict bound per se as it is slightly violated for only 3 realizations (out of 2,000...' but is 'a good approximation of the maximum magnitude'. Mostly faithful. (22) tracks the envelope of the errors, not each error. In Table IV (p. 15) it is 7.1 vs 6.8 km for carrier phase but 6.8 vs 3.7 km for Doppler."
+     },
+     {
+      "id": "C7",
+      "verdict": "confirmed",
+      "evidence": "Verbatim on p. 11, citing [67] (Sabbagh and Kassas, IEEE Control Systems Letters 2023). The paper continues that 'this reduction in estimability is reflected in the higher value of both the magnitude of state estimation errors' in Fig. 12(b), for SV6 and SV15. Faithful."
+     },
+     {
+      "id": "C8",
+      "verdict": "confirmed",
+      "evidence": "Verbatim on p. 6, Sec. III-C3. Eq. (10) is printed as C/N0 = P0 - 10 log10(d/D0), with P0 = 56 dB-Hz at D0 = 1,000 km. The experiment instead sets variance proportional to 1/(C/N0), giving 3.49-4.84 m^2 (p. 13). Nowhere does the paper use bandwidth, integration time or signal structure. Faithful."
+     }
+    ],
+    "our_statements_check": [
+     {
+      "id": "S1",
+      "verdict": "supported",
+      "evidence": "First-order Taylor models: Eqs. (12)-(13) for pseudorange and (16)-(17) for pseudorange rate (pp. 8-9), both including clock-error terms. Eq. (14) (p. 9) is a true per-axis RTN bound: the sum over j of |h_j r_max,j| plus c·dt_max. Eq. (18) is different. It is printed as |h^T rdot_max| + |(relative velocity/range)^T [h h^T - I] r_max| + c·dtdot_max, i.e. absolute values of inner products with the RTN max-error vectors, not a per-axis sum. So it is not a guaranteed worst case when the components have mixed signs; the paper validates it only by Monte Carlo (pp. 9-10). Eq. (19), p. 10, is one NLS iteration. Δx is the receiver state (position plus differenced clock; the clock part is called 'negligible', p. 12), computed from one satellite's pass.",
+      "suggested_wording": "It derives first-order models of how satellite position and velocity errors (in RTN) and clock errors enter pseudorange and pseudorange-rate residuals (Eqs. 13, 17). It bounds the residual magnitudes from per-axis maximum RTN errors: Eq. 14 is a per-axis triangle-inequality bound, while Eq. 18 combines the maxima through inner products. It then maps one satellite's pass of residuals into a stationary receiver's state error (position plus differenced clock) with one NLS iteration, dx = (H^T H)^-1 H^T dz (Eq. 19). From this it gives a loose Cauchy-Schwarz bound (Eqs. 20-21) and an approximation (Eq. 22)."
+     },
+     {
+      "id": "S2",
+      "verdict": "overstated",
+      "evidence": "A full-text sweep finds no 'Fisher', 'Cramér', CRB/CRLB, 'rank' or DOP. 'Condition' appears only as 'a sufficient condition' (p. 12). However, Eq. (20) (p. 11) bounds ||Δx|| by σ_max((H^T H)^-1 H^T)·||Δz||. That σ_max equals 1/σ_min(H), the weakest direction of the unweighted information H^T H. The paper also explains the bound's looseness through the angles (90.04° and 90.06°) between Δρ', Δρ̇' and the corresponding right singular vector. On p. 11 it ties high-elevation passes to a 'reduction in estimability' near the singular case of a receiver in the orbital plane, citing the formal observability analysis [67]. The paper's own observability statements are qualitative, empirical or structural: cross-track is 'not excited' (p. 8, verified experimentally p. 13), and the clock bias is 'unobservable with Doppler measurements only' (p. 8, p. 12, Fig. 7).",
+      "suggested_wording": "It contains no Fisher-information, CRB, rank or condition-number analysis. The only singular-value quantity is σ_max((H^T H)^-1 H^T) = 1/σ_min(H), used inside a loose Cauchy-Schwarz bound for single-satellite localization (Eqs. 20-21). Its observability statements are qualitative or empirical: cross-track is least observable in tracking; the differenced clock bias is unobservable with Doppler only; and high-elevation single-satellite passes approach the singular case of a receiver in the orbital plane (citing [67])."
+     },
+     {
+      "id": "S3",
+      "verdict": "overstated",
+      "evidence": "The facts about the source are supported. No post-fit residual appears anywhere. The full-text sweep gives 0 hits for 'uplink', 'timing advance', 'pre-compensation', '3GPP', 'NTN' and 'post-fit'. The experimental residuals (Figs. 19-20, Sec. V-D) are pre-fit: TLE ephemeris, true receiver position, clock set from the first measurement. Note, though, that p. 11 says Eq. (19) 'premultiplied by H gives the orthogonal projection of Δz onto the range space of H'. So the paper names the absorbed part but never computes the complement. The clause 'which is what would set the TA and Doppler pre-compensation error' is our inference, not the source's, and it is incomplete. Linearised, the range error that TA uses at the fitted state is Δz - H_pos·Δx_pos = (I - H(H^T H)^-1 H^T)Δz + c·Δb̂. That is the post-fit residual plus the clock-bias part of the fit. For Doppler the analogue uses range rate and the drift. Both must be evaluated at the uplink epoch, which may fall outside the measurement window.",
+      "suggested_wording": "It never computes the post-fit residual (I - H(H^T H)^-1 H^T)dz, although it notes that H·dx is the orthogonal projection of dz onto range(H) (Sec. IV-B, p. 11). It also never evaluates the range or range rate predicted at the fitted position under the believed ephemeris, which is what TA and Doppler pre-compensation use (in our linearised model, the post-fit residual plus the clock-bias or drift part of the fit). There is no uplink, TA, Doppler pre-compensation or 3GPP analysis."
+     },
+     {
+      "id": "S4",
+      "verdict": "overstated",
+      "evidence": "For position error the statement is supported. p. 2 (Sec. I, no citation on that sentence): 'with most of the error concentrated in the along-track axis'. p. 14 (Sec. V-D, Fig. 19): 'most of the TLE-propagated ephemeris position error is the along-track direction'. For velocity, however, the paper puts the largest error in the radial axis. The p. 7 priors are chosen 'with the most uncertainty being in the along-track position and radial velocity'. p. 13 and Sec. VI (p. 15) say 'along-track position and radial velocity, where most of the TLE-propagated ephemeris errors lie'. The paper's evidence base is an uncited introductory sentence, simulation priors chosen to match it, and one Orbcomm pass whose >7 km error the paper calls 'not common for TLEs' (p. 12). Typical magnitudes are given as about 1 km at epoch and 1-3 km at any time, citing [69] (p. 12).",
+      "suggested_wording": "SGP4-propagated TLE position error is a few hundred metres to a few km (about 1 km at epoch, 1-3 km typical with daily updates, citing Vallado et al.) and is concentrated in the along-track direction. The velocity error lies mainly in the radial direction (Sec. I p. 2; Sec. III-D p. 7; Sec. V-A/B pp. 12-13; Sec. VI). In this paper the statement rests on an uncited sentence, simulation priors and a single Orbcomm pass."
+     }
+    ],
+    "relation_disputes": [
+     {
+      "item": "H2",
+      "reader_verdict": "related",
+      "your_verdict": "related",
+      "reason": "The verdict is right but the reason given is off. For a single SV, the differenced receiver-satellite drift IS a per-satellite frequency offset. In Doppler-only tracking (Sec. III) the paper estimates it jointly with the SV state, including along-track, from a known-position receiver over 5 min. Read from Figs. 4, 6 and 7: along-track RMSE falls from about 2 km to about 0.3 km, while the drift RMSE stays near its about 0.3 m/s prior (1σ ≈ 1 ns/s). So H2 goes untested because of the anchor, the tight frequency-offset prior and the lack of any separability analysis, not because a drift state is missing."
+     },
+     {
+      "item": "H1",
+      "reader_verdict": "related",
+      "your_verdict": "related",
+      "reason": "The verdict is fine, but the opening sentence should say 'TLE position error is dominated by along-track'; the paper puts velocity error mainly in the radial axis (pp. 7, 13, 15). Context worth adding: a receiver error about equal to the along-track error arises only when the ephemeris is held fixed. With a known-position anchor, one pass does observe the along-track error (7.1 km to 0.7 km in about 6 min, p. 13). That is consistent with H1's premise that the confounding is with the unknown user position."
+     },
+     {
+      "item": "H3",
+      "reader_verdict": "related",
+      "your_verdict": "related",
+      "reason": "Add the tracking evidence. In anchored single-pass tracking, radial position is not refined below its 100 m prior; it rises slowly to roughly 0.2 km by 300 s (Fig. 4, read from figure). The experiment says the same on p. 13: 'The radial position and along-track velocity errors, however, increase slightly during tracking'. Meanwhile the differenced clock bias falls only from about 300 m to under 100 m in 5 min with pseudorange (Fig. 7). This is consistent with weak separation of radial offset and time offset within one pass, but the paper does not analyse it."
+     },
+     {
+      "item": "H4",
+      "reader_verdict": "related",
+      "your_verdict": "related",
+      "reason": "The verdict is right, but the reader's statement that the post-fit residual (I - H(H^T H)^-1 H^T)dz 'is what would set the TA and Doppler pre-compensation error' is incomplete. TA uses range, not pseudorange. The range error at the fitted state is Δz - H_pos·Δx_pos, which equals the post-fit residual plus the clock-bias correction absorbed by the fit (c·Δb̂). This is exactly H4's 'clock separated from range' term. The paper does report that clock-state errors are negligible relative to position (p. 12), but it never quantifies them."
+     }
+    ],
+    "threat_disputes": "G1 low: I agree. Every estimator in the paper is single-satellite: each of the 103 tracking EKFs, each of the 20 bound-validation NLS solutions, and the one-Orbcomm experiment. Every orbit refinement is anchored by a known-position receiver. The paper does describe a cooperative but anchored architecture, in which a tracking receiver feeds refined ephemeris to the localizing receiver, possibly in real time (p. 14). The thesis should therefore stress 'anchor-free'. The anchor-free joint case (STAN, [43]) is only mentioned in the introduction. G2 medium: I agree for the gap as a whole. There are 0 hits for uplink, timing advance, pre-compensation, 3GPP or NTN. However, the orbit+clock -> residual -> self-position leg is fully covered in deterministic form, including receiver and satellite clock bias and drift errors (Eqs. 13-22, Table IV). Sec. VI calls this 'the error propagation from the LEO SV's state space to the measurement space to the receiver's state space'. For the narrower sub-claim 'bound-based propagation of orbit/clock error through GNSS-free self-positioning', this paper is direct prior art, and the threat is high. G2 must therefore say: a statistical bound (hybrid CRB with Gaussian priors, Schur complement), multi-satellite, carried through to TA and Doppler pre-compensation, and compared with 3GPP. G4 low: I agree. The noise model is a heuristic log-distance C/N0, printed with 10·log10(d/D0), i.e. 10 dB per decade, not the free-space 20·log10. The variance rule is the square root of 1/(C/N0) in Sec. III-C3 but 1/(C/N0) in Sec. V-A. There is no bandwidth, integration time, signal structure or threshold effect. H4: not addressed. The paper states the mechanism: the receiver fits the measurements to its erroneous model (p. 10); H·dx is the orthogonal projection of dz onto range(H) (p. 11); the clock bias can be initialised so that the predicted measurement matches (p. 8). It also notes that clock-state errors are negligible relative to position (p. 12). But it never evaluates the range or range rate predicted at the fitted state, or any post-fit residual. In Sec. V-C it had the data to test H4's premise: the EKF using SGP4 ephemeris ends 6,852 m off and inconsistent, with nearly identical Jacobians (p. 14). It reports no innovations, however. Nothing in the source raises G1, G2 or G4 above the reader's ratings.",
+    "missed_points": "(1) Velocity error lies mostly in the radial axis (p. 7, p. 13, Sec. VI). This matters for S4 and for the Doppler nuisance model (Eq. 17 has both a position g-term and a velocity h-term). My own inference, not stated in the paper: the experiment's 7.1 km / 7.3 m/s initial error matches a pure along-track time shift, whose radial-velocity error is v·δs/r ≈ 7.4 m/s for an Orbcomm-like orbit. The simulation prior (2 km along-track, 2 m/s radial velocity) has the same ratio, but the paper's priors are diagonal. A structured nuisance model could therefore couple along-track position with radial velocity; the bound validation does enforce circular-orbit velocities (p. 9). (2) Eq. 18 is not a per-axis worst-case bound (it uses an inner-product form). The pseudorange vector used in Eqs. 21-22 is the signed dρ'(k) = h^T r_max + c·dt_max (p. 11). (3) p. 11 explicitly frames H·dx as the orthogonal projection of dz onto range(H). Eq. 20 uses σ_max of the pseudo-inverse (= 1/σ_min(H)), and the bound's looseness is explained by near-orthogonality (90.04°/90.06°). Both are relevant to the wording of S2 and S3. (4) Anchored single-pass tracking, read from Figs. 4 and 7: radial position is not refined; the differenced drift stays near its 0.3 m/s prior; the differenced bias drops only from about 300 m to under 100 m in 5 min. The experiment confirms that radial position and along-track velocity errors grow slightly during tracking (p. 13). This is relevant to H2, H3 and G1, and the paper does not discuss it. (5) There is no multi-satellite joint processing anywhere, not merely no multi-plane geometry. (6) Sec. V-C has an EKF with SGP4 ephemeris that converges to the wrong position with an overconfident ellipse and nearly the same Jacobians as the tracked-ephemeris EKF (p. 14). Its innovations or post-fit residuals, the evidence that would test H4's premise, are not reported. (7) Small inaccuracies in the reader's file. Under identifiability_findings it says the 'Jacobians nearly identical to the true ones (p. 14)'; p. 14 actually compares the SGP4-ephemeris EKF with the tracked-ephemeris EKF, and the support for linearisation is on p. 11 ('do not considerably affect the unit LOS vector'). The access notes say every page has the preprint header; page 1 does not. All key numbers I checked match the text and figures: the 7.1 km/7.3 m/s -> 698.7 m/1.8 m/s tracking result, Table III, Table IV, the 90.04°/90.06° angles, 3 of 2,000, the priors and clock values, the C/N0 model, and the figure reads for Figs. 6, 9, 10, 12, 13, 19 and 20."
+   },
    "duzeltmeler": []
   },
   {
@@ -2600,7 +2796,99 @@
      "Not cited, found via OpenAlex: T. Chen, W. Wang, R. Ding, G. Seco-Granados, L. You, X. Gao, same title, IEEE GLOBECOM 2020, doi 10.1109/GLOBECOM42002.2020.9322428. Conference precursor; its abstract covers location estimation only."
     ]
    },
-   "dogrulayici": null,
+   "dogrulayici": {
+    "source_key": "loc_based_ta_2105",
+    "could_access": true,
+    "access_level_confirmed": "A",
+    "bib_check": {
+     "matches": true,
+     "corrections": "No correction needed. arXiv API, Crossref and OpenAlex all confirm the title, the six authors in order (Wang, Chen, Ding, Seco-Granados, You, Gao), IEEE TVT 70(6):6002-6017 (June 2021), DOI 10.1109/TVT.2021.3079936, and arXiv 2105.03858 v1 (9 May 2021, cs.IT). Notes: (1) The arXiv record has no DOI or journal-ref. (2) Crossref lists 57 references for the TVT version, against 56 in arXiv v1. The extra entry is the GLOBECOM 2020 precursor, cited as ref 1 in the published version, so the TVT text may differ slightly from v1. I did not check the TVT text. (3) The precursor is confirmed via Crossref: same title, first author Tingting Chen, GLOBECOM 2020, Dec 2020, pp. 1-6, DOI 10.1109/GLOBECOM42002.2020.9322428. (4) OpenAlex gives publication_date 2021-05-13 and 91 citations; Crossref gives 78. Verifier files: <karalama>/lit/loc_based_ta_2105/verifier/ (paper.pdf, paper.txt, arxiv_meta.xml, crossref.json, openalex.json, page renders under pages/)."
+    },
+    "claim_checks": [
+     {
+      "id": "C1",
+      "verdict": "confirmed",
+      "evidence": "The quote is verbatim on p. 2, Sec. I. Scenario definitions on p. 4, Sec. II-B: 'The satellite broadcasts ephemeris periodically and the GNSS service is not available for UEs.' and 'The satellite does not broadcast ephemeris but the UE has the capability of GNSS positioning.' I read the full text: no case with both the UE position and the ephemeris uncertain."
+     },
+     {
+      "id": "C2",
+      "verdict": "confirmed",
+      "evidence": "Both fragments are verbatim: p. 5, Sec. III-A ('are assumed to be known thanks to the broadcast satellite ephemeris as supposed in Scenario 1') and p. 8, Sec. IV-B ('As the GNSS service is available for UEs, the UE location and velocity are assumed known.'). The circular orbit is stated in Sec. IV-A, p. 8 ('we focus on the circular orbits and denote the orbital radius by r'). Known plane and radius: Eqs. (44)-(51) and (58) and App. C (A_i) use known RAAN, inclination, argument of perigee and r. The remaining freedom is the in-plane phase. No ephemeris-error model anywhere. Minor issues: Eq. (58) is in Sec. IV-B, not IV-A. 'Pre-provisioned' is the paper's wording for the plane parameters in Scenario 1 (p. 4); for Scenario 2 it is an inference, because the paper does not say how the plane becomes known."
+     },
+     {
+      "id": "C3",
+      "verdict": "confirmed",
+      "evidence": "The quote is verbatim on p. 3, Sec. II-B, followed by the citation '[41]-[43]'. Differencing: 'Consider the initial synchronization timing offset θ1 and CFO ε1 as the reference', with Eqs. (2a)-(2b) using the nominal Ts. A text search finds no occurrence of 'drift', 'clock' or 'bias' anywhere in the paper. There is no satellite clock or frequency term. The removal of the initial offset is implicit in the differencing; the paper does not state it."
+     },
+     {
+      "id": "C4",
+      "verdict": "confirmed",
+      "evidence": "The quote is verbatim on p. 12, Sec. VI-A. Eq. (34), p. 7, Sec. III-D cites Marzetta [53] and uses u = [p^T, ṗ^T]^T. F in Eq. (35) is the ellipsoid gradient. p. 10: 'The derivation of the constrained CRLB for the satellite location s1 follows the same procedure as that in the Section III.' Table III, p. 11: 53.10 s vs 6.24 s, a ratio of 8.5. Figs. 10-11 plot 'Positioning accuracy [dB]'. The abstract says the methods 'can approach the constrained Cramér-Rao lower bound (CRLB) of the TA estimation', and Sec. VII says similar. Caveat from my figure reading: there is a visible gap at short windows (Fig. 10 at 10 s: CWLS about +21 dB, CRLB about +17 dB)."
+     },
+     {
+      "id": "C5",
+      "verdict": "confirmed",
+      "evidence": "The quote is verbatim on p. 11, Sec. VI-A. The attribution is on the same page: 'As the satellite location to be estimated in Scenario 2 is constrained by a definite orbit while the possible estimates of UE location in Scenario 1 follow the spherical equation of the earth'. Eq. (67), p. 11 defines the TA error as |d̂1 - d1|, a one-way distance. My Fig. 8 reading gives maximum errors of about 3.3 km (sub-satellite point), 13.6 km (Pos1) and 12.8 km (Pos2)."
+     },
+     {
+      "id": "C6",
+      "verdict": "refuted",
+      "evidence": "The core of the claim is confirmed. The quote is verbatim on p. 11, Sec. VI-A, and the 0.67 ms CP and 250 ns delay spread are on p. 10, Sec. VI. There is no TS 38.133 or Rel-17 timing requirement and no uplink Doppler pre-compensation analysis; 'Doppler' appears only in Sec. I, the CFO model and the references. The last sentence is wrong, however: the 3GPP references are not only TR 38.811 and TR 38.821. The paper also cites TS 38.213 V15.3.0 [18], TS 38.104 V16.3.0 [24], TS 38.300 V16.0.0 [39] and the RAN1 Tdocs R1-1908818, R1-1910982 and R1-1910064 [36]-[38]. Corrected wording: 'The NTN-specific 3GPP sources cited are TR 38.811 V15.2.0, TR 38.821 V16.0.0 and three 2019 RAN1 Tdocs; no Rel-17 specification is cited.' The same error appears in the reader's assumptions_limitations (6)."
+     },
+     {
+      "id": "C7",
+      "verdict": "confirmed",
+      "evidence": "The quote is verbatim on p. 10, Sec. V. On pp. 12-13, Sec. VI-B: Sat1/Sat3 and Sat2/Sat4 share orbits with RAAN 0° and 20°, while the 'bad GDOP' case has all four in one orbit. The text says 'the timing-window of 1s can guarantee' CP-level TA and that the good-GDOP case 'is better'; 4, 6 and 8 satellites are 'significantly better than that with 2 satellites'. My 300 dpi reading of Fig. 14: maximum about 0.0025 km (good GDOP) vs about 0.063 km (poor). Fig. 15: about 2.2 km for 2 satellites vs about 0.002-0.003 km for 4-8 satellites (inset, at a CDF of about 0.993). Fig. 14 does not state the terminal."
+     },
+     {
+      "id": "C8",
+      "verdict": "confirmed",
+      "evidence": "The quote is verbatim on p. 10, Sec. VI; the -6 dB SNR is justified by reference [7] (TR 38.811). p. 3, Sec. II-B: 'θ denotes the integer-valued symbol timing offset (normalized by the sampling interval)'. Q_t and Q_f (Eq. 10) are generic, and the numerical values used for the CRLB curves are never stated. There is no elevation dependence and no threshold analysis."
+     }
+    ],
+    "our_statements_check": [
+     {
+      "id": "S1",
+      "verdict": "supported",
+      "evidence": "p. 2, Sec. I: TA 'can be calculated at the UE side'. Scenario 1 (p. 4, Sec. II-B) has no GNSS and broadcast ephemeris. p. 5, Sec. III-A: satellite positions and velocities 'are assumed to be known thanks to the broadcast satellite ephemeris'. No ephemeris error is modelled anywhere. Measurements are differences of SSB timing and CFO estimates (Eqs. 2a-2b). Scenario 2 (p. 4): 'The satellite does not broadcast ephemeris but the UE has the capability of GNSS positioning'. p. 8, Sec. IV-B: the UE location and velocity are known, and the satellite position s1 is estimated (Eq. 64).",
+      "suggested_wording": "Optional, more precise: 'Timing advance is computed at the UE either from GNSS-free UE positioning with downlink SSB TDOA/FDOA and known, error-free ephemeris (Scenario 1: UE constrained to the earth ellipsoid, UE position and velocity estimated, extended to several satellites), or from estimating the satellite position on a circular orbit of known radius and plane, with the UE position and velocity known from GNSS (Scenario 2, single satellite).'"
+     },
+     {
+      "id": "S2",
+      "verdict": "supported",
+      "evidence": "p. 2, Sec. I: '...to perform TA estimation in these two scenarios separately'; no joint case anywhere. p. 3, Sec. II-B: 'Consider the initial synchronization timing offset θ1 and CFO ε1 as the reference', Eqs. (2a)-(2b); 'εe is assumed to be constant during the observation time of the signal'. The words 'drift' and 'clock' never occur. Caveat: the paper does model a constant transmitter-receiver oscillator frequency offset εe, which is a clock rate error, and cancels it by FDOA differencing. 'No drift model' is accurate for the timing model, which uses the nominal Ts and has no accumulating term, but an advisor could object to it.",
+      "suggested_wording": "'The joint case, with both UE position and ephemeris uncertain, is not treated. The unknown initial timing offset and a constant transmitter-receiver oscillator frequency offset are removed by differencing against the first SSB, not estimated. The oscillator offset is assumed constant over the window, and neither clock drift in the timing measurements nor any satellite clock error is modelled.'"
+     },
+     {
+      "id": "S3",
+      "verdict": "overstated",
+      "evidence": "'Position only' is inaccurate. Eq. (34), p. 7, Sec. III-D gives the constrained CRLB for u = [p^T, ṗ^T]^T, which is UE position and velocity. For Scenario 2, p. 10 says only that the CRLB for the satellite location s1 'follows the same procedure'. Figs. 10-11 (p. 12) compare only positioning accuracy (dB, reference unit not stated) with the bound. No bound on TA is derived, although the abstract claims the methods 'approach the constrained Cramér-Rao lower bound (CRLB) of the TA estimation'. The second half is supported: TA error |d̂1 - d1| (Eq. 67, p. 11) is evaluated by Monte Carlo CDFs (L = 2000, Figs. 8-9 and 12-15) against 'the range of one CP' (p. 11; CP 'assumed to be 0.67 ms', p. 10). No 3GPP NTN timing requirement is cited or used.",
+      "suggested_wording": "'A Marzetta-type constrained CRLB is derived for the UE position and velocity (Scenario 1; for the satellite position in Scenario 2 the paper only says it follows the same procedure), and only the positioning RMSE is compared with it. No bound is derived for the TA (range) error, although the abstract and conclusion refer to the constrained CRLB of TA estimation. The TA error is evaluated by Monte Carlo simulation against one cyclic prefix of an assumed 0.67 ms, not against 3GPP NTN UE timing requirements.'"
+     },
+     {
+      "id": "S4",
+      "verdict": "overstated",
+      "evidence": "pp. 12-13, Sec. VI-B: there is one comparison, four satellites in Scenario 1 (exact ephemeris), 1 s window, terminal not stated. Sat1/Sat3 and Sat2/Sat4 are in two orbits (RAAN 0° and 20°), against all four in one orbit. The text says only that 'the performance of our proposed method for TA estimation under geometry with good GDOP is better'. Sec. V (p. 10) attributes the difference to GDOP, with one-plane satellites 'placed almost in a curvature', not to plane count as such. The metric is TA (range-to-satellite-1) error, not position accuracy. The magnitude comes only from my reading of Fig. 14: maximum about 2.5 m vs about 63 m, median about 0.6 m vs about 13 m. 'Much better' is supported by the figure but not by the text, and the claim generalizes from a single configuration.",
+      "suggested_wording": "'In one Scenario-1 example (four satellites, exact ephemeris, 1 s window, terminal not stated), two satellites in each of two planes (RAAN 0° and 20°) gave a lower TA error than four satellites in one plane. The authors attribute this to GDOP and say only \"better\"; our reading of Fig. 14 gives maximum TA errors of about 2-3 m versus about 63 m.'"
+     }
+    ],
+    "relation_disputes": [
+     {
+      "item": "H1",
+      "reader_verdict": "related (multi-satellite results 'agree in spirit with H1')",
+      "your_verdict": "related, as context only; not supporting evidence for H1",
+      "reason": "The one-plane vs two-plane gain is a GDOP effect with exact ephemeris and implicitly synchronized satellites. No orbit error exists in the model, so nothing in the paper tests whether along-track orbit error and along-track UE displacement can be separated. The single-plane case still reaches at most about 63 m TA error at 1 s (Fig. 14, my reading), so without orbit error there is no loss of identifiability in one plane. Citing it as agreeing with H1 would overreach."
+     },
+     {
+      "item": "H4",
+      "reader_verdict": "related ('the paper does illustrate the residual mechanism H4 names')",
+      "your_verdict": "related only as the no-orbit-error baseline; H4 itself is not addressed",
+      "reason": "The paper never models orbit error, never compares TA error with position error, and differences the timing offset out instead of estimating it. With exact ephemeris, the Scenario 1 TA error is just the line-of-sight component of the position error at SSB 1 (Eq. 67, satellite 1 only). It is not a residual left after orbit-error cancellation. The dB unit of Figs. 10-11 is not stated, and those figures use different terminals and windows from the TA CDFs, so TA and position error cannot be compared from the published results either. I found nothing in the source that already addresses H4."
+     }
+    ],
+    "threat_disputes": "I agree with G1 low, G2 medium and G4 low. A full reading found nothing that should raise them. Two things need managing in the write-up. (1) The abstract and conclusion say the methods reach 'the constrained CRLB of TA estimation'. A reviewer who reads only the abstract may think a TA bound exists, so the review should state that the bound is on UE position and velocity (Eq. 34) and that TA is only simulated. (2) Scenario 2 ('ephemeris estimation') can look like 'orbit uncertainty → TA', but it needs GNSS, a known circular orbit radius and plane, and a known UE velocity; it is not GNSS-free. Evidence that sharpens the G2 differentiation: the acceptance criterion is a 0.67 ms CP. The paper says this 'corresponds to the standardized value for a subcarrier spacing of 15 kHz', but the NR normal CP at 15 kHz is about 4.69 µs (TS 38.211; my knowledge, and the project's audit log uses the same value), so the paper's criterion is roughly 140 times looser. 0.67 ms is close to the long-PRACH format 1 CP of about 0.684 ms (my knowledge). My conversions: 14 km one-way is about 93 µs round trip, and 2.2 km (two satellites) is about 15 µs. Both are far above Te_NTN of about 944 ns (FR1-NTN 15/15 kHz, value from the project's 3GPP extraction, not re-verified here). Four to eight satellites with exact ephemeris (about 2-3 m, so about 13-20 ns) and even poor GDOP (about 63 m, so about 0.42 µs) would pass. The thesis therefore differs on the requirement, not only on the nuisances. The G2 threat from the wider literature may be higher than from this paper. In a citing work, Qi, Hong and Zhang, 'Positioning-Based Uplink Synchronization Method for NB-IoT in LEO Satellite Networks', Symmetry 2025, doi 10.3390/sym17070984, the OpenAlex abstract describes GNSS-free TDOA positioning (NPSS arrival times from several satellites or times, Chan method) giving both TA and a pre-compensated Doppler value. I only saw the abstract and did not read the paper.",
+    "missed_points": "1) The authors themselves call the output rough. p. 3, Sec. II-B: 'In this part, we investigate how a UE can get a rough user-specific TA in 5G integrated LEO SatCom using only downlink signals.' This is useful for the G2 differentiation. 2) TA structure. p. 3: 'the total TA can be divided into beam/cell specific common TA L1 and user-specific differential TA L2'. The common TA is broadcast; the UE-side part is what the method estimates. This mirrors the Rel-17 split between N_TA,adj^common and N_TA,adj^UE, so it is the right hook for the G2/H4 framing. 3) The CP criterion is doubtful (p. 10): 0.67 ms is claimed to be 'the standardized value for a subcarrier spacing of 15 kHz', but the NR data CP at 15 kHz is about 4.69 µs; see threat_disputes for the conversions against Te_NTN. 4) The TA metric is the one-way range error at SSB 1, the start of the window (Eq. 67). It is not the round-trip delay at the PRACH or uplink transmission time, and the paper does not analyse TA prediction to that instant. In the multi-satellite case the error is computed to satellite 1 only (p. 11). 5) The bound cannot be reproduced. The numerical Q_t and Q_f used for the CRLB curves, and the dB reference of Figs. 10-11, are never stated (relevant to G4). 6) Bias-like errors appear without comment. In Fig. 9 (Scenario 2, 2 s), Pos2 is a vertical line at about 7.4-7.5 km. In Fig. 13 (Scenario 2, terminal not stated) all errors fall within 1.09-1.15 km, which matches none of the three Fig. 9 curves (about 0.1 km, 0-4 km, about 7.5 km). The CRLB bounds unbiased estimators only, and the Scenario 2 CRLB comparison (Fig. 11) is shown only for the sub-satellite point. 7) Possible modelling gap (my inference; the effect on their simulation is unknown). In Scenario 2 the UE position is rotated to ECI (Eq. 43), and then 'the velocity of UE in ECI can be given by ṗ' (p. 8), with no explicit earth-rotation (ω×p) term in the Doppler model. 8) Implicit satellite synchronization in the multi-satellite case. p. 10, Sec. V: 'Taking the signal transmitted from satellite 1 corresponding to the first downlink SSB as the reference signal'. Cross-satellite TDOA/FDOA then require synchronized satellite clocks and oscillators, and this is exactly where an H3-type per-satellite time or frequency offset would enter. Fig. 15 says only that the RAAN differs between satellites; the values are not given. 9) Not in the paper, my inference, possibly useful for H4. Single-satellite TDOA/FDOA positioning has an almost mirror-symmetric solution across the ground track, with almost the same range history. Such an error would hardly show in TA, because TA depends only on the line-of-sight component of the position error. The paper does not discuss ambiguity at all. 10) Other citing works close to the thesis, seen only as OpenAlex abstracts (not read). Qin, Li and Cheng, CISCE 2026, doi 10.1109/cisce69494.2026.11504768: single-satellite joint estimation of position, clock offset and clock drift from pseudorange and Doppler, with elevation-adaptive weights (G1 nuisances, G4 elevation dependence). Yeo and Lee, IEEE Access 2024, doi 10.1109/access.2024.3496734: GNSS-free uplink TA from measured downlink time drift, using an EKF on satellite-UE distance (G2/H4). The reader already lists Balakrishnan et al. (GLOBECOM 2025) and Zhu et al. (TVT 2023)."
+   },
    "duzeltmeler": []
   },
   {
@@ -3070,7 +3358,151 @@
      "[29] F. Soualle et al., 'New generation of PNT user terminals exploiting hybridization with LEO constellations', ION GNSS+ 2024, doi:10.33012/2024.19780. Pulsed-signal CRLB that the paper adapts for ToA. G4."
     ]
    },
-   "dogrulayici": null,
+   "dogrulayici": {
+    "source_key": "menzione2026_sensors",
+    "could_access": true,
+    "access_level_confirmed": "A",
+    "bib_check": {
+     "matches": true,
+     "corrections": "No corrections to the core record. Crossref /works/10.3390/s26206414: same full title, authors Francesco Menzione, Alejandro Gonzalez-Garrido, Flavien Ronteix-Jacquet, Ottavio M. Picchi; Sensors vol. 26, issue 20, article 6414; issued and published online 2026-10-10; MDPI AG; CC BY 4.0; 42 references. Picchi's Crossref affiliation is 'Piksel S.r.l. Consulting for European Commission, Joint Research Centre'. arXiv API: only v1 exists (2609.29164v1, 2026-09-24, eess.SP), with the short title 'Enhancing 5G NTN VSAT RACH in GNSS-Denied environments' and a DOI link. The arXiv PDF is the submitted manuscript (header 'Sensors 2025, 25, x FOR PEER REVIEW', 40 pages, 45 references). OpenAlex W7214320078 agrees and lists PMID 42944277, PMC13709302 and arXiv as the submittedVersion. The JRC record JRC147995 (abstract only, no file) is dated 2026-10-13 and gives the unit as JRC.E.2. Note that the reference numbering differs between v1 and the version of record (e.g., Stoica–Nehorai is v1 [25] but ref_26 in Crossref). I tried MDPI once (www.mdpi.com) and got no HTTP response, so the version of record was not read."
+    },
+    "claim_checks": [
+     {
+      "id": "V-C1",
+      "verdict": "confirmed",
+      "evidence": "Verbatim at Sec. 4.1, p. 16. Minor points: the paper says 'clock biases' (plural), not specifically the UE bias. The four-element state {λ, φ, Δt, Δṫ}|h=0 belongs to J3 only; J0/J1 estimate lat/lon and J2 adds only Δṫ (p. 16). The authors assert the inseparability; they do not demonstrate it."
+     },
+     {
+      "id": "V-C2",
+      "verdict": "confirmed",
+      "evidence": "Verbatim at Sec. 3.2-B, p. 12. No ephemeris state appears in any configuration (p. 16). Table 3 (p. 13) puts ephemeris error in the systematic term χρ. App. C-III (p. 33) sets R by 'proper Gaussian overabounding of the combination of estimated measurement noise and systematic impairments'. The text says '(position)'/'(velocity)'; reading these as LOS range/range-rate is consistent with Table 3. The elevation scaling law is never given, although all observations are above 40°. The 1.5 m baseline is cited to [25] (Stoica–Nehorai, evidently a mis-citation) in the text but to [23] in Table 3."
+     },
+     {
+      "id": "V-C3",
+      "verdict": "confirmed",
+      "evidence": "Verbatim at Sec. 3.2-B, p. 12; the sentence continues 'to enhance the positioning service'. The bias is drawn from [−30 ns, 30 ns] at beam initialisation and 'maintained strictly constant for the duration of the same Beam ID (BID)' (p. 12); Table 3 gives U(−10 m, 10 m). It appears in no state vector (p. 16)."
+     },
+     {
+      "id": "V-C4",
+      "verdict": "confirmed",
+      "evidence": "Verbatim at Sec. 5.1, p. 22. Table 4 (pp. 22–23): J3 Nominal mean 2.83 km, max 4.94 km; Best mean 1.10 km; Worst mean 8.90 km. Precision: Figs. 8–11 label each grid point's value '95% Error [km]'. The Fig. 11 values (2.1–4.9 km, average about 2.8 km) reproduce Table 4's J3 min, max and mean. So the 'mean error' is a mean of per-point 95% errors, not an RMSE. 'Below 5 km' holds for Nominal and Best only."
+     },
+     {
+      "id": "V-C5",
+      "verdict": "confirmed",
+      "evidence": "Verbatim at Sec. 5.3, p. 26. No ephemeris, orbit or clock term appears anywhere in Sec. 5.3. Note: the plotted Fig. 14 values are round-trip, 2·r·cos(el)/c. For example, 21.23 km gives about 108 µs at 40°, and 5.92 km gives about 30 µs, which matches the text's '∼30 µs'. The definition in the text, however, is one-way."
+     },
+     {
+      "id": "V-C6",
+      "verdict": "confirmed",
+      "evidence": "Verbatim at Sec. 5.3, p. 26. The 1.038 ppm / 31.14 kHz values are attributed to [14] (TR 38.742) for a 25 km uncertainty. The paper never maps its own Table 4 errors to Doppler and checks no UE frequency-error requirement."
+     },
+     {
+      "id": "V-C7",
+      "verdict": "confirmed",
+      "evidence": "Verbatim at Sec. 5.3, p. 27; the J3 Best >60° and J2 >70° statements are also on p. 27. Scope to add: p. 27 says the relaxation is needed 'for both the Nominal and Best configurations'. The conclusions (p. 28) word it more broadly: 'Other configurations, e.g. those with lower AoA accuracy, require a minor relaxation'. The J2 sentence names no scenario. The quoted 'practically preclude' sentence describes the baseline before the solver. My own check: neither quoted limit reproduces the 60°/70° thresholds from Fig. 14. With 8.11 µs the J3-Best curve (about 5.6 µs at 40°) passes at every elevation; with 0.65 µs it needs about 85°."
+     },
+     {
+      "id": "V-C8",
+      "verdict": "refuted",
+      "evidence": "The quote is verbatim (App. B, p. 31), and the second sentence holds: the threshold region is excluded by assertion, and the CRLB is used instead of the ZZB. The first sentence overstates. Only the ToA CRLB is derived from the PSS/SSS structure (App. B). The FoA CRLB, Eq. (3), is taken from [18] (p. 10: 'This methodology is detailed in [18]'). The AoA bound, Eq. (2), is the generic Stoica–Nehorai planar-array CRB, and 'these CRLBs are plotted against the element SNR' (p. 9; Fig. 5a,b); it has nothing to do with the SSB structure. The CRLBs set only the thermal-noise terms υ. R is an over-bound that also includes much larger systematic terms (Table 3; App. C-III, p. 33). Corrected wording: 'ToA and FoA thermal-noise variances are CRLBs tied to the PSS/SSS and two-SSB structure, used at fixed values (0.3 m, 0.1 m/s); AoA uses a generic array CRB; R is an over-bound including systematic errors; the threshold region is excluded by assumption (CRLB, not ZZB).'"
+     },
+     {
+      "id": "J-C1",
+      "verdict": "confirmed",
+      "evidence": "Verbatim in the Abstract, p. 1. One satellite at a time is stated on p. 5: 'the VSAT is intended to receive the downlink signal from only one satellite at a time'. Minor: FoA and ToA enter only in J2/J3, and J0 is a memoryless LM solution, not a filter (p. 16)."
+     },
+     {
+      "id": "J-C2",
+      "verdict": "confirmed",
+      "evidence": "Verbatim at Sec. 3.2-B, p. 12. The J3 state {λ, φ, Δt, Δṫ}|h=0 is on p. 16. A full-text search finds no radial, along-track, cross-track or RTN structure and no time-growing orbit error."
+     },
+     {
+      "id": "J-C3",
+      "verdict": "confirmed",
+      "evidence": "Verbatim at Sec. 3.2-B, p. 12. Precision: the bias is simulated as a random constant per beam ID, i.e. piecewise constant over time. It enters the filter only through the over-bounded R (App. C-III, p. 33)."
+     },
+     {
+      "id": "J-C4",
+      "verdict": "confirmed",
+      "evidence": "Verbatim at Sec. 4.1, p. 16. The J2 state {λ, φ, Δṫ} and the J3 state {λ, φ, Δt, Δṫ} are also on p. 16. 'With this single-satellite measurement set' is the reader's framing, not the paper's words."
+     },
+     {
+      "id": "J-C5",
+      "verdict": "confirmed",
+      "evidence": "Verbatim at p. 22. The grid is latitudes 0–70° in 10° steps by longitudes 0/60/120/180°, i.e. 32 points (p. 19). Table 4 Nominal means are 21.23/5.92/4.01/2.83 km with J3 max 4.94 km; J3 Worst 8.90 km, Best 1.10 km (pp. 22–23). As with V-C4, these are statistics over per-point '95% Error' values."
+     },
+     {
+      "id": "J-C6",
+      "verdict": "confirmed",
+      "evidence": "Verbatim at Sec. 5.3, p. 26. The Fig. 14 legend (p. 26) lists exactly the Table 4 mean values (e.g., J3 Nominal 2.83 km, Best 1.10 km, Worst 8.90 km; J0 Worst 62.12 km). 'Satellite position treated as exact' is an inference from the definition, which uses the same satellite for both points; the paper does not say it explicitly."
+     },
+     {
+      "id": "J-C7",
+      "verdict": "confirmed",
+      "evidence": "Verbatim at Sec. 5.3, p. 27; the Doppler part is on p. 26. The same caveats as V-C7 apply: the relaxation sentence is limited to 'both the Nominal and Best configurations', 'only' is the reader's inference, the J2 scenario is unspecified, and the thresholds cannot be reproduced from Fig. 14 with either quoted limit."
+     },
+     {
+      "id": "J-C8",
+      "verdict": "confirmed",
+      "evidence": "Verbatim at App. B, p. 31. All the bounds named are present: the ToA CRLB (B.8) with DLL smoothing (B.9), the FoA CRLB (Eq. 3) for a two-SSB 10 ms replica, and the AoA CRB (Eq. 2) for a 64×64 array (pp. 9–11, 30–31). Precision: these set only the receiver-noise terms; the Table 3 impairments are added on top and R is over-bounded."
+     }
+    ],
+    "our_statements_check": [
+     {
+      "id": "S1",
+      "verdict": "supported",
+      "evidence": "Abstract, p. 1: a single-satellite framework for Ku/Ka-band 5G NTN VSATs with a phased array. P. 5: 'the VSAT is intended to receive the downlink signal from only one satellite at a time'. LMKF: pp. 3 and 15. Sec. 4.1, p. 16: J3 uses z = {φ̃, θ̃, ρ̃̇, ρ̃} and x = {λ, φ, Δt, Δṫ}|h=0, with Δt and Δṫ the user clock bias and drift, and h = 0 on WGS84.",
+      "suggested_wording": "Optional precision: '... combining AoA, FoA (Doppler) and ToA in a Levenberg–Marquardt Kalman filter in a multi-step scheme (an AoA-only fix initialises the clock states); in the full J3 configuration the UE clock bias and drift are states, and the position is constrained to the WGS84 ellipsoid (h = 0). Simulation only.'"
+     },
+     {
+      "id": "S2",
+      "verdict": "supported",
+      "evidence": "No satellite-side term appears in any state vector (p. 16). Table 3 (p. 13) lists ephemeris error, satellite clock error and transmission-chain bias under the systematic term χρ, and (A.5) on p. 30 defines χ as systematic components. App. C-III, p. 33: R is set by 'proper Gaussian overabounding of the combination of estimated measurement noise and systematic impairments'. Sec. 4.1, p. 15: 'over bound the unknown distribution with a boosted Gaussian model'. Caveats: the paper gives neither R's values nor the temporal correlation of these errors. The per-beam bias is piecewise constant in the simulation but enters the filter as white noise.",
+      "suggested_wording": ""
+     },
+     {
+      "id": "S3",
+      "verdict": "supported",
+      "evidence": "P. 26: 'how horizontal position uncertainties coming from Table 4 map into maximum differential delays, corresponding directly to timing advance errors'. P. 27 quotes the FR2-NTN limits (0.65 µs B3 to 8.11 µs C2) and states the >60°/>70° conclusions. No position-domain bound is derived or evaluated; only measurement-level CRLBs appear (Sec. 3.1, App. B). The differential-delay definition uses the same satellite for both points (p. 26), Sec. 5.3 has no ephemeris term, and there is no text on orbit/position correlation or cancellation. Caveats: Fig. 4 (p. 8) labels the estimator output 'Covariance (CRLB): Σp ≥ Jp⁻¹', but Jp is never derived or computed. Fig. 14 draws no requirement line. The radii are Table 4 means of per-point 95% errors, and the mapping is worst-direction.",
+      "suggested_wording": "The Table 4 mean horizontal errors are used as location-uncertainty radii and mapped (TR 38.742 method) into the maximum differential delay versus elevation (Fig. 14), which the text then compares with the 3GPP FR2-NTN PRACH limits (0.65–8.11 µs). No position-level bound is derived or evaluated (Fig. 4 carries only a 'CRLB' label). The mapping uses the same satellite position for both points, so orbit error and its correlation with the fitted position play no role."
+     },
+     {
+      "id": "S4",
+      "verdict": "overstated",
+      "evidence": "ToA: a CRLB is derived in App. B (pp. 30–31) for 127 subcarriers × 120 kHz, 'derived by adapting the approach for pulsed signals proposed in [29]' (p. 11), and plotted against C/N0 (Fig. 5d). FoA: the CRLB of Eq. (3), p. 10, is taken from [18] ('waveform k2') for a two-SSB 10 ms replica, against C/N0 (Fig. 5c). AoA: Eq. (2) is the Stoica–Nehorai CRB for a 64×64 planar array, and 'these CRLBs are plotted against the element SNR' (p. 9; Fig. 5a,b). It is neither derived from the SSB/PSS/SSS structure nor a function of C/N0. The budget then uses fixed values (Table 3: 0.2°/0.07°, 0.3 m, 0.1 m/s), not C/N0- or elevation-dependent variances.",
+      "suggested_wording": "Measurement-level CRLBs set the receiver noise: a ToA CRLB derived for the 127-subcarrier PSS/SSS at 120 kHz SCS (with DLL smoothing) and an FoA CRLB for a two-SSB 10 ms replica (formula from earlier work), both plotted against C/N0, plus a standard Stoica–Nehorai AoA CRB for a 64×64 array plotted against element SNR. The error budget uses fixed values at one operating point, and the threshold region is excluded by assumption (CRLB rather than Ziv–Zakai)."
+     }
+    ],
+    "relation_disputes": [
+     {
+      "item": "G4 (reader V explanation)",
+      "reader_verdict": "partially_covers; says ToA, FoA and AoA CRLBs are all derived from the SSB/PSS/SSS structure as functions of C/N0",
+      "your_verdict": "partially_covers, with the explanation corrected",
+      "reason": "Only the ToA CRLB is derived from the PSS/SSS structure (App. B). The FoA CRLB is adopted from [18]. The AoA bound is the generic array CRB against element SNR (p. 9, Fig. 5a,b). The values are then fixed (Table 3), so no elevation-dependent variance model exists, and the threshold region is excluded by assumption. Reader J's G4 text is accurate."
+     },
+     {
+      "item": "G2 (reader V explanation)",
+      "reader_verdict": "partially_covers; says 'Orbit and clock uncertainty are not carried through to TA'",
+      "your_verdict": "partially_covers, with the explanation corrected",
+      "reason": "The simulated observables include ephemeris (1.5 m, 0.1 m/s), satellite clock (6.5 m) and per-beam (±10 m) errors (Table 3), and the resulting position errors are what Fig. 14 maps to TA. So orbit and clock uncertainty do reach the TA numbers, but only implicitly through simulation: their effect is not isolated, not bound-based, and the TA mapping itself ignores the orbit error. Reader J's wording ('appear only inside the overall error budget ... never isolated') is the accurate one."
+     },
+     {
+      "item": "H1",
+      "reader_verdict": "related (reader J); not_addressed (reader V)",
+      "your_verdict": "not_addressed",
+      "reason": "No along-track or any structured orbit error is modelled. The plane- and pass-diversity remarks concern AoA-only J1 geometry at the equator (p. 22) and polar-shell coverage (p. 3). Nothing addresses separating an orbit error from user displacement along the ground track."
+     },
+     {
+      "item": "H2",
+      "reader_verdict": "not_addressed (reader V); related (reader J)",
+      "your_verdict": "related (weak)",
+      "reason": "Pp. 17–18 state that the J2 initial drift estimate is limited by FoA errors plus 'the projection error of satellite ephemeris and coarse solution'. That is a single-epoch confounding of ephemeris velocity error with a range-rate offset. With one satellite at a time, the UE drift state also absorbs any per-satellite frequency offset. Window length is not studied, and satellite clock stability is assumed negligible (p. 12), so the link is thin."
+     }
+    ],
+    "threat_disputes": "No change to the ratings: G1 low, G2 medium, G4 medium. Nothing in the text addresses H4. The TA error is purely the geometric differential delay to the same satellite (p. 26), and the believed-orbit cancellation and clock-bias/range separation are never discussed (a text search finds no 'cancel' and no orbit term in Sec. 5.3). G1: there are only qualitative identifiability remarks (h versus clock bias, p. 16; ill-conditioned single-satellite Jacobians, p. 14; equator geometry, p. 22) and no FIM, so the threat stays low. G2: keep medium, but watch the wording. The paper already occupies the same narrative: GNSS-free self-positioning to TA error versus 3GPP PRACH limits in the Rel-20 GNSS-resilient context. Its simulated budget includes ephemeris, satellite-clock and per-beam errors, so the thesis cannot claim novelty for 'propagating orbit/clock error through GNSS-free positioning into TA' as such. The thesis can claim the bound-based treatment, the structured or time-correlated nuisances, the multi-satellite delay/Doppler-only setting, Doppler pre-compensation versus the UE frequency-error requirement, and H4. G4: medium is acceptable, and arguably generous for this source alone. Only the ToA CRLB is derived (a standard OFDM Gabor-bandwidth bound), the FoA CRLB comes from [18], the AoA bound is generic, fixed values are used, and the threshold region is assumed away. The stronger G4 threats are the cited Binder et al., ION ITM 2026 (v1 [18], doi 10.33012/2026.20526) and Edjekouane et al., OJ-COMS 2025 (v1 [37]; dropped from the version-of-record reference list).",
+    "missed_points": "1. Fig. 4 (p. 8) labels the estimator output 'Covariance (CRLB): Σp ≥ Jp⁻¹' with state 'p = [λ φ cdt]'. Jp is never derived or evaluated, so any 'no position-level bound' statement should say 'derived or evaluated'. Reader V mentioned the box; reader J did not.\n\n2. The per-point metric in Figs. 8–11 is '95% Error [km]'. The Fig. 11 values (2.1–4.9 km, average about 2.8 km) reproduce Table 4's J3 min, max and mean. So the Table 4 'mean' values, which also serve as the Fig. 14 radii, are means of per-point 95% errors, not RMSEs. This matters for any CRB comparison (G1/G2).\n\n3. Fig. 14 plots round-trip 2·r·cos(el)/c. By my calculation, J0 Nominal gives about 108 µs at 40° and J3 Worst about 45 µs at 40°, so the text's '<20 µs even under Worst' holds only above about 70°. There is no limit line. Against the quoted limits, J3 Best passes 8.11 µs at every elevation (which contradicts 'relaxation needed ... for both the Nominal and Best configurations'), and needs about 85° for 0.65 µs. J3 Nominal crosses 8.11 µs at about 64.6° and J2 Nominal at about 72.4°, close to the stated 60°/70°. The 'J3 Best >60°' result would imply an unstated limit of about 3.7 µs. For G2, the thesis should state its limit and its statistic explicitly.\n\n4. App. A labels the satellite-side errors 'systematic' (χ), distinct from the 'gaussian white noise' υ (pp. 29–30), yet the filter treats them as white through R, and their temporal correlation is never stated. Fig. 6 (p. 14) shows pseudorange residuals as zero-mean noise of roughly ±25 m with no visible per-pass or per-beam level shifts. That is my visual reading and not conclusive. If the errors are drawn per epoch, 1200 s of filtering averages them down, which is optimistic compared with bias-like orbit or clock errors. This supports the G1/G2 case for structured nuisances.\n\n5. With Earth-moving beams, the C/N0 ripple in Fig. 3 (p. 6) has a period of about 20 s (my reading). The paper attributes the ripple to 'beam changes due to the Earth moving beam assumption'. The per-beam bias therefore changes roughly every 20 s, a much shorter timescale than a pass. This is relevant to H3: in this architecture a per-satellite time offset may be piecewise constant per beam rather than constant per pass.\n\n6. The satellite-clock prior σ = 6.5 m comes from the TS 38.104 TAE ('The strict 65 ns limit for MIMO transmissions', p. 12), which is an antenna-connector alignment requirement, not a satellite clock or ODTS specification. Use it with care as a nuisance prior. The ephemeris σ is 'elevation-dependent ... baselined at 5°', but the scaling is never given and the source is cited inconsistently ([25] in the text, [23] in Table 3). Trace such priors to Picchi et al., PLANS 2025 instead.\n\n7. The Doppler negligibility rests on one sentence (p. 26). A 31.14 kHz offset is about 26% of the 120 kHz SCS (my observation), and no UE frequency-error requirement is checked, so the G2 Doppler pre-compensation part is fully open.\n\n8. P. 2 states that simultaneous multi-satellite reception is 'not currently supported in existing specifications, at least for terminals operating at higher frequencies (Ku/Ka-band)'. A reviewer could raise this as a practicality objection to a multi-satellite FR2 setting (G1). Reader J noted it; reader V did not.\n\n9. The version-of-record reference list (Crossref, 42 entries) drops Edjekouane 2025, Kodheli 2021, Sun & Ho 2011 and Yu 2020. It adds Zhu et al. 2023 (IEEE Access, angles + Doppler 3D localization, doi 10.1109/ACCESS.2023.3305961), Yang et al. 2013 (TDOA/FDOA/AOA) and Zhou et al. 2026 (DOA). No added reference concerns position bounds or orbit-error modelling, which suggests (unverified) that the published text did not add them. The v1 reference numbers used in the follow-up lists will not match the version of record."
+   },
    "duzeltmeler": []
   },
   {
@@ -3315,7 +3747,151 @@
      "Kodheli O. et al., 'Random Access Procedure Over Non-Terrestrial Networks: From Theory to Practice', IEEE Access 9:109130-109143, 2021, doi:10.1109/access.2021.3101291. NTN RACH/TA background (G2; merged into v1 ref [37])."
     ]
    },
-   "dogrulayici": null,
+   "dogrulayici": {
+    "source_key": "menzione2026_sensors",
+    "could_access": true,
+    "access_level_confirmed": "A",
+    "bib_check": {
+     "matches": true,
+     "corrections": "No corrections to the core record. Crossref /works/10.3390/s26206414: same full title, authors Francesco Menzione, Alejandro Gonzalez-Garrido, Flavien Ronteix-Jacquet, Ottavio M. Picchi; Sensors vol. 26, issue 20, article 6414; issued and published online 2026-10-10; MDPI AG; CC BY 4.0; 42 references. Picchi's Crossref affiliation is 'Piksel S.r.l. Consulting for European Commission, Joint Research Centre'. arXiv API: only v1 exists (2609.29164v1, 2026-09-24, eess.SP), with the short title 'Enhancing 5G NTN VSAT RACH in GNSS-Denied environments' and a DOI link. The arXiv PDF is the submitted manuscript (header 'Sensors 2025, 25, x FOR PEER REVIEW', 40 pages, 45 references). OpenAlex W7214320078 agrees and lists PMID 42944277, PMC13709302 and arXiv as the submittedVersion. The JRC record JRC147995 (abstract only, no file) is dated 2026-10-13 and gives the unit as JRC.E.2. Note that the reference numbering differs between v1 and the version of record (e.g., Stoica–Nehorai is v1 [25] but ref_26 in Crossref). I tried MDPI once (www.mdpi.com) and got no HTTP response, so the version of record was not read."
+    },
+    "claim_checks": [
+     {
+      "id": "V-C1",
+      "verdict": "confirmed",
+      "evidence": "Verbatim at Sec. 4.1, p. 16. Minor points: the paper says 'clock biases' (plural), not specifically the UE bias. The four-element state {λ, φ, Δt, Δṫ}|h=0 belongs to J3 only; J0/J1 estimate lat/lon and J2 adds only Δṫ (p. 16). The authors assert the inseparability; they do not demonstrate it."
+     },
+     {
+      "id": "V-C2",
+      "verdict": "confirmed",
+      "evidence": "Verbatim at Sec. 3.2-B, p. 12. No ephemeris state appears in any configuration (p. 16). Table 3 (p. 13) puts ephemeris error in the systematic term χρ. App. C-III (p. 33) sets R by 'proper Gaussian overabounding of the combination of estimated measurement noise and systematic impairments'. The text says '(position)'/'(velocity)'; reading these as LOS range/range-rate is consistent with Table 3. The elevation scaling law is never given, although all observations are above 40°. The 1.5 m baseline is cited to [25] (Stoica–Nehorai, evidently a mis-citation) in the text but to [23] in Table 3."
+     },
+     {
+      "id": "V-C3",
+      "verdict": "confirmed",
+      "evidence": "Verbatim at Sec. 3.2-B, p. 12; the sentence continues 'to enhance the positioning service'. The bias is drawn from [−30 ns, 30 ns] at beam initialisation and 'maintained strictly constant for the duration of the same Beam ID (BID)' (p. 12); Table 3 gives U(−10 m, 10 m). It appears in no state vector (p. 16)."
+     },
+     {
+      "id": "V-C4",
+      "verdict": "confirmed",
+      "evidence": "Verbatim at Sec. 5.1, p. 22. Table 4 (pp. 22–23): J3 Nominal mean 2.83 km, max 4.94 km; Best mean 1.10 km; Worst mean 8.90 km. Precision: Figs. 8–11 label each grid point's value '95% Error [km]'. The Fig. 11 values (2.1–4.9 km, average about 2.8 km) reproduce Table 4's J3 min, max and mean. So the 'mean error' is a mean of per-point 95% errors, not an RMSE. 'Below 5 km' holds for Nominal and Best only."
+     },
+     {
+      "id": "V-C5",
+      "verdict": "confirmed",
+      "evidence": "Verbatim at Sec. 5.3, p. 26. No ephemeris, orbit or clock term appears anywhere in Sec. 5.3. Note: the plotted Fig. 14 values are round-trip, 2·r·cos(el)/c. For example, 21.23 km gives about 108 µs at 40°, and 5.92 km gives about 30 µs, which matches the text's '∼30 µs'. The definition in the text, however, is one-way."
+     },
+     {
+      "id": "V-C6",
+      "verdict": "confirmed",
+      "evidence": "Verbatim at Sec. 5.3, p. 26. The 1.038 ppm / 31.14 kHz values are attributed to [14] (TR 38.742) for a 25 km uncertainty. The paper never maps its own Table 4 errors to Doppler and checks no UE frequency-error requirement."
+     },
+     {
+      "id": "V-C7",
+      "verdict": "confirmed",
+      "evidence": "Verbatim at Sec. 5.3, p. 27; the J3 Best >60° and J2 >70° statements are also on p. 27. Scope to add: p. 27 says the relaxation is needed 'for both the Nominal and Best configurations'. The conclusions (p. 28) word it more broadly: 'Other configurations, e.g. those with lower AoA accuracy, require a minor relaxation'. The J2 sentence names no scenario. The quoted 'practically preclude' sentence describes the baseline before the solver. My own check: neither quoted limit reproduces the 60°/70° thresholds from Fig. 14. With 8.11 µs the J3-Best curve (about 5.6 µs at 40°) passes at every elevation; with 0.65 µs it needs about 85°."
+     },
+     {
+      "id": "V-C8",
+      "verdict": "refuted",
+      "evidence": "The quote is verbatim (App. B, p. 31), and the second sentence holds: the threshold region is excluded by assertion, and the CRLB is used instead of the ZZB. The first sentence overstates. Only the ToA CRLB is derived from the PSS/SSS structure (App. B). The FoA CRLB, Eq. (3), is taken from [18] (p. 10: 'This methodology is detailed in [18]'). The AoA bound, Eq. (2), is the generic Stoica–Nehorai planar-array CRB, and 'these CRLBs are plotted against the element SNR' (p. 9; Fig. 5a,b); it has nothing to do with the SSB structure. The CRLBs set only the thermal-noise terms υ. R is an over-bound that also includes much larger systematic terms (Table 3; App. C-III, p. 33). Corrected wording: 'ToA and FoA thermal-noise variances are CRLBs tied to the PSS/SSS and two-SSB structure, used at fixed values (0.3 m, 0.1 m/s); AoA uses a generic array CRB; R is an over-bound including systematic errors; the threshold region is excluded by assumption (CRLB, not ZZB).'"
+     },
+     {
+      "id": "J-C1",
+      "verdict": "confirmed",
+      "evidence": "Verbatim in the Abstract, p. 1. One satellite at a time is stated on p. 5: 'the VSAT is intended to receive the downlink signal from only one satellite at a time'. Minor: FoA and ToA enter only in J2/J3, and J0 is a memoryless LM solution, not a filter (p. 16)."
+     },
+     {
+      "id": "J-C2",
+      "verdict": "confirmed",
+      "evidence": "Verbatim at Sec. 3.2-B, p. 12. The J3 state {λ, φ, Δt, Δṫ}|h=0 is on p. 16. A full-text search finds no radial, along-track, cross-track or RTN structure and no time-growing orbit error."
+     },
+     {
+      "id": "J-C3",
+      "verdict": "confirmed",
+      "evidence": "Verbatim at Sec. 3.2-B, p. 12. Precision: the bias is simulated as a random constant per beam ID, i.e. piecewise constant over time. It enters the filter only through the over-bounded R (App. C-III, p. 33)."
+     },
+     {
+      "id": "J-C4",
+      "verdict": "confirmed",
+      "evidence": "Verbatim at Sec. 4.1, p. 16. The J2 state {λ, φ, Δṫ} and the J3 state {λ, φ, Δt, Δṫ} are also on p. 16. 'With this single-satellite measurement set' is the reader's framing, not the paper's words."
+     },
+     {
+      "id": "J-C5",
+      "verdict": "confirmed",
+      "evidence": "Verbatim at p. 22. The grid is latitudes 0–70° in 10° steps by longitudes 0/60/120/180°, i.e. 32 points (p. 19). Table 4 Nominal means are 21.23/5.92/4.01/2.83 km with J3 max 4.94 km; J3 Worst 8.90 km, Best 1.10 km (pp. 22–23). As with V-C4, these are statistics over per-point '95% Error' values."
+     },
+     {
+      "id": "J-C6",
+      "verdict": "confirmed",
+      "evidence": "Verbatim at Sec. 5.3, p. 26. The Fig. 14 legend (p. 26) lists exactly the Table 4 mean values (e.g., J3 Nominal 2.83 km, Best 1.10 km, Worst 8.90 km; J0 Worst 62.12 km). 'Satellite position treated as exact' is an inference from the definition, which uses the same satellite for both points; the paper does not say it explicitly."
+     },
+     {
+      "id": "J-C7",
+      "verdict": "confirmed",
+      "evidence": "Verbatim at Sec. 5.3, p. 27; the Doppler part is on p. 26. The same caveats as V-C7 apply: the relaxation sentence is limited to 'both the Nominal and Best configurations', 'only' is the reader's inference, the J2 scenario is unspecified, and the thresholds cannot be reproduced from Fig. 14 with either quoted limit."
+     },
+     {
+      "id": "J-C8",
+      "verdict": "confirmed",
+      "evidence": "Verbatim at App. B, p. 31. All the bounds named are present: the ToA CRLB (B.8) with DLL smoothing (B.9), the FoA CRLB (Eq. 3) for a two-SSB 10 ms replica, and the AoA CRB (Eq. 2) for a 64×64 array (pp. 9–11, 30–31). Precision: these set only the receiver-noise terms; the Table 3 impairments are added on top and R is over-bounded."
+     }
+    ],
+    "our_statements_check": [
+     {
+      "id": "S1",
+      "verdict": "supported",
+      "evidence": "Abstract, p. 1: a single-satellite framework for Ku/Ka-band 5G NTN VSATs with a phased array. P. 5: 'the VSAT is intended to receive the downlink signal from only one satellite at a time'. LMKF: pp. 3 and 15. Sec. 4.1, p. 16: J3 uses z = {φ̃, θ̃, ρ̃̇, ρ̃} and x = {λ, φ, Δt, Δṫ}|h=0, with Δt and Δṫ the user clock bias and drift, and h = 0 on WGS84.",
+      "suggested_wording": "Optional precision: '... combining AoA, FoA (Doppler) and ToA in a Levenberg–Marquardt Kalman filter in a multi-step scheme (an AoA-only fix initialises the clock states); in the full J3 configuration the UE clock bias and drift are states, and the position is constrained to the WGS84 ellipsoid (h = 0). Simulation only.'"
+     },
+     {
+      "id": "S2",
+      "verdict": "supported",
+      "evidence": "No satellite-side term appears in any state vector (p. 16). Table 3 (p. 13) lists ephemeris error, satellite clock error and transmission-chain bias under the systematic term χρ, and (A.5) on p. 30 defines χ as systematic components. App. C-III, p. 33: R is set by 'proper Gaussian overabounding of the combination of estimated measurement noise and systematic impairments'. Sec. 4.1, p. 15: 'over bound the unknown distribution with a boosted Gaussian model'. Caveats: the paper gives neither R's values nor the temporal correlation of these errors. The per-beam bias is piecewise constant in the simulation but enters the filter as white noise.",
+      "suggested_wording": ""
+     },
+     {
+      "id": "S3",
+      "verdict": "supported",
+      "evidence": "P. 26: 'how horizontal position uncertainties coming from Table 4 map into maximum differential delays, corresponding directly to timing advance errors'. P. 27 quotes the FR2-NTN limits (0.65 µs B3 to 8.11 µs C2) and states the >60°/>70° conclusions. No position-domain bound is derived or evaluated; only measurement-level CRLBs appear (Sec. 3.1, App. B). The differential-delay definition uses the same satellite for both points (p. 26), Sec. 5.3 has no ephemeris term, and there is no text on orbit/position correlation or cancellation. Caveats: Fig. 4 (p. 8) labels the estimator output 'Covariance (CRLB): Σp ≥ Jp⁻¹', but Jp is never derived or computed. Fig. 14 draws no requirement line. The radii are Table 4 means of per-point 95% errors, and the mapping is worst-direction.",
+      "suggested_wording": "The Table 4 mean horizontal errors are used as location-uncertainty radii and mapped (TR 38.742 method) into the maximum differential delay versus elevation (Fig. 14), which the text then compares with the 3GPP FR2-NTN PRACH limits (0.65–8.11 µs). No position-level bound is derived or evaluated (Fig. 4 carries only a 'CRLB' label). The mapping uses the same satellite position for both points, so orbit error and its correlation with the fitted position play no role."
+     },
+     {
+      "id": "S4",
+      "verdict": "overstated",
+      "evidence": "ToA: a CRLB is derived in App. B (pp. 30–31) for 127 subcarriers × 120 kHz, 'derived by adapting the approach for pulsed signals proposed in [29]' (p. 11), and plotted against C/N0 (Fig. 5d). FoA: the CRLB of Eq. (3), p. 10, is taken from [18] ('waveform k2') for a two-SSB 10 ms replica, against C/N0 (Fig. 5c). AoA: Eq. (2) is the Stoica–Nehorai CRB for a 64×64 planar array, and 'these CRLBs are plotted against the element SNR' (p. 9; Fig. 5a,b). It is neither derived from the SSB/PSS/SSS structure nor a function of C/N0. The budget then uses fixed values (Table 3: 0.2°/0.07°, 0.3 m, 0.1 m/s), not C/N0- or elevation-dependent variances.",
+      "suggested_wording": "Measurement-level CRLBs set the receiver noise: a ToA CRLB derived for the 127-subcarrier PSS/SSS at 120 kHz SCS (with DLL smoothing) and an FoA CRLB for a two-SSB 10 ms replica (formula from earlier work), both plotted against C/N0, plus a standard Stoica–Nehorai AoA CRB for a 64×64 array plotted against element SNR. The error budget uses fixed values at one operating point, and the threshold region is excluded by assumption (CRLB rather than Ziv–Zakai)."
+     }
+    ],
+    "relation_disputes": [
+     {
+      "item": "G4 (reader V explanation)",
+      "reader_verdict": "partially_covers; says ToA, FoA and AoA CRLBs are all derived from the SSB/PSS/SSS structure as functions of C/N0",
+      "your_verdict": "partially_covers, with the explanation corrected",
+      "reason": "Only the ToA CRLB is derived from the PSS/SSS structure (App. B). The FoA CRLB is adopted from [18]. The AoA bound is the generic array CRB against element SNR (p. 9, Fig. 5a,b). The values are then fixed (Table 3), so no elevation-dependent variance model exists, and the threshold region is excluded by assumption. Reader J's G4 text is accurate."
+     },
+     {
+      "item": "G2 (reader V explanation)",
+      "reader_verdict": "partially_covers; says 'Orbit and clock uncertainty are not carried through to TA'",
+      "your_verdict": "partially_covers, with the explanation corrected",
+      "reason": "The simulated observables include ephemeris (1.5 m, 0.1 m/s), satellite clock (6.5 m) and per-beam (±10 m) errors (Table 3), and the resulting position errors are what Fig. 14 maps to TA. So orbit and clock uncertainty do reach the TA numbers, but only implicitly through simulation: their effect is not isolated, not bound-based, and the TA mapping itself ignores the orbit error. Reader J's wording ('appear only inside the overall error budget ... never isolated') is the accurate one."
+     },
+     {
+      "item": "H1",
+      "reader_verdict": "related (reader J); not_addressed (reader V)",
+      "your_verdict": "not_addressed",
+      "reason": "No along-track or any structured orbit error is modelled. The plane- and pass-diversity remarks concern AoA-only J1 geometry at the equator (p. 22) and polar-shell coverage (p. 3). Nothing addresses separating an orbit error from user displacement along the ground track."
+     },
+     {
+      "item": "H2",
+      "reader_verdict": "not_addressed (reader V); related (reader J)",
+      "your_verdict": "related (weak)",
+      "reason": "Pp. 17–18 state that the J2 initial drift estimate is limited by FoA errors plus 'the projection error of satellite ephemeris and coarse solution'. That is a single-epoch confounding of ephemeris velocity error with a range-rate offset. With one satellite at a time, the UE drift state also absorbs any per-satellite frequency offset. Window length is not studied, and satellite clock stability is assumed negligible (p. 12), so the link is thin."
+     }
+    ],
+    "threat_disputes": "No change to the ratings: G1 low, G2 medium, G4 medium. Nothing in the text addresses H4. The TA error is purely the geometric differential delay to the same satellite (p. 26), and the believed-orbit cancellation and clock-bias/range separation are never discussed (a text search finds no 'cancel' and no orbit term in Sec. 5.3). G1: there are only qualitative identifiability remarks (h versus clock bias, p. 16; ill-conditioned single-satellite Jacobians, p. 14; equator geometry, p. 22) and no FIM, so the threat stays low. G2: keep medium, but watch the wording. The paper already occupies the same narrative: GNSS-free self-positioning to TA error versus 3GPP PRACH limits in the Rel-20 GNSS-resilient context. Its simulated budget includes ephemeris, satellite-clock and per-beam errors, so the thesis cannot claim novelty for 'propagating orbit/clock error through GNSS-free positioning into TA' as such. The thesis can claim the bound-based treatment, the structured or time-correlated nuisances, the multi-satellite delay/Doppler-only setting, Doppler pre-compensation versus the UE frequency-error requirement, and H4. G4: medium is acceptable, and arguably generous for this source alone. Only the ToA CRLB is derived (a standard OFDM Gabor-bandwidth bound), the FoA CRLB comes from [18], the AoA bound is generic, fixed values are used, and the threshold region is assumed away. The stronger G4 threats are the cited Binder et al., ION ITM 2026 (v1 [18], doi 10.33012/2026.20526) and Edjekouane et al., OJ-COMS 2025 (v1 [37]; dropped from the version-of-record reference list).",
+    "missed_points": "1. Fig. 4 (p. 8) labels the estimator output 'Covariance (CRLB): Σp ≥ Jp⁻¹' with state 'p = [λ φ cdt]'. Jp is never derived or evaluated, so any 'no position-level bound' statement should say 'derived or evaluated'. Reader V mentioned the box; reader J did not.\n\n2. The per-point metric in Figs. 8–11 is '95% Error [km]'. The Fig. 11 values (2.1–4.9 km, average about 2.8 km) reproduce Table 4's J3 min, max and mean. So the Table 4 'mean' values, which also serve as the Fig. 14 radii, are means of per-point 95% errors, not RMSEs. This matters for any CRB comparison (G1/G2).\n\n3. Fig. 14 plots round-trip 2·r·cos(el)/c. By my calculation, J0 Nominal gives about 108 µs at 40° and J3 Worst about 45 µs at 40°, so the text's '<20 µs even under Worst' holds only above about 70°. There is no limit line. Against the quoted limits, J3 Best passes 8.11 µs at every elevation (which contradicts 'relaxation needed ... for both the Nominal and Best configurations'), and needs about 85° for 0.65 µs. J3 Nominal crosses 8.11 µs at about 64.6° and J2 Nominal at about 72.4°, close to the stated 60°/70°. The 'J3 Best >60°' result would imply an unstated limit of about 3.7 µs. For G2, the thesis should state its limit and its statistic explicitly.\n\n4. App. A labels the satellite-side errors 'systematic' (χ), distinct from the 'gaussian white noise' υ (pp. 29–30), yet the filter treats them as white through R, and their temporal correlation is never stated. Fig. 6 (p. 14) shows pseudorange residuals as zero-mean noise of roughly ±25 m with no visible per-pass or per-beam level shifts. That is my visual reading and not conclusive. If the errors are drawn per epoch, 1200 s of filtering averages them down, which is optimistic compared with bias-like orbit or clock errors. This supports the G1/G2 case for structured nuisances.\n\n5. With Earth-moving beams, the C/N0 ripple in Fig. 3 (p. 6) has a period of about 20 s (my reading). The paper attributes the ripple to 'beam changes due to the Earth moving beam assumption'. The per-beam bias therefore changes roughly every 20 s, a much shorter timescale than a pass. This is relevant to H3: in this architecture a per-satellite time offset may be piecewise constant per beam rather than constant per pass.\n\n6. The satellite-clock prior σ = 6.5 m comes from the TS 38.104 TAE ('The strict 65 ns limit for MIMO transmissions', p. 12), which is an antenna-connector alignment requirement, not a satellite clock or ODTS specification. Use it with care as a nuisance prior. The ephemeris σ is 'elevation-dependent ... baselined at 5°', but the scaling is never given and the source is cited inconsistently ([25] in the text, [23] in Table 3). Trace such priors to Picchi et al., PLANS 2025 instead.\n\n7. The Doppler negligibility rests on one sentence (p. 26). A 31.14 kHz offset is about 26% of the 120 kHz SCS (my observation), and no UE frequency-error requirement is checked, so the G2 Doppler pre-compensation part is fully open.\n\n8. P. 2 states that simultaneous multi-satellite reception is 'not currently supported in existing specifications, at least for terminals operating at higher frequencies (Ku/Ka-band)'. A reviewer could raise this as a practicality objection to a multi-satellite FR2 setting (G1). Reader J noted it; reader V did not.\n\n9. The version-of-record reference list (Crossref, 42 entries) drops Edjekouane 2025, Kodheli 2021, Sun & Ho 2011 and Yu 2020. It adds Zhu et al. 2023 (IEEE Access, angles + Doppler 3D localization, doi 10.1109/ACCESS.2023.3305961), Yang et al. 2013 (TDOA/FDOA/AOA) and Zhou et al. 2026 (DOA). No added reference concerns position bounds or orbit-error modelling, which suggests (unverified) that the published text did not add them. The v1 reference numbers used in the follow-up lists will not match the version of record."
+   },
    "duzeltmeler": []
   },
   {
@@ -4737,7 +5313,91 @@
      "Citing work, found via OpenAlex; title and authors only, not read: A. Daurembekova and H. D. Schotten, 'A GNSS-Free Architecture for Integrated TN-NTN 6G: Dependency Mapping and Resilience Envelope,' IEEE VTC2026-Fall, doi:10.1109/vtc2026-fall68024.2026.11758154. Possibly relevant to G2."
     ]
    },
-   "dogrulayici": null,
+   "dogrulayici": {
+    "source_key": "mit_jcls",
+    "could_access": true,
+    "access_level_confirmed": "A",
+    "bib_check": {
+     "matches": true,
+     "corrections": "No material corrections. Crossref (10.1109/milcom61039.2024.10773683) confirms: the title; all 8 authors in the reader's order; the container 'MILCOM 2024 - 2024 IEEE Military Communications Conference (MILCOM)'; pages 318-323; the event in Washington, DC, USA, 28 Oct - 1 Nov 2024; publisher IEEE; issued 2024-10-28. The PDF footers run from proc. p. 318 to 323. OpenAlex W4405103924 agrees and shows 2 citing works. Besides the VTC2026-Fall paper the reader listed, it shows a 2026 Springer chapter by co-author B. Camajori Tedeschini, 'Cooperative Machine Learning Methods in Distributed Systems', doi 10.1007/978-3-032-12359-6_10 (not read). Thesis: OpenAlex W7111821311 confirms the title, author 'Morrison, James C.', type dissertation, date 2025-05-01, licence CC BY-NC-ND and landing page hdl 1721.1/163013. The degree (S.M., Master of Science in Aeronautics and Astronautics) and advisor (Win, Moe Z.) appear only in the reader's saved DSpace JSON. I could not re-fetch them: dspace.mit.edu now returns an AWS WAF CAPTCHA page. The reader's thesis.bin is an error page, consistent with their note that the full text was unreadable. No arXiv version: an arXiv API search returned 0 results. OpenAlex shows no journal extension."
+    },
+    "claim_checks": [
+     {
+      "id": "C1",
+      "verdict": "confirmed",
+      "evidence": "Verbatim on PDF p. 2 (proc. p. 319), Sec. I, in the paragraph beginning 'We advocate a new estimation paradigm'. The qualifier 'without GNSS at the UE' is correct: Sec. II-A says SIB-19 carries 'precise ephemerides from LEO satellites' unobstructed GNSS access'. 'Anchor-free' holds only in the sense of no terrestrial anchors; satellite positions are known."
+     },
+     {
+      "id": "C2",
+      "verdict": "confirmed",
+      "evidence": "Verbatim on p. 1 (proc. p. 318), Sec. I. It is followed by 'Therefore, a new parameter has to be estimated at each measurement.' The sentence is about a receiver on its own. On p. 2 the paper says SL cooperation 'begets a fully-determined (or overdetermined) system, when satellite clock parameters are estimated.'"
+     },
+     {
+      "id": "C3",
+      "verdict": "confirmed",
+      "evidence": "Verbatim on p. 2 (proc. p. 319), Sec. II-B ('...but has some unknown clock offset, θ^LEO_k'). For UEs: 'Each UE is considered stationary ... with an unknown clock offset, θ^δ_i'. Eqs. (2)-(3) contain constant offsets only, for a single epoch. Caveat: the abstract blames the 'timing drift of LEO clocks' and Sec. V speaks of estimating 'small clock drifts', but no drift term is modelled."
+     },
+     {
+      "id": "C4",
+      "verdict": "confirmed",
+      "evidence": "Verbatim on p. 2, Sec. II-B, directly after eq. (3); [17] is the STAN article. The SIB-19 ephemeris statement is in Sec. II-A. The paper has no orbit-error term anywhere, and the TLE positions serve as truth."
+     },
+     {
+      "id": "C5",
+      "verdict": "confirmed",
+      "evidence": "Verbatim on p. 4 (proc. p. 321), Sec. IV-B.1, before eq. (20). LM with λI is eq. (21) in Sec. IV-B.2. There is no rank, null-space or conditioning analysis anywhere. Nuance: the paper blames dimensionality for the need to regularise ('In order to handle large N_LEO + 4N_UE'; Sec. V: 'increases the dimensionality of J_h(θ)'), never a rank deficiency. 'Treats the joint problem as numerically ill-posed' is the reader's gloss, but a fair one."
+     },
+     {
+      "id": "C6",
+      "verdict": "confirmed",
+      "evidence": "Verbatim on p. 2 (proc. p. 319), Sec. I. Setup confirmed: TLE of 10/22/2023 17:00:00 and MATLAB R2023a (p. 4, Sec. IV-C); master UE 'outside of the MIT Stata center', other UE placed uniformly within 0-500 m, DL 200 MHz/0 dB, SL 40 MHz/5 dB (p. 5). I read the Fig. 2 raster pixel by pixel, with the y-axis calibrated on its tick labels. At N_LEO = 11 the JCLS mean is 48.6 m and the No-JCLS mean 92.6 m (ratio 1.9), so 'about half' is right."
+     },
+     {
+      "id": "C7",
+      "verdict": "confirmed",
+      "evidence": "The quote spans p. 4 to p. 5 (proc. pp. 321-322), Sec. IV-C; eq. (27), σ² = c²/(8(πβ)²γ), is on p. 5. Nowhere does the paper use RS duration, processing gain, elevation-dependent C/N0 or a threshold analysis. Bandwidth enters only through the Fig. 4/5 sweeps."
+     },
+     {
+      "id": "C8",
+      "verdict": "confirmed",
+      "evidence": "The quote is verbatim in the thesis abstract as served by OpenAlex W7111821311. The same abstract lists GN, then LM, then a soft-information filter, plus Fisher-information 'localization and synchronization accuracy bounds' and 3GPP 5G NR PRS-based TOA simulations. I could not reach DSpace (WAF CAPTCHA), so for me the thesis is also abstract-only (level B)."
+     },
+     {
+      "id": "OWN-a (reader: FIM singular)",
+      "verdict": "confirmed",
+      "evidence": "Algebraically, adding the same constant to every θ^LEO_k and every θ^δ_i leaves eqs. (2) and (3) unchanged. So J has a null vector, F = J^T Σ^-1 J is singular, and the inverse in eqs. (8) and (15) does not exist. My in-memory check: J is 24x19 with rank 18; the null vector is all ones on the 13 clock entries and zero on positions. This fits the paper's own GN step, which excludes clocks 'to ensure matrix invertibility'. The Jacobian's +1 UE-clock sign (eq. 26 and the SL derivative) is flipped consistently relative to eqs. (2)-(3). That is a reparametrisation θ^δ -> -θ^δ: it flips the signs of the FIM cross-terms but leaves the bound unchanged."
+     },
+     {
+      "id": "OWN-b (reader: parallax-limited bound)",
+      "verdict": "confirmed",
+      "evidence": "My independent recomputation used a spherical Earth, a 550 km shell, elevation >= 25 deg, the UE at MIT, the paper's sigmas, the gauge fixed by one clock, and 300 random geometries. Median per-UE position bounds: 1.74 km at a 500 m baseline; 185 m at 5 km; 2.8 km for UE2 uniform in area over 0-500 m (3.7 km if uniform in radius); 0.26 m with known satellite clocks; 0.45 km for N_LEO = 14, N_UE = 9 in a 500 m disk; 5.9 km for N_LEO = 3, N_UE = 14 (reader: about 4.5 km). These are the same orders of magnitude as the reader's."
+     },
+     {
+      "id": "KN-sigma_SL",
+      "verdict": "confirmed",
+      "evidence": "σ(200 MHz, 0 dB) = 0.1687 m matches the paper. σ(40 MHz, 5 dB) = 0.4743 m does not match the stated 0.3795 m. However, σ(50 MHz, 5 dB) = 0.37945 m matches exactly, so a 40/50 MHz slip is a likelier cause than the reader's 6.9 dB SNR."
+     },
+     {
+      "id": "KN-Fig2",
+      "verdict": "confirmed",
+      "evidence": "Calibrated pixel read of the Fig. 2 raster (a 472x472 JPEG XObject). JCLS means for N_LEO = 6..14: 142.1, 125.5, 100.5, 78.2, 60.6, 48.6, 49.5, 47.7, 44.0 m. No-JCLS: 174.1, 117.6, 108.3, 101.9, 96.3, 92.6, 89.8, 88.0, 85.2 m. At N_LEO = 10 the JCLS mean is about 61 m, not about 58 m. So the Sec. V claim of 'sub-50 m' with 10 satellites conflicts with the plotted mean even more clearly than the reader said. At N_LEO = 7, JCLS is worse than No-JCLS."
+     },
+     {
+      "id": "KN-Fig3",
+      "verdict": "confirmed",
+      "evidence": "Pixel read: JCLS is about 39 m at N_UE = 2 and 17 m at N_UE = 3. For N_UE = 4 to 8 the markers sit on the x-axis (at most about 2-4 m). No-JCLS is about 81-91 m. Fig. 3 stops at N_UE = 8, so the text's 'N_UE ⩾ 9' for meter-level accuracy is never shown. Sec. V also pairs '9 UEs' with '10 satellites', whereas Sec. IV-C uses N_LEO = 14."
+     },
+     {
+      "id": "KN-Fig4/5 ratio",
+      "verdict": "confirmed",
+      "evidence": "Fig. 4 pixel read: at about 150 MHz, RMSE 11.4 m vs CRLB 4.2 m (reader: about 12 vs 4.5 m). For DL bandwidths of 45 MHz and above the ratio is 2.5-2.8. In Fig. 5 the RMSE plateau is about 33-35 m against a CRLB of about 10 m, a ratio of about 3.4, so the range is 2.5-3.5x rather than 2.5-3x. The 'tight with the CRLB' claim (p. 5, Sec. IV-D) is generous."
+     }
+    ],
+    "our_statements_check": [],
+    "relation_disputes": [],
+    "threat_disputes": "I keep the ratings for the MILCOM paper: G1 medium, G2 none, G4 low. The full text supports them, and nothing in it raises them. It contains no TA, no UL timing, no Doppler or range-rate measurements and no orbit error; UL frequency correction appears only as motivation in Sec. I, ref. [4]. So H4 is not addressed.\n\nThe residual risk sits in the unread 2025 thesis. Its abstract claims 'spatiotemporal cooperation', a soft-information filter over time, Fisher-information 'localization and synchronization accuracy bounds', and TOA from 3GPP 5G NR PRS.\n- If the thesis contains a multi-epoch FIM in which geometry change over the pass separates the per-satellite offsets, it would touch H3 and push G1 toward medium-high.\n- PRS-structured TOA modelling could raise G4 to low-medium.\nNeither can be checked: DSpace returns a WAF CAPTCHA, and I found no arXiv or journal version. The thesis should be obtained before novelty claims are finalised.\n\nNote also that the paper's flaws (singular FIM, reported accuracies far below the unbiased bound, an implausible plotted CRLB) strengthen the case for G1's rank/EFIM identifiability map rather than pre-empting it.",
+    "missed_points": "1. The SL sigma of 0.3795 m in eq. (27) is exactly the value for 50 MHz at 5 dB. This points to a bandwidth slip (40 vs 50 MHz) rather than an SNR of 6.9 dB.\n\n2. Fig. 5's plotted CRLB is almost flat: about 17.7 m at an SL bandwidth of 0.1 MHz and about 10 m at 100 MHz, although sigma_SL changes 1000x.\n- With N_LEO = 3, each UE has 3 DL TOAs for 4 unknowns, so one direction per UE must come from the SL.\n- My FIM for the stated model (eqs. 2-3, 14, 27) changes 40-180x over that range for every UE spread I tried (0.5-50 km), with known or unknown satellite clocks.\n- Fig. 4's CRLB changes only 2.8x for a 10x change in DL bandwidth.\n- If the two figures share nominal settings (not stated), they disagree: about 4.2 m at DL 150 MHz in Fig. 4 vs about 10 m at DL 200 MHz in Fig. 5.\nTogether with the reader's point (c), the plotted CRLB does not appear to be the bound of the model as stated (own analysis).\n\n3. Structure that matters for G1: eq. (3) is applied to both (i,j) and (j,i). The sum of a pair gives the inter-UE range and the difference gives the UE clock difference directly (two-way ranging). What remains is the common-offset gauge plus the per-satellite offsets. Absolute position then enters only through how the LOS unit vectors change across the UE baseline. This is the double-difference structure of differential GNSS, where a reference position is normally required. UE-UE cooperation alone does not replace an absolute reference unless baselines are long relative to range, priors are used, or the geometry changes over time.\n\n4. Eq. (17) is necessary but not sufficient. In the paper's own example (N_UE = 2, N_LEO = 6) it holds with equality (14 = 14), yet the FIM rank is at most 13 because of the gauge.\n\n5. H4 (own analysis): the TA-relevant quantity for UE i and satellite k is the true range, rho + theta^delta_i - theta^LEO_k. Its error is the error in this gauge-invariant clock combination, which along the weak translation mode equals the LOS projection of the position error. When per-satellite offsets (equivalent to radial orbit offsets, by H3) are free nuisances without priors, H4's residual term (clock-vs-range separation) is as large as the LOS position error. The H4 cancellation therefore needs priors or geometry change on those terms. This supports, rather than refutes, H4's own caveat.\n\n6. The No-JCLS floor of about 85-95 m and the JCLS errors of about 45-60 m suggest that the simulated (unstated) satellite clock offsets were tens of metres, i.e. about 100 ns. That fits the reader's view that the reported errors reflect implicit priors (zero-clock GN initialisation, LM damping) rather than the deterministic CRLB. It also supports the thesis's hybrid CRB with priors on satellite-clock residuals.\n\n7. Copy check: the two PDFs differ only in text-extraction artefacts, and both carry the identical 'Downloaded on February 04,2025 at 06:57:10 UTC' stamp.\n\nProvenance: plan mode was active for the first part of this check, so I streamed the downloads and parsed them in memory. Afterwards I saved my copies in <karalama>/lit/mit_jcls/verifier/ (nsf_10608702.pdf with SHA-256 80df4785..., identical to the reader's copy; nsf_10608702.txt; crossref.json; openalex_thesis.json). I hash-checked the lab copy (SHA-256 0e9b2f22...) by streaming. Numerical and pixel checks ran in memory and were not saved."
+   },
    "duzeltmeler": [
     {
      "iddia": "C7",

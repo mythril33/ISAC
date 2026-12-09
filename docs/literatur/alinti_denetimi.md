@@ -28,11 +28,11 @@ Eşleşme düzeyleri:
 |---|---|---|---|---|---|---|---|
 | emenonye2025_geoloc | 2 | 8 | 4 | 4 | 0 | 0 | 0 |
 | emenonye_fundamentals | 3 | 8 | 7 | 1 | 0 | 0 | 0 |
-| emenonye_leo_bs | 1 | 8 | 6 | 1 | 0 | 1 | 0 |
-| ma2025_orbital_errors | 2 | 8 | 2 | 5 | 1 | 0 | 0 |
+| emenonye_leo_bs | 2 | 8 | 6 | 1 | 0 | 1 | 0 |
+| ma2025_orbital_errors | 4 | 8 | 2 | 5 | 1 | 0 | 0 |
 | orbital_plane_conditioning | 2 | 8 | 1 | 7 | 0 | 0 | 0 |
 | diff_leo_async_clocks | 1 | 8 | 1 | 7 | 0 | 0 | 0 |
-| khairallah_kassas_tracking | 1 | 8 | 6 | 1 | 0 | 1 | 0 |
+| khairallah_kassas_tracking | 4 | 8 | 6 | 1 | 0 | 1 | 0 |
 | kassas_eph_error_modeling | 1 | 8 | 8 | 0 | 0 | 0 | 0 |
 | hayek_saroufim_kassas | 1 | 8 | 5 | 3 | 0 | 0 | 0 |
 | zhu2024_ta_leo | 2 | 8 | 4 | 3 | 0 | 1 | 0 |
@@ -43,9 +43,9 @@ Eşleşme düzeyleri:
 | ojcoms2026_pss_gnssfree | 1 | 8 | 3 | 3 | 1 | 1 | 0 |
 | 3gpp_rel20_gnss_resilient | 5 | 8 | 8 | 0 | 0 | 0 | 0 |
 | 3gpp_ntn_requirements | 11 | 8 | 5 | 3 | 0 | 0 | 0 |
-| ssb_crb_ntn | 8 | 8 | 5 | 2 | 0 | 1 | 0 |
+| ssb_crb_ntn | 10 | 8 | 5 | 2 | 0 | 1 | 0 |
 | you2024_ical | 2 | 8 | 8 | 0 | 0 | 0 | 0 |
-| mit_jcls | 6 | 8 | 3 | 4 | 1 | 0 | 0 |
+| mit_jcls | 7 | 8 | 3 | 4 | 1 | 0 | 0 |
 | 3gpp_tr22837_isac | 6 | 8 | 8 | 0 | 0 | 0 | 0 |
 
 ## Bulunamayan alıntılar
@@ -100,21 +100,21 @@ karşılaştırma için yanına konmuştur.
 | emenonye_fundamentals | C6 | birebir | 1.00 | reader/paper_v2.txt s.1; verifier/paper_v2.txt s.1; verifier/paper_v1… | p. 1, Abstract (same sentence in Sec. VI Conclusion, p. 45; Table XI,… |
 | emenonye_fundamentals | C7 | birebir | 1.00 | reader/paper_v2.txt s.42; verifier/paper_v1.txt s.7; verifier/paper_v… | p. 42, Sec. V-G.1; simulation set-up on p. 26. |
 | emenonye_fundamentals | C8 | sıkıştırma | 1.00 | reader/paper_v2.txt s.26; verifier/paper_v1.txt s.7; verifier/paper_v… | p. 26, Sec. V (alpha1 and alpha2 values on the same page; definitions… |
-| emenonye_leo_bs | C1 | birebir | 1.00 | reader/paper.txt s.1 | p. 1, Abstract (repeated in Sec. I-B, p. 5) |
-| emenonye_leo_bs | C2 | birebir | 1.00 | reader/paper.txt s.26 | p. 26, Sec. V |
-| emenonye_leo_bs | C3 | birebir | 1.00 | reader/paper.txt s.26 | p. 26, Sec. V |
-| emenonye_leo_bs | C4 | sıkıştırma | 1.00 | reader/paper.txt s.7 | p. 7, Sec. II-A |
-| emenonye_leo_bs | C5 | birebir | 1.00 | reader/paper.txt s.8 | p. 8, Remark 2 (Sec. II-A) |
-| emenonye_leo_bs | C6 | birebir | 1.00 | reader/paper.txt s.18 | p. 18, Sec. IV (derivatives: App. A, p. 32) |
-| emenonye_leo_bs | C7 | birebir | 1.00 | reader/paper.txt s.1 | p. 1, Abstract (also Sec. VI, p. 31; Sec. V-C/V-D, pp. 27-28) |
+| emenonye_leo_bs | C1 | birebir | 1.00 | reader/paper.txt s.1; verifier/paper_v4.txt s.1 | p. 1, Abstract (repeated in Sec. I-B, p. 5) |
+| emenonye_leo_bs | C2 | birebir | 1.00 | reader/paper.txt s.26; verifier/paper_v4.txt s.26 | p. 26, Sec. V |
+| emenonye_leo_bs | C3 | birebir | 1.00 | reader/paper.txt s.26; verifier/paper_v4.txt s.26 | p. 26, Sec. V |
+| emenonye_leo_bs | C4 | sıkıştırma | 1.00 | reader/paper.txt s.7; verifier/paper_v4.txt s.7 | p. 7, Sec. II-A |
+| emenonye_leo_bs | C5 | birebir | 1.00 | reader/paper.txt s.8; verifier/paper_v4.txt s.8 | p. 8, Remark 2 (Sec. II-A) |
+| emenonye_leo_bs | C6 | birebir | 1.00 | reader/paper.txt s.18; verifier/paper_v4.txt s.18 | p. 18, Sec. IV (derivatives: App. A, p. 32) |
+| emenonye_leo_bs | C7 | birebir | 1.00 | reader/paper.txt s.1; verifier/paper_v4.txt s.1 | p. 1, Abstract (also Sec. VI, p. 31; Sec. V-C/V-D, pp. 27-28) |
 | emenonye_leo_bs | C8 | yakın | 0.98 | reader/paper.txt s.14 | p. 14, Sec. III-C (math as extracted by pypdf; brackets reconstructed) |
-| ma2025_orbital_errors | C1 | sıkıştırma | 1.00 | reader/paper_v2.txt s.4 | Sec. III-A, p. 4 |
-| ma2025_orbital_errors | C2 | sıkıştırma | 1.00 | reader/paper_v2.txt s.5 | Sec. IV-A, p. 5 |
-| ma2025_orbital_errors | C3 | birebir | 1.00 | reader/paper_v2.txt s.7 | Sec. IV-C, p. 7 (Fig. 4) |
-| ma2025_orbital_errors | C4 | birebir | 1.00 | reader/paper_v2.txt s.8 | Sec. IV-C, p. 8 (Fig. 5) |
-| ma2025_orbital_errors | C5 | sıkıştırma | 1.00 | reader/paper_v2.txt s.7 | Sec. IV-C, p. 7 |
-| ma2025_orbital_errors | C6 | sıkıştırma | 1.00 | reader/paper_v2.txt s.12 | Appendix B, p. 12 (also Sec. V, p. 8) |
-| ma2025_orbital_errors | C7 | sıkıştırma | 1.00 | reader/paper_v2.txt s.11 | Sec. VII-B, p. 11 (Fig. 7) |
+| ma2025_orbital_errors | C1 | sıkıştırma | 1.00 | reader/paper_v2.txt s.4; verifier/ma2025_v2.txt s.4 | Sec. III-A, p. 4 |
+| ma2025_orbital_errors | C2 | sıkıştırma | 1.00 | reader/paper_v2.txt s.5; verifier/ma2025_v2.txt s.5 | Sec. IV-A, p. 5 |
+| ma2025_orbital_errors | C3 | birebir | 1.00 | reader/paper_v2.txt s.7; verifier/ma2025_v2.txt s.7 | Sec. IV-C, p. 7 (Fig. 4) |
+| ma2025_orbital_errors | C4 | birebir | 1.00 | reader/paper_v2.txt s.8; verifier/ma2025_v2.txt s.8 | Sec. IV-C, p. 8 (Fig. 5) |
+| ma2025_orbital_errors | C5 | sıkıştırma | 1.00 | reader/paper_v2.txt s.7; verifier/ma2025_v2.txt s.7 | Sec. IV-C, p. 7 |
+| ma2025_orbital_errors | C6 | sıkıştırma | 1.00 | reader/paper_v2.txt s.12; verifier/ma2025_v2.txt s.12 | Appendix B, p. 12 (also Sec. V, p. 8) |
+| ma2025_orbital_errors | C7 | sıkıştırma | 1.00 | reader/paper_v2.txt s.11; verifier/ma2025_v2.txt s.11 | Sec. VII-B, p. 11 (Fig. 7) |
 | ma2025_orbital_errors | C8 | kesintili | 1.00 | reader/paper_v2.txt s.10 | Sec. VII, p. 10 |
 | orbital_plane_conditioning | C1 | sıkıştırma | 1.00 | reader/paper_v1.txt s.1; reader/paper_v2.txt s.1 | p.1, Abstract (motivation in p.1, Sec. I) |
 | orbital_plane_conditioning | C2 | sıkıştırma | 1.00 | reader/paper_v1.txt s.1; reader/paper_v2.txt s.2 | p.2, Sec. I-A, eqs. (1)-(2); Table I caption |
@@ -132,14 +132,14 @@ karşılaştırma için yanına konmuştur.
 | diff_leo_async_clocks | C6 | sıkıştırma | 1.00 | reader/paper.txt s.4 | p.4, Sec. III-B |
 | diff_leo_async_clocks | C7 | sıkıştırma | 1.00 | reader/paper.txt s.8 | p.8, Sec. IV-C1 (Effect of BS Assistance on the Theoretical Bounds) |
 | diff_leo_async_clocks | C8 | sıkıştırma | 1.00 | reader/paper.txt s.1 | p.1, Abstract (details in Sec. VI-C and VI-D, pp.10–12) |
-| khairallah_kassas_tracking | C1 | birebir | 1.00 | reader/paper.txt s.2 | preprint p. 2, Sec. I |
-| khairallah_kassas_tracking | C2 | birebir | 1.00 | reader/paper.txt s.8 | preprint p. 8, Sec. III-E |
-| khairallah_kassas_tracking | C3 | birebir | 1.00 | reader/paper.txt s.10 | preprint p. 10, Sec. IV-A (Figs. 9-11) |
-| khairallah_kassas_tracking | C4 | birebir | 1.00 | reader/paper.txt s.10 | preprint p. 10, Sec. IV-A; see also p. 15, Sec. V-D |
-| khairallah_kassas_tracking | C5 | birebir | 1.00 | reader/paper.txt s.10 | preprint p. 10, Sec. IV-B, Eq. (19) |
-| khairallah_kassas_tracking | C6 | birebir | 1.00 | reader/paper.txt s.11 | preprint p. 11, Sec. IV-B (Figs. 12-13) |
+| khairallah_kassas_tracking | C1 | birebir | 1.00 | reader/paper.txt s.2; verifier/paper.txt s.2; verifier/paper_clean.tx… | preprint p. 2, Sec. I |
+| khairallah_kassas_tracking | C2 | birebir | 1.00 | reader/paper.txt s.8; verifier/paper.txt s.8; verifier/paper_clean.tx… | preprint p. 8, Sec. III-E |
+| khairallah_kassas_tracking | C3 | birebir | 1.00 | reader/paper.txt s.10; verifier/paper.txt s.10; verifier/paper_clean.… | preprint p. 10, Sec. IV-A (Figs. 9-11) |
+| khairallah_kassas_tracking | C4 | birebir | 1.00 | reader/paper.txt s.10; verifier/paper.txt s.10; verifier/paper_clean.… | preprint p. 10, Sec. IV-A; see also p. 15, Sec. V-D |
+| khairallah_kassas_tracking | C5 | birebir | 1.00 | reader/paper.txt s.10; verifier/paper.txt s.10; verifier/paper_clean.… | preprint p. 10, Sec. IV-B, Eq. (19) |
+| khairallah_kassas_tracking | C6 | birebir | 1.00 | reader/paper.txt s.11; verifier/paper.txt s.11; verifier/paper_clean.… | preprint p. 11, Sec. IV-B (Figs. 12-13) |
 | khairallah_kassas_tracking | C7 | yakın | 0.99 | reader/paper.txt s.11 | preprint p. 11, Sec. IV-B (citing ref. [67]) |
-| khairallah_kassas_tracking | C8 | sıkıştırma | 1.00 | reader/paper.txt s.6 | preprint p. 6, Sec. III-C3, Eq. (10) |
+| khairallah_kassas_tracking | C8 | sıkıştırma | 1.00 | reader/paper.txt s.6; verifier/paper.txt s.6; verifier/paper_clean.tx… | preprint p. 6, Sec. III-C3, Eq. (10) |
 | kassas_eph_error_modeling | C1 | birebir | 1.00 | reader/paper.txt s.2 | p.2, Sec. I (Introduction) |
 | kassas_eph_error_modeling | C2 | birebir | 1.00 | reader/paper.txt s.2 | p.2, Sec. I (Introduction) |
 | kassas_eph_error_modeling | C3 | birebir | 1.00 | reader/paper.txt s.5 | p.5, Sec. II.3 (with Fig. 2); framework step 4 on p.6, Sec. II.5 |
