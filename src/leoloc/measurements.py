@@ -4,7 +4,7 @@ Units: pseudorange in metres, range rate in metres per second. A Doppler shift c
 f_D = -(f_c / c) * range_rate. Clock terms are in metres (bias) and metres per second (drift).
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import StrEnum
 
 import numpy as np
@@ -23,6 +23,17 @@ class ClockModel(StrEnum):
     LEGACY = "legacy"
     """Constant bias b and an independent drift d. Physically inconsistent when d != 0; kept only
     to reproduce the earlier simulation."""
+
+
+class MaskOn(StrEnum):
+    """Which geometry the elevation mask is applied to."""
+
+    BELIEVED = "believed"
+    """The broadcast orbits, as a receiver does. The measurement set does not depend on the orbit
+    error. Default (DEC-16)."""
+
+    TRUE = "true"
+    """The true orbits. The measurement set changes with the orbit error."""
 
 
 @dataclass(frozen=True)
@@ -90,6 +101,44 @@ class Observations:
         return np.unique(self.sat)
 
 
+def candidate_sats(
+    walker: WalkerDelta,
+    user_pos: np.ndarray,
+    up: np.ndarray,
+    t: np.ndarray,
+    *,
+    mask_deg: float,
+    margin_deg: float = 5.0,
+    step_s: float = 10.0,
+) -> np.ndarray:
+    """Indices of the satellites that can be above the mask at some epoch of ``t``.
+
+    The believed orbits are sampled every ``step_s`` seconds, and at both ends of the window; a
+    satellite is kept if it is above ``mask_deg - margin_deg`` at a sample. Passing the result as
+    ``sats`` to ``simulate`` gives the same measurements as the full constellation as long as no
+    elevation changes by more than the margin between samples and under the orbit error. At 550
+    km and a 20 degree mask the elevation near the mask changes by less than 0.4 degrees per
+    second.
+    """
+    t = np.atleast_1d(np.asarray(t, dtype=float))
+    coarse = np.unique(np.append(np.arange(t[0], t[-1], step_s), t[-1]))
+    pos, _ = propagate_ecef(walker, coarse)
+    _, ki = visible(pos, user_pos, up, mask_deg - margin_deg)
+    return np.unique(ki)
+
+
+def add_noise(obs: Observations, rng: np.random.Generator) -> Observations:
+    """A copy of ``obs`` with white Gaussian noise added to its measurements.
+
+    All range-rate noise is drawn first, then all pseudorange noise: the order ``simulate`` uses.
+    """
+    return replace(
+        obs,
+        z_rr=obs.z_rr + rng.normal(0.0, obs.sigma_rr, obs.n),
+        z_pr=obs.z_pr + rng.normal(0.0, obs.sigma_pr, obs.n),
+    )
+
+
 def simulate(
     walker: WalkerDelta,
     user_pos: np.ndarray,
@@ -102,37 +151,40 @@ def simulate(
     sigma_pr_m: float = 3.0,
     clock: Clock | None = None,
     along_track_m: np.ndarray | None = None,
+    mask_on: MaskOn = MaskOn.BELIEVED,
+    sats: np.ndarray | None = None,
     rng: np.random.Generator | None = None,
 ) -> Observations:
     """Simulate range-rate and pseudorange measurements over the epochs ``t``.
 
     ``along_track_m`` is the true along-track displacement of every satellite from its believed
-    orbit (length ``walker.n_sats``); visibility follows the true geometry. With ``rng=None`` the
-    measurements are noise free. The Earth rotation angle is zero at t = 0 and the rate is
-    ``OMEGA_EARTH``: the defaults of ``propagate_ecef``, which ``along_track_design`` also uses.
+    orbit (length ``walker.n_sats``). The elevation mask is applied to the believed orbits unless
+    ``mask_on`` says otherwise. ``sats`` restricts the simulation to these satellite indices (see
+    ``candidate_sats``); ``Observations.sat`` always holds indices into the full constellation.
+    With ``rng=None`` the measurements are noise free. The Earth rotation angle is zero at t = 0
+    and the rate is ``OMEGA_EARTH``: the defaults of ``propagate_ecef``, which
+    ``along_track_design`` also uses.
     """
     clock = Clock() if clock is None else clock
     t = np.atleast_1d(np.asarray(t, dtype=float))
-    believed_pos, believed_vel = propagate_ecef(walker, t)
+    index = np.arange(walker.n_sats) if sats is None else np.asarray(sats, dtype=int)
+    believed_pos, believed_vel = propagate_ecef(walker, t, sats=index)
     if along_track_m is None:
         true_pos, true_vel = believed_pos, believed_vel
     else:
-        true_pos, true_vel = propagate_ecef(walker, t, along_track_m=along_track_m)
-    ti, ki = visible(true_pos, user_pos, up, mask_deg)
+        shift = np.asarray(along_track_m, dtype=float)[index]
+        true_pos, true_vel = propagate_ecef(walker, t, sats=index, along_track_m=shift)
+    mask_pos = believed_pos if MaskOn(mask_on) is MaskOn.BELIEVED else true_pos
+    ti, ki = visible(mask_pos, user_pos, up, mask_deg)
     rng_true, _, rr_true = geometry(true_pos[ti, ki], true_vel[ti, ki], user_pos)
-    sigma_rr = C / carrier_hz * sigma_fd_hz
-    z_rr = rr_true + clock.drift_m_s
-    z_pr = rng_true + clock.bias_at(t[ti])
-    if rng is not None:
-        z_rr = z_rr + rng.normal(0.0, sigma_rr, ti.size)
-        z_pr = z_pr + rng.normal(0.0, sigma_pr_m, ti.size)
-    return Observations(
+    obs = Observations(
         t=t[ti],
-        sat=ki,
+        sat=index[ki],
         sat_pos=believed_pos[ti, ki],
         sat_vel=believed_vel[ti, ki],
-        z_rr=z_rr,
-        z_pr=z_pr,
-        sigma_rr=float(sigma_rr),
+        z_rr=rr_true + clock.drift_m_s,
+        z_pr=rng_true + clock.bias_at(t[ti]),
+        sigma_rr=float(C / carrier_hz * sigma_fd_hz),
         sigma_pr=float(sigma_pr_m),
     )
+    return obs if rng is None else add_noise(obs, rng)

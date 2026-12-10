@@ -3,8 +3,18 @@ import pytest
 
 from leoloc.fisher import along_track_design, predict, true_state
 from leoloc.frames import elevation_deg
-from leoloc.measurements import Clock, ClockModel, geometry, simulate
+from leoloc.measurements import (
+    Clock,
+    ClockModel,
+    MaskOn,
+    add_noise,
+    candidate_sats,
+    geometry,
+    simulate,
+    visible,
+)
 from leoloc.orbits import propagate_ecef
+from leoloc.rng import stream
 
 from .conftest import CARRIER_HZ
 
@@ -120,3 +130,120 @@ def test_observations_carry_the_believed_orbit_and_measurements_the_true_one(
     expected = design @ eta[sats]
     assert np.abs(expected[shifted.n :]).max() > 5.0
     np.testing.assert_allclose(residual, expected, atol=1e-3 * np.abs(expected).max())
+
+
+FIELDS = ("t", "sat", "sat_pos", "sat_vel", "z_rr", "z_pr", "sigma_rr", "sigma_pr")
+
+
+def assert_same_observations(a, b):
+    for name in FIELDS:
+        assert np.array_equal(getattr(a, name), getattr(b, name)), name
+
+
+def test_the_mask_is_strict():
+    user, up = np.array([6.4e6, 0.0, 0.0]), np.array([1.0, 0.0, 0.0])
+    overhead = np.array([[[7.0e6, 0.0, 0.0]]])  # elevation is exactly 90 degrees
+    assert visible(overhead, user, up, 90.0)[0].size == 0
+    assert visible(overhead, user, up, np.nextafter(90.0, 0.0))[0].size == 1
+
+
+def pairs(obs):
+    return set(zip(obs.t.tolist(), obs.sat.tolist(), strict=True))
+
+
+def test_the_mask_follows_the_believed_orbit_unless_asked_otherwise(walker, user_pos, basis):
+    t = np.arange(0.0, 60.0)
+    kw = {"carrier_hz": CARRIER_HZ, "mask_deg": 20.0}
+    clean = simulate(walker, user_pos, basis[2], t, **kw)
+    # The observed pair closest to the mask, and a shift that takes it below the mask.
+    diff = clean.sat_pos - user_pos
+    el = elevation_deg(diff / np.linalg.norm(diff, axis=1)[:, None], basis[2])
+    i = int(np.argmin(el))
+    k, epoch = int(clean.sat[i]), float(clean.t[i])
+    for shift_m in (50e3, -50e3):
+        shift = np.zeros(walker.n_sats)
+        shift[k] = shift_m
+        pos, _ = propagate_ecef(
+            walker, np.array([epoch]), sats=np.array([k]), along_track_m=[shift_m]
+        )
+        d = pos[0, 0] - user_pos
+        if elevation_deg(d / np.linalg.norm(d), basis[2]) < 20.0:
+            break
+    else:
+        pytest.fail("no shift moved the pair below the mask")
+
+    believed = simulate(walker, user_pos, basis[2], t, along_track_m=shift, **kw)
+    assert believed.n == clean.n
+    assert pairs(believed) == pairs(clean)
+    np.testing.assert_array_equal(believed.sat_pos, clean.sat_pos)
+
+    true = simulate(walker, user_pos, basis[2], t, along_track_m=shift, mask_on=MaskOn.TRUE, **kw)
+    assert (epoch, k) in pairs(believed)
+    assert (epoch, k) not in pairs(true)
+    # The true-geometry set is the one computed directly from the displaced orbits.
+    true_pos, _ = propagate_ecef(walker, t, along_track_m=shift)
+    ti, ki = visible(true_pos, user_pos, basis[2], 20.0)
+    assert pairs(true) == set(zip(t[ti].tolist(), ki.tolist(), strict=True))
+    # Either way the measurement of a pair comes from the true orbit.
+    j = int(np.flatnonzero((believed.t == epoch) & (believed.sat == k))[0])
+    truth = np.linalg.norm(pos[0, 0] - user_pos) + Clock().bias_at(epoch)
+    assert believed.z_pr[j] == pytest.approx(truth, abs=1e-6)
+    assert abs(believed.z_pr[j] - clean.z_pr[j]) > 1e3
+
+
+def test_without_an_orbit_error_both_mask_options_agree(walker, user_pos, basis):
+    t = np.arange(0.0, 60.0)
+    a = simulate(walker, user_pos, basis[2], t, carrier_hz=CARRIER_HZ)
+    b = simulate(walker, user_pos, basis[2], t, carrier_hz=CARRIER_HZ, mask_on=MaskOn.TRUE)
+    assert_same_observations(a, b)
+
+
+def test_add_noise_gives_the_same_draws_as_simulate(walker, user_pos, basis):
+    t = np.arange(0.0, 10.0)
+    kw = {"carrier_hz": CARRIER_HZ, "sigma_fd_hz": 2.0, "sigma_pr_m": 0.7}
+    noisy = simulate(walker, user_pos, basis[2], t, rng=stream(5, "noise"), **kw)
+    clean = simulate(walker, user_pos, basis[2], t, **kw)
+    assert_same_observations(add_noise(clean, stream(5, "noise")), noisy)
+    # Range-rate noise is drawn first, then pseudorange noise; the legacy streams rely on it.
+    rng = stream(5, "noise")
+    e_rr = rng.normal(0.0, clean.sigma_rr, clean.n)
+    e_pr = rng.normal(0.0, clean.sigma_pr, clean.n)
+    np.testing.assert_array_equal(noisy.z_rr, clean.z_rr + e_rr)
+    np.testing.assert_array_equal(noisy.z_pr, clean.z_pr + e_pr)
+    np.testing.assert_array_equal(clean.z_rr, simulate(walker, user_pos, basis[2], t, **kw).z_rr)
+
+
+@pytest.mark.parametrize("window_s", [10.0, 300.0])
+@pytest.mark.parametrize("mask_on", list(MaskOn))
+def test_candidate_satellites_give_the_same_observations(
+    walker, user_pos, basis, window_s, mask_on
+):
+    t = np.arange(0.0, window_s)
+    shift = stream(11, "candidates").normal(0.0, 100.0, walker.n_sats)
+    kw = {"carrier_hz": CARRIER_HZ, "mask_deg": 20.0, "along_track_m": shift, "mask_on": mask_on}
+    sats = candidate_sats(walker, user_pos, basis[2], t, mask_deg=20.0)
+    full = simulate(walker, user_pos, basis[2], t, **kw)
+    assert_same_observations(simulate(walker, user_pos, basis[2], t, sats=sats, **kw), full)
+    assert set(full.sat.tolist()) <= set(sats.tolist())
+    assert sats.size < walker.n_sats / 10
+    assert np.all(np.diff(sats) > 0)
+
+
+def test_candidate_margin_must_cover_the_sampling_step(walker, user_pos, basis):
+    # With no margin and one sample, a satellite that rises during the window is missed.
+    t = np.arange(0.0, 300.0)
+    full = simulate(walker, user_pos, basis[2], t, carrier_hz=CARRIER_HZ)
+    few = candidate_sats(
+        walker, user_pos, basis[2], t[:1], mask_deg=20.0, margin_deg=0.0, step_s=1e9
+    )
+    assert not set(full.sat.tolist()) <= set(few.tolist())
+
+
+def test_candidate_margin_lowers_the_mask(walker, user_pos, basis):
+    t = np.arange(0.0, 60.0)
+    args = (walker, user_pos, basis[2], t)
+    wide = candidate_sats(*args, mask_deg=20.0, margin_deg=5.0)
+    np.testing.assert_array_equal(wide, candidate_sats(*args, mask_deg=15.0, margin_deg=0.0))
+    np.testing.assert_array_equal(wide, candidate_sats(*args, mask_deg=20.0))
+    tight = candidate_sats(*args, mask_deg=20.0, margin_deg=0.0)
+    assert set(tight.tolist()) < set(wide.tolist())
