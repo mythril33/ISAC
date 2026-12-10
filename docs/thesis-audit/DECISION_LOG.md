@@ -274,3 +274,17 @@ Entries DEC-08 to DEC-13 were taken on 9 and 10 Dec 2026, after a four-lens revi
 - **Reason:** The review of the documents found the gap (finding BEL-04). The real constraint is the submission date, which is not known yet; changing the range before it is known would be a second estimate without new information. Writing the gap down keeps the plan honest in the meantime.
 - **Cost:** The 24–30 week range in the advisor summary holds only if the marked tasks overlap, which needs more than 10 hours in those weeks. This is stated in PLAN Section 2.
 - **Replaces:** The sentence in PLAN v0.3.1 that gave only the milestone sum.
+
+### DEC-22 — Pass rules for the tables of the M2 baseline report that DEC-14 does not cover
+
+- **Decision:** Fixed before the report script is run for the first time.
+  - **Table A (the audit's Monte Carlo tables):** the script prints each table line in the audit's own format. A line passes if it is found character for character in `audit_evidence/audit_probe_log.txt`. There are 18 lines with 55 numbers.
+  - **Table B (finding F-15):** information only, no pass criterion. It continues the audit's stream (seed 10) to 4000 runs, repeats the row on twelve other seeds with 2000 runs each, and applies three other estimators to the audit's first 400 data sets (started at the truth, without the altitude row, one exact linear step).
+  - **Table D (clock-model mismatch):** constant-bias estimator on data with the consistent clock. Rows: drift 0.5 m/s at 10, 60 and 300 s; 30 and 300 m/s at 300 s. 4000 runs per row. The errors are centred on the estimate that the same estimator gives from noise-free data, and the centred errors are judged by the matched-row rule of DEC-14 against the inverse Fisher information of the constant-bias model at that estimate. The residual test is left out, because the residuals carry the mismatch. The closed-form first-order bias is printed beside the noise-free one with their relative difference; it has no threshold, because the linearisation error grows with the drift.
+  - **Table E, three more rows:** Doppler only, 60 s, 100 m orbit error, at 10, 100 and 1000 Hz Doppler noise, under the blind-row rule of DEC-14. They stand beside the audit's P6b rows (DEC-15).
+  - **Šidák count:** the number of judged consistency tests of one table: 18 for table C (six rows, three tests), 10 for table D (five rows, two tests).
+  - Rows are computed in parallel processes. Every row has its own streams, so this does not change any number.
+- **Alternatives:** Judge table D by the total RMSE against sqrt(bias² + trace). Give the closed-form bias a fixed tolerance.
+- **Reason:** DEC-14 names matched and blind rows only. The mismatch table needs its own rule, and the rule has to exist before its Monte Carlo is run. So far only the noise-free bias at 0.5 m/s and 300 s has been computed (3.268 m, in memory); no Monte Carlo of table D has been run. Centring separates the two claims of the table: the bias is what the noise-free estimate says, and the scatter around it is what the bound says.
+- **Cost:** None.
+- **Replaces:** Nothing; it adds to DEC-14.
