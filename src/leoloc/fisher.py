@@ -73,12 +73,19 @@ def jacobian(
     return np.vstack([rows_rr, rows_pr])
 
 
+def _inverse_variance(sigma: float | np.ndarray, n: int) -> np.ndarray:
+    if np.ndim(sigma) == 0:
+        return np.full(n, 1.0 / sigma**2)
+    return 1.0 / np.asarray(sigma, dtype=float) ** 2
+
+
 def weights(obs: Observations, *, use_pr: bool) -> np.ndarray:
-    """Inverse measurement variances in the order of ``predict``."""
-    w_rr = np.full(obs.n, 1.0 / obs.sigma_rr**2)
+    """Inverse measurement variances in the order of ``predict``. The standard deviations of
+    ``obs`` may be one number or one value per pair."""
+    w_rr = _inverse_variance(obs.sigma_rr, obs.n)
     if not use_pr:
         return w_rr
-    return np.concatenate([w_rr, np.full(obs.n, 1.0 / obs.sigma_pr**2)])
+    return np.concatenate([w_rr, _inverse_variance(obs.sigma_pr, obs.n)])
 
 
 def with_altitude_aid(

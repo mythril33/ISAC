@@ -45,6 +45,15 @@ Gürültü beyaz ve Gauss'tur; ölçümler arasında bağımsızdır. Standart s
 - **Gerçek yörünge:** ölçümleri üreten yörünge. Şimdilik tek hata türü vardır: her uydunun yörünge boyunca sabit bir mesafe kadar kayması (enlem argümanına mesafe / a eklenir; artı işaret hareket yönündedir). Ölçümler kaydırılmış yörüngeden, doğrusallaştırma olmadan üretilir.
 - N2 ve sonrasındaki yörünge hatası modelleri (radyal, yörüngeye dik, zamanla büyüyen) bu çekirdekte yoktur; literatür kapısından (K2) sonra eklenir.
 
+## Ölçüm gürültüsü
+
+- Gürültü beyaz ve Gauss'tur; mesafe değişim hızında σ_ρ̇ [m/s], sözde-mesafede σ_ρ [m]. Doppler cinsinden verilen değer σ_ρ̇ = (c / f_c) · σ_f ile çevrilir.
+- `Observations` içindeki `sigma_rr` ve `sigma_pr` ya tek bir sayıdır (bütün çiftlerde aynı) ya da çift başına bir değerdir. Aynı değerler hem gürültüyü çeker (`add_noise`) hem ölçümleri ağırlıklandırır (`fisher.weights`): kestirici gürültü düzeyini bilir.
+- `Observations.elevation`, her çiftin maskenin uygulandığı geometrideki yükseliş açısıdır [derece].
+- `Observations.select`, bir çift alt kümesini seçer; gürültü modelinin eşiğinin altında kalan çiftler böyle çıkarılır.
+- Gürültünün sinyal parametrelerinden hesabı `src/leoloc/noise.py` içindedir (#14a): gecikme ve Doppler için tek gözlemli Cramér-Rao sınırları, düz spektrum ve düz zarf için RMS genişlikleri, E/N0 = C/N0 · T · (referans sinyalin enerji payı), eğik mesafeyle ters kare yasası ve eşik işareti. Varsayımlar o dosyanın başında yazılıdır: E yalnızca bilinen (referans) sinyalin enerjisidir; gecikme-Doppler çapraz terimi sıfırdır; Doppler gözlem boyunca sabittir ya da dengelenmiştir; sınırlar yalnızca eşiğin üstünde geçerlidir; taşıyıcı fazı kullanılmaz.
+- Bu katmanda senaryo değeri yoktur: her parametre zorunlu argümandır. Kaynaklı parametre değerleri, link bütçesi ve sonuç eğrileri K2 okumasından sonraya kalır (DEC-17, #14b).
+
 ## Yükseliş açısı maskesi
 
 Bir (an, uydu) çifti, yükseliş açısı maskeden **kesin büyükse** ölçülür. Maske varsayılan olarak **inanılan** uydu konumuna uygulanır (DEC-16); ölçüm kümesi yörünge hatasına bağlı olmaz. Gerçek uydu konumuna uygulama seçenek olarak durur (`MaskOn.TRUE`). İki durumda da terminalin gerçek konumu ve o konumdaki elipsoit normali kullanılır. Gerçek bir alıcı kendi konumunu da bilmez; bu etki modelde yoktur.
@@ -70,6 +79,5 @@ Bu çekirdek şunları içermez:
 - terminal hareketi;
 - tek bir ölçümün integrasyon süresi içinde Doppler'in değişmesinin etkisi (ölçüm, o andaki anlık değerdir);
 - ölçümler arası ilişkili gürültü;
-- yükseliş açısına ya da C/N0'a bağlı gürültü: baseline tablolarında σ bütün ölçümlerde aynıdır.
-
-Ölçüm gürültüsünün sinyal parametrelerinden türetilmesi #14 kapsamındadır; formül katmanı `src/leoloc/noise.py` içindedir, kaynaklı parametre değerleri henüz yoktur (DEC-17).
+- kaynaklı gürültü değerleri: baseline tablolarında σ bütün ölçümlerde aynıdır (1 Hz ve 3 m, önceki simülasyonun sabitleri). Kod çift başına σ taşıyabilir ve onu sinyal parametrelerinden hesaplayabilir (yukarıda "Ölçüm gürültüsü"), ama hangi değerlerin kullanılacağı henüz belirlenmedi (DEC-17);
+- anten örüntüsü, atmosferik zayıflama ve uydunun güç denetimi (C/N0 yasası yalnızca serbest uzay yayılımıdır).

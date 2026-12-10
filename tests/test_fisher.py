@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
@@ -83,6 +85,23 @@ def test_altitude_aid_row_is_the_gradient_of_the_geocentric_radius(obs, user_pos
         for e in np.eye(3)
     ]
     np.testing.assert_allclose(h[-1], np.r_[gradient, 0.0], atol=1e-10)
+
+
+def test_weights_take_one_standard_deviation_per_pair(obs):
+    s_rr, s_pr = np.linspace(0.01, 0.05, obs.n), np.linspace(1.0, 5.0, obs.n)
+    per_pair = replace(obs, sigma_rr=s_rr, sigma_pr=s_pr)
+    np.testing.assert_allclose(
+        weights(per_pair, use_pr=True), np.r_[1.0 / s_rr**2, 1.0 / s_pr**2], rtol=1e-15
+    )
+    np.testing.assert_allclose(weights(per_pair, use_pr=False), 1.0 / s_rr**2, rtol=1e-15)
+    # One value per pair, all equal, is the scalar case.
+    same = replace(
+        obs, sigma_rr=np.full(obs.n, obs.sigma_rr), sigma_pr=np.full(obs.n, obs.sigma_pr)
+    )
+    for use_pr in (False, True):
+        np.testing.assert_allclose(
+            weights(same, use_pr=use_pr), weights(obs, use_pr=use_pr), rtol=1e-15
+        )
 
 
 @pytest.mark.parametrize("use_pr", [False, True])

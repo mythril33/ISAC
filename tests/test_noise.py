@@ -5,12 +5,17 @@ is tested here: sourced parameters are part 14b.
 """
 
 import math
+from dataclasses import replace
 
 import numpy as np
 import pytest
 
 from leoloc import noise
 from leoloc.constants import C
+from leoloc.estimation import gauss_newton, measurement_block
+from leoloc.fisher import fisher_information, jacobian, true_state, weights
+from leoloc.measurements import Clock, ClockModel, add_noise, simulate
+from leoloc.montecarlo import consistency, run_rng
 
 from .conftest import CARRIER_HZ
 
@@ -88,3 +93,50 @@ def test_functions_accept_arrays_per_measurement():
     sigma = noise.range_rate_sigma_m_s(noise.doppler_sigma_hz(1e-3, e_over_n0), CARRIER_HZ)
     assert sigma.shape == (3,)
     assert np.all(np.diff(sigma) < 0.0)
+
+
+def test_per_pair_noise_from_the_formulas_gives_a_consistent_estimator(walker, user_pos, basis):
+    # The chain only: slant range -> C/N0 -> E/N0 -> standard deviation per pair -> threshold ->
+    # noise draw and weights -> estimator against its bound. The signal parameters are made up
+    # for the test; they are not a scenario (DEC-17).
+    clock = Clock(bias_m=300.0, drift_m_s=0.5, t0_s=0.0)
+    clean = simulate(
+        walker, user_pos, basis[2], np.arange(0.0, 10.0), carrier_hz=CARRIER_HZ, clock=clock
+    )
+    slant = np.linalg.norm(clean.sat_pos - user_pos, axis=1)
+    c_over_n0 = noise.c_over_n0_at_range(noise.from_db(50.0), 550e3, slant)
+    e_over_n0 = noise.energy_to_noise(c_over_n0, 1e-3, 0.1)
+    sigma_pr = noise.pseudorange_sigma_m(
+        noise.delay_sigma_s(noise.rms_bandwidth_flat(5e6), e_over_n0)
+    )
+    sigma_rr = noise.range_rate_sigma_m_s(
+        noise.doppler_sigma_hz(noise.rms_duration_flat(1e-3), e_over_n0), CARRIER_HZ
+    )
+    # Farther satellites are noisier, and they are the lower ones.
+    far = np.argsort(slant)
+    assert np.all(np.diff(sigma_pr[far]) >= 0) and np.all(np.diff(sigma_rr[far]) >= 0)
+    assert np.corrcoef(slant, clean.elevation)[0, 1] < -0.9
+    assert sigma_pr.max() > 1.5 * sigma_pr.min()
+
+    threshold = float(np.median(e_over_n0))
+    keep = noise.above_threshold(e_over_n0, threshold)
+    obs = replace(clean, sigma_rr=sigma_rr, sigma_pr=sigma_pr).select(keep)
+    assert 0 < obs.n == int(keep.sum()) < clean.n
+    assert obs.sigma_pr.max() == sigma_pr[keep].max() < sigma_pr[~keep].min()
+
+    model = {"use_pr": True, "clock_model": ClockModel.CONSISTENT, "t0_s": 0.0}
+    truth = true_state(user_pos, clock, use_pr=True, t0_s=0.0)
+    cov = np.linalg.inv(
+        fisher_information(jacobian(obs, truth, **model), weights(obs, use_pr=True))
+    )
+    n_runs = 300
+    errors, ssr, converged = np.empty((n_runs, 5)), np.empty(n_runs), np.empty(n_runs, bool)
+    for i in range(n_runs):
+        noisy = add_noise(obs, run_rng(4242, "test/per-pair", "noise", i))
+        sol = gauss_newton(measurement_block(noisy, **model), truth)
+        errors[i], ssr[i], converged[i] = sol.x - truth, sol.ssr, sol.converged
+    c = consistency(errors, cov, ssr=ssr, dof=2 * obs.n - 5, converged=converged)
+    assert c.n_not_converged == 0
+    assert abs(c.ratio - 1.0) < 5 * c.ratio_se
+    assert abs(c.nees_z) < 5 and abs(c.ssr_z) < 5
+    assert c.bias_p > 1e-6
