@@ -1,0 +1,23 @@
+H4 mekanizmasının tek seferlik denemesi (tez sonucu değildir)
+K = 18 uydu, 550 km, tek an, yalnızca sözde-mesafe, gürültüsüz;
+hata büyüklüğü 100 m
+Her satır 2000 rastgele geometrinin karekök ortalamasıdır (RMS, metre).
+Sütunlar: konum = konum hatası; öz = hesaplanan gecikmenin hatası, öz-konumlayan
+terminal; bilen = aynı hata, konumunu bilen terminal; saat = b - b_kestirim;
+artık = servis uydusunun uydurma artığı
+
+Yükseklik maskesi 20°
+durum                                           konum       öz    bilen     saat    artık
+1 ortak kayma: bütün uydular aynı vektörle     100.00     0.00    57.67     0.00     0.00
+2 bütün mesafelere aynı miktar                   0.00   100.00   100.00   100.00     0.00
+3 bütün uydulara ortak zaman ofseti              0.00     0.00     0.00     0.00     0.00
+4 uydudan uyduya bağımsız along-track           86.37    64.87    27.31    49.25    28.92
+
+Yükseklik maskesi 10°
+durum                                           konum       öz    bilen     saat    artık
+1 ortak kayma: bütün uydular aynı vektörle     100.00     0.00    57.60     0.00     0.00
+2 bütün mesafelere aynı miktar                   0.00   100.00   100.00   100.00     0.00
+3 bütün uydulara ortak zaman ofseti              0.00     0.00     0.00     0.00     0.00
+4 uydudan uyduya bağımsız along-track           84.76    52.41    36.03    35.12    32.95
+
+Özdeşlikten en büyük sapma (bütün koşular): 1.6e-10 m

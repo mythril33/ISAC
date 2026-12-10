@@ -1,10 +1,10 @@
 # Danışman görüşmesi kayıt formu
 
-Görüşmeden hemen sonra, aynı gün doldurun. Sorular [`DANISMAN_OZETI.md`](DANISMAN_OZETI.md) Bölüm 10'daki sırayla aynıdır.
+Görüşmeden hemen sonra, aynı gün doldurun. Sorular [`DANISMAN_OZETI.md`](DANISMAN_OZETI.md) dosyasının başındaki "Kararlar ve sorular" bölümüyle aynı sıradadır; "Özet" o dosyayı gösterir.
 
 **Bu dosya herkese açık bir depoya girecek.** Ad, e-posta ya da kuruma özel bilgi yazmayın; kişi yerine "danışman" yazın. Mümkünse danışmanın kendi cümlesini tırnak içinde yazın; yorumunuzu ayrıca belirtin.
 
-Doldurulan form karar kaydına yeni girişler olarak işlenir (`docs/thesis-audit/DECISION_LOG.md`, DEC-08 ve sonrası).
+Doldurulan form karar kaydına yeni girişler olarak işlenir (`docs/thesis-audit/DECISION_LOG.md`; o gün sıradaki DEC numarasından başlayarak).
 
 ---
 
@@ -32,9 +32,27 @@ Terminalin kendi konumunu haberleşme sinyalinden kestirmesi ve bunun uplink sen
 - Koşul:
 - Sonraki adım:
 
-### 2. Yön ve kapsam
+### 2. Yön, kapsam ve katkı
 
-Birincil yön, yedek yön ve kapsam dışı listesi uygun mu? Asgari tez yüksek lisans için yeterli mi, fazla mı?
+Birincil yön, yedek yön ve kapsam dışı listesi uygun mu? Özet Bölüm 1'deki üç hedef yüksek lisans için yeterli mi; bir genişleme eklenmeli mi? Uydu saat artıkları (N4–N5; H2 ve H3 için gerekli) asgari teze girmeli mi?
+
+Üç hedef:
+
+- [ ] Yeterli
+- [ ] Fazla; daraltılmalı
+- [ ] Az; genişleme eklenmeli
+
+Genişleme (eklenecekse):
+
+- [ ] Ağın terminal konumunu doğrulamasının sınırları
+- [ ] NTN sinyalleriyle GNSS aldatmasının tespiti
+- [ ] Başka:
+
+Uydu saat artıkları (N4–N5):
+
+- [ ] İkisi de asgari teze girsin (H2 ve H3 sınanır)
+- [ ] Yalnız N4 girsin (H3 sınanır)
+- [ ] Opsiyonel kalsın (asgari tez H1 ve H4'ü sınar)
 
 - Karar:
 - Koşul:
@@ -57,7 +75,7 @@ Birincil senaryo S-bant NTN, Ku-bant büyük takımyıldız duyarlılık durumu 
 - Ön seminerin tarihi:
 - Ön seminerin biçimi ve süresi:
 - Tez teslim tarihi:
-- Haftada yaklaşık 10 saat varsayımı hakkında görüş:
+- Haftada yaklaşık 10 saatle 24–30 hafta (Özet Bölüm 7) hakkında görüş:
 - Sonraki adım:
 
 ### 5. Yönetmelik ve şablon
@@ -102,6 +120,12 @@ Birincil senaryo S-bant NTN, Ku-bant büyük takımyıldız duyarlılık durumu 
 | Belge | Teslim tarihi |
 |---|---|
 | | |
+
+### Danışmanın H4 ve ilk deneme hakkındaki yorumu
+
+Özet Bölüm 3 ve Ek A. H4 açık bir soru olarak sunuldu; danışman bir şey söylediyse buraya yazın.
+
+-
 
 ### Danışmanın önerdiği kaynaklar
 

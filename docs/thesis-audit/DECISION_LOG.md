@@ -146,3 +146,53 @@ Opened 9 Dec 2026. On that day the candidate answered PD-1, PD-4 and OI-01, and 
 - **Reason:** The candidate asked for a document to take to the advisor.
 - **Cost:** None.
 - **Replaces:** Nothing.
+
+Entries DEC-08 to DEC-13 were taken on 9 and 10 Dec 2026, after a four-lens review of the two advisor documents (128 findings: 22 high, 55 medium, 51 low). The candidate answered each question separately.
+
+### DEC-08 — Authorship wording: the work is described as joint, with who did what
+
+- **Decision:** Every document that describes this project says that the candidate and the AI assistant carry it out jointly, and states who did what. The assistant ran the December audit, wrote the N0 code core, did the literature pre-reading and drafted the advisor documents. The direction was proposed by that audit. The candidate approved it conditionally (DEC-01), took every decision in this log and directed and approved the work. In the meeting the candidate says "we did" and gives this split when asked. Full-text reading, the core derivations and the interpretation of results remain the candidate's work, done with the assistant's help.
+- **Alternatives:** Keep the first-person wording of the first draft of the preparation note. Describe the assistant only as a tool.
+- **Reason:** The first draft of the preparation note told the audit, the code and the reading in the candidate's voice ("I did"). The candidate asked for this to be corrected. It also bears on R-08 and on the AI-policy question to the advisor.
+- **Cost:** None in weeks. The advisor sees the real division of work before answering the AI-policy question.
+- **Replaces:** Nothing.
+
+### DEC-09 — Contribution: three working targets, two possible extensions kept open
+
+- **Decision:** Until K2 the documents list three targets, not a contribution statement. (1) A conditioning map for a terminal of unknown position under structured orbit and clock uncertainty. (2) The hybrid CRB of the position in that setting, and a Monte Carlo demonstration that a model-aware estimator reaches it. (3) The propagation of position, clock and orbit error into the uplink pre-compensation error, its comparison with the 3GPP requirements, and the test of H4. Target (3) is the main one. Two extensions stay open and unscheduled: bounds on network-side verification of the UE location (TS 38.300 clause 16.14.10), and detection of GNSS spoofing with NTN signals. The perfect-ephemeris CRB and the estimator are validation tools, not contributions.
+- **Alternatives:** Three targets only. The uplink target only. Three targets plus one extension fixed now.
+- **Reason:** The candidate chose to keep all options open until the advisor meeting and K2. DEC-04 already forbids a contribution statement before K2.
+- **Cost:** Each extension is estimated at 2 to 3 weeks and lies outside the minimum thesis. The novelty of neither has been scanned. Adding one needs its own entry, with the task it displaces (R-07).
+- **Replaces:** Nothing.
+
+### DEC-10 — Minimum thesis tests H1 and H4; the N4–N5 question goes to the advisor
+
+- **Decision:** The minimum thesis covers nuisance stages N0 to N3 and tests H1 and H4. H2 needs N5 (per-satellite frequency offset) and H3 needs N4 (per-satellite time offset). Both stay optional, with #25. Whether N4 and N5 enter the minimum thesis is put to the advisor (question 2 of `docs/danisman/DANISMAN_OZETI.md`). Until the answer, the minimum thesis treats satellite clocks as known.
+- **Alternatives:** Move N4 and N5 into the minimum thesis now (about 2 weeks). Move only N4 (about 1 week).
+- **Reason:** `PLAN.md` v0.2 gave "H1–H3 tested" as the M3 acceptance criterion while N4 and N5 were optional, so the minimum thesis could not test H2 and H3. The candidate chose to ask the advisor.
+- **Cost:** None now. If the advisor asks for N4 and N5, 1 to 2 weeks are added.
+- **Replaces:** The M3 acceptance criterion "H1–H3 tested" in `PLAN.md` v0.2.
+
+### DEC-11 — Timeline stated as a range: 24 to 30 weeks
+
+- **Decision:** The duration of the minimum thesis is stated as 24 to 30 weeks from T0, with an estimated end between 26 May and 7 July 2027. The 24-week figure holds only if M0, M1 and M2 run in parallel during the first three weeks; the milestone durations add up to 27 to 32 weeks. The assumption of about 10 hours per week (DEC-03) stands. The plan is rescaled when the submission date is known (#3).
+- **Alternatives:** Keep 24 weeks and shrink the minimum thesis. Keep 24 weeks and work about 15 hours per week for the first six weeks. Give both figures to the advisor and decide after the meeting.
+- **Reason:** The document review found that the single 24-week figure was optimistic.
+- **Cost:** The estimated end moves by up to six weeks.
+- **Replaces:** The end date in DEC-03 ("T0 + 24 weeks, 26 May 2027").
+
+### DEC-12 — Advisor summary restructured; the preparation note stays out of the repository
+
+- **Decision:** The advisor summary has a main text of at most five pages (four in the version of 10 Dec 2026): decisions and questions first, then topic, problem, question and hypotheses, method, ISAC framing with options A, B and C, novelty status, and plan. Method details, requirements and the novelty table, the audit of the earlier work, risks and gates, and terms and sources move to appendices A to E. Nothing was deleted. The repository copy is `docs/danisman/DANISMAN_OZETI.md`. The candidate's preparation note is not committed (DEC-06).
+- **Alternatives:** Keep the ten-page main text. Keep the risk table or the audit summary in the main text.
+- **Reason:** The review measured the main text at ten pages against a target of five. Each high and medium finding was checked against its source, or by computation, before it was applied; findings the sources did not support were not applied. About 20 low-severity style findings in the preparation note were left as they are.
+- **Cost:** None.
+- **Replaces:** Nothing.
+
+### DEC-13 — H4 is an open question; a one-off check is recorded as first evidence
+
+- **Decision:** H4 is presented as a question whose direction is not known, not as an expected result. In S1 (#23) the self-positioning terminal is compared with a terminal that knows its position, and the delay error is reported as two terms: the clock-bias estimation error and the post-fit residual of the serving satellite. No further H4 analysis is done before K2.
+- **Alternatives:** Rewrite H4 in two parts (the component of the orbit error common to all satellites cancels, the independent component does not). Extend the check before the advisor meeting (one to four satellites, multiple epochs, Doppler). Ask the advisor.
+- **Reason:** The error of the delay that the terminal computes for the serving satellite is the sum of two terms: the clock-bias estimation error and, with opposite sign, the post-fit residual of that satellite. A one-off check (`docs/danisman/h4_mekanizma_denemesi.py`; output in `h4_mekanizma_ciktisi.txt`; not thesis code) used the simplest model: one epoch, pseudorange only, no noise, 18 satellites at 550 km, mask 20 degrees, 100 m error, RMS over 2000 random geometries. Results, as position error / delay error of the self-positioning terminal / delay error of a terminal that knows its position: all satellites shifted by the same vector, 100 m / 0 m / 58 m; the same amount added to every range, 0 m / 100 m / 100 m; independent along-track errors, 86 m / 65 m / 27 m. H4 therefore holds for a common shift and fails for independent errors in this model. The candidate chose to keep H4 as an open question. Extending the check would be thesis-specific analysis before K2 (DEC-04).
+- **Cost:** The hypothesis that the documents call the most distinctive may turn out false for realistic ephemeris errors. Target (3) of DEC-09 keeps its value either way, because it reports the propagated error.
+- **Replaces:** The sentence "No computation supports it yet" after H4 in `THESIS_PROPOSAL.md`. The text of H4 is unchanged; a rewrite, if any, is decided at K2.

@@ -1,15 +1,18 @@
 # PLAN.md — ISAC yüksek lisans tezi çalışma planı
 
-**Sürüm:** 0.2 (yön koşullu onaylı) · **Tarih:** 9 Aralık 2026 · **T0:** 9 Aralık 2026 · **Takip:** [Issues](https://github.com/mythril33/ISAC/issues) ve [Milestones](https://github.com/mythril33/ISAC/milestones)
+**Sürüm:** 0.3 (yön koşullu onaylı) · **Tarih:** 10 Aralık 2026 · **T0:** 9 Aralık 2026 · **Takip:** [Issues](https://github.com/mythril33/ISAC/issues) ve [Milestones](https://github.com/mythril33/ISAC/milestones)
 
-Karar kayıtları `docs/thesis-audit/DECISION_LOG.md` dosyasının 4. bölümündedir (DEC-01 … DEC-07).
+Karar kayıtları `docs/thesis-audit/DECISION_LOG.md` dosyasının 4. bölümündedir (DEC-01 … DEC-13).
 
 ## 1. Bu planın durumu
 
 - **Yön koşullu olarak onaylandı (DEC-01).** Birincil yön D, yedek yön H (`THESIS_TOPIC_SELECTION.md`). Kesinleşmesi danışmanın yanıtına (PD-2, #2) ve literatür kapısına (K2, #10) bağlı. Biri olumsuz çıkarsa M2–M5 yazılı kararla yeniden yazılır.
 - **T0 = 9 Aralık 2026** (DEC-01). Seminer ve teslim tarihleri bilinmiyor (OI-01, #3). Aşağıdaki tarihler T0'dan hesaplanmış tahminlerdir.
-- **Süreler tahmindir** ve haftada yaklaşık 10 saat çalışma varsayımına dayanır (DEC-03). Gerçek değer #3 ile gelince yeniden ölçeklenecek.
+- **Süreler tahmindir** ve haftada yaklaşık 10 saat çalışma varsayımına dayanır (DEC-03). Asgari tezin süresi tek sayı değil, 24–30 hafta aralığıdır (DEC-11; Bölüm 2). Gerçek değer #3 ile gelince yeniden ölçeklenecek.
 - **Kod tabanı sıfırdan, testlerle kurulur (DEC-02).** Başlangıç betiği, 27 Ekim tarihli `leopnt` deposu ve 23 Ekim tarihli harness kullanılmaz. Denetim kayıtlarındaki sayılar (`audit_evidence/`) yeni kodun kabul hedefidir. #11 planlanmadı.
+- **Katkı beyanı henüz yok; üç hedef var (DEC-09).** Koşullanma haritası, hibrit sınır ve uplink ön-düzeltme hatası; ana hedef üçüncüsü. İki olası genişleme (ağın terminal konumunu doğrulamasının sınırları; NTN sinyalleriyle GNSS aldatmasının tespiti) açık duruyor, planlanmadı.
+- **Asgari tez H1 ve H4'ü sınar (DEC-10).** H2 ve H3, uydu saat artıklarını (N5 ve N4) gerektirir; bunların asgari teze girip girmeyeceği danışmana soruluyor.
+- **H4 açık bir sorudur (DEC-13).** Tek anlık basit bir denemede sönümlenme ortak kaymada tam çıktı, uydudan uyduya bağımsız hatalarda çıkmadı (`docs/danisman/h4_mekanizma_ciktisi.txt`; tez sonucu değildir). K2'den önce başka H4 analizi yapılmaz.
 - Bu belge master prompt'un Faz 6 çıktılarının (`TECHNICAL_ROADMAP.md`, `VERIFICATION_AND_VALIDATION_PLAN.md`) yerine geçmez. Onlar #6 ile, danışmanın yanıtından sonra yazılacak.
 - **Kural (DEC-04):** literatür kapısı (K2, #10) geçilmeden tez-özgü yörünge hatası modeli (N2 ve sonrası), hibrit sınır iddiası ve katkı beyanı yazılmaz. İstisna: yönden bağımsız altyapı (yörünge ve geometri, ölçüm üreteci, Fisher motoru, Monte Carlo düzeni), kusur düzeltmeleri (#13 saat modeli, #14 gürültü modeli) ve N0/N1 yeniden üretimi K2'yi beklemez. Bu altyapı yedek yönde de aynen kullanılır (Bölüm 7).
 
@@ -17,16 +20,16 @@ Karar kayıtları `docs/thesis-audit/DECISION_LOG.md` dosyasının 4. bölümün
 
 | Taş | Hedef | Kabul ölçütü | Bağımlılık | Süre | Zaman (T0'a göre) | Tahmini tarih | Risk | Durum |
 |---|---|---|---|---|---|---|---|---|
-| [M0 — Kararlar ve girdiler](https://github.com/mythril33/ISAC/milestone/1) | Tez yönünü, çerçeveyi, takvimi ve tek kod tabanını kesinleştirmek. | PD-1, PD-2 ve PD-4 yazılı karara bağlandı; takvim ve yönetmelik bilgisi alındı; Faz 6 belgeleri yazıldı. | Yok (danışmana bağlı) | 1–2 hafta | T0 … T0 + 2 hafta | 9–23 Ara 2026 | Yüksek | Devam ediyor: PD-1 koşullu (DEC-01), PD-4 kararlı (DEC-02); PD-2 (#2), #3 ve #6 açık |
+| [M0 — Kararlar ve girdiler](https://github.com/mythril33/ISAC/milestone/1) | Tez yönünü, çerçeveyi, takvimi ve tek kod tabanını kesinleştirmek. | PD-1, PD-2 ve PD-4 yazılı karara bağlandı; takvim ve yönetmelik bilgisi alındı; Faz 6 belgeleri yazıldı. | Yok (danışmana bağlı) | 1–2 hafta | T0 … T0 + 2 hafta | 9–23 Ara 2026 | Yüksek | Devam ediyor: PD-1 koşullu (DEC-01), PD-4 kararlı (DEC-02); danışman paketi hazır (DEC-12); PD-2 (#2), #3 ve #6 açık |
 | [M1 — Literatür kapısı](https://github.com/mythril33/ISAC/milestone/2) | Özgünlük riskini (R-01), tez-özgü model ve katkı iddiası yazılmadan önce karara bağlamak. | 12 öncelikli makale tam metin okundu; G1–G3 hipotezleri makale ve sayfa göstererek karara bağlandı; katkı beyanı yazıldı. | M0 (PD-1) | 3 hafta | T0 … T0 + 3 hafta | 9–30 Ara 2026 | Yüksek | Açık |
-| [M2 — Kod tabanı ve model düzeltmeleri](https://github.com/mythril33/ISAC/milestone/3) | Temiz kurulum (DEC-02): sıfırdan kurulan, testli tek bir kod tabanında fiziksel olarak tutarlı ölçüm, saat, gürültü ve yörünge hatası modeli. | Tüm fizik testleri geçiyor; denetim kayıtlarındaki deterministik sayılar (P1, P2, P4, P5'teki CRB değerleri, P9, E1) tanımlı toleranslar içinde yeniden üretildi; N0 ve N1 aşamaları yeniden üretildi; eşleşen modelde RMSE/CRB 0,95–1,05 ve NEES %95 güven aralığında. | PD-4 kararı (DEC-02); yörünge hatası modeli (N2 ve sonrası) için M1 (DEC-04) | 5–6 hafta | T0 … T0 + 6 hafta | 9 Ara 2026 – 20 Oca 2027 | Orta | Açık |
-| [M3 — Tanımlanabilirlik kapısı](https://github.com/mythril33/ISAC/milestone/4) | SQ1: konumun hangi koşullarda tanımlanabilir olduğunu belirlemek. | Tanımlanabilirlik haritası üretildi; H1–H3 sınandı; kapı kararı kayıtlı. | M2 | 2–3 hafta | T0 + 6 … T0 + 9 hafta | 20 Oca – 10 Şub 2027 | Orta–yüksek | Açık |
+| [M2 — Kod tabanı ve model düzeltmeleri](https://github.com/mythril33/ISAC/milestone/3) | Temiz kurulum (DEC-02): sıfırdan kurulan, testli tek bir kod tabanında fiziksel olarak tutarlı ölçüm, saat, gürültü ve yörünge hatası modeli. | Tüm fizik testleri geçiyor; denetim kayıtlarındaki deterministik sayılar (P1, P2, P4, P5'teki CRB değerleri, P9, E1) tanımlı toleranslar içinde yeniden üretildi; N0 ve N1 aşamaları yeniden üretildi; eşleşen modelde RMSE/CRB 0,95–1,05 ve ortalama NEES, koşu sayısından hesaplanan %95 güven aralığında. Koşu sayısı M2'de sabitlenir; ±%5'lik bant örnekleme hatasından belirgin biçimde geniş kalmalıdır. | PD-4 kararı (DEC-02); yörünge hatası modeli (N2 ve sonrası) için M1 (DEC-04) | 5–6 hafta | T0 … T0 + 6 hafta | 9 Ara 2026 – 20 Oca 2027 | Orta | Açık |
+| [M3 — Tanımlanabilirlik kapısı](https://github.com/mythril33/ISAC/milestone/4) | SQ1: konumun hangi koşullarda tanımlanabilir olduğunu belirlemek. | Tanımlanabilirlik haritası üretildi; H1 sınandı (H2 ve H3 yalnızca N4–N5 asgari teze girerse; DEC-10); kapı kararı kayıtlı. | M2 | 2–3 hafta | T0 + 6 … T0 + 9 hafta | 20 Oca – 10 Şub 2027 | Orta–yüksek | Açık |
 | [M4 — Hibrit sınır ve Monte Carlo doğrulama](https://github.com/mythril33/ISAC/milestone/5) | SQ2: hibrit CRB'yi hesaplamak ve model-farkında kestiricinin ona ulaştığını göstermek. | Limit testleri geçiyor; kestirici sınıra tanımlı tolerans içinde ulaşıyor; duyarlılık eğrileri üretildi. | M3 | 5 hafta | T0 + 9 … T0 + 14 hafta | 10 Şub – 17 Mar 2027 | Orta | Açık |
-| [M5 — Kapalı döngü ve destek analizleri](https://github.com/mythril33/ISAC/milestone/6) | SQ3: konum ve yörünge hatasının uplink ön-düzeltmesine etkisini gereksinimlerle karşılaştırmak. | S1 tablosu numeroloji başına üretildi; H4 sınandı. S2 ve N4–N5 opsiyoneldir. | M4; 3GPP gereksinim değerleri | 3 hafta (opsiyoneller + 2–3 hafta) | T0 + 14 … T0 + 17 hafta | 17 Mar – 7 Nis 2027 | Düşük–orta | Açık |
+| [M5 — Kapalı döngü ve destek analizleri](https://github.com/mythril33/ISAC/milestone/6) | SQ3: konum ve yörünge hatasının uplink ön-düzeltmesine etkisini gereksinimlerle karşılaştırmak. | S1 tablosu numeroloji başına üretildi; H4, öz-konumlayan terminal konumunu bilen terminalle karşılaştırılarak sınandı ve gecikme hatası saat terimi ile uydurma artığına ayrıldı (DEC-13). S2 ve N4–N5 opsiyoneldir. | M4; 3GPP gereksinim değerleri | 3 hafta (opsiyoneller + 2–3 hafta) | T0 + 14 … T0 + 17 hafta | 17 Mar – 7 Nis 2027 | Düşük–orta | Açık |
 | [M6 — Ön seminer](https://github.com/mythril33/ISAC/milestone/7) | Faz 7: ön tez seminerini hazırlamak ve sunmak. | Seminer taslağı ve sunum hazır; temel türetimler yardımsız yapılabiliyor. | M1 zorunlu; M3 tercihen | 2 hafta hazırlık | Tarih TBD (OI-01) | Bilinmiyor (#3) | Orta | Açık |
 | [M7 — Tez yazımı ve nihai doğrulama](https://github.com/mythril33/ISAC/milestone/8) | Sonuçları dondurmak, tezi yazmak, yeniden üretilebilirliği kanıtlamak. | Tezdeki her sayı bir çalıştırmaya izlenebilir; temiz ortamda yeniden üretim başarılı; atıfların tamamı okunmuş. | M4, M5 (S1) | 6–8 hafta | T0 + 17 … T0 + 24 hafta | 7 Nis – 26 May 2027 | Orta | Açık |
 
-Toplam: T0'dan (9 Aralık 2026) itibaren yaklaşık 24 hafta; tahmini bitiş 26 Mayıs 2027. Opsiyonel işler bu toplamın dışındadır. Tarihler takvim haftasıdır; resmî tatiller ve sınav dönemleri hesaba katılmadı.
+Toplam (DEC-11): asgari tez için T0'dan (9 Aralık 2026) itibaren 24–30 hafta; tahmini bitiş 26 Mayıs – 7 Temmuz 2027. Tablodaki tarihler 24 haftalık iyimser çizimdir: M0, M1 ve M2'nin ilk üç haftada paralel yürümesine dayanır ve bu, o haftalarda 10 saatten fazlasını ister. Kilometre taşlarının süreleri toplanınca 27–32 hafta eder. Opsiyonel işler bu toplamın dışındadır. Tarihler takvim haftasıdır; resmî tatiller ve sınav dönemleri hesaba katılmadı.
 
 ```mermaid
 flowchart LR
@@ -52,13 +55,15 @@ flowchart LR
 | K3 | #19 | Konum, gerçekçi nuisance kümesinde tanımlanabilir mi? | Tanımlanabilirlik sınırı sonuç olarak sunulur veya yedek yön |
 | K4 | #29 | Her sayı yeniden üretilebiliyor mu? | Tez teslim edilmez |
 
-**K1 durumu (9 Aralık 2026):** #1 koşullu olarak onaylandı (DEC-01) ve danışman yanıtına kadar açık kalıyor. #4 karara bağlandı (DEC-02). #2 açık; danışman görüşmesi için paket hazırlanıyor (DEC-07). Plan, DEC-04'teki kuralla koşullu olarak başladı.
+**K1 durumu (10 Aralık 2026):** #1 koşullu olarak onaylandı (DEC-01) ve danışman yanıtına kadar açık kalıyor. #4 karara bağlandı (DEC-02). #2 açık; danışman paketi hazır (`docs/danisman/`; DEC-07, DEC-12), görüşme bekleniyor. Plan, DEC-04'teki kuralla koşullu olarak başladı.
 
 ## 4. Asgari tez ve opsiyoneller
 
-**Asgari tez:** M0, M1, M2, M3, M4, M5 içinden yalnızca S1 (#23), M6 ve M7.
+**Asgari tez:** M0, M1, M2, M3, M4, M5 içinden yalnızca S1 (#23), M6 ve M7. Yörünge hatası aşamaları N0–N3; sınanan hipotezler H1 ve H4 (DEC-10).
 
-**Opsiyonel:** S2 bistatik hedef analizi (#24), N4–N5 uydu saat artıkları ve yörünge verisi kalibrasyonu (#25). PD-2'nin yanıtı olumsuzsa #24 zorunlu hale gelir.
+**Opsiyonel:** S2 bistatik hedef analizi (#24), N4–N5 uydu saat artıkları ve yörünge verisi kalibrasyonu (#25). H2 ve H3 ancak N5 ve N4 ile sınanabilir. PD-2'nin yanıtı olumsuzsa #24 zorunlu hale gelir. Danışman N4–N5'i asgari tezde isterse 1–2 hafta eklenir (DEC-10).
+
+**Planlanmayan olası genişlemeler (DEC-09):** ağın terminal konumunu doğrulamasının sınırları (TS 38.300 §16.14.10) ve NTN sinyalleriyle GNSS aldatmasının tespiti. Her biri 2–3 hafta tahmin ediliyor; özgünlükleri taranmadı. Biri eklenirse Bölüm 8'deki kural uygulanır.
 
 **Süre yetmezse kesinti sırası:** önce #25, sonra #24, sonra #15'te N3 yerine N2'de durmak. Araştırma sorusu her üç durumda da aynı kalır.
 
@@ -86,7 +91,7 @@ Bir aşamanın kabul ölçütü sağlanmadan sonrakine geçilmez. Aşama bazınd
 | # | İş | Etiket | Süre | Risk |
 |---|---|---|---|---|
 | [#1](https://github.com/mythril33/ISAC/issues/1) | [PD-1] Tez yönünü ve kapsamı onayla (kapsam dondurma). **Koşullu onay: DEC-01; açık.** | karar, kapı | 1 hafta | Yüksek |
-| [#2](https://github.com/mythril33/ISAC/issues/2) | [PD-2] Danışmana çerçeve sorusu: haberleşme sinyalinden terminal konumlama ISAC tezi sayılır mı? **Görüşme paketi hazırlanıyor: DEC-07.** | karar | 1–2 hafta (danışmana bağlı) | Yüksek |
+| [#2](https://github.com/mythril33/ISAC/issues/2) | [PD-2] Danışmana çerçeve sorusu: haberleşme sinyalinden terminal konumlama ISAC tezi sayılır mı? **Görüşme paketi hazır (DEC-07, DEC-12); görüşme bekleniyor.** | karar | 1–2 hafta (danışmana bağlı) | Yüksek |
 | [#3](https://github.com/mythril33/ISAC/issues/3) | [OI-01/02/05] Takvim, yönetmelik, tez şablonu ve yapay zekâ kullanım politikası. **Çalışma varsayımı: DEC-03; danışmana sorulacak.** | karar | 1 hafta | Yüksek |
 | [#4](https://github.com/mythril33/ISAC/issues/4) | [PD-4] leopnt deposu, harness ve 11 Ekim raporunu erişilebilir yap; tek kod tabanını seç. **Karar: temiz kurulum (DEC-02); kapatıldı.** | karar, kod | 1 hafta | Orta |
 | [#5](https://github.com/mythril33/ISAC/issues/5) | Depo görünürlüğü ve yayın önceliği kararı. **Karar: şimdilik herkese açık (DEC-06); kapatıldı.** | karar | 1 gün | Orta |
@@ -100,6 +105,8 @@ Bir aşamanın kabul ölçütü sağlanmadan sonrakine geçilmez. Aşama bazınd
 | [#8](https://github.com/mythril33/ISAC/issues/8) | Sistematik tarama: dokuz sorgu, kayıt ve eksik künyeler | literatür | 1 hafta | Orta |
 | [#9](https://github.com/mythril33/ISAC/issues/9) | 3GPP girdileri: NTN UE zamanlama ve frekans gereksinimleri, Rel-20 GNSS-resilient sonucu, referans sinyal parametreleri | literatür | 1–2 hafta | Orta |
 | [#10](https://github.com/mythril33/ISAC/issues/10) | [Kapı K2] Literatür kapısı: G1–G3 hipotezlerini karara bağla ve katkı beyanını yaz | kapı, karar | 2–3 gün | Yüksek |
+
+Asistanın ön okuması K2 için en az sekiz kalemlik bir okuma listesi öneriyor (`docs/literatur/on_okuma_2026-12.md`, Bölüm 9). Bu listenin #7'deki 12 makalelik listeyle farkı henüz karara bağlanmadı.
 
 ### M2 — Kod tabanı ve model düzeltmeleri
 
@@ -132,7 +139,7 @@ Bir aşamanın kabul ölçütü sağlanmadan sonrakine geçilmez. Aşama bazınd
 
 | # | İş | Etiket | Süre | Risk |
 |---|---|---|---|---|
-| [#23](https://github.com/mythril33/ISAC/issues/23) | S1 — Uplink zamanlama ve frekans ön-düzeltme hatası; gereksinim karşılaştırması (SQ3, H4) | analiz | 3 hafta | Orta |
+| [#23](https://github.com/mythril33/ISAC/issues/23) | S1 — Uplink zamanlama ve frekans ön-düzeltme hatası; gereksinim karşılaştırması (SQ3, H4). Öz-konumlayan terminal, konumunu bilen terminalle karşılaştırılır (DEC-13). | analiz | 3 hafta | Orta |
 | [#24](https://github.com/mythril33/ISAC/issues/24) | S2 — Bistatik hedef için aynı sınır, pfd-uyumlu EIRP ile (opsiyonel) | analiz, opsiyonel | 2 hafta | Orta |
 | [#25](https://github.com/mythril33/ISAC/issues/25) | N4–N5 uydu saat artıkları ve kamuya açık yörünge verisiyle kalibrasyon (opsiyonel) | analiz, opsiyonel | 2–3 hafta | Orta |
 
@@ -171,3 +178,4 @@ Yedek yön aynı yörünge modelini, ölçüm üretecini, Fisher altyapısını 
 |---|---|---|
 | 0.1 | 8 Aralık 2026 | İlk sürüm; yön onayına bağlı. |
 | 0.2 | 9 Aralık 2026 | DEC-01 … DEC-07 işlendi. T0 ve tahmini tarih sütunu eklendi. Bölüm 1'deki kural DEC-04'e göre yeniden yazıldı. M2 temiz kuruluma göre güncellendi; kabul ölçütüne denetim sayılarının yeniden üretimi eklendi. #4, #5 ve #11 kapatıldı. M1 ve M2 artık T0'da başlıyor (DEC-04). M3'ün zaman aralığı "T0 + 8 … T0 + 9" yazıyordu; 2–3 haftalık süresiyle ve M2'nin bitişiyle tutarlı olacak biçimde "T0 + 6 … T0 + 9" olarak düzeltildi. |
+| 0.3 | 10 Aralık 2026 | DEC-08 … DEC-13 işlendi. Süre 24–30 hafta aralığı olarak yazıldı (DEC-11). Asgari tezin sınadığı hipotezler H1 ve H4 olarak belirtildi; M3 kabul ölçütü buna göre düzeltildi (DEC-10). M5 kabul ölçütüne konumunu bilen terminalle karşılaştırma eklendi; H4 açık soru olarak işaretlendi (DEC-13). M2 kabul ölçütünde Monte Carlo koşu sayısı kuralı açık yazıldı. Üç hedef ve iki olası genişleme eklendi (DEC-09). Danışman paketi hazır (DEC-12). |
