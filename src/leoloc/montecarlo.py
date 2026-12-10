@@ -85,7 +85,8 @@ class Consistency:
     """Standard error of ``ratio`` predicted from the covariance: ratio / sqrt(2 nu N) with
     nu = tr(P)^2 / tr(P^2) of the position block."""
     ratio_se_empirical: float
-    """The same standard error from the sample variance of the squared position error."""
+    """The same standard error from the sample variance of the squared position error (NaN for a
+    single run)."""
     nees_mean: float
     nees_dim: int
     nees_z: float
@@ -129,6 +130,7 @@ def consistency(
     nu = trace**2 / float(np.trace(cov_pos @ cov_pos))
     nees = np.einsum("ij,ij->i", errors, np.linalg.solve(cov, errors.T).T)
     mean_error = errors.mean(axis=0)
+    spread = float(sq.std(ddof=1)) if n_runs > 1 else math.nan  # undefined for one run
     bias_stat = n_runs * float(mean_error @ np.linalg.solve(cov, mean_error))
     if ssr is None:
         ssr_per_dof = ssr_z = None
@@ -143,7 +145,7 @@ def consistency(
         bound_m=math.sqrt(trace),
         ratio=ratio,
         ratio_se=ratio / math.sqrt(2.0 * nu * n_runs),
-        ratio_se_empirical=ratio * 0.5 * float(sq.std(ddof=1)) / (math.sqrt(n_runs) * mean_sq),
+        ratio_se_empirical=ratio * 0.5 * spread / (math.sqrt(n_runs) * mean_sq),
         nees_mean=float(nees.mean()),
         nees_dim=dim,
         nees_z=chi2_z(float(nees.sum()), n_runs * dim),

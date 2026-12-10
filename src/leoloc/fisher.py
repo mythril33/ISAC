@@ -154,6 +154,17 @@ def equivalent_fim(
     return j_tt - j_te @ np.linalg.solve(j_ee, j_te.T)
 
 
+def linear_response(h: np.ndarray, w: np.ndarray, perturbation: np.ndarray) -> np.ndarray:
+    """First-order change of the weighted least-squares estimate when the measurements are moved
+    by ``perturbation``: (H^T W H)^-1 H^T W perturbation.
+
+    ``perturbation`` is a vector (one change of the measurements) or a matrix whose columns are
+    such changes; with the design matrix of nuisance parameters it gives the gain A of
+    ``blind_covariance``.
+    """
+    return np.linalg.solve(fisher_information(h, w), h.T @ (w * perturbation.T).T)
+
+
 def blind_covariance(
     h: np.ndarray, w: np.ndarray, design: np.ndarray, cov_eta: np.ndarray
 ) -> np.ndarray:
@@ -161,6 +172,5 @@ def blind_covariance(
 
     P = (H^T W H)^-1 + A Sigma A^T with A = (H^T W H)^-1 H^T W D.
     """
-    p0 = np.linalg.inv(fisher_information(h, w))
-    gain = p0 @ h.T @ (w[:, None] * design)
-    return p0 + gain @ cov_eta @ gain.T
+    gain = linear_response(h, w, design)
+    return np.linalg.inv(fisher_information(h, w)) + gain @ cov_eta @ gain.T

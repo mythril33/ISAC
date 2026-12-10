@@ -181,3 +181,11 @@ def test_an_interval_that_crosses_the_band_fails_even_if_the_ratio_is_inside(syn
     assert c.ratio == pytest.approx(1.0, rel=1e-12)
     assert low < BAND[0] and high > BAND[1]
     assert not judge(c, band=BAND, n_tests=N_TESTS, matched=False).passed
+
+
+def test_a_single_run_has_no_empirical_standard_error():
+    c = consistency(np.array([[1.0, 2.0, 2.0]]), np.eye(3))
+    assert c.n_runs == 1
+    assert c.rmse_m == pytest.approx(3.0)
+    assert np.isnan(c.ratio_se_empirical)
+    assert np.isfinite(c.ratio_se)
