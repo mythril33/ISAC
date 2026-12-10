@@ -222,7 +222,7 @@ Eylül–Kasım 2026'da ISAC üzerine bir öğrenme programı, bir LEO konumlama
 
 - Çekirdek fikir, yani alıcı durumunu efemeris düzeltmeleriyle birlikte kestirmek, daha önce yayımlanmış; alan yoğun.
 
-**Karar.** Kod tabanı sıfırdan, testlerle kuruluyor. N0 çekirdeği hazır ve denetimin deterministik sayılarını yeniden üretiyor: 49 karşılaştırma satırının 49'u geçiyor (45 hedef karşılaştırması, 4 eşik denetimi; `results/n0_reproduction.md`). Denetimin doğruladığı sayılar yeni kodun kabul ölçütüdür.
+**Karar.** Kod tabanı sıfırdan, testlerle kuruluyor. N0 çekirdeği hazır ve denetimin deterministik sayılarını yeniden üretiyor: 49 karşılaştırma satırının 49'u geçiyor; 45'i hedef karşılaştırması, 4'ü eşik denetimi (`results/n0_reproduction.md`). Denetimin doğruladığı sayılar yeni kodun kabul ölçütüdür.
 
 ### Ek D. Riskler ve karar kapıları
 
