@@ -192,10 +192,13 @@ def test_the_mask_follows_the_believed_orbit_unless_asked_otherwise(walker, user
 
 
 def test_without_an_orbit_error_both_mask_options_agree(walker, user_pos, basis):
+    # A shift of zero goes through the displaced-orbit code and must change nothing.
     t = np.arange(0.0, 60.0)
-    a = simulate(walker, user_pos, basis[2], t, carrier_hz=CARRIER_HZ)
-    b = simulate(walker, user_pos, basis[2], t, carrier_hz=CARRIER_HZ, mask_on=MaskOn.TRUE)
+    kw = {"carrier_hz": CARRIER_HZ, "along_track_m": np.zeros(walker.n_sats)}
+    a = simulate(walker, user_pos, basis[2], t, **kw)
+    b = simulate(walker, user_pos, basis[2], t, mask_on=MaskOn.TRUE, **kw)
     assert_same_observations(a, b)
+    assert_same_observations(a, simulate(walker, user_pos, basis[2], t, carrier_hz=CARRIER_HZ))
 
 
 def test_add_noise_gives_the_same_draws_as_simulate(walker, user_pos, basis):
@@ -227,6 +230,17 @@ def test_candidate_satellites_give_the_same_observations(
     assert set(full.sat.tolist()) <= set(sats.tolist())
     assert sats.size < walker.n_sats / 10
     assert np.all(np.diff(sats) > 0)
+
+
+def test_candidates_are_sampled_inside_the_window(walker, user_pos, basis):
+    # In this window one satellite is above the mask only in the middle: it is below the lowered
+    # mask at both ends. Sampling the ends alone misses it; the default sampling does not.
+    t = 300.0 + np.arange(0.0, 300.0)
+    full = set(simulate(walker, user_pos, basis[2], t, carrier_hz=CARRIER_HZ).sat.tolist())
+    ends = candidate_sats(walker, user_pos, basis[2], t, mask_deg=20.0, step_s=1e9)
+    assert len(full - set(ends.tolist())) == 1
+    sats = candidate_sats(walker, user_pos, basis[2], t, mask_deg=20.0)
+    assert full <= set(sats.tolist())
 
 
 def test_candidate_margin_must_cover_the_sampling_step(walker, user_pos, basis):

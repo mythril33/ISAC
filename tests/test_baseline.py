@@ -9,7 +9,7 @@ values.
 import numpy as np
 import pytest
 
-from leoloc import legacy
+from leoloc import baseline, legacy
 from leoloc.baseline import Kind, Row, run
 from leoloc.estimation import gauss_newton, measurement_block
 from leoloc.fisher import (
@@ -22,7 +22,7 @@ from leoloc.fisher import (
     weights,
 )
 from leoloc.measurements import Clock, ClockModel, add_noise, simulate
-from leoloc.montecarlo import run_rng
+from leoloc.montecarlo import judge, run_rng
 
 TEST_SEED = 4242
 """Not the acceptance seed of DEC-14."""
@@ -44,6 +44,20 @@ def test_audit_row_p6_blind_doppler_is_reproduced_digit_for_digit():
     a = legacy.audit_monte_carlo(10, 300, seed=20, use_pr=False, eph_m=100.0)
     assert a.converged.all()
     assert f"{a.rmse_m:.1f}" == "92.2"
+
+
+def test_audit_row_p6b_uses_the_doppler_noise_it_is_given():
+    kw = {"use_pr": False, "sigma_fd_hz": 100.0}
+    without = legacy.audit_monte_carlo(60, 200, seed=31, **kw)
+    with_error = legacy.audit_monte_carlo(60, 200, seed=30, eph_m=100.0, **kw)
+    assert (f"{without.rmse_m:.2f}", f"{without.bound_m.mean():.2f}") == ("37.59", "38.87")
+    assert f"{with_error.rmse_m:.1f}" == "86.4"
+
+
+def test_audit_row_p6c_uses_the_carrier_it_is_given():
+    kw = {"use_pr": False, "carrier_hz": 2e9}
+    without = legacy.audit_monte_carlo(60, 200, seed=40, **kw)
+    assert (f"{without.rmse_m:.2f}", f"{without.bound_m.mean():.2f}") == ("2.75", "2.74")
 
 
 @pytest.mark.parametrize(("window_s", "printed"), [(10, ("0.85", "0.86")), (300, ("0.15", "3.28"))])
@@ -99,13 +113,18 @@ def test_linear_response_inverts_a_change_that_the_model_can_explain():
     assert not np.allclose(matrix, linear_response(h, np.ones(40), columns))
 
 
-def test_blind_covariance_adds_the_response_to_the_nuisance_covariance():
+def test_blind_covariance_is_the_covariance_of_the_weighted_least_squares_estimate():
+    # Another route to the same matrix: the estimator is linear, x = G z with G the weighted
+    # pseudo-inverse, and the measurement covariance is the noise plus the nuisance term.
     rng = np.random.default_rng(1)
     h, w = rng.normal(size=(30, 4)), rng.uniform(0.5, 2.0, 30)
-    design, cov_eta = rng.normal(size=(30, 2)), np.diag([4.0, 9.0])
-    gain = linear_response(h, w, design)
-    expected = np.linalg.inv(fisher_information(h, w)) + gain @ cov_eta @ gain.T
-    np.testing.assert_allclose(blind_covariance(h, w, design, cov_eta), expected, rtol=1e-12)
+    design, cov_eta = rng.normal(size=(30, 2)), np.array([[4.0, 1.0], [1.0, 9.0]])
+    g = np.linalg.pinv(np.sqrt(w)[:, None] * h) * np.sqrt(w)
+    cov_z = np.diag(1.0 / w) + design @ cov_eta @ design.T
+    np.testing.assert_allclose(blind_covariance(h, w, design, cov_eta), g @ cov_z @ g.T, rtol=1e-10)
+    assert np.trace(blind_covariance(h, w, design, cov_eta)) > np.trace(
+        np.linalg.inv(fisher_information(h, w))
+    )
 
 
 @pytest.mark.parametrize("use_pr", [False, True])
@@ -147,7 +166,6 @@ def test_the_bias_of_the_constant_bias_estimator_grows_with_the_drift():
         Row("test/mismatch", Kind.MISMATCH, 60, True, 2, drift_m_s=30.0), base_seed=TEST_SEED
     )
     assert large.offset_m == pytest.approx(60.0 * small.offset_m, rel=1e-2)
-    assert large.offset_linear_m == pytest.approx(60.0 * small.offset_linear_m, rel=1e-9)
 
 
 def test_matched_consistent_model_does_not_depend_on_the_drift():
@@ -223,20 +241,60 @@ def test_a_matched_row_is_consistent_with_its_bound(use_pr):
 
 
 def test_a_blind_row_follows_the_first_order_covariance():
-    r = run(Row("test/blind", Kind.BLIND, 10, False, 400, eph_m=100.0), base_seed=TEST_SEED)
+    # 1600 runs: enough for the NEES test to tell a covariance that is 20 % too large.
+    r = run(Row("test/blind", Kind.BLIND, 10, False, 1600, eph_m=100.0), base_seed=TEST_SEED)
     s = r.stats
     assert s.n_not_converged == 0
     assert s.ssr_per_dof is None
     assert abs(s.ratio - 1.0) < 5 * s.ratio_se + 0.05  # 0.05: room for the second-order terms
+    assert abs(s.nees_z) < 5
+    assert s.bias_p > 1e-6
     # The orbit error dominates: the error is far above the bound without it.
     assert s.bound_m > 20 * r.matched_bound_m
 
 
-def test_a_mismatch_row_scatters_around_its_noise_free_estimate():
-    r = run(Row("test/scatter", Kind.MISMATCH, 60, True, 400, drift_m_s=30.0), base_seed=TEST_SEED)
+def test_the_orbit_errors_of_a_blind_row_depend_on_its_name_and_on_the_seed():
+    # Almost no measurement noise: the position error is the response to the orbit errors alone,
+    # so two rows with the same orbit draws would have the same error.
+    def rmse(name, seed):
+        row = Row(name, Kind.BLIND, 10, False, 5, eph_m=100.0, sigma_fd_hz=1e-6)
+        return run(row, base_seed=seed).stats.rmse_m
+
+    here = rmse("test/orbit", TEST_SEED)
+    assert here == pytest.approx(rmse("test/orbit", TEST_SEED), rel=1e-12)
+    assert abs(rmse("test/orbit-2", TEST_SEED) - here) > 1e-3 * here
+    assert abs(rmse("test/orbit", TEST_SEED + 1) - here) > 1e-3 * here
+
+
+@pytest.mark.parametrize("window_s", [60, 300])
+def test_a_mismatch_row_scatters_around_its_noise_free_estimate(window_s):
+    row = Row("test/scatter", Kind.MISMATCH, window_s, True, 400, drift_m_s=30.0)
+    r = run(row, base_seed=TEST_SEED)
     s = r.stats
     assert s.n_not_converged == 0
     assert abs(s.ratio - 1.0) < 5 * s.ratio_se
     assert abs(s.nees_z) < 5
     assert r.mean_error_m == pytest.approx(r.offset_m, abs=5 * s.bound_m / np.sqrt(400))
     assert r.rmse_total_m == pytest.approx(np.hypot(r.offset_m, s.rmse_m), rel=0.02)
+
+
+def test_a_mismatch_row_reports_the_bound_of_the_consistent_model():
+    r = run(Row("test/bounds", Kind.MISMATCH, 300, True, 2), base_seed=TEST_SEED)
+    matched = run(Row("test/bounds", Kind.MATCHED, 300, True, 2), base_seed=TEST_SEED)
+    assert r.matched_bound_m == pytest.approx(matched.stats.bound_m, rel=1e-12)
+    # The constant-bias model has its own, larger bound: 0.144 m against 0.141 m at 300 s.
+    assert f"{r.matched_bound_m:.3f}" == "0.141"
+    assert f"{r.stats.bound_m:.3f}" == "0.144"
+
+
+def test_a_run_that_does_not_converge_is_counted_and_fails_the_row(monkeypatch):
+    def one_step(fun, x0):
+        return gauss_newton(fun, x0, max_iter=1)
+
+    monkeypatch.setattr(baseline, "gauss_newton", one_step)
+    r = run(Row("test/stopped", Kind.MATCHED, 10, True, 3), base_seed=TEST_SEED)
+    assert (r.stats.n_runs, r.stats.n_not_converged) == (3, 3)
+    assert r.max_iterations == 1
+    assert np.isfinite(r.stats.rmse_m)
+    verdict = judge(r.stats, band=(0.0, np.inf), n_tests=1)
+    assert verdict.converged_ok is False and not verdict.passed

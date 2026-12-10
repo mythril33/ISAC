@@ -32,9 +32,10 @@ import numpy as np
 
 import leoloc
 from leoloc import legacy
-from leoloc.baseline import BASE_SEED, Kind, Row, RowResult, run
+from leoloc.baseline import BASE_SEED, BIAS_M, DRIFT_M_S, T0_S, Kind, Row, RowResult, run
 from leoloc.estimation import gauss_newton, measurement_block
-from leoloc.fisher import fisher_information, position_rms_bound
+from leoloc.fisher import fisher_information, position_rms_bound, true_state
+from leoloc.measurements import Clock, ClockModel, simulate
 from leoloc.montecarlo import chi2_z, judge, sidak_level, two_sided_z
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -47,6 +48,12 @@ F15_SEEDS = tuple(range(101, 113))
 F15_RUNS_PER_SEED = 2000
 F15_CONTINUED = 4000
 P6B_SIGMAS = (1.0, 10.0, 100.0, 1000.0)
+P6B_LINE = re.compile(
+    r"sig_fd=\s*(?P<sigma>\d+) Hz: RMSE eph100=\s*(?P<rmse100>[\d.]+) m \| "
+    r"RMSE eph0=\s*(?P<rmse0>[\d.]+) m \(CRB (?P<crb>[\d.]+)\)"
+)
+D_NOISE_CASES = ((1.0, 3.0), (10.0, 3.0), (1.0, 30.0))
+"""(Doppler noise in Hz, pseudorange noise in m) for the note under table D."""
 NORMAL = NormalDist()
 
 
@@ -162,6 +169,20 @@ def b_same_data() -> dict[str, float]:
     return {name: float(np.mean(values)) for name, values in nees.items()}
 
 
+def f15_expected_nees() -> float:
+    """Expected NEES of the audit's aided estimator (Doppler and delay, 10 s).
+
+    The altitude row has no noise of its own in the data, so the error covariance is
+    P_aided J P_aided with J the information of the measurements alone, and the expected NEES is
+    trace(J P_aided): a little below the number of states.
+    """
+    obs = legacy.observations(10)
+    h, w = legacy.design(obs, use_pr=True, altitude_aid=False)
+    h_aided, w_aided = legacy.design(obs, use_pr=True, altitude_aid=True)
+    aided_cov = np.linalg.inv(fisher_information(h_aided, w_aided))
+    return float(np.trace(fisher_information(h, w) @ aided_cov))
+
+
 # --- Tables C, D, E: rows of the new baseline --------------------------------------------------
 
 
@@ -217,6 +238,35 @@ def p6b_bounds() -> list[tuple[float, float, float]]:
     return out
 
 
+def d_noise_dependence() -> list[tuple[float, float, float]]:
+    """(Doppler noise, pseudorange noise, position bias) of the constant-bias estimator on
+    noise-free consistent-clock data: 300 s, drift 0.5 m/s. The bias depends on the two noise
+    values through the weights only."""
+    user = legacy.user_pos()
+    clock = Clock(bias_m=BIAS_M, drift_m_s=DRIFT_M_S, t0_s=T0_S, model=ClockModel.CONSISTENT)
+    truth = true_state(user, clock, use_pr=True, t0_s=T0_S)
+    out = []
+    for sigma_fd, sigma_pr in D_NOISE_CASES:
+        obs = simulate(
+            legacy.WALKER,
+            user,
+            legacy.basis()[2],
+            legacy.epochs(300),
+            carrier_hz=legacy.CARRIER_HZ,
+            mask_deg=legacy.MASK_DEG,
+            sigma_fd_hz=sigma_fd,
+            sigma_pr_m=sigma_pr,
+            clock=clock,
+            sats=legacy.candidates(300),
+        )
+        block = measurement_block(obs, use_pr=True, clock_model=ClockModel.LEGACY, t0_s=T0_S)
+        sol = gauss_newton(block, truth)
+        if not sol.converged:
+            raise RuntimeError(f"noise-free solve ended as {sol.status}")
+        out.append((sigma_fd, sigma_pr, float(np.linalg.norm(sol.x[:3] - user))))
+    return out
+
+
 # --- Report ----------------------------------------------------------------------------------
 
 
@@ -234,6 +284,10 @@ def interval(r: RowResult) -> str:
     return tr(f"{r.stats.ratio:.3f} [{low:.3f}; {high:.3f}]")
 
 
+def se_pair(r: RowResult) -> str:
+    return f"{r.stats.ratio_se:.4f} / {r.stats.ratio_se_empirical:.4f}"
+
+
 def band(limits: tuple[float, float]) -> str:
     return f"{num(limits[0], '.2f')}–{num(limits[1], '.2f')}"
 
@@ -242,7 +296,7 @@ def p_text(p: float) -> str:
     return tr(f"{p:.2f}" if p >= 0.01 else f"{p:.1e}")
 
 
-def report(a_lines, audit_lines, b, c, d, e, e_noise, bounds) -> tuple[str, bool]:
+def report(a_lines, audit_lines, b, c, d, e, e_noise, bounds, d_noise) -> tuple[str, bool]:
     out: list[str] = []
     add = out.append
     all_ok = True
@@ -255,15 +309,29 @@ def report(a_lines, audit_lines, b, c, d, e, e_noise, bounds) -> tuple[str, bool
     )
     add("")
     add(
-        "Geçme kuralları sonuçlardan önce yazıldı: `docs/thesis-audit/DECISION_LOG.md`, DEC-14 ve DEC-22. "
-        f"Yeni satırların taban tohumu {BASE_SEED}; her satırın ve her koşunun kendi bağımsız akışı var. "
-        "Kalan bir satır için eşik ya da tohum değiştirilmez."
+        "Geçme kuralları `docs/thesis-audit/DECISION_LOG.md` içindedir (DEC-14 ve DEC-22). Sıra şöyleydi: "
+        "DEC-14, yeni baseline'ın (C ve E tabloları) hiçbir sonucu üretilmeden önce yazıldı; ondan önce yalnızca "
+        "başka tohumlarla, bellekte prototip koşuları yapılmıştı. DEC-22, bu betiğin ilk koşusundan ve D "
+        "tablosunun herhangi bir Monte Carlo koşusundan önce yazıldı; o sırada D için yalnızca 0,5 m/s ve 300 s "
+        "gürültüsüz yanlılığı (3,268 m) biliniyordu. A tablosunun hedef satırları ise denetim kaydında zaten "
+        f"duruyordu. Yeni satırların taban tohumu {BASE_SEED}; her satırın ve her koşunun kendi bağımsız akışı "
+        "var. Kalan bir satır için eşik ya da tohum değiştirilmez."
     )
     add("")
     add(
         "Senaryo önceki simülasyonun senaryosudur (Walker 72×22, 550 km, 53°; Ankara; 11,325 GHz; maske 20°; "
-        "1 Hz ve 3 m gürültü). Bu gürültü değerleri kaynaklı değildir (DEC-17): tablolar kestiriciyi kendi sınırına "
-        "karşı sınar, başarım sonucu değildir."
+        "aksi yazılmadıkça 1 Hz Doppler ve 3 m gecikme gürültüsü). Bu gürültü değerleri kaynaklı değildir "
+        "(DEC-17): tablolar kestiriciyi kendi sınırına karşı sınar, başarım sonucu değildir."
+    )
+    add("")
+    add(
+        "Terimler. *Pencere*: gözlem süresi; ölçümler t = 0'dan başlar ve saniyede birdir. *Çift*: bir anda bir "
+        "uydunun ölçümü, (an, uydu) çifti. *RMSE*: konum hatasının karekök ortalama karesi (üç boyut). *Sınır* "
+        "ya da *CRB*: Cramér-Rao sınırı; konum için kovaryansın konum bloğunun izinin karekökü. *NEES*: "
+        "normalize edilmiş kestirim hatası karesi eᵀP⁻¹e; beklenen değeri durum sayısıdır. *SSR/sd*: ağırlıklı "
+        "artık kareleri toplamı bölü serbestlik derecesi; beklenen değeri 1'dir. *MC*: Monte Carlo. *se*: "
+        "standart hata. *z*: istatistiğin, beklenen değerinden standart sapma cinsinden uzaklığı. *Yanlılık*: "
+        "kestiricinin ortalama hatası (bias); saatin *sapması* (b) ile karıştırılmamalıdır."
     )
     add("")
     summary_at = len(out)
@@ -272,20 +340,25 @@ def report(a_lines, audit_lines, b, c, d, e, e_noise, bounds) -> tuple[str, bool
     found = [(code, line, line.rstrip() in audit_lines) for code, line in a_lines]
     n_ok = sum(ok for _, _, ok in found)
     n_numbers = sum(
-        len(re.findall(r"\d+\.\d+", line.replace("drift=0.5 m/s", ""))) for _, line, _ in found
+        len(re.findall(r"\d+\.\d+", line.replace("drift=0.5 m/s", "")))
+        for _, line, ok in found
+        if ok
     )
     all_ok &= n_ok == len(found)
     add("## A. Denetimin Monte Carlo tabloları, denetimin kendi akışlarıyla")
     add("")
     add(
         "Her satır denetim betiklerinin yazdırma biçimiyle yeniden üretilir ve "
-        "`audit_evidence/audit_probe_log.txt` içinde harfi harfine aranır. Bunun için önceki kodun kabulleri "
-        "gerekir: tablo hücresi başına tek sıralı rastgele akış, koşu içinde sabit çekiliş sırası (1584 uydunun "
-        "yörünge-boyu hatası, Doppler gürültüsü, gecikme gürültüsü, başlangıç tahmini), inanılan geometriye "
-        "uygulanan maske, yükseklik yardımı ve eski saat modeli (`src/leoloc/legacy.py`)."
+        "`audit_evidence/audit_probe_log.txt` içinde harfi harfine (satır sonu boşlukları dışında) aranır. "
+        "Bunun için önceki kodun kabulleri gerekir: tablo hücresi başına tek sıralı rastgele akış, koşu içinde "
+        "sabit çekiliş sırası (1584 uydunun yörünge-boyu hatası, Doppler gürültüsü, gecikme gürültüsü, başlangıç "
+        "tahmini), inanılan geometriye uygulanan maske, yükseklik yardımı ve eski saat modeli "
+        "(`src/leoloc/legacy.py`)."
     )
     add("")
-    add(f"**{n_ok}/{len(found)} satır kayıtta harfi harfine bulundu.**")
+    add(
+        f"**{n_ok}/{len(found)} satır kayıtta harfi harfine bulundu** (bulunan satırlarda {n_numbers} sayı)."
+    )
     add("")
     add("| Tablo | Yeniden üretilen satır | Kayıtta |")
     add("|---|---|---|")
@@ -303,36 +376,49 @@ def report(a_lines, audit_lines, b, c, d, e, e_noise, bounds) -> tuple[str, bool
     )
     add("")
 
+    # The verdicts of table C are needed for the reading of table B.
+    n_tests_c = 3 * len(c)
+    verdicts_c = [judge(r.stats, band=BAND_MATCHED, n_tests=n_tests_c) for r in c]
+
     # ---- B
     nees = b["continued"]
     blocks = [float(nees[i : i + 400].mean()) for i in range(0, nees.size, 400)]
     others = b["others"]
     same = b["same_data"]
+    expected = b["expected"]
     dim = 5
-    z400 = chi2_z(float(nees[:400].sum()), 400 * dim)
-    z_all = chi2_z(float(nees.sum()), nees.size * dim)
+
+    def part(first: int, last: int) -> tuple[float, float]:
+        """Mean NEES and z of runs first..last (counted from one) of the continued stream."""
+        x = nees[first - 1 : last]
+        return float(x.mean()), chi2_z(float(x.sum()), x.size * dim)
+
+    z400 = part(1, 400)[1]
+    p400 = 2 * NORMAL.cdf(-abs(z400))
     pooled = float(np.mean(others))
     n_pooled = len(others) * F15_RUNS_PER_SEED
     z_pooled = chi2_z(pooled * n_pooled, n_pooled * dim)
     half = two_sided_z(0.05) * math.sqrt(2 * dim / F15_RUNS_PER_SEED)
+    outside = sum(abs(x - dim) > half for x in others)
     add("## B. Bulgu F-15: ortalama NEES 5,47 (beş durum, 400 koşu)")
     add("")
     add(
         "Bilgi tablosu; geçme ölçütü yok (DEC-22). Satır: Doppler + gecikme, 10 s, denetimin kestiricisi "
-        "(yükseklik yardımlı). Beklenen değer 5."
+        "(yükseklik yardımlı). z değerleri beklenen değer 5 alınarak hesaplanır. Yükseklik yardımının referansı "
+        f"gürültüsüz olduğu için bu kestiricinin beklenen değeri tam 5 değil, {num(expected, '.3f')}'dır; fark "
+        f"en büyük örnekte ({n_pooled} koşu) "
+        f"{num((dim - expected) / math.sqrt(2 * dim / n_pooled), '.1f')} standart sapmadır."
     )
     add("")
     add("| Sınama | Ortalama NEES | z |")
     add("|---|---|---|")
-    add(
-        tr(
-            f"| Denetimin akışı (tohum 10), ilk 400 koşu | {np.mean(nees[:400]):.2f} | {z400:+.2f} |"
-        )
-    )
+    add(tr(f"| Denetimin akışı (tohum 10), koşu 1–400 | {part(1, 400)[0]:.2f} | {z400:+.2f} |"))
     add(
         f"| Aynı akışın devamı, 400'lük bloklar | {tr(' / '.join(f'{x:.2f}' for x in blocks))} | — |"
     )
-    add(tr(f"| Aynı akış, {nees.size} koşunun tamamı | {nees.mean():.3f} | {z_all:+.2f} |"))
+    for first, last in ((1, 1200), (401, nees.size), (1201, nees.size), (1, nees.size)):
+        mean, z = part(first, last)
+        add(tr(f"| Aynı akış, koşu {first}–{last} | {mean:.3f} | {z:+.2f} |"))
     add(
         tr(
             f"| Başka {len(others)} tohum ({F15_SEEDS[0]}–{F15_SEEDS[-1]}), her biri {F15_RUNS_PER_SEED} koşu: "
@@ -342,8 +428,13 @@ def report(a_lines, audit_lines, b, c, d, e, e_noise, bounds) -> tuple[str, bool
     add("")
     add(
         f"Tek bir tohumda {F15_RUNS_PER_SEED} koşu için %95 aralığı 5 ± {num(half, '.3f')}. "
-        f"{len(others)} tohumun {sum(abs(x - dim) > half for x in others)} tanesi bu aralığın dışında. "
-        f"İlk 400 koşunun z değeri iki yanlı {p_text(2 * NORMAL.cdf(-abs(z400)))} olasılığa karşılık gelir."
+        f"{len(others)} tohumun {outside} tanesi bu aralığın dışında. "
+        f"İlk 400 koşunun z değeri iki yanlı {num(p400, '.4f')} olasılığa karşılık gelir. Denetim dört P5 "
+        "satırı yazdırdı ve F-15 bunlardan biridir; dört satırın en az birinde bu büyüklükte bir sapmanın "
+        f"olasılığı en çok {num(min(1.0, 4 * p400), '.3f')} (Bonferroni üst sınırı; dört satır aynı tohumu "
+        "paylaşır). "
+        "1–1200 ve 1201–4000 gibi aralıkların sınırları sonuca bakılarak seçildi; onların z değerleri bir sınama "
+        "değil, fazlalığın akışın neresinde olduğunun betimlemesidir."
     )
     add("")
     add("Aynı 400 veri kümesinde (tohum 10) başka kestiriciler:")
@@ -355,28 +446,35 @@ def report(a_lines, audit_lines, b, c, d, e, e_noise, bounds) -> tuple[str, bool
     add(tr(f"| Gerçek değer çevresinde tek doğrusal adım (yineleme yok) | {same['linear']:.3f} |"))
     add(tr(f"| Yükseklik yardımı olmadan (kendi kovaryansıyla) | {same['no_aid']:.3f} |"))
     add("")
-    values = list(same.values())
-    outside = sum(abs(x - dim) > half for x in others)
-    if max(values) - min(values) < 0.02 and outside <= 1 and abs(z_pooled) < two_sided_z(0.05):
+    spread = max(same.values()) - min(same.values())
+    first, rest = part(1, 1200), part(1201, nees.size)
+    conditions = {
+        "aynı veride dört kestirici aynı değeri veriyor (fark 0,02'den küçük)": spread < 0.02,
+        f"başka {len(others)} tohumun en çok biri %95 aralığının dışında": outside <= 1,
+        "başka tohumların toplu z değeri %95 düzeyinin içinde": abs(z_pooled) < two_sided_z(0.05),
+        "C tablosunun bütün satırları NEES sınamasını geçiyor": all(v.nees_ok for v in verdicts_c),
+    }
+    if all(conditions.values()):
         add(
             f"Okuma: aynı veri kümelerinde dört kestirici de aynı değeri veriyor ({num(same['audit'], '.2f')}); "
             "fazlalık yinelemeden, başlangıç tahmininden ya da yükseklik yardımından gelmiyor, gürültü "
-            f"çekilişlerinin kendisinde. Bağımsız {len(others)} tohumun {n_pooled} koşusunda ortalama "
-            f"{num(pooled, '.2f')} ve bu tohumların {outside} tanesi %95 aralığının dışında; C tablosunun bağımsız "
-            "akışlarında da fazlalık yok. Buna göre 5,47 kestiricinin sistematik bir kusuru değil, 10 numaralı "
-            "tohumun ilk koşularına özgü bir örnekleme sapmasıdır. Sapma küçük değildir (yukarıdaki olasılık); "
-            "denetimin dört P5 satırından biri olarak sonradan seçildiği de hesaba katılmalıdır."
+            f"çekilişlerinin kendisinde. Aynı akışta ilk 1200 koşunun ortalaması {num(first[0], '.2f')}, sonraki "
+            f"{nees.size - 1200} koşununki {num(rest[0], '.2f')}. Bağımsız {len(others)} tohumun {n_pooled} koşusunda ortalama {num(pooled, '.2f')}; "
+            f"bu tohumların {outside} tanesi %95 aralığının dışında. C tablosunun bağımsız akışlarında da "
+            "fazlalık yok. Buna göre kestiricide sistematik bir kusura kanıt yoktur ve 5,47, 10 numaralı tohumun "
+            "ilk koşularındaki bir örnekleme dalgalanmasıyla uyumludur. Bu bir kanıt değil, kalan en olası "
+            "açıklamadır: dalgalanma küçük değildir (yukarıdaki olasılıklar) ve aynı akışta 1200 koşu boyunca "
+            "sürmüştür."
         )
     else:
+        failed = "; ".join(name for name, ok in conditions.items() if not ok)
         add(
-            "Okuma: yukarıdaki sayılar 'örnekleme sapması' açıklamasını desteklemiyor (kestiriciler arasında "
-            "fark var ya da başka tohumlarda da fazlalık görülüyor). Neden araştırılmalıdır."
+            "Okuma: 5,47 için 'örnekleme dalgalanmasıyla uyumlu' denemez, çünkü şu koşul sağlanmıyor: "
+            f"{failed}. Neden araştırılmalıdır."
         )
     add("")
 
     # ---- C
-    n_tests_c = 3 * len(c)
-    verdicts_c = [judge(r.stats, band=BAND_MATCHED, n_tests=n_tests_c) for r in c]
     ok_c = sum(v.passed for v in verdicts_c)
     all_ok &= ok_c == len(c)
     level_c = sidak_level(n_tests_c)
@@ -388,6 +486,12 @@ def report(a_lines, audit_lines, b, c, d, e, e_noise, bounds) -> tuple[str, bool
         f"Kural (DEC-14): oranın %95 aralığı {band(BAND_MATCHED)} içinde; NEES, artık (SSR) ve ortalama hata "
         f"testleri tablodaki {n_tests_c} test için Šidák düzeyinde (test başına {num(level_c, '.2e')}; "
         f"|z| ≤ {num(two_sided_z(level_c), '.2f')}); yakınsamayan koşu yok."
+    )
+    add("")
+    add(
+        "Sütunlar: *se*, oranın standart hatasıdır; ilki öngörülen kovaryanstan, ikincisi örnekten hesaplanır. "
+        "*%95'i aşan test*, satırın tutarlılık testlerinden (NEES, SSR, ortalama hata) kaçının tek başına %95 "
+        "düzeyini aştığını sayar; bilgi içindir, geçme ölçütü Šidák düzeyidir."
     )
     add("")
     add(f"**{ok_c}/{len(c)} satır GEÇTİ.**")
@@ -402,7 +506,7 @@ def report(a_lines, audit_lines, b, c, d, e, e_noise, bounds) -> tuple[str, bool
         add(
             f"| {name_of(r.row.use_pr)} | {r.row.window_s:g} s | {r.n_pairs} | "
             + tr(
-                f"{s.rmse_m:.4f} | {s.bound_m:.4f} | {interval(r)} | {s.ratio_se:.4f} / {s.ratio_se_empirical:.4f} | "
+                f"{s.rmse_m:.4f} | {s.bound_m:.4f} | {interval(r)} | {se_pair(r)} | "
                 f"{s.nees_mean:.3f} ({s.nees_z:+.2f}) | {s.ssr_per_dof:.5f} ({s.ssr_z:+.2f}) | "
             )
             + f"{p_text(s.bias_p)} | {s.n_not_converged} | {r.max_iterations} | {v.nominal_exceedances} | "
@@ -425,31 +529,39 @@ def report(a_lines, audit_lines, b, c, d, e, e_noise, bounds) -> tuple[str, bool
     add("")
     add(
         "Önceki simülasyonun kestiricisi saat sapmasını pencere boyunca sabit sayar; gerçekte sapma d·(t − t0) "
-        "kadar büyür. Sonuç bir varyans artışı değil, bir sapmadır (bias). Tabloda üç değer yan yana durur: "
-        "gürültüsüz veriden kestirim, kapalı biçimli birinci derece ifade (HᵀWH)⁻¹HᵀW·Δ ve Monte Carlo "
-        f"ortalaması. Satır başına {N_MATCHED} koşu, Doppler + gecikme. Kural (DEC-22): hatalar gürültüsüz "
-        "kestirime göre ortalanır ve eşleşen satır kuralıyla sınanır (artık testi hariç); Šidák düzeyi "
-        f"{n_tests_d} test için {num(level_d, '.2e')} (|z| ≤ {num(two_sided_z(level_d), '.2f')}). "
+        "kadar büyür. Sonuç bir varyans artışı değil, kestirimde bir yanlılıktır (bias). Tabloda üç değer yan "
+        "yana durur: gürültüsüz veriden kestirimin konum hatası, kapalı biçimli birinci derece ifade "
+        "(HᵀWH)⁻¹HᵀW·Δ ve Monte Carlo ortalaması. *Bağıl fark*, ilk ikisinin konum vektörleri arasındaki farkın "
+        "normunun gürültüsüz yanlılığın normuna oranıdır. "
+        f"Satır başına {N_MATCHED} koşu, Doppler + gecikme, yükseklik yardımı yok."
+    )
+    add("")
+    add(
+        "Kural (DEC-22): hatalar gürültüsüz kestirime göre ortalanır ve eşleşen satır kuralıyla sınanır (artık "
+        "testi hariç). Ortalanmış oranın paydası sabit-sapma modelinin kendi sınırıdır (o modelin gürültüsüz "
+        "kestirimdeki Fisher bilgisinin tersi); tutarlı modelin sınırı karşılaştırma için ayrı sütundadır. "
+        f"Šidák düzeyi {n_tests_d} test için {num(level_d, '.2e')} (|z| ≤ {num(two_sided_z(level_d), '.2f')}). "
         "Kapalı biçimin eşiği yoktur."
     )
     add("")
     add(f"**{ok_d}/{len(d)} satır GEÇTİ.**")
     add("")
     add(
-        "| Kayma d [m/s] | Pencere | Gürültüsüz sapma [m] | Kapalı biçim [m] | Bağıl fark | MC ortalama hata [m] | "
-        "Ortalanmış oran [%95 aralığı] | NEES (z) | Ort. hata p | Toplam RMSE [m] | Tutarlı modelin sınırı [m] | "
-        "Yakınsamayan | Sonuç |"
+        "| Kayma d [m/s] | Pencere | Gürültüsüz yanlılık [m] | Kapalı biçim [m] | Bağıl fark | "
+        "MC ortalama hata [m] | Sabit-sapma modelinin sınırı [m] | Ortalanmış oran [%95 aralığı] | "
+        "se (öngörü / örnek) | Ortalanmış NEES (z) | Ortalanmış ort. hata p | %95'i aşan test | "
+        "Toplam RMSE [m] | Tutarlı modelin sınırı [m] | Yakınsamayan | Sonuç |"
     )
-    add("|---|---|---|---|---|---|---|---|---|---|---|---|---|")
+    add("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     for r, v in zip(d, verdicts_d, strict=True):
         s = r.stats
         add(
             tr(
                 f"| {r.row.drift_m_s:g} | {r.row.window_s:g} s | {r.offset_m:.4f} | {r.offset_linear_m:.4f} | "
-                f"{r.offset_rel_diff:.1e} | {r.mean_error_m:.4f} | {interval(r)} | "
-                f"{s.nees_mean:.3f} ({s.nees_z:+.2f}) | "
+                f"{r.offset_rel_diff:.1e} | {r.mean_error_m:.4f} | {s.bound_m:.3f} | {interval(r)} | "
+                f"{se_pair(r)} | {s.nees_mean:.3f} ({s.nees_z:+.2f}) | "
             )
-            + f"{p_text(s.bias_p)} | "
+            + f"{p_text(s.bias_p)} | {v.nominal_exceedances} | "
             + tr(f"{r.rmse_total_m:.3f} | {r.matched_bound_m:.3f} | ")
             + f"{s.n_not_converged} | {mark(v.passed)} |"
         )
@@ -457,6 +569,18 @@ def report(a_lines, audit_lines, b, c, d, e, e_noise, bounds) -> tuple[str, bool
     add(
         "0,5 m/s 1,7e-9 kesirli frekans hatasıdır; 30 ve 300 m/s (1e-7 ve 1e-6) örnek değerlerdir. Gerçekçi "
         "osilatör aralığının kaynağı K2 okumasında doğrulanacak (açık madde, #13)."
+    )
+    add("")
+    cases = "; ".join(
+        f"{num(fd, 'g')} Hz ve {num(pr, 'g')} m ile {num(bias, '.2f')} m"
+        for fd, pr, bias in d_noise
+    )
+    add(
+        "Yanlılığın metre değeri iki gürültü değerinin oranına bağlıdır: kestirici Doppler ile gecikme "
+        "arasındaki çelişkiyi ağırlıklarına göre paylaştırır. 300 s ve 0,5 m/s için gürültüsüz yanlılık: "
+        f"{cases}. Bu gürültü değerleri kaynaklı olmadığı için (DEC-17) tablodaki metre değerleri bir başarım "
+        "sonucu değil, kusurun bu senaryodaki büyüklüğüdür; kalıcı olan, yanlılığın pencereyle ve kaymayla "
+        "büyümesi ve tutarlı modelde hiç bulunmamasıdır."
     )
     add("")
 
@@ -471,26 +595,29 @@ def report(a_lines, audit_lines, b, c, d, e, e_noise, bounds) -> tuple[str, bool
         "bağımsız, sıfır ortalamalı Gauss); ölçümler kaydırılmış yörüngeden doğrusal olmayan modelle üretilir. "
         "Kestirici bu hatayı bilmez. Öngörü: P = (HᵀWH)⁻¹ + A·Σ·Aᵀ. "
         f"Satır başına {N_BLIND} koşu, yükseklik yardımı yok. Kural (DEC-14): oranın %95 aralığı "
-        f"{band(BAND_BLIND)} içinde. NEES ve ortalama hata testi yazılır ama geçme ölçütü değildir, çünkü "
-        "öngörü kovaryansı bir yaklaşıklıktır."
+        f"{band(BAND_BLIND)} içinde. NEES, ortalama hata testi ve yakınsamayan koşu sayısı yazılır ama bu "
+        "tabloda geçme ölçütü değildir: öngörü kovaryansı bir yaklaşıklıktır ve DEC-14 yakınsama koşulunu "
+        f"yalnızca eşleşen satırlar için koyar. Son {len(e_noise)} satır (σ_f = 10, 100 ve 1000 Hz) DEC-22 ile "
+        "eklendi."
     )
     add("")
     add(f"**{ok_e}/{len(verdicts_e)} satır GEÇTİ.**")
     add("")
-    header = (
+    add(
         "| Ölçüm | σ_f [Hz] | Yörünge hatası [m] | Pencere | RMSE [m] | Öngörü [m] | Oran [%95 aralığı] | "
-        "NEES (z) | Ort. hata p | Hatasız sınır [m] | Yakınsamayan | Sonuç |"
+        "se (öngörü / örnek) | NEES (z) | Ort. hata p | %95'i aşan test | Hatasız sınır [m] | Yakınsamayan | "
+        "Sonuç |"
     )
-    add(header)
-    add("|---|---|---|---|---|---|---|---|---|---|---|---|")
+    add("|---|---|---|---|---|---|---|---|---|---|---|---|---|---|")
     for r, v in zip(e + e_noise, verdicts_e, strict=True):
         s = r.stats
         add(
             f"| {name_of(r.row.use_pr)} | {r.row.sigma_fd_hz:g} | {r.row.eph_m:g} | {r.row.window_s:g} s | "
             + tr(
-                f"{s.rmse_m:.2f} | {s.bound_m:.2f} | {interval(r)} | {s.nees_mean:.2f} ({s.nees_z:+.1f}) | "
+                f"{s.rmse_m:.2f} | {s.bound_m:.2f} | {interval(r)} | {se_pair(r)} | "
+                f"{s.nees_mean:.2f} ({s.nees_z:+.1f}) | "
             )
-            + f"{p_text(s.bias_p)} | "
+            + f"{p_text(s.bias_p)} | {v.nominal_exceedances} | "
             + tr(f"{r.matched_bound_m:.2f} | ")
             + f"{s.n_not_converged} | {mark(v.passed)} |"
         )
@@ -499,28 +626,39 @@ def report(a_lines, audit_lines, b, c, d, e, e_noise, bounds) -> tuple[str, bool
     add("")
     add(
         "Doppler, 60 s. Denetimin sütunları yükseklik yardımlı kestiriciden gelir ve yardımın referansı gerçek "
-        "yarıçapın kendisidir; bu yüzden yüksek gürültüde iyimserdir. Son iki sütun yukarıdaki tablonun yardımsız "
-        "satırlarıdır (denetimin sayılarıyla aynı akışta değil, aynı büyüklükte olmaları beklenir)."
+        "yarıçapın kendisidir; bu yüzden yüksek gürültüde iyimserdir. Denetim sayıları A tablosunun kayıtta "
+        "bulunan satırlarından okunur. Yardımsız sütunlar yukarıdaki E tablosunun satırlarıdır; denetimle aynı "
+        "akışta değildir. Son sütun iki Monte Carlo değerinin oranıdır: 1'e yakınsa yardımın etkisi yok, "
+        "1'in altındaysa denetimin değeri yardım yüzünden daha küçük."
     )
     add("")
     add(
         "| σ_f [Hz] | Sınır, yardımsız [m] | Sınır, yardımlı [m] | Denetim: CRB / hatasız RMSE [m] | "
-        "Denetim: 100 m hatada RMSE [m] | Yardımsız öngörü, 100 m [m] | Yardımsız MC, 100 m [m] |"
+        "Denetim: 100 m hatada RMSE [m] | Yardımsız öngörü, 100 m [m] | Yardımsız MC, 100 m [m] | "
+        "Denetim ÷ yardımsız MC |"
     )
-    add("|---|---|---|---|---|---|---|")
-    audit_p6b = {1.0: ("0.49", "0.49", "94.0"), 10.0: ("4.79", "4.76", "91.7")}
-    audit_p6b |= {100.0: ("38.87", "37.59", "86.4"), 1000.0: ("376.91", "374.52", "396.1")}
+    add("|---|---|---|---|---|---|---|---|")
+    audit_p6b = {}
+    for code, line, ok in found:
+        match = P6B_LINE.search(line)
+        if code == "P6b" and ok and match:
+            audit_p6b[float(match["sigma"])] = match
     unaided = {r.row.sigma_fd_hz: r for r in e_noise}
     unaided[1.0] = next(
         r for r in e if not r.row.use_pr and r.row.eph_m == 100.0 and r.row.window_s == 60
     )
     for sigma, free, aided in bounds:
-        crb, rmse0, rmse100 = audit_p6b[sigma]
         r = unaided[sigma]
+        m = audit_p6b.get(sigma)
+        if m is None:
+            crb_cell = rmse100_cell = ratio_cell = "—"
+        else:
+            crb_cell, rmse100_cell = f"{m['crb']} / {m['rmse0']}", m["rmse100"]
+            ratio_cell = f"{float(m['rmse100']) / r.stats.rmse_m:.2f}"
         add(
             tr(
-                f"| {sigma:g} | {free:.2f} | {aided:.2f} | {crb} / {rmse0} | {rmse100} | "
-                f"{r.stats.bound_m:.1f} | {r.stats.rmse_m:.1f} |"
+                f"| {sigma:g} | {free:.2f} | {aided:.2f} | {crb_cell} | {rmse100_cell} | "
+                f"{r.stats.bound_m:.1f} | {r.stats.rmse_m:.1f} | {ratio_cell} |"
             )
         )
     add("")
@@ -571,13 +709,14 @@ def main() -> int:
     it = iter(results)
     a_lines = [(code, line) for code, _, _ in a_tasks for line in next(it)]
     b = {"continued": next(it), "same_data": next(it), "others": [next(it) for _ in F15_SEEDS]}
+    b["expected"] = f15_expected_nees()
     c = [next(it) for _ in c_rows]
     d = [next(it) for _ in d_rows]
     e = [next(it) for _ in e_rows]
     e_noise = [next(it) for _ in e_noise_rows]
 
     audit_lines = {line.rstrip() for line in AUDIT_LOG.read_text(encoding="utf-8").splitlines()}
-    text, ok = report(a_lines, audit_lines, b, c, d, e, e_noise, p6b_bounds())
+    text, ok = report(a_lines, audit_lines, b, c, d, e, e_noise, p6b_bounds(), d_noise_dependence())
     OUT.write_text(text, encoding="utf-8")
     first = next(line for line in text.splitlines() if line.startswith("**Sonuç"))
     print(first.replace("**", ""))
