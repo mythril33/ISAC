@@ -102,6 +102,19 @@ def test_weights_take_one_standard_deviation_per_pair(obs):
         np.testing.assert_allclose(
             weights(same, use_pr=use_pr), weights(obs, use_pr=use_pr), rtol=1e-15
         )
+    # One of the two per pair, the other a single number.
+    mixed = replace(obs, sigma_pr=s_pr)
+    np.testing.assert_allclose(
+        weights(mixed, use_pr=True),
+        np.r_[np.full(obs.n, 1.0 / obs.sigma_rr**2), 1.0 / s_pr**2],
+        rtol=1e-15,
+    )
+    mixed = replace(obs, sigma_rr=s_rr)
+    np.testing.assert_allclose(
+        weights(mixed, use_pr=True),
+        np.r_[1.0 / s_rr**2, np.full(obs.n, 1.0 / obs.sigma_pr**2)],
+        rtol=1e-15,
+    )
 
 
 @pytest.mark.parametrize("use_pr", [False, True])

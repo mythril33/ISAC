@@ -149,6 +149,17 @@ def test_the_mask_is_strict():
     assert visible(overhead, user, up, np.nextafter(90.0, 0.0))[0].size == 1
 
 
+def test_simulate_applies_the_same_strict_mask(walker, user_pos, basis):
+    t = np.arange(0.0, 10.0)
+    obs = simulate(walker, user_pos, basis[2], t, carrier_hz=CARRIER_HZ)
+    lowest = float(obs.elevation.min())
+    assert int(np.sum(obs.elevation == lowest)) == 1
+    # A mask exactly at the lowest elevation drops that pair and no other.
+    fewer = simulate(walker, user_pos, basis[2], t, carrier_hz=CARRIER_HZ, mask_deg=lowest)
+    assert fewer.n == obs.n - 1
+    assert fewer.elevation.min() > lowest
+
+
 def pairs(obs):
     return set(zip(obs.t.tolist(), obs.sat.tolist(), strict=True))
 
@@ -320,6 +331,36 @@ def test_per_pair_values_must_have_one_entry_per_pair(walker, user_pos, basis):
         replace(obs, sigma_pr=np.ones((obs.n, 1)))
     with pytest.raises(ValueError, match="elevation"):
         replace(obs, elevation=obs.elevation[:-1])
+    with pytest.raises(ValueError, match="sigma_rr"):
+        replace(obs, sigma_rr=np.ones(1))  # one value is not broadcast over the pairs
+    for bad in (0.0, -1.0, float("nan"), float("inf")):
+        with pytest.raises(ValueError, match="finite and positive"):
+            replace(obs, sigma_pr=bad)
+        values = np.ones(obs.n)
+        values[3] = bad
+        with pytest.raises(ValueError, match="finite and positive"):
+            replace(obs, sigma_rr=values)
+
+
+def test_per_pair_values_are_a_private_read_only_copy(walker, user_pos, basis):
+    obs = simulate(walker, user_pos, basis[2], np.arange(0.0, 5.0), carrier_hz=CARRIER_HZ)
+    values = np.full(obs.n, 2.0)
+    per_pair = replace(obs, sigma_pr=values)
+    values *= 10.0  # the caller's array changes; the observations must not
+    np.testing.assert_array_equal(per_pair.sigma_pr, np.full(obs.n, 2.0))
+    with pytest.raises(ValueError, match="read-only"):
+        per_pair.sigma_pr[0] = 5.0
+    noisy = add_noise(per_pair, stream(3, "noise"))
+    np.testing.assert_array_equal(noisy.sigma_pr, per_pair.sigma_pr)
+
+
+def test_an_empty_selection_is_an_empty_window(walker, user_pos, basis):
+    obs = simulate(walker, user_pos, basis[2], np.arange(0.0, 5.0), carrier_hz=CARRIER_HZ)
+    per_pair = replace(obs, sigma_rr=np.full(obs.n, 0.1))
+    none = per_pair.select(np.zeros(obs.n, dtype=bool))
+    assert none.n == 0
+    assert none.sat_pos.shape == (0, 3) and none.sigma_rr.shape == (0,)
+    assert add_noise(none, stream(3, "noise")).n == 0
 
 
 def test_noise_follows_the_standard_deviation_of_each_pair(walker, user_pos, basis):
@@ -343,3 +384,10 @@ def test_noise_follows_the_standard_deviation_of_each_pair(walker, user_pos, bas
     a, b = add_noise(same, stream(7, "noise")), add_noise(clean, stream(7, "noise"))
     np.testing.assert_allclose(a.z_rr, b.z_rr, rtol=1e-15, atol=0)
     np.testing.assert_allclose(a.z_pr, b.z_pr, rtol=1e-15, atol=0)
+    # One of the two per pair, the other a single number: each keeps its own values.
+    mixed = add_noise(replace(clean, sigma_pr=sigma_pr), stream(7, "noise"))
+    np.testing.assert_allclose(mixed.z_rr, b.z_rr, rtol=1e-15, atol=0)
+    assert np.std((mixed.z_pr - clean.z_pr)[loud]) > 5 * np.std((mixed.z_pr - clean.z_pr)[~loud])
+    mixed = add_noise(replace(clean, sigma_rr=sigma_rr), stream(7, "noise"))
+    assert np.std((mixed.z_rr - clean.z_rr)[loud]) > 5 * np.std((mixed.z_rr - clean.z_rr)[~loud])
+    assert np.std(mixed.z_pr - clean.z_pr) == pytest.approx(clean.sigma_pr, rel=0.1)

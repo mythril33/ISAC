@@ -48,10 +48,10 @@ Gürültü beyaz ve Gauss'tur; ölçümler arasında bağımsızdır. Standart s
 ## Ölçüm gürültüsü
 
 - Gürültü beyaz ve Gauss'tur; mesafe değişim hızında σ_ρ̇ [m/s], sözde-mesafede σ_ρ [m]. Doppler cinsinden verilen değer σ_ρ̇ = (c / f_c) · σ_f ile çevrilir.
-- `Observations` içindeki `sigma_rr` ve `sigma_pr` ya tek bir sayıdır (bütün çiftlerde aynı) ya da çift başına bir değerdir. Aynı değerler hem gürültüyü çeker (`add_noise`) hem ölçümleri ağırlıklandırır (`fisher.weights`): kestirici gürültü düzeyini bilir.
-- `Observations.elevation`, her çiftin maskenin uygulandığı geometrideki yükseliş açısıdır [derece].
+- `Observations` içindeki `sigma_rr` ve `sigma_pr` ya tek bir sayıdır (bütün çiftlerde aynı) ya da çift başına bir değerdir; sonlu ve pozitif olmalıdır. `add_noise` gürültüyü bu değerlerle çeker, `fisher.weights` ölçümleri bu değerlerle ağırlıklandırır: kestirici gürültü düzeyini bilir. Bu ancak değerler gürültü çekilmeden önce konursa doğrudur. Sıra: `simulate` (gürültüsüz), çift başına değerleri koyma, `select`, en son `add_noise`. Kod, gürültülü veride değerlerin sonradan değiştirilmesini ya da ikinci bir `add_noise` çağrısını engellemez.
+- `Observations.elevation`, her çiftin maskenin uygulandığı geometrideki yükseliş açısıdır [derece]. `simulate` hesaplar; başka alanlar değiştirilirse yeniden hesaplanmaz.
 - `Observations.select`, bir çift alt kümesini seçer; gürültü modelinin eşiğinin altında kalan çiftler böyle çıkarılır.
-- Gürültünün sinyal parametrelerinden hesabı `src/leoloc/noise.py` içindedir (#14a): gecikme ve Doppler için tek gözlemli Cramér-Rao sınırları, düz spektrum ve düz zarf için RMS genişlikleri, E/N0 = C/N0 · T · (referans sinyalin enerji payı), eğik mesafeyle ters kare yasası ve eşik işareti. Varsayımlar o dosyanın başında yazılıdır: E yalnızca bilinen (referans) sinyalin enerjisidir; gecikme-Doppler çapraz terimi sıfırdır; Doppler gözlem boyunca sabittir ya da dengelenmiştir; sınırlar yalnızca eşiğin üstünde geçerlidir; taşıyıcı fazı kullanılmaz.
+- Gürültünün sinyal parametrelerinden hesabı `src/leoloc/noise.py` içindedir (#14a): gecikme ve Doppler için tek gözlemli Cramér-Rao sınırları, düz spektrum ve düz zarf için RMS genişlikleri, E/N0 = C/N0 · T · (referans sinyalin enerji payı), eğik mesafeyle ters kare yasası ve eşik işareti. Tanımlar ve varsayımlar o dosyanın başında yazılıdır: E/N0 bir orandır (dB değil), N0 tek yanlıdır; E yalnızca bilinen (referans) sinyalin enerjisidir; RMS genişlikleri referans sinyalin kendi enerji dağılımının standart sapmalarıdır; gecikme-Doppler çapraz terimi sıfırdır (zaman ile anlık frekans sinyal enerjisi altında ilişkisizse; simetrik spektrum ve simetrik zarf yetmez, doğrusal chirp karşı örnektir); referans sinyal tek bir bilinmeyen fazla, bütün süre boyunca uyumlu işlenir; Doppler gözlem boyunca sabittir ya da dengelenmiştir; dar bant modeli geçerlidir (bant genişliği × süre × |mesafe değişim hızı| / c, 1'den çok küçük); sınırlar yalnızca eşiğin üstünde geçerlidir; taşıyıcı fazı kullanılmaz. Değerler tek yönlüdür (aşağı bağlantı).
 - Bu katmanda senaryo değeri yoktur: her parametre zorunlu argümandır. Kaynaklı parametre değerleri, link bütçesi ve sonuç eğrileri K2 okumasından sonraya kalır (DEC-17, #14b).
 
 ## Yükseliş açısı maskesi
@@ -80,4 +80,7 @@ Bu çekirdek şunları içermez:
 - tek bir ölçümün integrasyon süresi içinde Doppler'in değişmesinin etkisi (ölçüm, o andaki anlık değerdir);
 - ölçümler arası ilişkili gürültü;
 - kaynaklı gürültü değerleri: baseline tablolarında σ bütün ölçümlerde aynıdır (1 Hz ve 3 m, önceki simülasyonun sabitleri). Kod çift başına σ taşıyabilir ve onu sinyal parametrelerinden hesaplayabilir (yukarıda "Ölçüm gürültüsü"), ama hangi değerlerin kullanılacağı henüz belirlenmedi (DEC-17);
-- anten örüntüsü, atmosferik zayıflama ve uydunun güç denetimi (C/N0 yasası yalnızca serbest uzay yayılımıdır).
+- anten örüntüsü, atmosferik zayıflama ve uydunun güç denetimi (C/N0 yasası yalnızca serbest uzay yayılımıdır ve çağıranın verdiği mesafeyi kullanır);
+- gecikme ve Doppler kestiricisinin kendisi: gürültü Cramér-Rao sınırı düzeyinde çekilirse etkin bir kestirici ve eşiğin altında aykırı değer olmadığı varsayılmış olur;
+- aynı çiftin gecikme ve Doppler hataları arasındaki ilişki (ağırlıklar köşegendir);
+- gözlem süresi içinde mesafe kayması (range walk).

@@ -75,7 +75,7 @@ def jacobian(
 
 def _inverse_variance(sigma: float | np.ndarray, n: int) -> np.ndarray:
     if np.ndim(sigma) == 0:
-        return np.full(n, 1.0 / sigma**2)
+        return np.full(n, 1.0 / float(sigma) ** 2)
     return 1.0 / np.asarray(sigma, dtype=float) ** 2
 
 

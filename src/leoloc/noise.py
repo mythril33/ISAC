@@ -1,23 +1,46 @@
 """Measurement noise from signal parameters: the formula layer (issue #14, part 14a; DEC-17).
 
-Single-pulse Cramer-Rao bounds on delay and Doppler for a known signal in white Gaussian noise,
-and their conversion to pseudorange and range-rate standard deviations. No scenario value lives
-here: every parameter is a required argument, because the sourced values are part 14b (after K2).
+Single-observation Cramer-Rao bounds on delay and Doppler for a known signal in white Gaussian
+noise, and their conversion to one-way (downlink) pseudorange and range-rate standard
+deviations. No scenario value lives here: every parameter is a required argument, because the
+sourced values are part 14b (after K2).
 
     sigma_tau = 1 / (2 pi beta sqrt(2 E / N0))        beta: RMS bandwidth [Hz]
     sigma_f   = 1 / (2 pi T_rms sqrt(2 E / N0))       T_rms: RMS duration [s]
 
+Definitions:
+
+- E / N0 is a ratio, not decibels: received power of the reference signal times its duration,
+  over the one-sided noise density N0 = k T_sys. In C/N0 terms, E / N0 = C/N0 [Hz] x T [s] x the
+  reference signal's share of the energy. An in-band signal-to-noise ratio has to be multiplied
+  by bandwidth x duration first.
+- beta and T_rms are standard deviations of the reference signal's own energy over frequency and
+  over time, about their centroids. ``rms_bandwidth_flat`` and ``rms_duration_flat`` hold only
+  for one contiguous, uniformly filled band or interval; a comb or a burst pattern has its own
+  values.
+- The bounds already include an unknown carrier phase and an unknown amplitude.
+
 Assumptions, all of which must hold for the numbers to mean anything:
 
-- E is the energy of the known (reference) part of the signal only; data symbols do not count.
-- The delay-Doppler cross term of the Fisher information is zero (true when the signal's
-  time-frequency moment vanishes, for example a symmetric spectrum and a symmetric envelope).
+- E is the energy of the known (reference) part of the signal only; data symbols do not count
+  unless they have been decoded.
+- The delay-Doppler cross term of the Fisher information is zero. That is the case when time and
+  instantaneous frequency are uncorrelated under the signal's energy, for example a real
+  envelope without frequency modulation. A symmetric spectrum and a symmetric envelope are not
+  enough: a linear chirp has both and a large cross term. A cross term also correlates the delay
+  and Doppler errors of one measurement pair, which the diagonal weights of this package ignore.
+- The reference signal is processed coherently over the whole duration behind T_rms, with one
+  unknown phase. With a separate phase per burst, only the information of each burst adds.
 - The Doppler shift is constant over the observation, or its change has been compensated. In Ku
   band a LEO Doppler rate reaches kilohertz per second, so this limits the usable duration.
+- Narrowband model, no range walk: bandwidth x duration x |range rate| / c is far below one. At
+  6.3 km/s that product is 0.1 for 5 MHz x 1 ms and 2 for 100 MHz x 1 ms.
 - The bounds are reached only above a threshold E/N0; below it the estimator leaves the main lobe
   of the ambiguity function and the bound is far too small. ``above_threshold`` marks the
   measurements to drop; the threshold value itself is an input.
 - Carrier phase is not used: the delay bound is the envelope (group delay) bound.
+- These are lower bounds. Drawing measurement noise at them assumes an efficient delay and
+  Doppler estimator and no outliers.
 """
 
 import math
@@ -46,7 +69,7 @@ def energy_to_noise(c_over_n0_hz, duration_s, reference_fraction):
     """E / N0 (a ratio) of the reference signal: C/N0 [Hz] times the duration [s] times the
     fraction of the transmitted energy that the known reference signal carries."""
     fraction = np.asarray(reference_fraction, dtype=float)
-    if np.any((fraction <= 0.0) | (fraction > 1.0)):
+    if not np.all((fraction > 0.0) & (fraction <= 1.0)):  # written so that NaN is refused
         raise ValueError("reference_fraction must be in (0, 1]")
     return np.asarray(c_over_n0_hz, dtype=float) * np.asarray(duration_s, dtype=float) * fraction
 
@@ -79,7 +102,7 @@ def pseudorange_sigma_m(delay_sigma):
 
 
 def range_rate_sigma_m_s(doppler_sigma, carrier_hz):
-    """Range-rate standard deviation [m/s] of a Doppler standard deviation [Hz]."""
+    """One-way range-rate standard deviation [m/s] of a Doppler standard deviation [Hz]."""
     return C / np.asarray(carrier_hz, dtype=float) * np.asarray(doppler_sigma, dtype=float)
 
 

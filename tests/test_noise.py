@@ -31,6 +31,9 @@ def test_textbook_value_100_mhz_flat_spectrum_at_10_db():
 def test_single_ssb_values_of_bachl_et_al():
     # arXiv:2608.10270: RMS duration 39 us, RMS bandwidth 1.96 MHz, 830 resource elements at 0 dB
     # each; the paper states 101 Hz and 0.60 m. The inputs are rounded, so agreement is to 1 %.
+    # The 830 elements are all occupied elements of the SS/PBCH block: the paper assumes the
+    # PBCH has been decoded, so its payload counts as known. This checks the formula, not the
+    # paper's choice; with the pilots alone the energy and the RMS widths are different.
     e_over_n0 = 830 * noise.from_db(0.0)
     sigma_f = noise.doppler_sigma_hz(39e-6, e_over_n0)
     sigma_rho = noise.pseudorange_sigma_m(noise.delay_sigma_s(1.96e6, e_over_n0))
@@ -65,6 +68,12 @@ def test_energy_to_noise_is_power_times_time_times_reference_share():
         noise.energy_to_noise(1e5, 1e-3, 0.0)
     with pytest.raises(ValueError, match="reference_fraction"):
         noise.energy_to_noise(1e5, 1e-3, 1.5)
+    # The whole signal may be the reference; one bad entry of an array is enough to refuse it.
+    assert noise.energy_to_noise(1e5, 1e-3, 1.0) == pytest.approx(100.0)
+    with pytest.raises(ValueError, match="reference_fraction"):
+        noise.energy_to_noise(1e5, 1e-3, np.array([0.5, 1.5]))
+    with pytest.raises(ValueError, match="reference_fraction"):
+        noise.energy_to_noise(1e5, 1e-3, float("nan"))
 
 
 def test_c_over_n0_follows_the_inverse_square_law():
@@ -84,8 +93,10 @@ def test_conversions_to_range_and_range_rate():
 
 
 def test_threshold_keeps_the_boundary():
-    flags = noise.above_threshold(np.array([9.99, 10.0, 10.01]), 10.0)
+    # 100 as a ratio is 20 dB: a threshold read as decibels would give other flags.
+    flags = noise.above_threshold(np.array([99.9, 100.0, 100.1]), 100.0)
     assert flags.tolist() == [False, True, True]
+    assert noise.above_threshold(np.array([15.0, 25.0]), 20.0).tolist() == [False, True]
 
 
 def test_functions_accept_arrays_per_measurement():
@@ -104,7 +115,7 @@ def test_per_pair_noise_from_the_formulas_gives_a_consistent_estimator(walker, u
         walker, user_pos, basis[2], np.arange(0.0, 10.0), carrier_hz=CARRIER_HZ, clock=clock
     )
     slant = np.linalg.norm(clean.sat_pos - user_pos, axis=1)
-    c_over_n0 = noise.c_over_n0_at_range(noise.from_db(50.0), 550e3, slant)
+    c_over_n0 = noise.c_over_n0_at_range(noise.from_db(70.0), 550e3, slant)
     e_over_n0 = noise.energy_to_noise(c_over_n0, 1e-3, 0.1)
     sigma_pr = noise.pseudorange_sigma_m(
         noise.delay_sigma_s(noise.rms_bandwidth_flat(5e6), e_over_n0)
