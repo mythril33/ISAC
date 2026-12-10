@@ -5,6 +5,8 @@ Her satır 2000 rastgele geometrinin karekök ortalamasıdır (RMS, metre).
 Sütunlar: konum = konum hatası; öz = hesaplanan gecikmenin hatası, öz-konumlayan
 terminal; bilen = aynı hata, konumunu bilen terminal; saat = b - b_kestirim;
 artık = servis uydusunun uydurma artığı
+Kabuller: servis uydusu en yakın uydudur; 4. durumdaki hata yönü her uydu için
+rastgele bir yatay yöndür (gerçek yörünge-boyu yön değil); tek tohum.
 
 Yükseklik maskesi 20°
 durum                                           konum       öz    bilen     saat    artık
@@ -20,4 +22,5 @@ durum                                           konum       öz    bilen     saa
 3 bütün uydulara ortak zaman ofseti              0.00     0.00     0.00     0.00     0.00
 4 uydudan uyduya bağımsız along-track           84.76    52.41    36.03    35.12    32.95
 
-Özdeşlikten en büyük sapma (bütün koşular): 1.6e-10 m
+Tanım özdeşliğinden en büyük sapma (bütün koşular): 1.6e-10 m
+Yakınsamayan koşu sayısı (bütün koşular): 0

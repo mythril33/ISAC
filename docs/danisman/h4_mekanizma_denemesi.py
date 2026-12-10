@@ -20,6 +20,10 @@ işidir (PLAN.md, N2 ve sonrası; K2 kapısından sonra).
 Özdeşlik (her koşuda denetlenir):
     d_hesap - d_gerçek = (b - b_kestirim) - servis uydusunun uydurma artığı
 
+Bu bir tanım özdeşliğidir: artığın tanımından ve ölçümün gürültüsüz olmasından çıkar, fiziksel
+bir sonuç değildir. Denetim yalnızca betiğin kendi hesabını sınar. Ölçüm gürültüsü n_s varsa
+sağ tarafa + n_s eklenir.
+
 Yalnızca numpy kullanır. Çalıştırma (depo kökünden):
     python3 docs/danisman/h4_mekanizma_denemesi.py > docs/danisman/h4_mekanizma_ciktisi.txt
 """
@@ -67,13 +71,14 @@ def kestir(inanilan_konum, rho, x0):
         adim = np.linalg.lstsq(jac, rho - (mesafe + x[3]), rcond=None)[0]
         x += adim
         if np.linalg.norm(adim) < 1e-7:
-            break
-    return x
+            return x, True
+    return x, False
 
 
 def kos(durum, maske_derece):
     rng = np.random.default_rng([TOHUM, DURUMLAR.index(durum), int(maske_derece)])
     satirlar = []
+    yakinsamayan = 0
     for _ in range(N_KOSU):
         p_u, p_s, yatay = uydular(rng, maske_derece)
         b = rng.normal() * 300.0  # terminal saat sapması [m]
@@ -97,7 +102,8 @@ def kos(durum, maske_derece):
 
         inanilan = p_s + yorunge_hatasi  # terminalin inandığı (yayınlanan) uydu konumları
         rho = mesafe + b + ortak_zaman  # ölçümler gerçek geometriden gelir
-        x = kestir(inanilan, rho, np.r_[p_u + rng.normal(size=3) * 1e3, 0.0])
+        x, yakinsadi = kestir(inanilan, rho, np.r_[p_u + rng.normal(size=3) * 1e3, 0.0])
+        yakinsamayan += not yakinsadi
 
         d_gercek = mesafe[servis]
         d_oz = np.linalg.norm(inanilan[servis] - x[:3])  # öz-konumlayan terminal
@@ -111,7 +117,7 @@ def kos(durum, maske_derece):
         )
     s = np.array(satirlar)
     kok = np.sqrt(np.mean(s[:, :5] ** 2, axis=0))
-    return kok, s[:, 5].max()
+    return kok, s[:, 5].max(), yakinsamayan
 
 
 def main():
@@ -122,17 +128,22 @@ def main():
     print("Sütunlar: konum = konum hatası; öz = hesaplanan gecikmenin hatası, öz-konumlayan")
     print("terminal; bilen = aynı hata, konumunu bilen terminal; saat = b - b_kestirim;")
     print("artık = servis uydusunun uydurma artığı")
+    print("Kabuller: servis uydusu en yakın uydudur; 4. durumdaki hata yönü her uydu için")
+    print("rastgele bir yatay yöndür (gerçek yörünge-boyu yön değil); tek tohum.")
     en_buyuk = 0.0
+    yakinsamayan = 0
     for maske in (20.0, 10.0):
         print()
         print(f"Yükseklik maskesi {maske:.0f}°")
         print(f"{'durum':44s} {'konum':>8s} {'öz':>8s} {'bilen':>8s} {'saat':>8s} {'artık':>8s}")
         for durum in DURUMLAR:
-            kok, sapma = kos(durum, maske)
+            kok, sapma, kalan = kos(durum, maske)
             en_buyuk = max(en_buyuk, sapma)
+            yakinsamayan += kalan
             print(f"{durum:44s} " + " ".join(f"{v:8.2f}" for v in kok))
     print()
-    print(f"Özdeşlikten en büyük sapma (bütün koşular): {en_buyuk:.1e} m")
+    print(f"Tanım özdeşliğinden en büyük sapma (bütün koşular): {en_buyuk:.1e} m")
+    print(f"Yakınsamayan koşu sayısı (bütün koşular): {yakinsamayan}")
 
 
 if __name__ == "__main__":

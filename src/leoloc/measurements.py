@@ -103,23 +103,21 @@ def simulate(
     clock: Clock | None = None,
     along_track_m: np.ndarray | None = None,
     rng: np.random.Generator | None = None,
-    theta0_rad: float = 0.0,
 ) -> Observations:
     """Simulate range-rate and pseudorange measurements over the epochs ``t``.
 
     ``along_track_m`` is the true along-track displacement of every satellite from its believed
     orbit (length ``walker.n_sats``); visibility follows the true geometry. With ``rng=None`` the
-    measurements are noise free.
+    measurements are noise free. The Earth rotation angle is zero at t = 0 and the rate is
+    ``OMEGA_EARTH``: the defaults of ``propagate_ecef``, which ``along_track_design`` also uses.
     """
     clock = Clock() if clock is None else clock
     t = np.atleast_1d(np.asarray(t, dtype=float))
-    believed_pos, believed_vel = propagate_ecef(walker, t, theta0_rad=theta0_rad)
+    believed_pos, believed_vel = propagate_ecef(walker, t)
     if along_track_m is None:
         true_pos, true_vel = believed_pos, believed_vel
     else:
-        true_pos, true_vel = propagate_ecef(
-            walker, t, along_track_m=along_track_m, theta0_rad=theta0_rad
-        )
+        true_pos, true_vel = propagate_ecef(walker, t, along_track_m=along_track_m)
     ti, ki = visible(true_pos, user_pos, up, mask_deg)
     rng_true, _, rr_true = geometry(true_pos[ti, ki], true_vel[ti, ki], user_pos)
     sigma_rr = C / carrier_hz * sigma_fd_hz

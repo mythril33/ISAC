@@ -2,9 +2,9 @@
 
 > Bu dosya, danışmana verilecek belgenin depodaki kopyasıdır (10 Aralık 2026 sürümü). PDF ve Word sürümleri adaydadır. Ad alanları bilerek boştur: depo herkese açıktır. Görüşmenin yanıtları [`GORUSME_KAYIT_FORMU.md`](GORUSME_KAYIT_FORMU.md) ile kayda girer.
 
-9 Aralık 2026 · Aday: \_\_\_\_\_\_\_\_ · Danışman: \_\_\_\_\_\_\_\_
+10 Aralık 2026 · Aday: \_\_\_\_\_\_\_\_ · Danışman: \_\_\_\_\_\_\_\_
 
-*Bu belgeyi ve dayandığı çalışmayı aday ile yapay zekâ asistanı (Claude) birlikte yürütüyor. Denetimi, kod çekirdeğini ve literatür ön okumasını asistan yaptı; yön önerisi de bu denetimden çıktı. Aday yönü koşullu onayladı ve kararları verdi. Literatür değerlendirmeleri, aday tam metinleri okuyana kadar geçicidir.*
+*Bu belgeyi ve dayandığı çalışmayı aday ile yapay zekâ asistanı (Claude) birlikte yürütüyor. Denetimi, kod çekirdeğini, literatür ön okumasını ve bu belgenin taslağını asistan yaptı; yön önerisi de bu denetimden çıktı. Aday işi yönlendirdi, kararları verdi ve yönü koşullu onayladı. Literatür değerlendirmeleri, aday tam metinleri okuyana kadar geçicidir.*
 
 ## Kararlar ve sorular
 
@@ -72,7 +72,7 @@ GNSS karıştırmaya ve aldatmaya açıktır, kapalı alanda da yoktur. O zaman 
 
 - **H3.** Gecikmede radyal yörünge hatası ile uyduya özgü zaman ofseti yalnızca geçiş boyunca değişen geometriyle ayrışır.
 
-- **H4.** Yörünge hatası uplink zamanlamasını, konum kestirimini bozduğundan daha az bozar. Yörünge hatasının bir konum kaymasıyla açıklanabilen kısmı kestirilen konuma geçer ve aynı efemerisle hesaplanan gecikmede söner. Sönmeyen kısım iki terimdir: saat sapmasının kestirim hatası ve uydudan uyduya bağımsız hataların bıraktığı uydurma artığı. H4 gerekçeli bir sanıdır ve yönü belli değildir: tek anlık basit bir denemede, bütün uydular aynı yönde kaymışsa gecikme hatası sıfır, hatalar uydudan uyduya bağımsızsa konum hatasıyla aynı mertebede çıktı (Ek A).
+- **H4.** Yörünge hatası uplink zamanlamasını, konum kestirimini bozduğundan daha az bozar. Yörünge hatasının bir konum kaymasıyla açıklanabilen kısmı kestirilen konuma geçer ve aynı efemerisle hesaplanan gecikmede söner. Sönmeyen kısım iki terimdir: saat sapmasının kestirim hatası ve uydudan uyduya bağımsız hataların bıraktığı uydurma artığı. H4 gerekçeli bir sanıdır ve yönü belli değildir: tek anlık basit bir denemede, bütün uydular aynı yönde kaymışsa gecikme hatası sıfır, hatalar uydudan uyduya bağımsız ve yatay yöndeyse konum hatasıyla aynı mertebede çıktı (Ek A).
 
 H2 ve H3 uydu saat artıklarını (N5 ve N4) gerektirir. Asgari tezde uydu saatleri bilinen sayılır; bunun değişip değişmeyeceği soru 2'dedir.
 
@@ -98,7 +98,7 @@ Uyduya özgü yörünge ve saat hataları, önsel dağılımı olan nuisance par
 
 Asistan 26 kaynağı (dokuzu 3GPP belgesi) tam metinden ya da ilgili maddelerinden okudu. Kararları taşıyan 11 kayıt, başka yapay zekâ ajanlarının çürütme okumasından da geçti: 88 iddiadan 82'si doğrulandı (Ek B). Aday, en az okuma listesini (8 kalem) K2'ye kadar kendisi okuyacak; o zamana kadar aşağıdaki hükümler geçicidir.
 
-- **Tanımlanabilirlik.** Emenonye vd. en az uydu ve zaman dilimi sayısını Fisher matrisinin pozitif tanımlılığıyla veriyor; yörüngeler biliniyor ya da baz istasyonlarıyla çapalanıyor. Asistanın hesabına göre aynı tek uydu düzeni gerçek bir geçişte 10⁵ ile 4·10¹² arasında koşul sayısı veriyor: pozitif tanımlı olmak iyi koşullu olmak değildir. Açık görünen: yapılandırılmış yörünge hatası ve önsel altında koşullanma haritası.
+- **Tanımlanabilirlik.** Emenonye vd. en az uydu ve zaman dilimi sayısını Fisher matrisinin pozitif tanımlılığıyla veriyor; yörüngeler biliniyor ya da baz istasyonlarıyla çapalanıyor. Asistanın hesabına göre aynı tek uydu düzeni, seçilen bir başucu geçişinde (en yüksek nokta 89,6°) 10⁵ ile 4·10¹² arasında koşul sayısı veriyor: pozitif tanımlı olmak iyi koşullu olmak değildir. Açık görünen: yapılandırılmış yörünge hatası ve önsel altında koşullanma haritası.
 
 - **GNSS'siz uplink ve H4.** GNSS'siz konumdan ön-düzeltme birkaç çalışmada var, ama efemeris ya tam biliniyor ya da hatalar bağımsız toplanıyor. H4'ü kapsayan kaynak bulunamadı; en ayırt edici aday budur. Açık görünen: yörünge ve saat hatasını önselli hibrit sınırla, çok uyduyla ön-düzeltme hatasına taşımak.
 
@@ -114,7 +114,7 @@ Kapı tarihleri tahminidir: K1 yön ve çerçeve, K2 literatür, K3 tanımlanabi
 
 **Asgari tez:** M0–M4, M5'ten yalnızca uplink analizi (S1), M6 ön seminer ve M7 tez yazımı; yörünge hatası aşamaları N0–N3, sınanan hipotezler H1 ve H4. Süre kalırsa uydu saat artıkları (N4–N5; H2 ve H3), kalibrasyon ve S2 eklenir. Süre yetmezse önce N4–N5 ve kalibrasyon, sonra S2 çıkarılır; gerekirse yörünge hatası modeli N3 yerine N2'de durur.
 
-**Önceki çalışma ve riskler.** Eylül–Kasım 2026 malzemesinin önemli kısmı yapay zekâ yardımıyla yazıldı. Aralık'ta aday ile asistan bu malzemeyi birlikte denetledi ve bazı sonuçları kusurlu buldu (Ek C). Kod sıfırdan, testlerle kuruluyor: kusursuz efemeris çekirdeği (N0) hazır ve denetimin 39 deterministik sayısının hepsini yeniden üretiyor. En büyük risk teknik değil, kapsam kaymasıdır (Ek D).
+**Önceki çalışma ve riskler.** Eylül–Kasım 2026 malzemesinin önemli kısmı yapay zekâ yardımıyla yazıldı. Aralık'ta aday ile asistan bu malzemeyi birlikte denetledi (denetimi asistan yürüttü; aday yönlendirdi ve sonuçları onayladı) ve bazı sonuçları kusurlu buldu (Ek C). Kod sıfırdan, testlerle kuruluyor: kusursuz efemeris çekirdeği (N0) hazır ve denetimin deterministik sayılarını yeniden üretiyor (49 karşılaştırma satırının 49'u geçiyor). En büyük risk teknik değil, kapsam kaymasıdır (Ek D).
 
 ## Ekler
 
@@ -134,7 +134,7 @@ b_u(t) &= b_0+d_u\,(t-t_0), \qquad b_k(t)=b_{k,0}+d_k\,(t-t_0)
 
 Burada p_u terminal konumudur. p_k ve v_k, yayınlanan efemeristen hesaplanan uydu konumu ve hızıdır; e_k bunlara göre yörünge hatasıdır (radyal, along-track ve cross-track bileşenli; along-track bileşeni zamanla büyüyebilir). u\_{k,n}, terminalden gerçek uydu konumuna (p_k + e_k) birim görüş vektörüdür; t_0 referans epoktur. b sapmayı, d kaymayı gösterir; u alt indisi terminal saatini, k alt indisi k'inci uydunun saat artığını belirtir. Önceki koddaki tutarsızlık (Ek C) burada giderilmiştir: iki saat de sapma ve kaymayla birlikte yazılır.
 
-Ölçüm gürültüsü sabit varsayılmaz; referans sinyalin bant genişliği, süresi ve C/N0 değerinden türetilir. Ölçüm sinyali henüz seçilmedi: N0 aşaması Bachl vd.'nin SSB modeline dayanıyor, TR 38.742'nin DL-TDOA değerlendirmesi ise DL-PRS varsayıyor. Bölüm 2'deki 1 km sayısıyla karşılaştırma bu fark belirtilerek yapılacak.
+Ölçüm gürültüsü sabit varsayılmaz; referans sinyalin bant genişliği, süresi ve C/N0 değerinden türetilir. Ölçüm sinyali henüz seçilmedi: N0 aşamasının gürültü modeli Bachl vd.'nin SSB modeline dayandırılacak, TR 38.742'nin DL-TDOA değerlendirmesi ise DL-PRS varsayıyor. Hazır olan N0 çekirdeği şimdilik önceki simülasyonun sabit gürültüsüyle (1 Hz, 3 m) yalnızca denetim sayılarını yeniden üretiyor. Bölüm 2'deki 1 km sayısıyla karşılaştırma bu fark belirtilerek yapılacak.
 
 **Sınır.** Konum ve terminal saati θ = \[p_u, b_0, d_u\] ilgilenilen parametrelerdir; uyduya özgü yörünge ve saat hataları η, önsel kovaryansı Σ_η olan nuisance parametreleridir. İncelenen büyüklük eşdeğer Fisher bilgisidir:
 
@@ -146,17 +146,17 @@ $$\mathbf J_e=\mathbf J_{\theta\theta}-\mathbf J_{\theta\eta}\big(\mathbf J_{\et
 
 **Doğrulama (SQ2).** Hata modelini kullanan Gauss-Newton MAP kestirici Monte Carlo ile çalıştırılır: RMSE/sınır oranı ve NEES tutarlılığı ölçülür. Karşılaştırma yöntemi, efemerise olduğu gibi güvenen ağırlıklı en küçük kareler ve onun birinci mertebe hata öngörüsüdür.
 
-**Haberleşmeye kapalı döngü (S1, SQ3).** Hesaplanan gecikmenin hatası iki terimdir: saat sapmasının kestirim hatası ve uydurma artığı. Frekans hatası da iki terimdir: Doppler ön-düzeltme hatası ve terminalin kendi frekans kestirimindeki hata. İki başarı ölçüsü ayrı raporlanır. Ağdaki fiziksel hizalama PRACH toleransıyla karşılaştırılır. 3GPP test referansından sapma ise alt taşıyıcı aralığı başına TS 38.133 ve TS 38.101-5 gereksinimleriyle karşılaştırılır; test referansı gerçek konum ve yayınlanan efemerisle kurulduğundan, kestirimin emdiği yörünge hatası orada terminalin hatası sayılır.
+**Haberleşmeye kapalı döngü (S1, SQ3).** Hesaplanan gecikmenin hatası üç terimdir: saat sapmasının kestirim hatası, servis uydusunun uydurma artığı (ters işaretle) ve o ölçümün gürültüsü. Gürültüsüz durumda ilk ikisi kalır. Frekans hatası da iki terimdir: Doppler ön-düzeltme hatası ve terminalin kendi frekans kestirimindeki hata. İki başarı ölçüsü ayrı raporlanır. Ağdaki fiziksel hizalama PRACH toleransıyla karşılaştırılır. 3GPP test referansından sapma ise alt taşıyıcı aralığı başına TS 38.133 ve TS 38.101-5 gereksinimleriyle karşılaştırılır; test referansı gerçek konum ve yayınlanan efemerisle kurulduğundan, kestirimin emdiği yörünge hatası orada terminalin hatası sayılır.
 
-**H4 için ilk deneme.** Asistan mekanizmayı en basit modelle bir kez denedi (`docs/danisman/h4_mekanizma_denemesi.py`): tek an, yalnızca gecikme ölçümü, gürültü yok, 18 uydu, 20° maske, rastgele geometri, 100 m hata; değerler 2000 geometrinin RMS'idir. Bu bir tez sonucu değildir.
+**H4 için ilk deneme.** Asistan mekanizmayı en basit modelle bir kez denedi (`docs/danisman/h4_mekanizma_denemesi.py`): tek an, yalnızca gecikme ölçümü, gürültü yok, 18 uydu, 20° maske, rastgele geometri, 100 m hata; servis uydusu en yakın uydu. Değerler tek tohumla 2000 geometrinin RMS'idir. Bu bir tez sonucu değildir.
 
 | Hata türü | Konum hatası | Gecikme hatası: öz-konumlayan terminal | Gecikme hatası: konumunu bilen terminal |
 |---|---|---|---|
 | Bütün uydular aynı vektörle kaymış | 100 m | 0 m | 58 m |
 | Bütün mesafelere aynı miktar eklenmiş | 0 m | 100 m | 100 m |
-| Uydudan uyduya bağımsız along-track | 86 m | 65 m | 27 m |
+| Uydudan uyduya bağımsız, her uyduda rastgele yatay yönde | 86 m | 65 m | 27 m |
 
-Ortak kaymada H4 tam tutuyor. Bağımsız hatada tutmuyor; hatanın çoğu saat sapmasının kestirim hatasından geliyor. Yayınlanan efemerisin hatası büyük ölçüde uydudan uyduya bağımsız olduğu için ikinci durum gerçeğe daha yakındır (bizim değerlendirmemiz). Çok anlı gözlemin, Doppler ölçümünün ve uydu sayısının bu sonucu nasıl değiştirdiği henüz hesaplanmadı; tezin işidir.
+Ortak kaymada H4 tam tutuyor. Bağımsız yatay hatada, servis uydusu en yakın uydu iken tutmuyor: öz-konumlayan terminalin gecikme hatası konum hatasıyla aynı mertebede ve konumunu bilen terminalinkinden büyük. Konumunu bilen terminalin 27 m'si bu iki kabule bağlıdır: onun hatası, servis uydusunun kendi yörünge hatasının görüş doğrultusundaki bileşenidir. 20° maskede hatanın büyük kısmı saat sapmasının kestirim hatasından geliyor (49 m; uydurma artığı 29 m); 10° maskede iki terim yakın (35 ve 33 m). Yayınlanan efemerisin hatası büyük ölçüde uydudan uyduya bağımsız olduğu için ikinci durum gerçeğe daha yakındır (bizim değerlendirmemiz). Çok anlı gözlemin, Doppler ölçümünün, uydu sayısının, hata yönünün ve servis uydusu seçiminin bu sonucu nasıl değiştirdiği henüz hesaplanmadı; tezin işidir.
 
 **Bant gerekçesi (soru 3).** Doppler'in hız karşılığı frekansla ölçeklenir: 1 Hz, 2 GHz'te 0,15 m/s, önceki simülasyonun kullandığı 11,325 GHz'te 0,026 m/s eder. Ayrıca Ku/Ka belirtimleri bir terminalin aynı anda birden çok uyduyu dinlemesini desteklemiyor (Menzione vd. 2026). Bu yüzden S-bant birincil senaryo, Ku-bant duyarlılık durumu olarak öneriliyor.
 
@@ -186,7 +186,7 @@ Kod Python ve numpy ile, testli, sabit tohumlu (seed) ve açık kaynak olarak ya
 
 | Boşluk | Bilinen (en yakın çalışmalar) | Açık görünen |
 |---|---|---|
-| G1 Tanımlanabilirlik | Emenonye, Dhillon ve Buehrer (IEEE TIT 2025) ile Emenonye, Hussain, Dhillon ve Buehrer (IEEE TIT 2026): FIM'in pozitif tanımlılığıyla en az uydu ve zaman dilimi sayısı. Yörüngeler ya biliniyor ya da 5G baz istasyonlarıyla çapalanıyor; koşul sayısı analizi yok. Efemeris önselli hibrit CRB türü de yeni değil. 3GPP, ağ tarafında tek uydulu çoklu RTT ile UE konumunun doğrulanmasını tanımlıyor; çekirdek ağa doğru uydu konumu ve hızı verilebiliyor (TS 38.300 §16.14.10). | Konumu bilinmeyen terminal için yapılandırılmış yörünge hatası, saat terimleri ve önsel altında koşullanma haritası. Asistanın hesabına göre aynı tek uydu düzeni gerçek bir geçişte 10⁵ ile 4·10¹² arasında koşul sayısı veriyor (`docs/literatur/tek_uydu_kosul.py`); pozitif tanımlı olmak iyi koşullu olmak demek değil. |
+| G1 Tanımlanabilirlik | Emenonye, Dhillon ve Buehrer (IEEE TIT 2025) ile Emenonye, Hussain, Dhillon ve Buehrer (IEEE TIT 2026): FIM'in pozitif tanımlılığıyla en az uydu ve zaman dilimi sayısı. Yörüngeler ya biliniyor ya da 5G baz istasyonlarıyla çapalanıyor; koşul sayısı analizi yok. Efemeris önselli hibrit CRB türü de yeni değil. 3GPP, ağ tarafında tek uydulu çoklu RTT ile UE konumunun doğrulanmasını tanımlıyor; çekirdek ağa doğru uydu konumu ve hızı verilebiliyor (TS 38.300 §16.14.10). | Konumu bilinmeyen terminal için yapılandırılmış yörünge hatası, saat terimleri ve önsel altında koşullanma haritası. Asistanın hesabına göre aynı tek uydu düzeni, seçilen bir başucu geçişinde (en yüksek nokta 89,6°; dilim aralığı 10 s ve 80 s) 10⁵ ile 4·10¹² arasında koşul sayısı veriyor (`docs/literatur/tek_uydu_kosul.py`). Bu tek bir geçişin değeridir, aralık tahmini değildir; pozitif tanımlı olmak iyi koşullu olmak demek değil. |
 | G2 GNSS'siz uplink | Zhu vd. 2024, Wang vd. 2021, Menzione vd. 2026, TR 38.742: GNSS'siz konumdan TA ve Doppler ön-düzeltmesi. Efemeris ya tam biliniyor ya da hatalar bağımsız toplanıyor (He vd. 2026; RAN4 katkıları). Yörünge ve saat hatasını GNSS'siz konum hatasına taşıyan sınır tek uydu için var: Khairallah ve Kassas 2024 (deterministik), Ma vd. 2025 (MCRB). | Bu hatayı önselli hibrit sınırla ve çok uyduyla, korelasyonuyla birlikte TA ve Doppler ön-düzeltme hatasına taşımak; PRACH toleranslarına ve 3GPP gereksinimlerine karşı sınamak. RAN4'ün ±0,1 ppm için sorduğu “konumlama hatası sınırlanabilir mi” sorusu buna bağlanır. |
 | G4 Sinyalden türetilen gürültü | Bachl vd. 2026 (hakemsiz ön baskı): SSB'den türetilen varyanslar, saat sapması ve kaymasıyla çok epoklu CRB, Monte Carlo. | Yalnızca eşik etkisi, gerçekçi bağlantı bütçesi ve nuisance'larla etkileşim. Tezin kusursuz efemeris aşaması bu çalışmaya atıf yapar, katkı sayılmaz. |
 | H4 Sönümlenme | Mekanizmaya en yakın çalışmalar (Khairallah ve Kassas 2024; Ma vd. 2025, MCRB) ön-düzeltme hatasını hesaplamıyor. TR 38.742 yalnızca saat kısmıyla tutarlı. Bir 3GPP katkısının (R1-2603080) ilk senaryosunda (hüzme merkezi 0°, 0°) iki uyduyla gecikme hatası koşuların %80'inde 0,1 µs'nin, konum hatası 1,2 km'nin altında. İkinci senaryoda (hüzme merkezi 6,6°) gecikme hatası 3,9 µs'ye çıkıyor (yaklaşık 1,2 km). Bu modelde yörünge hatası yalnızca bağımsız zamanlama gürültüsünün içinde (σ = 50 ns); yapılandırılmış yörünge hatası yok. RAN4 bütçeleri hataları topluyor. | Kapsayan kaynak bulunamadı; en ayırt edici aday. Başarı iki ölçüyle raporlanacak (Ek A). |
@@ -200,7 +200,7 @@ G2'yi daraltabilecek iki çalışmanın (SPIN 2023, SN2 2025) ve G1'i daraltabil
 
 ### Ek C. Önceki çalışmanın denetimi
 
-Eylül–Kasım 2026'da ISAC üzerine bir öğrenme programı, bir LEO konumlama simülasyonu ve sekiz araştırma planı üretildi; bu malzemenin önemli kısmı yapay zekâ yardımıyla yazıldı. Aralık 2026'da aday ile asistan bu malzemeyi birlikte denetledi. Asistan elde bulunan kodu yeniden çalıştırdı ve sayıları belgelerle karşılaştırdı. Dört malzeme grubu denetlenemedi (aralarında 27 Ekim tarihli daha olgun kod deposu); türetimler satır satır kontrol edilmedi.
+Eylül–Kasım 2026'da ISAC üzerine bir öğrenme programı, bir LEO konumlama simülasyonu ve sekiz araştırma planı üretildi; bu malzemenin önemli kısmı yapay zekâ yardımıyla yazıldı. Aralık 2026'da aday ile asistan bu malzemeyi birlikte denetledi: aday işi yönlendirdi ve sonuçları onayladı; asistan elde bulunan kodu yeniden çalıştırdı ve sayıları belgelerle karşılaştırdı. Dört malzeme grubu denetlenemedi (aralarında 27 Ekim tarihli daha olgun kod deposu); türetimler satır satır kontrol edilmedi.
 
 **Doğrulananlar.**
 
@@ -222,7 +222,7 @@ Eylül–Kasım 2026'da ISAC üzerine bir öğrenme programı, bir LEO konumlama
 
 - Çekirdek fikir, yani alıcı durumunu efemeris düzeltmeleriyle birlikte kestirmek, daha önce yayımlanmış; alan yoğun.
 
-**Karar.** Kod tabanı sıfırdan, testlerle kuruluyor. N0 çekirdeği hazır ve denetimin 39 deterministik sayısının hepsini yeniden üretiyor (`results/n0_reproduction.md`). Denetimin doğruladığı sayılar yeni kodun kabul ölçütüdür.
+**Karar.** Kod tabanı sıfırdan, testlerle kuruluyor. N0 çekirdeği hazır ve denetimin deterministik sayılarını yeniden üretiyor: 49 karşılaştırma satırının 49'u geçiyor (45 hedef karşılaştırması, 4 eşik denetimi; `results/n0_reproduction.md`). Denetimin doğruladığı sayılar yeni kodun kabul ölçütüdür.
 
 ### Ek D. Riskler ve karar kapıları
 

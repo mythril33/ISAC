@@ -7,12 +7,25 @@ range rates first, then all pseudoranges, in the order of ``Observations``.
 
 import numpy as np
 
-from .measurements import ClockModel, Observations, geometry
+from .measurements import Clock, ClockModel, Observations, geometry
 from .orbits import WalkerDelta, along_track_partials
 
 
 def state_size(use_pr: bool) -> int:
     return 5 if use_pr else 4
+
+
+def true_state(user_pos: np.ndarray, clock: Clock, *, use_pr: bool, t0_s: float) -> np.ndarray:
+    """State vector of a terminal at ``user_pos`` with ``clock``. The bias entry is the clock bias
+    at ``t0_s``, the epoch that ``predict`` and ``jacobian`` are given, whatever epoch the clock
+    itself was defined at."""
+    head = np.r_[user_pos, clock.drift_m_s]
+    return np.r_[head, clock.bias_at(np.asarray(t0_s))] if use_pr else head
+
+
+def measured(obs: Observations, *, use_pr: bool) -> np.ndarray:
+    """The measurements of ``obs`` stacked in the order of ``predict``."""
+    return np.concatenate([obs.z_rr, obs.z_pr]) if use_pr else obs.z_rr
 
 
 def predict(
@@ -21,9 +34,13 @@ def predict(
     *,
     use_pr: bool,
     clock_model: ClockModel = ClockModel.CONSISTENT,
-    t0_s: float = 0.0,
+    t0_s: float,
 ) -> np.ndarray:
-    """Predicted measurements for state ``x`` from the believed satellite states."""
+    """Predicted measurements for state ``x`` from the believed satellite states.
+
+    ``t0_s`` is the epoch of the bias state: b(t) = x[4] + x[3] (t - t0_s) in the consistent model.
+    It has no default, so that it cannot differ silently from the epoch of the true state.
+    """
     rng, _, rng_rate = geometry(obs.sat_pos, obs.sat_vel, x[:3])
     h_rr = rng_rate + x[3]
     if not use_pr:
@@ -38,7 +55,7 @@ def jacobian(
     *,
     use_pr: bool,
     clock_model: ClockModel = ClockModel.CONSISTENT,
-    t0_s: float = 0.0,
+    t0_s: float,
 ) -> np.ndarray:
     """Jacobian of ``predict`` with respect to ``x``, shape (n_meas, state_size)."""
     rng, los, rng_rate = geometry(obs.sat_pos, obs.sat_vel, x[:3])
@@ -84,9 +101,17 @@ def position_rms_bound(cov: np.ndarray) -> float:
 
 
 def rank_and_condition(j: np.ndarray, rtol: float = 1e-12) -> tuple[int, float]:
-    """Numerical rank (singular values above rtol * largest) and 2-norm condition number."""
+    """Numerical rank (singular values above rtol * largest) and 2-norm condition number.
+
+    Both are taken from ``j`` as given. For an information matrix whose states have different
+    units (m, m/s) the condition number therefore depends on the units; it is the definition of
+    the earlier simulation, kept to reproduce its numbers. ``estimation.Solution.condition`` is
+    the unit-free alternative (whitened, column-scaled Jacobian). An exactly singular matrix has
+    condition number ``inf``.
+    """
     sv = np.linalg.svd(j, compute_uv=False)
-    return int(np.sum(sv > sv[0] * rtol)), float(sv[0] / sv[-1])
+    cond = float(sv[0] / sv[-1]) if sv[-1] > 0.0 else float("inf")
+    return int(np.sum(sv > sv[0] * rtol)), cond
 
 
 def along_track_design(
@@ -95,14 +120,13 @@ def along_track_design(
     user_pos: np.ndarray,
     *,
     use_pr: bool,
-    theta0_rad: float = 0.0,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Derivatives of the measurements with respect to a constant along-track displacement of each
     satellite in the window. Returns the matrix (n_meas, K) and the K satellite indices."""
     sats = obs.satellites()
     times, t_idx = np.unique(obs.t, return_inverse=True)
     k_idx = np.searchsorted(sats, obs.sat)
-    dpos, dvel = along_track_partials(walker, times, sats=sats, theta0_rad=theta0_rad)
+    dpos, dvel = along_track_partials(walker, times, sats=sats)
     dpos, dvel = dpos[t_idx, k_idx], dvel[t_idx, k_idx]
     rng, los, rng_rate = geometry(obs.sat_pos, obs.sat_vel, user_pos)
     d_rr = np.sum((obs.sat_vel - rng_rate[:, None] * los) / rng[:, None] * dpos, axis=1)

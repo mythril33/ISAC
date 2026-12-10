@@ -138,3 +138,132 @@ def test_command_line_report_and_exit_code(tmp_path, monkeypatch):
     report = out.read_text(encoding="utf-8")
     assert "**Toplam:** 2 alıntı; 1 birebir, 0 sıkıştırma, 0 kesintili, 0 yakın, 1 yok." in report
     assert "| src | C2 |" in report
+
+
+TWO_PAGES = (
+    "First page text that does not hold the quote at all.",
+    "Second page: the error is bounded by the window length, and the bound is tight.",
+)
+FOUND = "the error is bounded by the window length"
+
+
+def test_every_ellipsis_fragment_must_be_found(tmp_path):
+    pages = pages_of(tmp_path, *TWO_PAGES)
+    assert clq.check_quote(f"{FOUND} ... and it never exceeds fifty metres", pages).tier == "yok"
+    # A fragment too short to stand alone is still checked, not dropped.
+    assert clq.check_quote(f"{FOUND} ... by 50 m", pages).tier == "yok"
+    assert clq.check_quote(f"{FOUND} ... is tight", pages).tier == "birebir"
+
+
+def test_the_weakest_fragment_sets_the_tier(tmp_path):
+    text = "the bias is a nui- sance parameter here, and the bound is tight in every case"
+    pages = pages_of(tmp_path, text)
+    exact, packed = "the bound is tight in every case", "the bias is a nuisance parameter"
+    assert clq.check_quote(exact, pages).tier == "birebir"
+    assert clq.check_quote(packed, pages).tier == "sıkıştırma"
+    # Whichever fragment comes last; the order of the fragments is not checked.
+    assert clq.check_quote(f"{packed} ... {exact}", pages).tier == "sıkıştırma"
+    assert clq.check_quote(f"{exact} ... {packed}", pages).tier == "sıkıştırma"
+
+
+def test_a_quote_without_a_long_fragment_is_missing(tmp_path):
+    pages = pages_of(tmp_path, *TWO_PAGES)
+    assert len("is tight") < clq.MIN_FRAGMENT
+    hit = clq.check_quote("is tight", pages)
+    assert (hit.tier, hit.window) == ("yok", "alıntı çok kısa")
+    assert clq.check_quote("is tight ... the bound", pages).tier == "yok"
+    assert clq.check_quote("the bound is tight", pages).tier == "birebir"
+
+
+def test_fragments_and_page_breaks_do_not_join_two_files(tmp_path):
+    (tmp_path / "a.txt").write_text("===== PAGE 1 =====\nthe error is bounded by the window length")
+    (tmp_path / "b.txt").write_text("===== PAGE 1 =====\nand the bound is tight in every case")
+    pages = clq.load_pages(tmp_path)
+    assert clq.check_quote(FOUND, pages).tier == "birebir"
+    hit = clq.check_quote(f"{FOUND} ... the bound is tight in every case", pages)
+    assert (hit.tier, hit.window) == ("yok", "parçalar aynı dosyada değil")
+    # The last page of one file is not joined to the first page of the next file.
+    assert clq.check_quote("by the window length and the bound is tight", pages).tier == "yok"
+
+
+PIECES = (
+    "We adopt the orthogonal frequency-division",
+    "multiplexing signal model of the reference",
+    "and take the parameters of the second table",
+    "for every satellite of the constellation",
+)
+INSERT = " TABLE II SIMULATION PARAMETERS Center frequency 12.7 GHz "
+
+
+def test_interrupted_tier_allows_two_insertions_and_no_more(tmp_path):
+    quote = " ".join(PIECES)
+    two = PIECES[0] + INSERT + PIECES[1] + INSERT + PIECES[2] + " " + PIECES[3]
+    three = INSERT.join(PIECES)
+    hit = clq.check_quote(quote, pages_of(tmp_path, two))
+    assert (hit.tier, len(hit.gaps)) == ("kesintili", clq.MAX_BREAKS)
+    assert clq.check_quote(quote, pages_of(tmp_path, three)).tier not in (
+        "birebir",
+        "sıkıştırma",
+        "kesintili",
+    )
+
+
+def test_interrupted_tier_limits_the_length_of_an_insertion(tmp_path):
+    quote = f"{PIECES[0]} {PIECES[1]}"
+    row = "Parameter Value 12.7 GHz "
+    short = row * (clq.MAX_GAP // len(clq.compact(row)) - 2)
+    long = row * (clq.MAX_GAP // len(clq.compact(row)) + 2)
+    assert len(clq.compact(short)) < clq.MAX_GAP < len(clq.compact(long))
+    assert clq.check_quote(quote, pages_of(tmp_path, PIECES[0] + short + PIECES[1])).tier == (
+        "kesintili"
+    )
+    assert clq.check_quote(quote, pages_of(tmp_path, PIECES[0] + long + PIECES[1])).tier == "yok"
+
+
+def test_interrupted_tier_needs_pieces_of_the_minimum_length(tmp_path):
+    # The second piece has 17 packed characters, fewer than MIN_PIECE.
+    tail = "of every single pass"
+    assert len(clq.compact(tail)) < clq.MIN_PIECE
+    hit = clq.check_quote(f"{PIECES[0]} {tail}", pages_of(tmp_path, PIECES[0] + INSERT + tail))
+    assert hit.tier != "kesintili"
+
+
+def test_a_changed_digit_is_a_near_match_at_most(tmp_path):
+    text = "the residual timing error stays below 0.35 microseconds for all passes"
+    pages = pages_of(tmp_path, text)
+    hit = clq.check_quote(text.replace("0.35", "0.85"), pages)
+    assert hit.tier == "yakın"
+    assert hit.score == pytest.approx(1 - 1 / len(text), abs=1e-9)
+
+
+def test_near_tier_needs_ninety_percent_of_the_characters(tmp_path):
+    text = "the residual timing error stays below the stated bound"
+    pages = pages_of(tmp_path, text)
+
+    def damaged(count):  # replace ``count`` separate letters outside the word "residual"
+        chars = list(text)
+        for i in range(count):
+            chars[14 + 7 * i] = "#"
+        return "".join(chars)
+
+    below, above = damaged(6), damaged(5)
+    assert (len(text) - 6) / len(text) < clq.NEAR <= (len(text) - 5) / len(text)
+    hit = clq.check_quote(above, pages)
+    assert (hit.tier, hit.score) == ("yakın", pytest.approx((len(text) - 5) / len(text)))
+    hit = clq.check_quote(below, pages)
+    assert (hit.tier, hit.score) == ("yok", pytest.approx((len(text) - 6) / len(text)))
+
+
+def test_a_source_without_text_is_missing_and_fails_the_run(tmp_path, monkeypatch):
+    (tmp_path / "texts").mkdir()
+    records = tmp_path / "records.json"
+    claims = [{"id": "C1", "quote": "Orbit error cancels in the timing.", "location": "p. 1"}]
+    rec = {"kaynaklar": [{"anahtar": "nosuch", "okuyucu": {"claims": claims}}]}
+    records.write_text(json.dumps(rec), encoding="utf-8")
+    out = tmp_path / "report.md"
+    argv = ["x", "--texts", str(tmp_path / "texts"), "--records", str(records), "--out", str(out)]
+    monkeypatch.setattr(sys, "argv", argv)
+    assert clq.main() == 1
+    report = out.read_text(encoding="utf-8")
+    assert "**Toplam:** 1 alıntı; 0 birebir, 0 sıkıştırma, 0 kesintili, 0 yakın, 1 yok." in report
+    assert "metin yok" in report

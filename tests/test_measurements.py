@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from leoloc.fisher import predict
+from leoloc.fisher import along_track_design, predict, true_state
 from leoloc.frames import elevation_deg
 from leoloc.measurements import Clock, ClockModel, geometry, simulate
 from leoloc.orbits import propagate_ecef
@@ -44,33 +44,79 @@ def test_clock_models():
     legacy = Clock(bias_m=300.0, drift_m_s=0.5, model=ClockModel.LEGACY)
     np.testing.assert_allclose(consistent.bias_at(t), [300.0, 305.0, 350.0])
     np.testing.assert_allclose(legacy.bias_at(t), 300.0)
+    # bias_m is the bias at t0_s.
+    later = Clock(bias_m=300.0, drift_m_s=0.5, t0_s=100.0)
+    np.testing.assert_allclose(later.bias_at(t), [250.0, 255.0, 300.0])
 
 
 @pytest.mark.parametrize("model", list(ClockModel))
-def test_noise_free_simulation_equals_prediction_at_truth(walker, user_pos, basis, model):
-    clock = Clock(bias_m=300.0, drift_m_s=0.5, model=model)
+@pytest.mark.parametrize("t0_s", [0.0, 100.0])
+def test_noise_free_simulation_equals_prediction_at_truth(walker, user_pos, basis, model, t0_s):
+    clock = Clock(bias_m=300.0, drift_m_s=0.5, t0_s=t0_s, model=model)
     obs = simulate(
-        walker, user_pos, basis[2], np.arange(0.0, 20.0), carrier_hz=CARRIER_HZ, clock=clock
+        walker, user_pos, basis[2], t0_s + np.arange(0.0, 20.0), carrier_hz=CARRIER_HZ, clock=clock
     )
     x = np.r_[user_pos, clock.drift_m_s, clock.bias_m]
     z = np.concatenate([obs.z_rr, obs.z_pr])
-    np.testing.assert_allclose(predict(obs, x, use_pr=True, clock_model=model), z, atol=1e-7)
+    predicted = predict(obs, x, use_pr=True, clock_model=model, t0_s=t0_s)
+    np.testing.assert_allclose(predicted, z, atol=1e-7)
 
 
-def test_simulated_noise_has_the_requested_spread(walker, user_pos, basis):
+@pytest.mark.parametrize(("sigma_fd_hz", "sigma_pr_m"), [(1.0, 3.0), (25.0, 0.4)])
+def test_simulated_noise_has_the_requested_statistics(
+    walker, user_pos, basis, sigma_fd_hz, sigma_pr_m
+):
     t = np.arange(0.0, 300.0)
-    clean = simulate(walker, user_pos, basis[2], t, carrier_hz=CARRIER_HZ)
-    noisy = simulate(
-        walker, user_pos, basis[2], t, carrier_hz=CARRIER_HZ, rng=np.random.default_rng(7)
-    )
-    assert noisy.n == clean.n > 5000
-    assert np.std(noisy.z_rr - clean.z_rr) == pytest.approx(clean.sigma_rr, rel=0.05)
-    assert np.std(noisy.z_pr - clean.z_pr) == pytest.approx(clean.sigma_pr, rel=0.05)
+    kwargs = dict(carrier_hz=CARRIER_HZ, sigma_fd_hz=sigma_fd_hz, sigma_pr_m=sigma_pr_m)
+    clean = simulate(walker, user_pos, basis[2], t, **kwargs)
+    noisy = simulate(walker, user_pos, basis[2], t, rng=np.random.default_rng(7), **kwargs)
+    n = clean.n
+    assert noisy.n == n > 5000
+    assert clean.sigma_rr == pytest.approx(299792458.0 / CARRIER_HZ * sigma_fd_hz)
+    assert clean.sigma_pr == sigma_pr_m
+    noise_rr, noise_pr = noisy.z_rr - clean.z_rr, noisy.z_pr - clean.z_pr
+    assert np.std(noise_rr) == pytest.approx(clean.sigma_rr, rel=0.05)
+    assert np.std(noise_pr) == pytest.approx(clean.sigma_pr, rel=0.05)
+    assert abs(noise_rr.mean()) < 5.0 * clean.sigma_rr / np.sqrt(n)
+    assert abs(noise_pr.mean()) < 5.0 * clean.sigma_pr / np.sqrt(n)
+    assert abs(np.corrcoef(noise_rr, noise_pr)[0, 1]) < 5.0 / np.sqrt(n)
 
 
-def test_only_satellites_above_the_mask_are_observed(walker, user_pos, basis):
-    obs = simulate(
-        walker, user_pos, basis[2], np.arange(0.0, 30.0), carrier_hz=CARRIER_HZ, mask_deg=20.0
+@pytest.mark.parametrize("mask_deg", [20.0, 35.0])
+def test_exactly_the_pairs_above_the_mask_are_observed(walker, user_pos, basis, mask_deg):
+    t = np.arange(0.0, 30.0)
+    obs = simulate(walker, user_pos, basis[2], t, carrier_hz=CARRIER_HZ, mask_deg=mask_deg)
+    pos, _ = propagate_ecef(walker, t)
+    diff = pos - user_pos
+    elevation = elevation_deg(diff / np.linalg.norm(diff, axis=-1)[..., None], basis[2])
+    above = elevation > mask_deg
+    assert obs.n == int(above.sum()) > 0
+    np.testing.assert_array_equal(obs.t, t[np.nonzero(above)[0]])
+    np.testing.assert_array_equal(obs.sat, np.nonzero(above)[1])
+
+
+def test_observations_carry_the_believed_orbit_and_measurements_the_true_one(
+    walker, user_pos, basis
+):
+    # The ephemeris-error experiments rest on this split: the receiver is given the broadcast
+    # (believed) satellite states, while the measurements come from the displaced (true) orbit.
+    t = np.arange(0.0, 30.0)
+    clock = Clock()
+    kwargs = dict(carrier_hz=CARRIER_HZ, clock=clock)
+    plain = simulate(walker, user_pos, basis[2], t, **kwargs)
+    eta = np.random.default_rng(4).normal(0.0, 10.0, walker.n_sats)
+    shifted = simulate(walker, user_pos, basis[2], t, along_track_m=eta, **kwargs)
+    assert shifted.n == plain.n
+    np.testing.assert_array_equal(shifted.sat, plain.sat)
+    # Believed states: exactly the undisplaced orbit.
+    np.testing.assert_array_equal(shifted.sat_pos, plain.sat_pos)
+    np.testing.assert_array_equal(shifted.sat_vel, plain.sat_vel)
+    # Measurements: displaced by D eta to first order (and not at all if the split were lost).
+    x = true_state(user_pos, clock, use_pr=True, t0_s=0.0)
+    residual = np.concatenate([shifted.z_rr, shifted.z_pr]) - predict(
+        shifted, x, use_pr=True, t0_s=0.0
     )
-    _, los, _ = geometry(obs.sat_pos, obs.sat_vel, user_pos)
-    assert elevation_deg(los, basis[2]).min() > 20.0
+    design, sats = along_track_design(shifted, walker, user_pos, use_pr=True)
+    expected = design @ eta[sats]
+    assert np.abs(expected[shifted.n :]).max() > 5.0
+    np.testing.assert_allclose(residual, expected, atol=1e-3 * np.abs(expected).max())

@@ -76,7 +76,7 @@ def _to_ecef(vec_eci: np.ndarray, angle: np.ndarray) -> np.ndarray:
     return np.stack([c * x + s * y, -s * x + c * y, z], axis=-1)
 
 
-def _transport(vec_ecef: np.ndarray, omega: float = OMEGA_EARTH) -> np.ndarray:
+def _transport(vec_ecef: np.ndarray, omega: float) -> np.ndarray:
     """The term -omega x r that converts a rotated inertial velocity into an ECEF velocity."""
     return np.stack(
         [
@@ -133,9 +133,13 @@ def along_track_partials(
     *,
     sats: np.ndarray | None = None,
     theta0_rad: float = 0.0,
+    omega_rad_s: float = OMEGA_EARTH,
 ) -> tuple[np.ndarray, np.ndarray]:
     """Derivatives of ECEF position [m/m] and velocity [(m/s)/m] with respect to an along-track
-    displacement of the satellite, each of shape (len(t), N, 3)."""
+    displacement of the satellite, each of shape (len(t), N, 3).
+
+    ``theta0_rad`` and ``omega_rad_s`` must be the values given to ``propagate_ecef``.
+    """
     t = np.atleast_1d(np.asarray(t, dtype=float))
     raan, u0 = _select(walker, sats)
     n = walker.mean_motion_rad_s
@@ -144,12 +148,14 @@ def along_track_partials(
     cu, su = np.cos(u)[..., None], np.sin(u)[..., None]
     along = -su * axis_p + cu * axis_q  # unit along-track vector = d(r_eci)/d(delta)
     radial = cu * axis_p + su * axis_q  # d(v_eci)/d(delta) = -n * radial
-    angle = theta0_rad + OMEGA_EARTH * t
+    angle = theta0_rad + omega_rad_s * t
     dpos = _to_ecef(along, angle)
-    dvel = _to_ecef(-n * radial, angle) + _transport(dpos)
+    dvel = _to_ecef(-n * radial, angle) + _transport(dpos, omega_rad_s)
     return dpos, dvel
 
 
-def inertial_velocity(pos_ecef: np.ndarray, vel_ecef: np.ndarray) -> np.ndarray:
+def inertial_velocity(
+    pos_ecef: np.ndarray, vel_ecef: np.ndarray, omega_rad_s: float = OMEGA_EARTH
+) -> np.ndarray:
     """Inertial velocity expressed in ECEF axes: v_ecef + omega x r."""
-    return vel_ecef - _transport(pos_ecef)
+    return vel_ecef - _transport(pos_ecef, omega_rad_s)

@@ -6,11 +6,14 @@ clock model.
 
 Recovered conventions: Walker phasing F = 1 with plane-major satellite indices; user position on
 the WGS84 ellipsoid; local up = ellipsoid normal; Earth rotation angle zero at t = 0 with the WGS84
-rotation rate; elevation mask 20 deg (strict); one epoch per second starting at t = 0.
+rotation rate; elevation mask 20 deg; one epoch per second starting at t = 0. The code keeps a
+satellite when its elevation is strictly above the mask; the audit numbers cannot tell > from >=,
+because no (epoch, satellite) pair of the scenario lies on the mask.
 """
 
 import numpy as np
 
+from . import fisher
 from .fisher import fisher_information, jacobian, weights, with_altitude_aid
 from .frames import enu_basis, geodetic_to_ecef
 from .measurements import Clock, ClockModel, Observations, simulate
@@ -26,6 +29,8 @@ SIGMA_FD_HZ = 1.0
 SIGMA_PR_M = 3.0
 SIGMA_ALT_M = 10.0
 CLOCK = Clock(bias_m=300.0, drift_m_s=0.5, model=ClockModel.LEGACY)
+T0_S = 0.0
+"""Epoch of the clock bias state. The legacy clock model does not depend on it."""
 
 
 def user_pos() -> np.ndarray:
@@ -65,13 +70,12 @@ def observations(
 
 
 def true_state(use_pr: bool) -> np.ndarray:
-    head = np.r_[user_pos(), CLOCK.drift_m_s]
-    return np.r_[head, CLOCK.bias_m] if use_pr else head
+    return fisher.true_state(user_pos(), CLOCK, use_pr=use_pr, t0_s=T0_S)
 
 
 def design(obs: Observations, *, use_pr: bool, altitude_aid: bool) -> tuple[np.ndarray, np.ndarray]:
     """Jacobian and weights at the true state, optionally with the altitude pseudo-measurement."""
-    h = jacobian(obs, true_state(use_pr), use_pr=use_pr, clock_model=CLOCK.model)
+    h = jacobian(obs, true_state(use_pr), use_pr=use_pr, clock_model=CLOCK.model, t0_s=T0_S)
     w = weights(obs, use_pr=use_pr)
     if altitude_aid:
         h, w = with_altitude_aid(h, w, user_pos(), SIGMA_ALT_M)
