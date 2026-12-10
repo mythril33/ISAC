@@ -288,3 +288,14 @@ Entries DEC-08 to DEC-13 were taken on 9 and 10 Dec 2026, after a four-lens revi
 - **Reason:** DEC-14 names matched and blind rows only. The mismatch table needs its own rule, and the rule has to exist before its Monte Carlo is run. So far only the noise-free bias at 0.5 m/s and 300 s has been computed (3.268 m, in memory); no Monte Carlo of table D has been run. Centring separates the two claims of the table: the bias is what the noise-free estimate says, and the scatter around it is what the bound says.
 - **Cost:** None.
 - **Replaces:** Nothing; it adds to DEC-14.
+
+### DEC-23 — Rows of tables C and E of the M2 baseline report
+
+- **Decision:** Fixed before the report script is run for the first time. The candidate chose this on 10 Dec 2026.
+  - **Table C (matched model, 4000 runs per row):** Doppler only and Doppler + delay, each at 10, 60 and 300 s; six rows. Consistent clock (b0 = 300 m at t0 = 0, d = 0.5 m/s), no altitude aid (DEC-15), no orbit error, σ_f = 1 Hz, σ_ρ = 3 m (DEC-17), the scenario of `leoloc.legacy` otherwise. Start point of every run: truth plus N(0, 10 km) per position axis, clock states zero, as in the audit. Three judged tests per row (NEES, residual, mean error), 18 in the table, as DEC-22 counts.
+  - **Table E (ephemeris-blind estimator, 2000 runs per row):** the fourteen cells of the audit's P6 table (Doppler only and Doppler + delay; σ_eph = 10, 100 and 1000 m at 10 and 60 s; 100 m also at 300 s) with the new model of table C, plus the three rows of DEC-22 (Doppler only, 60 s, 100 m, at 10, 100 and 1000 Hz); seventeen rows. The orbit error of a run is one independent along-track displacement per satellite of the constellation, constant over the window, drawn from its own stream.
+  - **Streams:** `run_rng(20261210, row name, kind, run)` with kinds "noise", "init" and "orbit".
+- **Alternatives:** Table E with the 100 m rows only (nine rows). Leave the row list to a later discussion.
+- **Reason:** DEC-14 and DEC-22 fix the rules but not the row lists of tables C and E, and a row list chosen after the results would weaken the rule. The six rows of C give the Šidák count of 18 that DEC-22 already states. The rows of E stand beside the audit's P6 table cell for cell.
+- **Cost:** Table E takes the longest part of the run time.
+- **Replaces:** Nothing; it adds to DEC-14 and DEC-22.
