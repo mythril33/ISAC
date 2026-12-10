@@ -258,3 +258,19 @@ Entries DEC-08 to DEC-13 were taken on 9 and 10 Dec 2026, after a four-lens revi
 - **Reason:** A sentence that omits the two assumptions reads as a general result on independent ephemeris errors, which one epoch, one error direction and one serving rule cannot support. The identity that the script checks in every run is definitional, so it tests the script's bookkeeping and nothing about the mechanism; the script's output now says so and also counts runs that did not converge (none in the committed configuration). DEC-04 and DEC-13 keep thesis-specific analysis after K2.
 - **Cost:** The advisor summary, README, PLAN and the literature note change wording; the candidate receives new exports of the advisor documents.
 - **Replaces:** The sentence "H4 therefore holds for a common shift and fails for independent errors in this model" and the sentence "The text of H4 is unchanged" in DEC-13, and the two-term description of the delay error there.
+
+### DEC-20 — The K2 reading requirement is the eight-item minimum list
+
+- **Decision:** The condition of gate K2 is the full-text reading of the eight items of the minimum reading list in `docs/literatur/on_okuma_2026-12.md`, Section 9. Three papers found in the search of 10 Dec 2026 (arXiv:2607.00967, arXiv:2603.18360, arXiv:2501.13488) are suggested extra reading and not a condition. The candidate chose this at checkpoint B.
+- **Alternatives:** Keep twelve papers as the condition by adding four sources. Leave the number to the advisor meeting.
+- **Reason:** PLAN v0.3 asked for "12 priority papers", a count taken from the audit's first list, while the advisor summary and the literature note give the eight-item list that came out of the pre-reading. Two numbers for one gate cannot both be checked. The eight items are the ones that carry the novelty verdicts.
+- **Cost:** The three new papers were not read in full by anyone; their descriptions come from search summaries and their bibliographic data are checked by the candidate at K2.
+- **Replaces:** "12 priority papers" in the M1 acceptance criterion and in issue #7 as listed in PLAN v0.3.
+
+### DEC-21 — The task-level duration is written down; the range is rescaled when the deadline is known
+
+- **Decision:** PLAN states that the task durations of its Section 6 add up to 31–36 weeks, beside the milestone sum of 27–32 weeks and the range of 24–30 weeks given to the advisor (DEC-11). The plan marks the tasks that run in parallel: #8 and #9 with #7 in M1, #29 and #30 with #28 in M7. The range of DEC-11 is not changed now. When the advisor gives the submission date, the plan is rescaled to that date together with the candidate. The candidate chose this at checkpoint B.
+- **Alternatives:** Raise the range to 31–36 weeks now and send the advisor new documents. Shorten the M1 and M7 tasks to fit 24–30 weeks.
+- **Reason:** The review of the documents found the gap (finding BEL-04). The real constraint is the submission date, which is not known yet; changing the range before it is known would be a second estimate without new information. Writing the gap down keeps the plan honest in the meantime.
+- **Cost:** The 24–30 week range in the advisor summary holds only if the marked tasks overlap, which needs more than 10 hours in those weeks. This is stated in PLAN Section 2.
+- **Replaces:** The sentence in PLAN v0.3.1 that gave only the milestone sum.

@@ -732,6 +732,12 @@ Bu, yörünge belirleme hatası sıfır olsa bile kalan en küçük hatadır ve 
 7. SPIN ve SN2 tam metni ile Morrison'un MIT tezi: kütüphane erişimiyle.
 8. Saroufim ve Kassas 2025: §IV.
 
+**Önerilen ek okuma (DEC-20; K2 koşulu değildir).** 10 Aralık taramasında bulunan üç çalışma. Asistan bunları tam metinden okumadı; aşağıdaki konu tanımları arama özetlerinden gelir ve künyeleri K2'de aday doğrular:
+
+- arXiv:2607.00967: SSB ile fırsatçı Starlink konumlaması.
+- arXiv:2603.18360: taşıyıcı fazlı LEO konumlaması.
+- arXiv:2501.13488: karasal ve karasal olmayan ağlarda konumlama derlemesi.
+
 **Hükmü değiştirecek bulgu.** Şu iki işi birlikte yapan bir çalışma H4'ü ve G2'nin özünü geçersiz kılar:
 
 - öz-konumlamayla aynı inanılan efemerisi kullanarak TA ya da Doppler ön-düzeltme hatasını hesaplaması;
