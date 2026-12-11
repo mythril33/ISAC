@@ -288,3 +288,11 @@ Entries DEC-08 to DEC-13 were taken on 9 and 10 Dec 2026, after a four-lens revi
 - **Reason:** DEC-14 names matched and blind rows only. The mismatch table needs its own rule, and the rule has to exist before its Monte Carlo is run. So far only the noise-free bias at 0.5 m/s and 300 s has been computed (3.268 m, in memory); no Monte Carlo of table D has been run. Centring separates the two claims of the table: the bias is what the noise-free estimate says, and the scatter around it is what the bound says.
 - **Cost:** None.
 - **Replaces:** Nothing; it adds to DEC-14.
+
+### DEC-23 — The advisor summary lists five areas outside satellites as unscreened options
+
+- **Decision:** The advisor summary gains an option D in its Section 5 ("an area outside satellites") and a new Appendix F that lists five areas the candidate named on 11 Dec 2026: terrestrial ISAC, passive radar, radar and electronic warfare, GNSS security, and UAV communication and positioning. Question 1 of the summary and of the meeting record form now also asks whether the area is fixed to satellites. The appendix states that none of the five has been screened: no literature was read for them, and their novelty, feasibility and completion risk are not known. The primary and fallback directions (DEC-01) are unchanged.
+- **Alternatives:** Screen the five areas before the meeting and present a ranked table. Leave the document as it is and raise the question orally.
+- **Reason:** The candidate wants the advisor to see the options. Whether the area is fixed to satellites or to ISAC is the advisor's and the department's call and has not been asked. Screening five areas before knowing which of them the advisor would accept spends reading time that the K2 list needs.
+- **Cost:** The summary shows options without evidence behind them, which the appendix says in its first paragraph. If an area outside satellites is chosen, the literature pre-reading and gate K2 start again and M3–M5 are rewritten; the bound, estimator and Monte Carlo layers of M2 remain, and whether the orbit layer remains depends on the area.
+- **Replaces:** Nothing. It adds to DEC-07 and DEC-12.

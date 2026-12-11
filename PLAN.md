@@ -1,8 +1,8 @@
 # PLAN.md — ISAC yüksek lisans tezi çalışma planı
 
-**Sürüm:** 0.4.1 (yön koşullu onaylı) · **Tarih:** 10 Aralık 2026 · **T0:** 9 Aralık 2026 · **Takip:** [Issues](https://github.com/mythril33/ISAC/issues) ve [Milestones](https://github.com/mythril33/ISAC/milestones)
+**Sürüm:** 0.4.2 (yön koşullu onaylı) · **Tarih:** 11 Aralık 2026 · **T0:** 9 Aralık 2026 · **Takip:** [Issues](https://github.com/mythril33/ISAC/issues) ve [Milestones](https://github.com/mythril33/ISAC/milestones)
 
-Karar kayıtları `docs/thesis-audit/DECISION_LOG.md` dosyasının 4. bölümündedir (DEC-01 … DEC-22).
+Karar kayıtları `docs/thesis-audit/DECISION_LOG.md` dosyasının 4. bölümündedir (DEC-01 … DEC-23).
 
 ## 1. Bu planın durumu
 
@@ -55,7 +55,7 @@ flowchart LR
 | K3 | #19 | Konum, gerçekçi nuisance kümesinde tanımlanabilir mi? | Tanımlanabilirlik sınırı sonuç olarak sunulur veya yedek yön |
 | K4 | #29 | Her sayı yeniden üretilebiliyor mu? | Tez teslim edilmez |
 
-**K1 durumu (10 Aralık 2026):** #1 koşullu olarak onaylandı (DEC-01) ve danışman yanıtına kadar açık kalıyor. #4 karara bağlandı (DEC-02). #2 açık; danışman paketi hazır (`docs/danisman/`; DEC-07, DEC-12), görüşme bekleniyor. Plan, DEC-04'teki kuralla koşullu olarak başladı.
+**K1 durumu (10 Aralık 2026):** #1 koşullu olarak onaylandı (DEC-01) ve danışman yanıtına kadar açık kalıyor. #4 karara bağlandı (DEC-02). #2 açık; danışman paketi hazır (`docs/danisman/`; DEC-07, DEC-12), görüşme bekleniyor. Plan, DEC-04'teki kuralla koşullu olarak başladı. 11 Aralık 2026: danışman özetine D seçeneği ve Ek F eklendi; uydu dışındaki beş alan taranmamış seçenek olarak danışmana soruluyor (DEC-23). Birincil ve yedek yön değişmedi.
 
 ## 4. Asgari tez ve opsiyoneller
 
@@ -183,3 +183,4 @@ Yedek yön aynı yörünge modelini, ölçüm üretecini, Fisher altyapısını 
 | 0.3.2 | 10 Aralık 2026 | Kontrol noktası B kararları: K2 koşulu sekiz kalemlik en az okuma listesi oldu (DEC-20); görev düzeyindeki süre toplamı (31–36 hafta) ve paralel yürüyen görevler yazıldı, aralık danışmanın vereceği tarihe göre ölçeklenecek (DEC-21). |
 | 0.4 | 10 Aralık 2026 | Kod artışı 2: ölçüm katmanı (maske kuralı DEC-16, uydu alt kümesi, ayrı gürültü adımı), baseline raporu `results/m2_baseline.md` (denetimin Monte Carlo tabloları harfi harfine; F-15 incelemesi; tutarlı saatle yeni baseline; saat uyumsuzluğu yanlılığı; kör kestirici), geçme kuralları DEC-22, model sayfası `docs/model/OLCUM_MODELI.md`. M2 durumu ve aşama tablosu güncellendi. |
 | 0.4.1 | 10 Aralık 2026 | Baseline aşamasının incelemesi işlendi (yeni testler; rapor metni: F-15 okuması yumuşatıldı, D tablosunda payda ve gürültü oranına bağımlılık yazıldı). Gürültü formül katmanı ve çift başına gürültü, yükseliş açısı, çift seçimi eklendi (#14a). Kapsam, kabul ölçütleri ve tarihler değişmedi. |
+| 0.4.2 | 11 Aralık 2026 | Danışman özetine D seçeneği (uydu dışında bir alan) ve Ek F eklendi; kayıt formunun birinci sorusu buna göre genişledi (DEC-23). Beş alanın hiçbiri taranmadı. Yön, kapsam, kabul ölçütleri ve tarihler değişmedi. |

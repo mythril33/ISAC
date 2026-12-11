@@ -21,12 +21,19 @@ Her soru için üç alan var. **Karar:** danışmanın vardığı sonuç ya da s
 
 ### 1. Çerçeve
 
-Terminalin kendi konumunu haberleşme sinyalinden kestirmesi ve bunun uplink senkronizasyonuna etkisi ISAC tezi sayılır mı? Özet Bölüm 5'teki seçeneklerden hangisi uygun?
+Terminalin kendi konumunu haberleşme sinyalinden kestirmesi ve bunun uplink senkronizasyonuna etkisi ISAC tezi sayılır mı? Özet Bölüm 5'teki seçeneklerden hangisi uygun? Alan uyduyla sınırlı mı kalmalı (Özet Ek F)?
 
 - [ ] A: birincil yön. Sayılır.
 - [ ] B: birincil yön ve zorunlu bistatik bölüm. Sayılır, ama pasif hedef analizi (S2) de zorunlu.
 - [ ] C: yedek yön. Sayılmaz; çekirdek bistatik pasif hedef konumlama olmalı.
+- [ ] D: uydu dışında bir alan (Özet Ek F ya da danışmanın önerdiği alan).
 - [ ] Karar verilmedi
+
+Alan:
+
+- [ ] Uyduyla sınırlı kalsın
+- [ ] Açık; şu alanların ön taraması yapılsın:
+- [ ] Görüşülmedi
 
 - Karar:
 - Koşul:
