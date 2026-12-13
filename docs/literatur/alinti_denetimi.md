@@ -20,6 +20,10 @@ Eşleşme düzeyleri:
   Alıntı ile kaynaktaki metin aşağıda yan yana verilir.
 - **yok:** bulunamadı.
 
+Üç noktayla bölünmüş bir alıntının her parçası ayrı aranır ve hepsi bulunmalıdır; düzey en zayıf
+parçanınkidir. Aynen bulunan parçalar aynı metin dosyasında olmalıdır. Parçaların sırası
+denetlenmez. Hiçbir parçası 12 karakteri bulmayan alıntı "yok" sayılır.
+
 **Toplam:** 168 alıntı; 95 birebir, 62 sıkıştırma, 4 kesintili, 7 yakın, 0 yok.
 
 ## Kaynak başına

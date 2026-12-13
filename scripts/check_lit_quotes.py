@@ -12,8 +12,11 @@ Usage:
 texts are not in the repository (copyright); each record says where its text came from. PDF text
 is expected to carry page markers of the form "===== PAGE n =====".
 
-A quote may contain "..." for omitted words; then every fragment must be found. Tiers, from
-strongest to weakest:
+A quote may contain "..." for omitted words; then every fragment must be found, however short,
+and the fragments that are found exactly must share one text file. The order of the fragments is
+not checked. A quote needs at least one fragment of MIN_FRAGMENT characters; shorter quotes are
+reported as missing, because a few characters can be found anywhere. Tiers, from strongest to
+weakest:
     birebir     exact match after Unicode, quote-mark, dash and whitespace normalisation
     sıkıştırma  exact match once spaces, hyphens, sub/superscript marks (_ ^ { }) and accents are
                 removed; PDF extraction splits accented letters ("cram ´er") and moves hats
@@ -57,6 +60,7 @@ PRIVATE_USE = re.compile(f"[{chr(0xE000)}-{chr(0xF8FF)}]")
 # Spacing accents that NFKC keeps as letters: modifier circumflex, caron, macron, acute, grave.
 ACCENT_LETTERS = re.compile(f"[{chr(0x02C6)}{chr(0x02C7)}{chr(0x02C9)}{chr(0x02CA)}{chr(0x02CB)}]")
 TIERS = ["birebir", "sıkıştırma", "kesintili", "yakın", "yok"]
+EXACT_TIERS = ("birebir", "sıkıştırma")
 NEAR = 0.90
 MIN_FRAGMENT = 12
 SEED = 15
@@ -97,6 +101,7 @@ class Hit:
     places: list[str] = field(default_factory=list)
     gaps: list[str] = field(default_factory=list)
     window: str = ""
+    files: list[str] = field(default_factory=list)
 
 
 def load_pages(folder: Path) -> list[Page]:
@@ -120,14 +125,14 @@ def pairs(pages: list[Page]) -> Iterator[tuple[Page, Page | None]]:
         yield page, nxt
 
 
-def first_per_file(found: list[Page]) -> list[str]:
-    seen: dict[str, str] = {}
+def first_per_file(found: list[Page]) -> list[Page]:
+    seen: dict[str, Page] = {}
     for page in found:
-        seen.setdefault(page.file, page.place)
+        seen.setdefault(page.file, page)
     return list(seen.values())
 
 
-def locate(needle: str, pages: list[Page], packed: bool) -> list[str]:
+def locate(needle: str, pages: list[Page], packed: bool) -> list[Page]:
     def body(p: Page) -> str:
         return p.packed if packed else p.text
 
@@ -177,7 +182,7 @@ def interrupted(f: str, pages: list[Page]) -> Hit | None:
             gaps = pieces(f, t, start, MAX_BREAKS)
             if gaps is not None:
                 where = nxt if nxt is not None and start >= len(page.packed) else page
-                return Hit("kesintili", 1.0, [where.place], gaps)
+                return Hit("kesintili", 1.0, [where.place], gaps, files=[where.file])
             start = t.find(f[:SEED], start + 1)
     return None
 
@@ -205,28 +210,26 @@ def fuzzy(fragment: str, pages: list[Page]) -> Hit:
                 span = window[blocks[0].b : blocks[-1].b + blocks[-1].size]
                 score = sum(b.size for b in blocks) / max(len(fragment), len(span))
                 if score > best.score:
-                    best = Hit("yok", score, [page.place], window=span)
+                    best = Hit("yok", score, [page.place], window=span, files=[page.file])
     if best.score >= NEAR:
         best.tier = "yakın"
     return best
 
 
 def find(fragment: str, pages: list[Page]) -> Hit:
-    places = locate(fragment, pages, packed=False)
-    if places:
-        return Hit("birebir", 1.0, places)
-    packed = compact(fragment)
-    places = locate(packed, pages, packed=True)
-    if places:
-        return Hit("sıkıştırma", 1.0, places)
-    return interrupted(packed, pages) or fuzzy(fragment, pages)
+    for tier, packed in (("birebir", False), ("sıkıştırma", True)):
+        found = locate(compact(fragment) if packed else fragment, pages, packed=packed)
+        if found:
+            return Hit(tier, 1.0, [p.place for p in found], files=[p.file for p in found])
+    return interrupted(compact(fragment), pages) or fuzzy(fragment, pages)
 
 
 def check_quote(quote: str, pages: list[Page]) -> Hit:
-    fragments = [f for f in (normalise(x) for x in ELLIPSIS.split(quote)) if len(f) >= MIN_FRAGMENT]
-    if not fragments:
+    fragments = [f for f in (normalise(x) for x in ELLIPSIS.split(quote)) if f]
+    if not any(len(f) >= MIN_FRAGMENT for f in fragments):
         return Hit("yok", 0.0, window="alıntı çok kısa")
     total = Hit("birebir", 1.0)
+    shared: set[str] | None = None
     for fragment in fragments:
         hit = find(fragment, pages)
         if TIERS.index(hit.tier) > TIERS.index(total.tier):
@@ -235,6 +238,10 @@ def check_quote(quote: str, pages: list[Page]) -> Hit:
         total.places += [p for p in hit.places if p not in total.places]
         total.gaps += hit.gaps
         total.window = " … ".join(x for x in (total.window, hit.window) if x)
+        if hit.tier in EXACT_TIERS:  # for these, hit.files lists every file that has the fragment
+            shared = set(hit.files) if shared is None else shared & set(hit.files)
+    if total.tier != "yok" and shared is not None and not shared:
+        total.tier, total.window = "yok", "parçalar aynı dosyada değil"
     return total
 
 
@@ -318,6 +325,10 @@ def main() -> int:
         f"- **yakın:** karakterlerin en az %{NEAR * 100:.0f}'ı sırayla eşleşti (metin çıkarma gürültüsü).",
         "  Alıntı ile kaynaktaki metin aşağıda yan yana verilir.",
         "- **yok:** bulunamadı.",
+        "",
+        "Üç noktayla bölünmüş bir alıntının her parçası ayrı aranır ve hepsi bulunmalıdır; düzey en zayıf",
+        "parçanınkidir. Aynen bulunan parçalar aynı metin dosyasında olmalıdır. Parçaların sırası",
+        f'denetlenmez. Hiçbir parçası {MIN_FRAGMENT} karakteri bulmayan alıntı "yok" sayılır.',
         "",
         f"**Toplam:** {n_all} alıntı; {tally}.",
         "",

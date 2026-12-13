@@ -146,3 +146,153 @@ Opened 9 Dec 2026. On that day the candidate answered PD-1, PD-4 and OI-01, and 
 - **Reason:** The candidate asked for a document to take to the advisor.
 - **Cost:** None.
 - **Replaces:** Nothing.
+
+Entries DEC-08 to DEC-13 were taken on 9 and 10 Dec 2026, after a four-lens review of the two advisor documents (128 findings: 22 high, 55 medium, 51 low). The candidate answered each question separately.
+
+### DEC-08 — Authorship wording: the work is described as joint, with who did what
+
+- **Decision:** Every document that describes this project says that the candidate and the AI assistant carry it out jointly, and states who did what. The assistant ran the December audit, wrote the N0 code core, did the literature pre-reading and drafted the advisor documents. The direction was proposed by that audit. The candidate approved it conditionally (DEC-01), took every decision in this log and directed and approved the work. In the meeting the candidate says "we did" and gives this split when asked. Full-text reading, the core derivations and the interpretation of results remain the candidate's work, done with the assistant's help.
+- **Alternatives:** Keep the first-person wording of the first draft of the preparation note. Describe the assistant only as a tool.
+- **Reason:** The first draft of the preparation note told the audit, the code and the reading in the candidate's voice ("I did"). The candidate asked for this to be corrected. It also bears on R-08 and on the AI-policy question to the advisor.
+- **Cost:** None in weeks. The advisor sees the real division of work before answering the AI-policy question.
+- **Replaces:** Nothing.
+
+### DEC-09 — Contribution: three working targets, two possible extensions kept open
+
+- **Decision:** Until K2 the documents list three targets, not a contribution statement. (1) A conditioning map for a terminal of unknown position under structured orbit and clock uncertainty. (2) The hybrid CRB of the position in that setting, and a Monte Carlo demonstration that a model-aware estimator reaches it. (3) The propagation of position, clock and orbit error into the uplink pre-compensation error, its comparison with the 3GPP requirements, and the test of H4. Target (3) is the main one. Two extensions stay open and unscheduled: bounds on network-side verification of the UE location (TS 38.300 clause 16.14.10), and detection of GNSS spoofing with NTN signals. The perfect-ephemeris CRB and the estimator are validation tools, not contributions.
+- **Alternatives:** Three targets only. The uplink target only. Three targets plus one extension fixed now.
+- **Reason:** The candidate chose to keep all options open until the advisor meeting and K2. DEC-04 already forbids a contribution statement before K2.
+- **Cost:** Each extension is estimated at 2 to 3 weeks and lies outside the minimum thesis. The novelty of neither has been scanned. Adding one needs its own entry, with the task it displaces (R-07).
+- **Replaces:** Nothing.
+
+### DEC-10 — Minimum thesis tests H1 and H4; the N4–N5 question goes to the advisor
+
+- **Decision:** The minimum thesis covers nuisance stages N0 to N3 and tests H1 and H4. H2 needs N5 (per-satellite frequency offset) and H3 needs N4 (per-satellite time offset). Both stay optional, with #25. Whether N4 and N5 enter the minimum thesis is put to the advisor (question 2 of `docs/danisman/DANISMAN_OZETI.md`). Until the answer, the minimum thesis treats satellite clocks as known.
+- **Alternatives:** Move N4 and N5 into the minimum thesis now (about 2 weeks). Move only N4 (about 1 week).
+- **Reason:** `PLAN.md` v0.2 gave "H1–H3 tested" as the M3 acceptance criterion while N4 and N5 were optional, so the minimum thesis could not test H2 and H3. The candidate chose to ask the advisor.
+- **Cost:** None now. If the advisor asks for N4 and N5, 1 to 2 weeks are added.
+- **Replaces:** The M3 acceptance criterion "H1–H3 tested" in `PLAN.md` v0.2.
+
+### DEC-11 — Timeline stated as a range: 24 to 30 weeks
+
+- **Decision:** The duration of the minimum thesis is stated as 24 to 30 weeks from T0, with an estimated end between 26 May and 7 July 2027. The 24-week figure holds only if M0, M1 and M2 run in parallel during the first three weeks; the milestone durations add up to 27 to 32 weeks. The assumption of about 10 hours per week (DEC-03) stands. The plan is rescaled when the submission date is known (#3).
+- **Alternatives:** Keep 24 weeks and shrink the minimum thesis. Keep 24 weeks and work about 15 hours per week for the first six weeks. Give both figures to the advisor and decide after the meeting.
+- **Reason:** The document review found that the single 24-week figure was optimistic.
+- **Cost:** The estimated end moves by up to six weeks.
+- **Replaces:** The end date in DEC-03 ("T0 + 24 weeks, 26 May 2027").
+
+### DEC-12 — Advisor summary restructured; the preparation note stays out of the repository
+
+- **Decision:** The advisor summary has a main text of at most five pages (four in the version of 10 Dec 2026): decisions and questions first, then topic, problem, question and hypotheses, method, ISAC framing with options A, B and C, novelty status, and plan. Method details, requirements and the novelty table, the audit of the earlier work, risks and gates, and terms and sources move to appendices A to E. Nothing was deleted. The repository copy is `docs/danisman/DANISMAN_OZETI.md`. The candidate's preparation note is not committed (DEC-06).
+- **Alternatives:** Keep the ten-page main text. Keep the risk table or the audit summary in the main text.
+- **Reason:** The review measured the main text at ten pages against a target of five. Each high and medium finding was checked against its source, or by computation, before it was applied; findings the sources did not support were not applied. About 20 low-severity style findings in the preparation note were left as they are.
+- **Cost:** None.
+- **Replaces:** Nothing.
+
+### DEC-13 — H4 is an open question; a one-off check is recorded as first evidence
+
+- **Decision:** H4 is presented as a question whose direction is not known, not as an expected result. In S1 (#23) the self-positioning terminal is compared with a terminal that knows its position, and the delay error is reported as two terms: the clock-bias estimation error and the post-fit residual of the serving satellite. No further H4 analysis is done before K2.
+- **Alternatives:** Rewrite H4 in two parts (the component of the orbit error common to all satellites cancels, the independent component does not). Extend the check before the advisor meeting (one to four satellites, multiple epochs, Doppler). Ask the advisor.
+- **Reason:** The error of the delay that the terminal computes for the serving satellite is the sum of two terms: the clock-bias estimation error and, with opposite sign, the post-fit residual of that satellite. A one-off check (`docs/danisman/h4_mekanizma_denemesi.py`; output in `h4_mekanizma_ciktisi.txt`; not thesis code) used the simplest model: one epoch, pseudorange only, no noise, 18 satellites at 550 km, mask 20 degrees, 100 m error, RMS over 2000 random geometries. Results, as position error / delay error of the self-positioning terminal / delay error of a terminal that knows its position: all satellites shifted by the same vector, 100 m / 0 m / 58 m; the same amount added to every range, 0 m / 100 m / 100 m; independent along-track errors, 86 m / 65 m / 27 m. H4 therefore holds for a common shift and fails for independent errors in this model. The candidate chose to keep H4 as an open question. Extending the check would be thesis-specific analysis before K2 (DEC-04).
+- **Cost:** The hypothesis that the documents call the most distinctive may turn out false for realistic ephemeris errors. Target (3) of DEC-09 keeps its value either way, because it reports the propagated error.
+- **Replaces:** The sentence "No computation supports it yet" after H4 in `THESIS_PROPOSAL.md`. The text of H4 is unchanged; a rewrite, if any, is decided at K2.
+
+### DEC-14 — Monte Carlo acceptance rule for the M2 baseline, fixed before the runs
+
+- **Decision:** The rule below is fixed before any result of the new baseline is produced.
+  - **Runs:** 4000 per row for matched-model rows; 2000 per row for rows of the ephemeris-blind estimator.
+  - **Streams:** base seed 20261210, which no earlier run or prototype used. Each acceptance row has its own independent streams, and run `i` depends only on the seed, the row name and `i`. Common random numbers are used only between estimators inside one row.
+  - **Ratio:** a row passes if the 95 % confidence interval of RMSE / bound lies inside 0.95 to 1.05. For the blind estimator the bound is the first-order mismatch covariance and the band is 0.90 to 1.10. The standard error is ratio / sqrt(2 ν N), with ν = tr(P)² / tr(P²) of the predicted position covariance P; the empirical standard error is printed beside it.
+  - **Consistency tests (matched rows):** mean NEES, mean residual sum of squares per degree of freedom, and the mean error (N ē' P⁻¹ ē against chi-square). Every test prints its z value, or p value, and a flag at the nominal 95 % level. A table passes or fails at the Šidák-corrected level for all tests of that table taken together. For blind rows NEES and the mean-error test against the first-order covariance are printed but are not pass criteria, because that covariance is an approximation.
+  - **Convergence:** a run that does not converge is never dropped. Its last iterate enters the statistics, and a matched row with such a run fails.
+  - **Failing row:** thresholds and seed are not changed. The cause is investigated and reported. A rerun, if any, uses seed 20261211 with four times the runs and is reported beside the original.
+  - The audit's own Monte Carlo tables are reproduced separately, on the audit's random streams and digit for digit. This rule does not apply to them.
+- **Alternatives:** 2000 runs with the point estimate inside the band (PLAN v0.3, "order of a thousand"). A separate 95 % interval for each row. A scipy dependency for the chi-square quantiles.
+- **Reason:** "Point estimate inside the band" does not separate a true ratio of 1.00 from 1.05. With the interval rule and 2000 runs a correct row fails about 1 % of the time; with 4000 runs the margin is more than four standard errors. With twelve rows judged separately at 95 %, the chance that at least one fails by chance is 46 %. The residual test is far more sensitive to wrong weights than NEES. The need for a pre-declared rule is shown by finding F-15: the audit's NEES of 5.47 (five states, 400 runs) reproduces exactly on the audit's stream (seed 10), falls to 5.12 when that stream is continued to 4000 runs, and twelve other seeds with 2000 runs each give 4.88 to 5.10. These numbers come from in-memory checks made before the implementation; `results/m2_baseline.md` will carry them.
+- **Cost:** The baseline script runs for several minutes instead of seconds.
+- **Replaces:** The sentence on the run count in the M2 acceptance criterion of PLAN v0.3 ("the run count is fixed in M2"). OI-17 ("re-test with 2,000 runs") is answered by the F-15 table of the report.
+
+### DEC-15 — Altitude aid leaves the baseline
+
+- **Decision:** The new baseline uses no altitude pseudo-measurement. The aid stays only in the rows that reproduce the audit's numbers digit for digit.
+- **Alternatives:** Keep the aid with a noisy reference drawn around the truth. Remove it everywhere, which would make the audit's Monte Carlo tables impossible to reproduce.
+- **Reason:** The audit states that the aid changes nothing (OI-18). That holds at 1 Hz Doppler noise only. For Doppler only at 60 s the position bound without and with the aid is 4.87 and 4.79 m at 10 Hz, 48.7 and 38.9 m at 100 Hz, and 487 and 377 m at 1000 Hz; the aided values are the "CRB" column of audit probe P6b. The aid's reference is the true geometric radius itself, so the aided estimator's real covariance is P_aid J_meas P_aid and the aided rows are optimistic at high noise.
+- **Cost:** None for the baseline. The audit's P6b rows at 100 and 1000 Hz are reported with and without the aid.
+- **Replaces:** The open choice in issue #16 and OI-18 ("remove it or keep it only where it matters").
+
+### DEC-16 — The elevation mask is applied to the believed geometry
+
+- **Decision:** `simulate` selects the visible satellite-epoch pairs from the believed (broadcast) orbits by default. Selection from the true orbits remains available as an option.
+- **Alternatives:** Keep the mask on the true geometry and use a per-run bound and covariance.
+- **Reason:** A receiver computes elevation from the ephemeris it holds. With the mask on the believed geometry the measurement set, the Jacobian, the nuisance design matrix and the predicted covariance are the same in every run, so a Monte Carlo result can be compared with one predicted covariance. With the mask on the true geometry the set changes from run to run once an orbit error is present (5353 to 5356 measurements at 300 s with 100 m errors, against 5354 without). The earlier simulation also used the believed geometry: the audit's P6 table reproduces digit for digit only with this convention.
+- **Cost:** A satellite that the believed orbit puts above the mask and the true orbit puts below it is still measured. With a 20 degree mask and errors up to kilometres this changes the elevation by less than a tenth of a degree. Without an orbit error the two conventions coincide, so the N0 reproduction is unaffected.
+- **Replaces:** The convention of the N0 core (commit `597fae1`), where visibility followed the true geometry.
+
+### DEC-17 — Issue #14 is done in two parts; only the formula layer now
+
+- **Decision:** Part 14a is implemented now: the delay and Doppler bounds from RMS bandwidth, RMS duration and E/N0, their conversion to pseudorange and range-rate standard deviations, per-measurement standard deviations, a slant-range law for C/N0 and a threshold, with every parameter a required argument and no default scenario value. Two cross-checks are tests: 18.5 cm two-way at 100 MHz and 10 dB (`MATHEMATICAL_MODEL_REVIEW.md` Section 2.5), and the single-SSB values of arXiv:2608.10270 (101 Hz and 0.60 m at 0 dB per resource element). Part 14b waits for K2: sourced parameter values, the link budget and every result curve.
+- **Alternatives:** Produce curves now with illustrative values. Leave #14 untouched until K2.
+- **Reason:** The acceptance criterion of #14 requires every value to come from a sourced parameter. The candidate has not read the sources yet; arXiv:2608.10270 was read in full by the assistant only. The formula layer is direction-independent infrastructure (DEC-04).
+- **Cost:** #14 stays open. The M2 baseline rows still use the constants of the earlier simulation (1 Hz and 3 m). They test the estimator against its own bound, which holds for any noise value; they are not performance results.
+- **Replaces:** Nothing.
+
+### DEC-18 — Corrections found in the review of the N0 core
+
+- **Decision:** Three points from the review of the N0 core (five lenses, 40 findings, none of high severity, no physics or number error in the code) are recorded.
+  - **Local vertical.** The unit vector (cos φ cos λ, cos φ sin λ, sin φ) at the geodetic latitude φ is the exact normal of the WGS84 ellipsoid. `MATHEMATICAL_MODEL_REVIEW.md` Section 2.1 ("the spherical direction at the geodetic latitude (elevation error below 0.2 deg)") and finding F-16 ("spherical local vertical") describe it wrongly. The thesis states the vertical as the ellipsoid normal and lists no simplification for it. The 0.19 degree figure is the angle between this normal and the geocentric direction at the user's latitude, which the code does not use.
+  - **Audit probe P3.** The value 4.5e-10 printed for the Doppler-only Jacobian check is the finite-difference round-off of the altitude-aid row. The range-rate rows agree to 2.0e-10 and the pseudorange rows to 6.9e-8; all three are at round-off level. The reproduction script therefore treats P3 as a threshold check per block and does not use "equals 4.5e-10" as a pass condition.
+  - **Interface.** `t0_s` is a required keyword of `fisher.predict` and `fisher.jacobian`, and `fisher.true_state` gives the bias at `t0_s`. `theta0_rad` is removed from `simulate` and `along_track_design` and stays, tested with a non-zero value, in the low-level orbit functions. The Earth rotation rate is passed through to `along_track_partials` and `inertial_velocity`.
+- **Alternatives:** Keep defaults for `t0_s` in several places. Carry `theta0_rad` through every layer. Add a CI check that the committed report equals a fresh run.
+- **Reason:** With independent defaults a clock defined at 17 s and predicted with the default reference time left 8.5 m in the true state, with no test failing. No scenario uses a non-zero `theta0_rad`, and an argument accepted in one layer and ignored in the next is worse than no argument. A mutation check on commit `b7b7b45` showed the gap: of ten single deliberate errors, seven passed both the test suite and the reproduction script (altitude aid removed, true instead of believed states, mask on the other geometry, changed stream key, wrong time origin, ignored `theta0_rad`, mask with ">=" instead of ">"). The report check in CI was not added because the report header carries the Python and numpy versions and the last digits of round-off values depend on the platform; the date line was removed so that the report changes only when a number changes.
+- **Cost:** The reproduction report grows from 39 to 49 rows (45 target comparisons, 4 threshold checks) and its tolerances move to the printed digits, so a numpy or platform change can break a row that earlier passed.
+- **Replaces:** The description of the local vertical in `MATHEMATICAL_MODEL_REVIEW.md` Section 2.1 and in F-16, for use in the thesis. The audit documents themselves are not edited. "39/39" as the reproduction count in PLAN v0.3 and in the advisor summary.
+
+### DEC-19 — The H4 trial is described more narrowly; H4 stays an open question
+
+- **Decision:** The review of the helper scripts found that the documents state the result of the one-off H4 trial (DEC-13) more generally than the trial supports. Four corrections are recorded. No new computation is added, and the trial is not extended (DEC-13).
+  - **Two assumptions of the trial.** The serving satellite is the nearest one, and the "along-track" error of case 4 is a random horizontal direction for each satellite, not the direction of a real orbit. The script's output now prints both. Documents that give the 86 / 65 / 27 m row state them.
+  - **Scope of the conclusion.** "H4 fails for independent errors" becomes: with the nearest satellite as serving satellite and independent horizontal errors, the delay error of the self-positioning terminal was of the same order as the position error and larger than that of a terminal that knows its position. The comparison with the position-aware terminal depends on both assumptions, because that terminal's delay error is to first order the line-of-sight component of the serving satellite's own orbit error, and a horizontal error of a near-zenith satellite has a small line-of-sight component. The values are from one seed.
+  - **Decomposition.** With the measurement ρ_s = d_s + b + n_s and the post-fit residual r_s = ρ_s − (d̂_s + b̂), the delay error is d̂_s − d_s = (b − b̂) − r_s + n_s. This follows from the definition of the residual alone and holds for any estimate. The two-term form in DEC-13 is the noise-free case. The uplink analysis of M5 uses the three-term form with this sign convention.
+  - **Text of H4.** The advisor summary words H4 differently from `THESIS_PROPOSAL.md`: it says which part of the orbit error cancels (the part that a position shift can explain) and names two residual terms. DEC-13 stated that the text of H4 was unchanged; for the summary that was not accurate. Which text stands is decided at K2.
+- **Alternatives:** Extend the trial now with other serving rules, error directions and several epochs. Remove the trial from the advisor summary.
+- **Reason:** A sentence that omits the two assumptions reads as a general result on independent ephemeris errors, which one epoch, one error direction and one serving rule cannot support. The identity that the script checks in every run is definitional, so it tests the script's bookkeeping and nothing about the mechanism; the script's output now says so and also counts runs that did not converge (none in the committed configuration). DEC-04 and DEC-13 keep thesis-specific analysis after K2.
+- **Cost:** The advisor summary, README, PLAN and the literature note change wording; the candidate receives new exports of the advisor documents.
+- **Replaces:** The sentence "H4 therefore holds for a common shift and fails for independent errors in this model" and the sentence "The text of H4 is unchanged" in DEC-13, and the two-term description of the delay error there.
+
+### DEC-20 — The K2 reading requirement is the eight-item minimum list
+
+- **Decision:** The condition of gate K2 is the full-text reading of the eight items of the minimum reading list in `docs/literatur/on_okuma_2026-12.md`, Section 9. Three papers found in the search of 10 Dec 2026 (arXiv:2607.00967, arXiv:2603.18360, arXiv:2501.13488) are suggested extra reading and not a condition. The candidate chose this at checkpoint B.
+- **Alternatives:** Keep twelve papers as the condition by adding four sources. Leave the number to the advisor meeting.
+- **Reason:** PLAN v0.3 asked for "12 priority papers", a count taken from the audit's first list, while the advisor summary and the literature note give the eight-item list that came out of the pre-reading. Two numbers for one gate cannot both be checked. The eight items are the ones that carry the novelty verdicts.
+- **Cost:** The three new papers were not read in full by anyone; their descriptions come from search summaries and their bibliographic data are checked by the candidate at K2.
+- **Replaces:** "12 priority papers" in the M1 acceptance criterion and in issue #7 as listed in PLAN v0.3.
+
+### DEC-21 — The task-level duration is written down; the range is rescaled when the deadline is known
+
+- **Decision:** PLAN states that the task durations of its Section 6 add up to 31–36 weeks, beside the milestone sum of 27–32 weeks and the range of 24–30 weeks given to the advisor (DEC-11). The plan marks the tasks that run in parallel: #8 and #9 with #7 in M1, #29 and #30 with #28 in M7. The range of DEC-11 is not changed now. When the advisor gives the submission date, the plan is rescaled to that date together with the candidate. The candidate chose this at checkpoint B.
+- **Alternatives:** Raise the range to 31–36 weeks now and send the advisor new documents. Shorten the M1 and M7 tasks to fit 24–30 weeks.
+- **Reason:** The review of the documents found the gap (finding BEL-04). The real constraint is the submission date, which is not known yet; changing the range before it is known would be a second estimate without new information. Writing the gap down keeps the plan honest in the meantime.
+- **Cost:** The 24–30 week range in the advisor summary holds only if the marked tasks overlap, which needs more than 10 hours in those weeks. This is stated in PLAN Section 2.
+- **Replaces:** The sentence in PLAN v0.3.1 that gave only the milestone sum.
+
+### DEC-22 — Pass rules for the tables of the M2 baseline report that DEC-14 does not cover
+
+- **Decision:** Fixed before the report script is run for the first time.
+  - **Table A (the audit's Monte Carlo tables):** the script prints each table line in the audit's own format. A line passes if it is found character for character in `audit_evidence/audit_probe_log.txt`. There are 18 lines with 55 numbers.
+  - **Table B (finding F-15):** information only, no pass criterion. It continues the audit's stream (seed 10) to 4000 runs, repeats the row on twelve other seeds with 2000 runs each, and applies three other estimators to the audit's first 400 data sets (started at the truth, without the altitude row, one exact linear step).
+  - **Table D (clock-model mismatch):** constant-bias estimator on data with the consistent clock. Rows: drift 0.5 m/s at 10, 60 and 300 s; 30 and 300 m/s at 300 s. 4000 runs per row. The errors are centred on the estimate that the same estimator gives from noise-free data, and the centred errors are judged by the matched-row rule of DEC-14 against the inverse Fisher information of the constant-bias model at that estimate. The residual test is left out, because the residuals carry the mismatch. The closed-form first-order bias is printed beside the noise-free one with their relative difference; it has no threshold, because the linearisation error grows with the drift.
+  - **Table E, three more rows:** Doppler only, 60 s, 100 m orbit error, at 10, 100 and 1000 Hz Doppler noise, under the blind-row rule of DEC-14. They stand beside the audit's P6b rows (DEC-15).
+  - **Šidák count:** the number of judged consistency tests of one table: 18 for table C (six rows, three tests), 10 for table D (five rows, two tests).
+  - Rows are computed in parallel processes. Every row has its own streams, so this does not change any number.
+- **Alternatives:** Judge table D by the total RMSE against sqrt(bias² + trace). Give the closed-form bias a fixed tolerance.
+- **Reason:** DEC-14 names matched and blind rows only. The mismatch table needs its own rule, and the rule has to exist before its Monte Carlo is run. So far only the noise-free bias at 0.5 m/s and 300 s has been computed (3.268 m, in memory); no Monte Carlo of table D has been run. Centring separates the two claims of the table: the bias is what the noise-free estimate says, and the scatter around it is what the bound says.
+- **Cost:** None.
+- **Replaces:** Nothing; it adds to DEC-14.
+
+### DEC-23 — The advisor summary lists five areas outside satellites as unscreened options
+
+- **Decision:** The advisor summary gains an option D in its Section 5 ("an area outside satellites") and a new Appendix F that lists five areas the candidate named on 11 Dec 2026: terrestrial ISAC, passive radar, radar and electronic warfare, GNSS security, and UAV communication and positioning. Question 1 of the summary and of the meeting record form now also asks whether the area is fixed to satellites. The appendix states that none of the five has been screened: no literature was read for them, and their novelty, feasibility and completion risk are not known. The primary and fallback directions (DEC-01) are unchanged.
+- **Alternatives:** Screen the five areas before the meeting and present a ranked table. Leave the document as it is and raise the question orally.
+- **Reason:** The candidate wants the advisor to see the options. Whether the area is fixed to satellites or to ISAC is the advisor's and the department's call and has not been asked. Screening five areas before knowing which of them the advisor would accept spends reading time that the K2 list needs.
+- **Cost:** The summary shows options without evidence behind them, which the appendix says in its first paragraph. If an area outside satellites is chosen, the literature pre-reading and gate K2 start again and M3–M5 are rewritten; the bound, estimator and Monte Carlo layers of M2 remain, and whether the orbit layer remains depends on the area.
+- **Replaces:** Nothing. It adds to DEC-07 and DEC-12.

@@ -27,12 +27,20 @@ UP = enu_basis(LAT, LON)[2]
 
 
 def efim_condition(g: np.ndarray) -> float:
-    """Bir sabit ofset elendikten sonra 3B konum EFIM'inin koşul sayısı (birim gürültü)."""
-    g2 = np.hstack([g, np.ones((len(g), 1))])
-    j = g2.T @ g2
-    je = j[:3, :3] - np.outer(j[:3, 3], j[3, :3]) / j[3, 3]
-    ev = np.linalg.eigvalsh(je)
-    return float(ev.max() / max(ev.min(), 1e-300))
+    """Bir sabit ofset elendikten sonra 3B konum EFIM'inin koşul sayısı (birim gürültü).
+
+    Ofseti elemek, türev matrisinden sütun ortalamasını çıkarmaktır: EFIM = Gcᵀ Gc. Koşul sayısı
+    Gc'nin tekil değerlerinden (s1 / s3)² olarak alınır; normal denklemler kurulmaz. En küçük
+    tekil değer yuvarlama düzeyindeyse EFIM sayısal olarak tekildir ve sonuç ``inf`` olur.
+    """
+    sv = np.linalg.svd(g - g.mean(axis=0), compute_uv=False)
+    if sv[2] <= sv[0] * max(g.shape) * np.finfo(float).eps:
+        return float("inf")
+    return float((sv[0] / sv[2]) ** 2)
+
+
+def show(cond: float) -> str:
+    return "sayısal olarak tekil" if np.isinf(cond) else f"{cond:.1e}"
 
 
 def gradients(sat_pos: np.ndarray, sat_vel: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -69,7 +77,12 @@ def main() -> None:
         print(f"Dilim aralığı {dt:.0f} s; yükseklik açıları {np.round(elevations(p), 1)} derece")
         for name, g_t, g_d in (("gerçek geçiş", g_toa, g_dop), ("makaledeki gibi", a_toa, a_dop)):
             c_t, c_d = efim_condition(g_t), efim_condition(g_d)
-            print(f"  {name:16s}: koşul sayısı gecikme {c_t:.1e}, Doppler {c_d:.1e}")
+            print(f"  {name:16s}: koşul sayısı gecikme {show(c_t)}, Doppler {show(c_d)}")
+    print(
+        "Not: tek bir geçiş (bu kullanıcı için en yüksek noktası en büyük olan) ve rastgele "
+        "yönlerin tek bir çekilişi (tohum 7). Sayılar bir aralık tahmini değil, bu iki örneğin "
+        "değerleridir."
+    )
 
 
 if __name__ == "__main__":

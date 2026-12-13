@@ -6,3 +6,4 @@ Dilim aralığı 10 s; yükseklik açıları [79.2 86.6 86.  78.7] derece
 Dilim aralığı 80 s; yükseklik açıları [30.3 62.6 62.  29.9] derece
   gerçek geçiş    : koşul sayısı gecikme 4.0e+08, Doppler 1.1e+05
   makaledeki gibi : koşul sayısı gecikme 5.7e+01, Doppler 6.4e+00
+Not: tek bir geçiş (bu kullanıcı için en yüksek noktası en büyük olan) ve rastgele yönlerin tek bir çekilişi (tohum 7). Sayılar bir aralık tahmini değil, bu iki örneğin değerleridir.
