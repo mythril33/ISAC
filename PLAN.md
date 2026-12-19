@@ -2,7 +2,7 @@
 
 **Sürüm:** 0.4.2 (yön koşullu onaylı) · **Tarih:** 11 Aralık 2026 · **T0:** 9 Aralık 2026 · **Takip:** [Issues](https://github.com/mythril33/ISAC/issues) ve [Milestones](https://github.com/mythril33/ISAC/milestones)
 
-Karar kayıtları `docs/thesis-audit/DECISION_LOG.md` dosyasının 4. bölümündedir (DEC-01 … DEC-23).
+Karar kayıtları `docs/thesis-audit/DECISION_LOG.md` dosyasının 4. bölümündedir (DEC-01 … DEC-24).
 
 ## 1. Bu planın durumu
 
@@ -55,7 +55,7 @@ flowchart LR
 | K3 | #19 | Konum, gerçekçi nuisance kümesinde tanımlanabilir mi? | Tanımlanabilirlik sınırı sonuç olarak sunulur veya yedek yön |
 | K4 | #29 | Her sayı yeniden üretilebiliyor mu? | Tez teslim edilmez |
 
-**K1 durumu (10 Aralık 2026):** #1 koşullu olarak onaylandı (DEC-01) ve danışman yanıtına kadar açık kalıyor. #4 karara bağlandı (DEC-02). #2 açık; danışman paketi hazır (`docs/danisman/`; DEC-07, DEC-12), görüşme bekleniyor. Plan, DEC-04'teki kuralla koşullu olarak başladı. 11 Aralık 2026: danışman özetine D seçeneği ve Ek F eklendi; uydu dışındaki beş alan taranmamış seçenek olarak danışmana soruluyor (DEC-23). Birincil ve yedek yön değişmedi.
+**K1 durumu (10 Aralık 2026):** #1 koşullu olarak onaylandı (DEC-01) ve danışman yanıtına kadar açık kalıyor. #4 karara bağlandı (DEC-02). #2 açık; danışman paketi hazır (`docs/danisman/`; DEC-07, DEC-12), görüşme bekleniyor. Plan, DEC-04'teki kuralla koşullu olarak başladı. 11 Aralık 2026: danışman özetine D seçeneği ve Ek F eklendi; uydu dışındaki beş alan taranmamış seçenek olarak danışmana soruluyor (DEC-23). Birincil ve yedek yön değişmedi. 19 Aralık 2026: danışman görüşüldü; üç aday adlandırdı (faydalı yük kısıtlı uydu ISAC, mevcut birincil yön, SDR ile LEO alıcısı). Yön seçilmedi; üç adayın karşılaştırmalı ön taraması yapılacak, K2 tarihi seçime bağlı (DEC-24).
 
 ## 4. Asgari tez ve opsiyoneller
 
