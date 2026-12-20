@@ -66,13 +66,22 @@ def geometry(
     return rng, los, rng_rate
 
 
+def _elevation(sat_pos: np.ndarray, user_pos: np.ndarray, up: np.ndarray) -> np.ndarray:
+    diff = sat_pos - user_pos
+    return elevation_deg(diff / np.linalg.norm(diff, axis=-1)[..., None], up)
+
+
+def _above_mask(elevation: np.ndarray, mask_deg: float) -> tuple[np.ndarray, ...]:
+    """Indices of the pairs above the elevation mask: strictly greater. The one place where the
+    mask rule is written."""
+    return np.nonzero(elevation > mask_deg)
+
+
 def visible(
     sat_pos: np.ndarray, user_pos: np.ndarray, up: np.ndarray, mask_deg: float
 ) -> tuple[np.ndarray, np.ndarray]:
     """Epoch and satellite indices of the pairs above the elevation mask (strictly greater)."""
-    diff = sat_pos - user_pos
-    los = diff / np.linalg.norm(diff, axis=-1)[..., None]
-    return np.nonzero(elevation_deg(los, up) > mask_deg)
+    return _above_mask(_elevation(sat_pos, user_pos, up), mask_deg)
 
 
 @dataclass(frozen=True)
@@ -81,6 +90,16 @@ class Observations:
 
     ``sat_pos`` and ``sat_vel`` are the believed satellite states (broadcast ephemeris). The
     measurements ``z_rr`` and ``z_pr`` were generated from the true states.
+
+    ``sigma_rr`` [m/s] and ``sigma_pr`` [m] are the noise standard deviations: one number for all
+    pairs, or one value per pair (stored as a read-only copy). ``add_noise`` draws the noise with
+    them and ``fisher.weights`` weights the measurements with them. The two agree only if the
+    values are set before the noise is drawn: simulate without ``rng``, set the per-pair values
+    with ``dataclasses.replace``, ``select``, then ``add_noise``. Nothing stops a later change
+    of the values on noisy data, or a second ``add_noise``.
+
+    ``elevation`` [deg] is the elevation of each pair in the geometry the mask was applied to,
+    as ``simulate`` computed it; it is not recomputed if other fields are replaced.
     """
 
     t: np.ndarray
@@ -89,12 +108,55 @@ class Observations:
     sat_vel: np.ndarray
     z_rr: np.ndarray
     z_pr: np.ndarray
-    sigma_rr: float
-    sigma_pr: float
+    sigma_rr: float | np.ndarray
+    sigma_pr: float | np.ndarray
+    elevation: np.ndarray | None = None
+
+    def __post_init__(self) -> None:
+        for name in ("sigma_rr", "sigma_pr"):
+            value = getattr(self, name)
+            shape = np.shape(value)
+            if shape not in ((), (self.n,)):
+                raise ValueError(f"{name} has shape {shape}; expected a number or ({self.n},)")
+            if shape != ():
+                # A private read-only copy: a later change of the caller's array must not change
+                # the weights of this object.
+                value = np.array(value, dtype=float)
+                value.setflags(write=False)
+                object.__setattr__(self, name, value)
+            if not np.all(np.isfinite(value) & (np.asarray(value) > 0.0)):
+                raise ValueError(f"{name} must be finite and positive")
+        if self.elevation is not None and np.shape(self.elevation) != (self.n,):
+            raise ValueError(
+                f"elevation has shape {np.shape(self.elevation)}; expected ({self.n},)"
+            )
 
     @property
     def n(self) -> int:
         return int(self.t.size)
+
+    def select(self, keep: np.ndarray) -> "Observations":
+        """The pairs where ``keep`` is true, in the same order (for example the pairs whose
+        signal-to-noise ratio is above the threshold of the noise model)."""
+        keep = np.asarray(keep)
+        if keep.dtype != bool or keep.shape != (self.n,):
+            raise ValueError(f"keep must be a boolean array of shape ({self.n},)")
+
+        def cut(x):
+            return x if x is None or np.ndim(x) == 0 else np.asarray(x)[keep]
+
+        return replace(
+            self,
+            t=self.t[keep],
+            sat=self.sat[keep],
+            sat_pos=self.sat_pos[keep],
+            sat_vel=self.sat_vel[keep],
+            z_rr=self.z_rr[keep],
+            z_pr=self.z_pr[keep],
+            sigma_rr=cut(self.sigma_rr),
+            sigma_pr=cut(self.sigma_pr),
+            elevation=cut(self.elevation),
+        )
 
     def satellites(self) -> np.ndarray:
         """Indices of the satellites that appear in the window, in increasing order."""
@@ -131,6 +193,7 @@ def add_noise(obs: Observations, rng: np.random.Generator) -> Observations:
     """A copy of ``obs`` with white Gaussian noise added to its measurements.
 
     All range-rate noise is drawn first, then all pseudorange noise: the order ``simulate`` uses.
+    The standard deviations are those of ``obs``, per pair if it carries them per pair.
     """
     return replace(
         obs,
@@ -161,7 +224,8 @@ def simulate(
     orbit (length ``walker.n_sats``). The elevation mask is applied to the believed orbits unless
     ``mask_on`` says otherwise. ``sats`` restricts the simulation to these satellite indices (see
     ``candidate_sats``); ``Observations.sat`` always holds indices into the full constellation.
-    With ``rng=None`` the measurements are noise free. The Earth rotation angle is zero at t = 0
+    With ``rng=None`` the measurements are noise free; with ``rng`` the noise is drawn with the
+    two scalar standard deviations given here. The Earth rotation angle is zero at t = 0
     and the rate is ``OMEGA_EARTH``: the defaults of ``propagate_ecef``, which
     ``along_track_design`` also uses.
     """
@@ -175,7 +239,8 @@ def simulate(
         shift = np.asarray(along_track_m, dtype=float)[index]
         true_pos, true_vel = propagate_ecef(walker, t, sats=index, along_track_m=shift)
     mask_pos = believed_pos if MaskOn(mask_on) is MaskOn.BELIEVED else true_pos
-    ti, ki = visible(mask_pos, user_pos, up, mask_deg)
+    elevation = _elevation(mask_pos, user_pos, up)
+    ti, ki = _above_mask(elevation, mask_deg)
     rng_true, _, rr_true = geometry(true_pos[ti, ki], true_vel[ti, ki], user_pos)
     obs = Observations(
         t=t[ti],
@@ -186,5 +251,6 @@ def simulate(
         z_pr=rng_true + clock.bias_at(t[ti]),
         sigma_rr=float(C / carrier_hz * sigma_fd_hz),
         sigma_pr=float(sigma_pr_m),
+        elevation=elevation[ti, ki],
     )
     return obs if rng is None else add_noise(obs, rng)

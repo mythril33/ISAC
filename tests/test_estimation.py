@@ -1,3 +1,5 @@
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
@@ -8,7 +10,7 @@ from leoloc.estimation import (
     radius_block,
     stack,
 )
-from leoloc.fisher import fisher_information, jacobian, true_state, weights
+from leoloc.fisher import fisher_information, jacobian, measured, predict, true_state, weights
 from leoloc.measurements import Clock, ClockModel, simulate
 
 from .conftest import CARRIER_HZ
@@ -194,3 +196,24 @@ def test_estimate_responds_linearly_to_one_measurement(noisy, user_pos):
         shift, predicted = sol.x - base.x, gain[:, index] * delta
         assert np.linalg.norm(shift[:3]) > 1e-4
         np.testing.assert_allclose(shift, predicted, rtol=1e-4, atol=1e-9)
+
+
+def test_measurement_block_whitens_every_pair_with_its_own_standard_deviation(
+    walker, user_pos, basis
+):
+    clock = Clock(bias_m=300.0, drift_m_s=0.5, t0_s=0.0)
+    clean = simulate(
+        walker, user_pos, basis[2], np.arange(0.0, 5.0), carrier_hz=CARRIER_HZ, clock=clock
+    )
+    # Alternating pairs, a factor of ten apart, so that nothing is tied to the geometry.
+    s_rr = np.where(np.arange(clean.n) % 2 == 0, 0.02, 0.2)
+    s_pr = np.where(np.arange(clean.n) % 2 == 0, 30.0, 3.0)
+    obs = replace(clean, sigma_rr=s_rr, sigma_pr=s_pr)
+    model = {"use_pr": True, "clock_model": ClockModel.CONSISTENT, "t0_s": 0.0}
+    x = true_state(user_pos, clock, use_pr=True, t0_s=0.0) + np.array([50.0, -20.0, 10.0, 0.1, 5.0])
+    r, a = measurement_block(obs, **model)(x)
+    gap = predict(obs, x, **model) - measured(obs, use_pr=True)
+    sigma = np.r_[s_rr, s_pr]
+    assert np.abs(gap).min() > 0.0
+    np.testing.assert_allclose(r, gap / sigma, rtol=1e-12)
+    np.testing.assert_allclose(a, jacobian(obs, x, **model) / sigma[:, None], rtol=1e-12)

@@ -144,6 +144,26 @@ def test_three_percent_larger_errors_pass_the_ratio_but_fail_nees(synthetic):
     assert loose.passed and loose.nees_ok is None and loose.converged_ok is None
 
 
+def test_three_percent_smaller_errors_fail_nees_too(synthetic):
+    # The NEES test is two-sided: an estimator that looks better than its covariance fails.
+    cov, errors, _ = synthetic
+    c = consistency(0.97 * errors, cov)
+    verdict = judge(c, band=BAND, n_tests=N_TESTS)
+    assert c.nees_z < -4
+    assert verdict.ratio_ok and not verdict.nees_ok and not verdict.passed
+
+
+def test_the_mean_error_test_has_one_degree_of_freedom_per_state(synthetic):
+    # A mean error whose statistic N m^T P^-1 m is 11.0705, the 95 % point of chi-square with
+    # five degrees of freedom (with three degrees the tail would be 0.012).
+    cov, errors, _ = synthetic
+    offset = np.sqrt(np.diag(cov))
+    offset *= math.sqrt(11.0705 / (N_RUNS * offset @ np.linalg.solve(cov, offset)))
+    c = consistency(errors - errors.mean(axis=0) + offset, cov)
+    assert c.bias_p == pytest.approx(0.05, rel=1e-3)
+    assert c.bias_m == pytest.approx(np.linalg.norm(offset[:3]), rel=1e-9)
+
+
 def test_a_small_common_offset_fails_the_mean_error_test(synthetic):
     cov, errors, _ = synthetic
     offset = 0.1 * np.sqrt(np.diag(cov))
@@ -181,3 +201,11 @@ def test_an_interval_that_crosses_the_band_fails_even_if_the_ratio_is_inside(syn
     assert c.ratio == pytest.approx(1.0, rel=1e-12)
     assert low < BAND[0] and high > BAND[1]
     assert not judge(c, band=BAND, n_tests=N_TESTS, matched=False).passed
+
+
+def test_a_single_run_has_no_empirical_standard_error():
+    c = consistency(np.array([[1.0, 2.0, 2.0]]), np.eye(3))
+    assert c.n_runs == 1
+    assert c.rmse_m == pytest.approx(3.0)
+    assert np.isnan(c.ratio_se_empirical)
+    assert np.isfinite(c.ratio_se)

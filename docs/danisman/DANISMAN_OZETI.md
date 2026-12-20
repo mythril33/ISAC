@@ -1,8 +1,8 @@
 # Danışman Görüşmesi: Tez Konusu Önerisi
 
-> Bu dosya, danışmana verilecek belgenin depodaki kopyasıdır (10 Aralık 2026 sürümü). PDF ve Word sürümleri adaydadır. Ad alanları bilerek boştur: depo herkese açıktır. Görüşmenin yanıtları [`GORUSME_KAYIT_FORMU.md`](GORUSME_KAYIT_FORMU.md) ile kayda girer.
+> Bu dosya, danışmana verilecek belgenin depodaki kopyasıdır (11 Aralık 2026 sürümü). PDF ve Word sürümleri adaydadır. Ad alanları bilerek boştur: depo herkese açıktır. Görüşmenin yanıtları [`GORUSME_KAYIT_FORMU.md`](GORUSME_KAYIT_FORMU.md) ile kayda girer.
 
-10 Aralık 2026 · Aday: \_\_\_\_\_\_\_\_ · Danışman: \_\_\_\_\_\_\_\_
+11 Aralık 2026 · Aday: \_\_\_\_\_\_\_\_ · Danışman: \_\_\_\_\_\_\_\_
 
 *Bu belgeyi ve dayandığı çalışmayı aday ile yapay zekâ asistanı (Claude) birlikte yürütüyor. Denetimi, kod çekirdeğini, literatür ön okumasını ve bu belgenin taslağını asistan yaptı; yön önerisi de bu denetimden çıktı. Aday işi yönlendirdi, kararları verdi ve yönü koşullu onayladı. Literatür değerlendirmeleri, aday tam metinleri okuyana kadar geçicidir.*
 
@@ -10,7 +10,7 @@
 
 İlk altı madde karar gerektirir; 7–9 yayın ve çalışma düzeniyle ilgilidir.
 
-1.  **Çerçeve (asıl soru).** Terminalin kendi konumunu haberleşme sinyalinden kestirmesi ve bunun uplink senkronizasyonuna etkisi ISAC tezi sayılır mı? Bölüm 5'teki A, B ve C seçeneklerinden hangisi uygun?
+1.  **Çerçeve (asıl soru).** Terminalin kendi konumunu haberleşme sinyalinden kestirmesi ve bunun uplink senkronizasyonuna etkisi ISAC tezi sayılır mı? Bölüm 5'teki A, B, C ve D seçeneklerinden hangisi uygun? Alan uyduyla sınırlı mı kalmalı (Ek F)?
 
 2.  **Yön, kapsam ve katkı.** Birincil yön, yedek yön ve kapsam dışı listesi uygun mu? Bölüm 1'deki üç hedef yüksek lisans için yeterli mi; bir genişleme eklenmeli mi? Uydu saat artıkları (N4–N5; H2 ve H3 için gerekli) asgari teze girmeli mi?
 
@@ -93,6 +93,7 @@ Uyduya özgü yörünge ve saat hataları, önsel dağılımı olan nuisance par
 | A. Birincil yön | Konumlama ve uplink etkisi (S1); bistatik hedef bölümü (S2) isteğe bağlı; plan değişmez | Dar tanım şart koşulursa çerçeve itirazı |
 | B. A ve zorunlu S2 | Yaklaşık 2 hafta ek iş | Kısa menzil: akı yoğunluğu sınırına uyulunca 4,5–14 km (Ek C) |
 | C. Yedek yön birincil | LEO aydınlatıcılarla bistatik pasif hedef konumlama; dar tanıma girer (TR 22.837 §3.1). M2 aynen kalır, M3–M5 yeniden planlanır | Özgünlüğü taranmadı; kısa menzil |
+| D. Uydu dışında bir alan | Ek F'deki beş alandan biri ya da danışmanın önereceği alan. Literatür kapısı baştan yürür, M3–M5 yeniden yazılır; M2'nin sınır, kestirici ve Monte Carlo katmanı kalır | Hiçbiri taranmadı; özgünlük ve yapılabilirlik bilinmiyor |
 
 ## 6. Özgünlük durumu
 
@@ -331,3 +332,19 @@ En büyük risk teknik değil: 11 Ekim ile 9 Kasım 2026 arasında üç farklı 
 *Metinde anılan, asistanın tam metnini okumadığı kaynaklar.* Saroufim ve Kassas 2025 (kısmi; bir alıntı doğrulandı); Fan vd. 2026 ve Zhou vd. 2025, SPOC (yalnızca özet); R1-2603080 (yalnızca doğrulayıcı ajan okudu; künye doğrulanmadı); RAN4 katkıları R4-2606933 ve R4-2607873 (ilgili bölümler); SPIN 2023 ve SN2 2025 (erişilemedi).
 
 *Sayılar.* Belgedeki sayılar, çalışma deposundaki denetim kanıtlarına (`docs/thesis-audit/audit_evidence/`) ya da bu belge için çalıştırılan `docs/danisman/sayi_kontrol.py` betiğine bağlıdır.
+
+### Ek F. Uydu dışındaki alan seçenekleri
+
+Aday, alanın uyduyla sınırlı kalıp kalmayacağını danışmana sormak istiyor; aşağıdaki beş alan bu amaçla listelendi (11 Aralık 2026). **Hiçbiri taranmadı:** asistan bu alanlarda literatür okuması yapmadı; özgünlük, yapılabilirlik ve bitirme riski bilinmiyor. “Örnek soru” sütunu yalnızca tezin alabileceği biçimi gösterir, öneri değildir.
+
+| Alan | Ne hakkında | Örnek soru | Mevcut koddan kalan |
+| --- | --- | --- | --- |
+| Karasal ISAC | Baz istasyonlarıyla araç, insan ya da drone algılama | Çok istasyonlu algılamada istasyonlar arası eşzamanlama hatası altında hedef konumunun sınırı | Sınır hesabı, kestirici, Monte Carlo düzeni |
+| Pasif radar | Yayın ya da hücresel sinyalle hedef konumlama; uydu şart değil | Karasal aydınlatıcılarla bistatik hedef konumlamada eşzamanlama ve verici konumu belirsizliğinin etkisi | Aynısı; yedek yön için planlanan bistatik model buraya da uyar |
+| Radar ve elektronik harp | İzleme, tespit, karıştırmaya dayanıklılık | Belirlenmedi; önce tek bir soruya indirilmeli | Kestirici ve Monte Carlo düzeni |
+| GNSS güvenliği | Karıştırma ve aldatma tespiti | NTN sinyalleriyle GNSS konumunun tutarlılık testi (Bölüm 1'deki olası genişlemenin bağımsız tez olarak ele alınması) | Yörünge ve ölçüm katmanı dahil hepsi |
+| İHA haberleşmesi ve konumlaması | İnsansız hava araçlarının haberleşme sinyaliyle konumlanması | Belirlenmedi; önce tek bir soruya indirilmeli | Sınır hesabı, kestirici, Monte Carlo düzeni |
+
+**Ortak bedel.** Bu alanlardan biri seçilirse literatür ön okuması ve literatür kapısı (üç hafta) baştan yürür, M3–M5 yeniden yazılır ve yeni yön aynı ölçütlerle değerlendirilir: özgünlük, laboratuvarsız yapılabilirlik ve bitirme riski. Radar ve elektronik harp ISAC çerçevesinin dışında kalabilir; bu, bölümün beklentisine bağlıdır.
+
+**Danışmandan beklenen.** Alan açık mı, yoksa uydu ya da ISAC mı bekleniyor? Açıksa hangi alanların ön taraması yapılsın? Seçilen alanlar için görüşmeden sonra karşılaştırmalı bir ön tarama hazırlanır.
