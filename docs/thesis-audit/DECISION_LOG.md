@@ -289,13 +289,18 @@ Entries DEC-08 to DEC-13 were taken on 9 and 10 Dec 2026, after a four-lens revi
 - **Cost:** None.
 - **Replaces:** Nothing; it adds to DEC-14.
 
-### DEC-23 — Rows of tables C and E of the M2 baseline report
+### DEC-23 — The advisor summary lists five areas outside satellites as unscreened options
 
-- **Decision:** Fixed before the report script is run for the first time. The candidate chose this on 10 Dec 2026.
-  - **Table C (matched model, 4000 runs per row):** Doppler only and Doppler + delay, each at 10, 60 and 300 s; six rows. Consistent clock (b0 = 300 m at t0 = 0, d = 0.5 m/s), no altitude aid (DEC-15), no orbit error, σ_f = 1 Hz, σ_ρ = 3 m (DEC-17), the scenario of `leoloc.legacy` otherwise. Start point of every run: truth plus N(0, 10 km) per position axis, clock states zero, as in the audit. Three judged tests per row (NEES, residual, mean error), 18 in the table, as DEC-22 counts.
-  - **Table E (ephemeris-blind estimator, 2000 runs per row):** the fourteen cells of the audit's P6 table (Doppler only and Doppler + delay; σ_eph = 10, 100 and 1000 m at 10 and 60 s; 100 m also at 300 s) with the new model of table C, plus the three rows of DEC-22 (Doppler only, 60 s, 100 m, at 10, 100 and 1000 Hz); seventeen rows. The orbit error of a run is one independent along-track displacement per satellite of the constellation, constant over the window, drawn from its own stream.
-  - **Streams:** `run_rng(20261210, row name, kind, run)` with kinds "noise", "init" and "orbit".
-- **Alternatives:** Table E with the 100 m rows only (nine rows). Leave the row list to a later discussion.
-- **Reason:** DEC-14 and DEC-22 fix the rules but not the row lists of tables C and E, and a row list chosen after the results would weaken the rule. The six rows of C give the Šidák count of 18 that DEC-22 already states. The rows of E stand beside the audit's P6 table cell for cell.
-- **Cost:** Table E takes the longest part of the run time.
-- **Replaces:** Nothing; it adds to DEC-14 and DEC-22.
+- **Decision:** The advisor summary gains an option D in its Section 5 ("an area outside satellites") and a new Appendix F that lists five areas the candidate named on 11 Dec 2026: terrestrial ISAC, passive radar, radar and electronic warfare, GNSS security, and UAV communication and positioning. Question 1 of the summary and of the meeting record form now also asks whether the area is fixed to satellites. The appendix states that none of the five has been screened: no literature was read for them, and their novelty, feasibility and completion risk are not known. The primary and fallback directions (DEC-01) are unchanged.
+- **Alternatives:** Screen the five areas before the meeting and present a ranked table. Leave the document as it is and raise the question orally.
+- **Reason:** The candidate wants the advisor to see the options. Whether the area is fixed to satellites or to ISAC is the advisor's and the department's call and has not been asked. Screening five areas before knowing which of them the advisor would accept spends reading time that the K2 list needs.
+- **Cost:** The summary shows options without evidence behind them, which the appendix says in its first paragraph. If an area outside satellites is chosen, the literature pre-reading and gate K2 start again and M3–M5 are rewritten; the bound, estimator and Monte Carlo layers of M2 remain, and whether the orbit layer remains depends on the area.
+- **Replaces:** Nothing. It adds to DEC-07 and DEC-12.
+
+### DEC-24 — Advisor meeting: three candidate topics, no direction fixed yet
+
+- **Decision:** The advisor's feedback is recorded as reported by the candidate in chat on 19 Dec 2026 (the meeting record form has not been filled in). The advisor named three candidates, using labels from a candidate list that is not in this repository: (C3) satellite ISAC with RF and payload constraints, the advisor's first preference; (C1) LEO NTN terminal positioning under orbit and clock uncertainty, the current primary direction, judged important but with doubt about how saturated the literature is ("research it well; be sure a gap can be found"); (C13) an SDR LEO ground-station receiver with joint Doppler and carrier-phase estimation, recommended because experimental work is gaining weight. Available equipment: two USRP B210 and two ADALM-Pluto; more may be bought. The advisor's criterion: novelty and feasibility together; a topic that cannot be finished on time is not acceptable. The direction stays conditional (DEC-01). The next step is a comparative pre-screen of the three candidates (novelty, feasibility, completion risk, what remains of the code), after which the candidate and the advisor choose.
+- **Alternatives:** Switch to C3 at once. Keep C1 without a comparison.
+- **Reason:** The advisor gave a preference order but tied it to two conditions that are not yet checked: a real gap and on-time feasibility. None of the three has a screening that meets both.
+- **Cost:** The literature gate (K2) can no longer close on 30 Dec 2026 for C1 alone; its date follows the choice. The minimum reading list for C1 stays useful, since the advisor asks for exactly that check.
+- **Replaces:** Nothing. It answers part of PD-2 (the advisor accepts NTN and ISAC as the frame) and adds to DEC-07 and DEC-23. The five areas of DEC-23 were not taken up.
