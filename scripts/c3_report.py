@@ -24,7 +24,9 @@ STYLE = {
     "D0": {"color": MUTED, "marker": None, "ls": "--", "label": "D0 total power, ideal"},
     "D1": {"color": "#257de0", "marker": None, "ls": "--", "label": "D1 bound, saturation power"},
     "D1c": {"color": "#257de0", "marker": "o", "ls": "-", "label": "D1c bound, compliant power"},
+    "D1g": {"color": "#257de0", "marker": None, "ls": ":", "label": "D1g bound for D2 and D3"},
     "D2": {"color": "#f47230", "marker": "s", "ls": "-", "label": "D2 unaware, best back-off"},
+    "D2c": {"color": "#8e63ce", "marker": "v", "ls": "-", "label": "D2c linear, clip and filter"},
     "D3": {"color": "#00b894", "marker": "^", "ls": "-", "label": "D3 amplifier-aware"},
     "D4": {"color": "#f2a600", "marker": "D", "ls": "-", "label": "D4 constant envelope"},
 }
@@ -64,23 +66,31 @@ def _load(path: Path):
 ACLR_TOL_DB = 0.3  # a shaped point this far below the limit is drawn hollow
 
 
-def _series(front: dict, name: str, shaped: bool = False):
+BOUNDS = ("D0", "D1", "D1c", "D1g")
+
+
+def _series(front: dict, name: str, shaped: bool = False, per_dc: bool = False):
     """(min rate, sensing gain in dB, target, record) of the feasible points of one design.
 
     With ``shaped`` the rate and the in-band illumination of the pulse-shaped evaluation are
-    used (the point then sits where the shaped signal really operates, not at its target).
+    used (the point then sits where the shaped signal really operates, not at its target);
+    the bounds keep their symbol-rate values, which bound the shaped metrics as well. With
+    ``per_dc`` the illumination is divided by the DC load (illumination per unit DC power).
     """
     pts = []
     for p in front["points"]:
         r = p["designs"].get(name)
-        if not (r and r.get("feasible") and r.get("gs", 0) > 0):
+        if not (r and r.get("feasible")):
             continue
-        if shaped:
-            if "shaped" not in r:
+        if shaped and name.split("@")[0] not in BOUNDS:
+            sh = r.get("shaped")
+            if not sh or sh["gs_matched"] <= 0:
                 continue
-            pts.append((r["shaped"]["min_rate"], _db(r["shaped"]["gs_matched"]), p["gamma_db"], r))
-        else:
-            pts.append((r["min_rate"], _db(r["gs"]), p["gamma_db"], r))
+            y = _db(sh["gs_matched"]) - (_db(sh["dc_load"]) if per_dc else 0.0)
+            pts.append((sh["min_rate"], y, p["gamma_db"], r))
+        elif r.get("gs", 0) > 0 and not r.get("waveform_only"):
+            y = _db(r["gs"]) - (_db(r["dc_load"]) if per_dc else 0.0)
+            pts.append((r["min_rate"], y, p["gamma_db"], r))
     pts.sort(key=lambda t: t[0])
     return pts
 
@@ -93,9 +103,9 @@ def _at_rate(pts, rate: float):
     return float(np.interp(rate, x, y))
 
 
-def _gap(front, a: str, b: str, shaped: bool = False):
+def _gap(front, a: str, b: str, shaped: bool = False, per_dc: bool = False):
     """Illumination of design ``a`` minus design ``b`` (dB) at common rates: (low, mid, high)."""
-    pa_, pb = _series(front, a, shaped), _series(front, b, shaped)
+    pa_, pb = _series(front, a, shaped, per_dc), _series(front, b, shaped, per_dc)
     if len(pa_) < 2 or len(pb) < 2:
         return None
     lo, hi = max(pa_[0][0], pb[0][0]), min(pa_[-1][0], pb[-1][0])
@@ -190,7 +200,7 @@ def report_b1(data, out: Path, md: list) -> None:
 
 # --------------------------------------------------------------------------- fronts
 
-FRONT_DESIGNS = ("D1", "D1c", "D2", "D3", "D4")
+FRONT_DESIGNS = ("D1", "D1c", "D1g", "D2", "D3", "D4")
 
 
 def _end_labels(ax, ends, min_gap_pt: float = 8.5) -> None:
@@ -229,10 +239,10 @@ def _front_axes(ax, front, designs=FRONT_DESIGNS, suffix="", shaped=False, label
     ends = []
     for name in designs:
         st = STYLE[name]
-        bound = name in ("D0", "D1", "D1c")
-        if shaped and name == "D1c":
+        bound = name in BOUNDS
+        if shaped and name in ("D1c", "D1g"):
             continue
-        pts = _series(front, name if bound else name + suffix, shaped and not bound)
+        pts = _series(front, name if bound else name + suffix, shaped)
         if not pts:
             continue
         x, y = [p[0] for p in pts], [p[1] for p in pts]
@@ -302,7 +312,7 @@ def _front_tables(name: str, fr: dict, md: list) -> None:
     for p in fr["points"]:
         d = p["designs"]
         row = [f"{p['gamma_db']:.2f}"]
-        row += [_f(_gs(d.get(n))) for n in ("D0", "D1", "D1c", "D2", "D3", "D4")]
+        row += [_f(_gs(d.get(n))) for n in ("D0", "D1", "D1c", "D1g", "D2", "D3", "D4")]
         row += [
             _f(d.get("D2", {}).get("mean_drive_db")),
             _f(d.get("D3", {}).get("mean_drive_db")),
@@ -319,6 +329,7 @@ def _front_tables(name: str, fr: dict, md: list) -> None:
                 "D0",
                 "D1",
                 "D1c",
+                "D1g",
                 "D2",
                 "D3",
                 "D4",
@@ -335,7 +346,7 @@ def _front_tables(name: str, fr: dict, md: list) -> None:
     rows = []
     for p in fr["points"]:
         row = [f"{p['gamma_db']:.2f}"]
-        for n in ("D2", "D3", "D4"):
+        for n in ("D2", "D3", "D2c", "D4"):
             r = p["designs"].get(n, {})
             s = r.get("shaped") if r.get("feasible") else None
             row += (
@@ -350,11 +361,42 @@ def _front_tables(name: str, fr: dict, md: list) -> None:
             )
         rows.append(row)
     head = ["target [dB]"]
-    for n in ("D2", "D3", "D4"):
+    for n in ("D2", "D3", "D2c", "D4"):
         head += [f"{n} SINDR [dB]", f"{n} G_s in-band [dB]", f"{n} ACLR [dB]", f"{n} DC"]
-    md.append("Same transmit signals after pulse shaping:\n")
+    md.append("After pulse shaping (D2, D3, D4: the same transmit signals; D2c: its own):\n")
     md.append(_table(head, rows))
     md.append("")
+    if any("D2c" in p["designs"] for p in fr["points"]):
+        rows = []
+        for p in fr["points"]:
+            r = p["designs"].get("D2c", {})
+            if r.get("feasible"):
+                clip = "none" if r["clip_db"] is None else f"{r['clip_db']:g}"
+                rows.append(
+                    [
+                        f"{p['gamma_db']:.2f}",
+                        f"{r['design_margin_db']:g}",
+                        clip,
+                        _f(r["mean_drive_db"], 3),
+                        _f(r["shaped"]["input_papr_db"]),
+                        _f(r["shaped"]["obo_db"]),
+                    ]
+                )
+        md.append("Operating points chosen for D2c:\n")
+        md.append(
+            _table(
+                [
+                    "target [dB]",
+                    "design margin [dB]",
+                    "clip level [dB rel. rms]",
+                    "mean drive [dB]",
+                    "input PAPR [dB]",
+                    "output back-off [dB]",
+                ],
+                rows,
+            )
+        )
+        md.append("")
     caps = fr["spec"].get("caps") or ()
     for cap in caps:
         tag = f"@dc{cap:.2f}"
@@ -363,9 +405,35 @@ def _front_tables(name: str, fr: dict, md: list) -> None:
             d = p["designs"]
             row = [f"{p['gamma_db']:.2f}"] + [_f(_gs(d.get(n + tag))) for n in ("D2", "D3", "D4")]
             row += [_f(d.get(n + tag, {}).get("dc_load")) for n in ("D2", "D3", "D4")]
+            c = d.get("D2c" + tag, {})
+            sh = c.get("shaped") if c.get("feasible") else None
+            row += (
+                ["–", "–", "–"]
+                if sh is None
+                else [_f(sh["min_sindr_db"]), _f(_db(sh["gs_matched"])), _f(sh["dc_load"])]
+            )
             rows.append(row)
-        md.append(f"DC load at most {cap:g} of all elements at saturation; G_s in dB:\n")
-        md.append(_table(["target [dB]", "D2", "D3", "D4", "D2 DC", "D3 DC", "D4 DC"], rows))
+        md.append(
+            f"DC load at most {cap:g} of all elements at saturation; G_s in dB. D2, D3, D4 are "
+            "symbol-rate values; D2c is measured after pulse shaping (in-band):\n"
+        )
+        md.append(
+            _table(
+                [
+                    "target [dB]",
+                    "D2",
+                    "D3",
+                    "D4",
+                    "D2 DC",
+                    "D3 DC",
+                    "D4 DC",
+                    "D2c SINDR [dB]",
+                    "D2c in-band",
+                    "D2c DC",
+                ],
+                rows,
+            )
+        )
         md.append("")
 
 
@@ -375,7 +443,10 @@ def report_fronts(fronts: dict, out: Path, md: list, summary: dict) -> None:
         "Illumination `G_s` is relative to one coherent beam with every element at saturation "
         "(0 dB = `N² P_sat`). Each point is a design that meets its SINDR target in the evaluator. "
         "`D1` is the upper bound with every element allowed its saturation power; `D1c` is the "
-        "same bound at the largest output power the drive limits allow.\n"
+        "same bound at the largest output power the drive limits allow to any of the designs "
+        "(that of a constant envelope); `D1g` is the same at the largest output power of a "
+        "Gaussian signal at its drive cap, and bounds `D2` and `D3` only. The distance of a "
+        "design from its bound is the most any further optimisation of that kind could gain.\n"
     )
     main = ("s8_mid_p2_k4", "s8_nadir_p2_k4", "s8_fixed_p2_k4", "quick")
     md.append("Drive limited by the leakage limit, symbol-rate model:\n")
@@ -384,7 +455,19 @@ def report_fronts(fronts: dict, out: Path, md: list, summary: dict) -> None:
         "The same designs after pulse shaping (achieved rate and in-band illumination; a hollow "
         "marker is a point whose measured leakage ratio is below the limit):\n"
     )
-    _front_figure(fronts, main, out / "fig_fronts_shaped.png", md, "fronts shaped", shaped=True)
+    md.append(
+        "`D2c` exists at this level only: the linear design is clipped and filtered before the "
+        "amplifiers, and its drive is limited by its own measured leakage ratio.\n"
+    )
+    _front_figure(
+        fronts,
+        main,
+        out / "fig_fronts_shaped.png",
+        md,
+        "fronts shaped",
+        shaped=True,
+        designs=("D1", "D2", "D2c", "D3", "D4"),
+    )
     free = ("s8_nadir_p2_k4_free", "s8_fixed_p2_k4_free")
     if any(n in fronts for n in free):
         md.append("No emission limit (drive up to 10 dB above saturation), symbol-rate model:\n")
@@ -440,13 +523,21 @@ def report_fronts(fronts: dict, out: Path, md: list, summary: dict) -> None:
     summary["gaps"] = {}
     for name, fr in fronts.items():
         entry = {"max_min_db": fr["max_min_db"]}
-        for label, a, b, shaped in (
-            ("D3 - D2", "D3", "D2", False),
-            ("D4 - D3", "D4", "D3", False),
-            ("D4 - D3, shaped", "D4", "D3", True),
-            ("D1c - D3", "D1c", "D3", False),
+        for label, a, b, shaped, per_dc in (
+            ("D3 - D2", "D3", "D2", False, False),
+            ("D4 - D3", "D4", "D3", False, False),
+            ("D1g - D2", "D1g", "D2", False, False),
+            ("D1g - D3", "D1g", "D3", False, False),
+            ("D1c - D3", "D1c", "D3", False, False),
+            ("D1c - D4", "D1c", "D4", False, False),
+            ("D4 - D3, shaped", "D4", "D3", True, False),
+            ("D2c - D3, shaped", "D2c", "D3", True, False),
+            ("D4 - D2c, shaped", "D4", "D2c", True, False),
+            ("D1 - D4, shaped", "D1", "D4", True, False),
+            ("D4 - D3 per DC power, shaped", "D4", "D3", True, True),
+            ("D4 - D2c per DC power, shaped", "D4", "D2c", True, True),
         ):
-            g = _gap(fr, a, b, shaped)
+            g = _gap(fr, a, b, shaped, per_dc)
             entry[label] = g
             if g:
                 rows.append([name, label, _f(g[3]), _f(g[4])] + [_f(v) for v in g[:3]])
@@ -464,7 +555,11 @@ def report_fronts(fronts: dict, out: Path, md: list, summary: dict) -> None:
     md.append("### Differences in illumination at equal minimum rate\n")
     md.append(
         "Linear interpolation of each front in (rate, dB); the three values are at the lowest, "
-        "the middle and the highest rate both designs reach.\n"
+        'the middle and the highest rate both designs reach. "Shaped" rows use the achieved '
+        'rate and the in-band illumination after pulse shaping. "Per DC power" rows divide the '
+        "illumination by the DC load: to first order this is the comparison when the amplifiers "
+        "may be resized to the same DC power (exact only if the user links are not limited by "
+        "receiver noise).\n"
     )
     md.append(
         _table(
@@ -486,25 +581,32 @@ def report_checks(fronts: dict, limits, md: list, summary: dict) -> None:
     if limits:
         points += [(f"limits:{k}", p) for k, p in limits["points"].items()]
     tol = 1e-3  # 0.004 dB
-    n_bound = n_bound_bad = n_cert = n_d3 = n_d3_below = n_solver = 0
+    n_bound = n_bound_bad = n_cert = n_d3 = n_d3_below = n_solver = n_gauss = n_gauss_bad = 0
     worst_cert = 0.0
     worst_bound = worst_d3 = None
     for name, p in points:
         d = p["designs"]
-        for key in ("D0", "D1", "D1c"):
-            if d.get(key, {}).get("feasible"):
+        for key in ("D0", "D1", "D1c", "D1g"):
+            if d.get(key, {}).get("feasible") and "certificate_gap_db" in d[key]:
                 n_cert += 1
                 worst_cert = max(worst_cert, abs(d[key]["certificate_gap_db"]))
         chain = [d.get(k) for k in ("D0", "D1", "D1c")]
         chain = [c["gs"] for c in chain if c and c.get("feasible")]
         ok = all(a >= b * (1 - tol) for a, b in zip(chain, chain[1:], strict=False))
         bound = d.get("D1c", {}).get("gs") if d.get("D1c", {}).get("feasible") else None
+        gauss = d.get("D1g", {}).get("gs") if d.get("D1g", {}).get("feasible") else None
         for key, rec in d.items():
-            if key.split("@")[0] in ("D2", "D3", "D4") and rec.get("feasible") and bound:
+            base = key.split("@")[0]
+            if base in ("D2", "D3", "D4") and rec.get("feasible") and bound:
                 n_bound += 1
                 if rec["gs"] > bound * (1 + tol) or not ok:
                     n_bound_bad += 1
                     worst_bound = (name, p["gamma_db"], key)
+            if base in ("D2", "D3") and rec.get("feasible") and "D1g" in d:
+                n_gauss += 1
+                if gauss is None or rec["gs"] > gauss * (1 + tol):
+                    n_gauss_bad += 1
+                    worst_bound = (name, p["gamma_db"], key + " against D1g")
         for tag in {k[2:] for k in d if k.startswith("D3")}:
             d2, d3 = d.get("D2" + tag, {}), d.get("D3" + tag, {})
             if d2.get("feasible"):
@@ -518,7 +620,8 @@ def report_checks(fronts: dict, limits, md: list, summary: dict) -> None:
                 n_solver += 1
     md.append("## Consistency checks over all stored operating points\n")
     rows = [
-        ["Dual certificate of D0, D1, D1c: largest gap [dB]", n_cert, f"{worst_cert:.1e}"],
+        ["Dual certificate of D0, D1, D1c, D1g: largest gap [dB]", n_cert, f"{worst_cert:.1e}"],
+        ["D2 or D3 points above D1g, the bound for Gaussian designs", n_gauss, n_gauss_bad],
         [
             "Amplifier-limited points above the D1c bound, or D0 >= D1 >= D1c violated",
             n_bound,
@@ -541,6 +644,8 @@ def report_checks(fronts: dict, limits, md: list, summary: dict) -> None:
         "d3_checked": n_d3,
         "d3_below_d2": n_d3_below,
         "d3_evaluator_rejections": n_solver,
+        "gauss_bound_checked": n_gauss,
+        "gauss_bound_violations": n_gauss_bad,
     }
 
 
@@ -617,6 +722,58 @@ def report_limits(data: dict, out: Path, md: list, summary: dict) -> None:
         )
     )
     md.append("")
+
+    # the same sweep at waveform level, with the clip-and-filter baseline
+    if not any("D2c" in p["designs"] for p in data["points"].values()):
+        return
+    names = ("D2", "D2c", "D4")
+    fig, axes = plt.subplots(1, len(gammas), figsize=(3.9 * len(gammas), 3.2), squeeze=False)
+    summary["limits_shaped"] = {}
+    for ax, g in zip(axes[0], gammas, strict=True):
+        rows, ends = [], []
+        for name in names:
+            st = STYLE[name]
+            ys, sindr = [], []
+            for a in sweep:
+                rec = data["points"][f"{'none' if a is None else f'{a:g}'}_{g:g}"]["designs"]
+                sh = rec.get(name, {}).get("shaped") if rec.get(name, {}).get("feasible") else None
+                ys.append(None if sh is None else _db(sh["gs_matched"]))
+                sindr.append(None if sh is None else sh["min_sindr_db"])
+            pts = [(x, y) for x, y in zip(xs, ys, strict=True) if y is not None]
+            if pts:
+                ax.plot(
+                    *zip(*pts, strict=True),
+                    color=st["color"],
+                    marker=st["marker"],
+                    label=st["label"],
+                )
+                ends.append((name, *pts[-1]))
+            rows.append([name, "G_s in-band [dB]"] + [_f(y) for y in ys])
+            rows.append([name, "achieved SINDR [dB]"] + [_f(v) for v in sindr])
+            summary["limits_shaped"][f"{name}@{g:g}"] = {"gs_db": ys, "sindr_db": sindr}
+        _end_labels(ax, ends)
+        ax.set_xticks(xs)
+        ax.set_xticklabels(["none" if a is None else f"{a:g}" for a in sweep])
+        ax.set_xlabel("leakage-ratio limit [dB]")
+        ax.set_title(f"SINDR target {g:g} dB, after pulse shaping")
+        md.append(f"After pulse shaping, target {g:g} dB:\n")
+        md.append(
+            _table(
+                ["design", "quantity"] + ["none" if a is None else f"{a:g} dB" for a in sweep], rows
+            )
+        )
+        md.append("")
+    axes[0][0].set_ylabel("in-band illumination [dB rel. $N^2 P_{sat}$]")
+    axes[0][-1].legend(fontsize=7, loc="lower left")
+    fig.savefig(out / "fig_limits_shaped.png")
+    plt.close(fig)
+    md.append("![limits shaped](fig_limits_shaped.png)\n")
+    md.append(
+        "In this figure the designs are not at exactly the same rate: D2 and D4 were designed at "
+        "symbol rate and land where the shaped signal takes them (see the achieved SINDR rows); "
+        "D2c is searched at waveform level and meets the target. The table of differences at "
+        "equal achieved rate in the fronts section is the like-for-like comparison.\n"
+    )
 
 
 # --------------------------------------------------------------------------- pattern

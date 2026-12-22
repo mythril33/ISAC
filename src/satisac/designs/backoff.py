@@ -93,6 +93,8 @@ def best_backoff(
     refine: int = 5,
     refine_top: int = 3,
     refine_dc_caps=(),
+    cap_refine: int = 6,
+    backoff_refine: int = 3,
     **kwargs,
 ) -> tuple[DesignResult | None, Evaluation | None, list[dict]]:
     """Best distortion-unaware operating point that really meets ``gamma_target``.
@@ -104,6 +106,11 @@ def best_backoff(
     whole table. The table rows keep the design and its evaluation so that :func:`pick` can
     re-select under another cap. ``backoff_grid_db`` defaults to :func:`backoff_grid` for the
     output reference; for the input reference it must be given (negative values overdrive).
+
+    The back-off grid is coarse too: under a DC cap that binds, the back-off is bisected
+    (``cap_refine`` steps) to the value at which the DC load meets the cap, and the interval
+    around the best back-off is halved ``backoff_refine`` times (to about 0.1 dB for the
+    default grid).
 
     The margin grid is coarse, and a margin larger than needed costs illumination. Therefore the
     margin of the ``refine_top`` best back-off values (without a cap, under ``dc_cap`` and under
@@ -161,31 +168,98 @@ def best_backoff(
             if row["w_design"] is not None:
                 warm[margin_db] = (backoff_db, row["w_design"])
 
+    # Under a DC cap the best back-off is the one at which the DC load meets the cap; the grid
+    # (0.75 dB steps) would leave the baseline up to half a decibel short of it. For every cap
+    # that binds, the back-off is bisected between the two grid values around the cap and the
+    # result joins the grid with all margins.
+    for cap in [c for c in dict.fromkeys((dc_cap, *refine_dc_caps)) if c is not None]:
+        under = [r for r in table if r["meets_target"] and r["dc_load"] <= cap * (1 + 1e-9)]
+        over = [r for r in table if r["designed"] and r.get("dc_load", 0.0) > cap * (1 + 1e-9)]
+        if not under or not over:
+            continue  # the cap does not bind inside the grid, or nothing meets it
+        best_under = max(under, key=lambda r: r["sensing_gain"])
+        hi = best_under["backoff_db"]
+        smaller = [r["backoff_db"] for r in over if r["backoff_db"] < hi]
+        if not smaller:
+            continue
+        lo, margin_db, w_hi, b_hi = (
+            max(smaller),
+            best_under["margin_db"],
+            best_under["w_design"],
+            hi,
+        )
+        for _ in range(cap_refine):
+            mid = 0.5 * (lo + hi)
+            row = run(mid, margin_db, w_hi * 10.0 ** ((b_hi - mid) / 20.0))
+            if row["designed"] and row["dc_load"] <= cap * (1 + 1e-9):
+                hi = mid
+            else:
+                lo = mid
+        if hi < b_hi:
+            for m in margin_grid_db:
+                if m != margin_db or not any(
+                    r["backoff_db"] == hi and r["margin_db"] == m for r in table
+                ):
+                    run(hi, m, w_hi * 10.0 ** ((b_hi - hi) / 20.0))
+
+    def refine_margin(backoff_db):
+        """Bisect the margin at one back-off between the largest miss and the smallest hit."""
+        rows = [r for r in table if r["backoff_db"] == backoff_db]
+        hits = [r for r in rows if r["meets_target"]]
+        if not hits:
+            return
+        hi_row = min(hits, key=lambda r: r["margin_db"])
+        below = [r["margin_db"] for r in rows if r["margin_db"] < hi_row["margin_db"]]
+        if not below:
+            return  # the smallest margin of the grid already meets the target
+        lo, hi = max(below), hi_row["margin_db"]
+        for _ in range(refine):
+            mid = 0.5 * (lo + hi)
+            row = run(backoff_db, mid, hi_row["w_design"])
+            if row["meets_target"]:
+                hi, hi_row = mid, row
+            else:
+                lo = mid
+
+    def best_per_backoff(cap):
+        best_of = {}
+        for r in table:
+            if r["meets_target"] and (cap is None or r["dc_load"] <= cap * (1 + 1e-9)):
+                b = r["backoff_db"]
+                if b not in best_of or r["sensing_gain"] > best_of[b]["sensing_gain"]:
+                    best_of[b] = r
+        return best_of
+
+    refined = set()
     if refine > 0:
-        chosen = []
-        for cap in {None, dc_cap, *refine_dc_caps}:
-            best_of = {}
-            for r in table:
-                if r["meets_target"] and (cap is None or r["dc_load"] <= cap * (1 + 1e-9)):
-                    b = r["backoff_db"]
-                    if b not in best_of or r["sensing_gain"] > best_of[b]["sensing_gain"]:
-                        best_of[b] = r
-            ranked = sorted(best_of.values(), key=lambda r: -r["sensing_gain"])[:refine_top]
-            chosen += [r["backoff_db"] for r in ranked if r["backoff_db"] not in chosen]
-        for backoff_db in chosen:
-            rows = [r for r in table if r["backoff_db"] == backoff_db]
-            hi_row = min((r for r in rows if r["meets_target"]), key=lambda r: r["margin_db"])
-            below = [r["margin_db"] for r in rows if r["margin_db"] < hi_row["margin_db"]]
-            if not below:
-                continue  # the smallest margin of the grid already meets the target
-            lo, hi = max(below), hi_row["margin_db"]
-            for _ in range(refine):
-                mid = 0.5 * (lo + hi)
-                row = run(backoff_db, mid, hi_row["w_design"])
-                if row["meets_target"]:
-                    hi, hi_row = mid, row
-                else:
-                    lo = mid
+        for cap in dict.fromkeys((None, dc_cap, *refine_dc_caps)):
+            ranked = sorted(best_per_backoff(cap).values(), key=lambda r: -r["sensing_gain"])
+            for r in ranked[:refine_top]:
+                if r["backoff_db"] not in refined:
+                    refined.add(r["backoff_db"])
+                    refine_margin(r["backoff_db"])
+
+    # The back-off grid itself: halve the interval on both sides of the best back-off a few
+    # times, each new value with the whole margin grid and the margin bisection. Without this
+    # the baseline loses up to several tenths of a decibel wherever its optimum lies between
+    # grid values (no emission limit, or close to the largest reachable target).
+    for _ in range(backoff_refine):
+        best_of = best_per_backoff(None)
+        if not best_of:
+            break
+        centre = max(best_of.values(), key=lambda r: r["sensing_gain"])
+        tried = sorted({r["backoff_db"] for r in table if r["designed"]})
+        k = tried.index(centre["backoff_db"])
+        neighbours = [tried[i] for i in (k - 1, k + 1) if 0 <= i < len(tried)]
+        for other in neighbours:
+            mid = 0.5 * (centre["backoff_db"] + other)
+            if abs(mid - centre["backoff_db"]) < 0.02:
+                continue
+            w0 = centre["w_design"] * 10.0 ** ((centre["backoff_db"] - mid) / 20.0)
+            for m in sorted({*margin_grid_db, centre["margin_db"]}):
+                run(mid, m, w0)
+            if refine > 0:
+                refine_margin(mid)
 
     best = pick(table, dc_cap)
     if best is None:

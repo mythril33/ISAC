@@ -47,6 +47,16 @@ SEED = 20261222
 OFFSETS_DB = (22.0, 17.0, 13.0, 10.0, 7.5, 5.5, 4.0, 3.0, 2.0, 1.2, 0.6, 0.2)
 DC_CAPS = (0.6, 0.45)
 ACLR_SWEEP_DB = (None, 18.0, 21.0, 24.0, 27.0, 30.0, 35.0)
+# fronts that also get the waveform-level baseline D2c (clipping and filtering)
+CFR_FRONTS = (
+    "s8_nadir_p2_k4",
+    "s8_fixed_p2_k4",
+    "s8_nadir_p2_k4_free",
+    "s8_fixed_p2_k4_free",
+    "s8_nadir_p3_k4",
+    "s8_nadir_soft_k4",
+)
+QUICK_CFR = {"margins_db": (0.5, 2.0), "clip_grid_db": (0.0, 3.0), "n_symbols": 256}
 
 
 def _db(x):
@@ -111,6 +121,18 @@ def _work_point(spec, gamma_db, dc_caps, designs):
         shaped_symbols=spec.get("shaped_symbols", 2048),
         seed=SEED,
         designs=designs,
+    )
+
+
+def _work_cfr(spec, gamma_db, dc_caps):
+    scn = _scenario(spec)
+    return study.linear_cfr(
+        scn,
+        10.0 ** (gamma_db / 10.0),
+        spec.get("aclr", 24.0),
+        dc_caps=dc_caps,
+        seed=SEED,
+        **spec.get("cfr", {}),
     )
 
 
@@ -422,6 +444,7 @@ def front_specs(quick: bool) -> list[dict]:
                 "backoff_points": 6,
                 "ce_symbols": 96,
                 "shaped_symbols": 512,
+                "cfr": QUICK_CFR,
             }
         ]
     short = OFFSETS_DB[1::2]
@@ -524,6 +547,89 @@ def run_limits(pool, out: Path, quick: bool, force: bool) -> None:
     _save(path, {"spec": base, "aclr_db": list(sweep), "gamma_db": list(gammas), "points": res})
 
 
+def run_cfr(pool, out: Path, quick: bool, force: bool) -> None:
+    """Add the waveform-level baseline D2c to the stored fronts and to the limit sweep.
+
+    Runs after ``fronts`` and ``limits``: it reads their files, computes D2c for every stored
+    operating point (cached per point) and writes the records back under ``designs``.
+    """
+    cache = out / "points"
+    names = ("quick",) if quick else CFR_FRONTS
+    files = {n: out / f"front_{n}.json" for n in names if (out / f"front_{n}.json").exists()}
+    data = {n: json.loads(f.read_text()) for n, f in files.items()}
+    jobs = {}
+    for n, d in data.items():
+        if not force and all("D2c" in p["designs"] for p in d["points"]):
+            continue
+        caps = tuple(d["spec"].get("caps", ()))
+        for i, p in enumerate(d["points"]):
+            path = cache / f"{n}__cfr_{p['gamma_db']:g}.json"
+            if force and path.exists():
+                path.unlink()
+            jobs[("front", n, i)] = (_cached, (path, _work_cfr, d["spec"], p["gamma_db"], caps))
+    lim_path = out / "limits.json"
+    lim = json.loads(lim_path.read_text()) if lim_path.exists() else None
+    if lim and (force or not all("D2c" in p["designs"] for p in lim["points"].values())):
+        for key, p in lim["points"].items():
+            aclr = None if key.startswith("none") else float(key.split("_")[0])
+            spec = lim["spec"] | {"aclr": aclr} | ({"cfr": QUICK_CFR} if quick else {})
+            path = cache / f"limits__cfr_{key}.json"
+            if force and path.exists():
+                path.unlink()
+            jobs[("limits", key, 0)] = (_cached, (path, _work_cfr, spec, p["gamma_db"], ()))
+    if not jobs:
+        return
+    res = _run(pool, jobs, "cfr")
+    for (kind, name, i), rec in res.items():
+        target = data[name]["points"][i] if kind == "front" else lim["points"][name]
+        target["designs"].update(rec)
+    for n, d in data.items():
+        _save(files[n], d)
+    if lim:
+        _save(lim_path, lim)
+
+
+def run_redo(pool, out: Path, designs, only=None) -> None:
+    """Recompute some designs of the stored fronts and replace their records.
+
+    For a change that touches one design only (a full run with ``--force`` gives the same
+    files). Fronts are chosen with ``--only``; by default those with DC caps. Prints the
+    largest change of the illumination per record name.
+    """
+    change = {}
+    for path in sorted(out.glob("front_*.json")):
+        d = json.loads(path.read_text())
+        name, caps = d["spec"]["name"], tuple(d["spec"].get("caps", ()))
+        if (only and name not in only) or (not only and not caps):
+            continue
+        jobs = {
+            i: (_work_point, (d["spec"], p["gamma_db"], caps, tuple(designs)))
+            for i, p in enumerate(d["points"])
+        }
+        for i, res in _run(pool, jobs, f"redo {name}").items():
+            old = d["points"][i]["designs"]
+            for key, rec in res["designs"].items():
+                if key.split("@")[0] not in designs:
+                    continue
+                before = old.get(key, {})
+                if rec.get("feasible") and before.get("feasible"):
+                    delta = abs(_db(rec["gs"]) - _db(before["gs"]))
+                    change[key] = max(change.get(key, 0.0), delta)
+                elif rec.get("feasible") != before.get("feasible"):
+                    print(
+                        f"  {name} {p_label(d, i)} {key}: feasible {before.get('feasible')}"
+                        f" -> {rec.get('feasible')}"
+                    )
+                old[key] = rec
+        _save(path, d)
+    for key, delta in sorted(change.items()):
+        print(f"  largest change of G_s, {key}: {delta:.3f} dB")
+
+
+def p_label(d: dict, i: int) -> str:
+    return f"target {d['points'][i]['gamma_db']:.2f} dB"
+
+
 def run_pattern(pool, out: Path, quick: bool, force: bool) -> None:
     path = out / "pattern.json"
     if path.exists() and not force:
@@ -559,7 +665,10 @@ def run_robustness(pool, out: Path, quick: bool, force: bool) -> None:
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("what", choices=("b1", "fronts", "limits", "pattern", "robustness", "all"))
+    parser.add_argument(
+        "what", choices=("b1", "fronts", "limits", "pattern", "robustness", "cfr", "redo", "all")
+    )
+    parser.add_argument("--designs", nargs="*", default=("D2",), help="designs for 'redo'")
     parser.add_argument("--quick", action="store_true", help="tiny grids, for a smoke test")
     parser.add_argument("--force", action="store_true", help="recompute existing files")
     parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
@@ -579,6 +688,10 @@ def main(argv=None) -> int:
             run_limits(pool, out, args.quick, args.force)
         if args.what in ("fronts", "all"):
             run_fronts(pool, out, args.quick, args.force, args.only)
+        if args.what in ("cfr", "all"):
+            run_cfr(pool, out, args.quick, args.force)
+        if args.what == "redo":
+            run_redo(pool, out, args.designs, args.only)
     print(f"done in {time.perf_counter() - start:.0f} s; files in {out}")
     return 0
 

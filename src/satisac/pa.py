@@ -110,6 +110,10 @@ def amplify(amp, x, xp=np):
 def _nodes(order: int) -> tuple[np.ndarray, np.ndarray]:
     """Gauss-Laguerre nodes and weights for the weight ``t exp(-t)`` on ``[0, inf)``."""
     t, w = roots_genlaguerre(order, 1.0)
+    if not (np.all(np.isfinite(t)) and np.all(np.isfinite(w))):
+        raise ValueError(
+            f"quadrature order {order} is too large (the weights overflow); use <= 250"
+        )
     return t, w
 
 
@@ -150,6 +154,10 @@ def output_power(amp, p, order: int = 96, xp=np):
 def _nodes_half(order: int) -> tuple[np.ndarray, np.ndarray]:
     """Gauss-Laguerre nodes and weights for the weight ``sqrt(t) exp(-t)`` on ``[0, inf)``."""
     t, w = roots_genlaguerre(order, 0.5)
+    if not (np.all(np.isfinite(t)) and np.all(np.isfinite(w))):
+        raise ValueError(
+            f"quadrature order {order} is too large (the weights overflow); use <= 250"
+        )
     return t, w
 
 

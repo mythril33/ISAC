@@ -20,7 +20,7 @@ from .designs.firstorder import solve_first_order
 from .evaluate import Evaluation, evaluate
 from .scenario import Scenario
 
-DEFAULT_MARGIN_GRID_DB = (0.0, 1.0, 2.0, 4.0)
+DEFAULT_MARGIN_GRID_DB = (0.0, 1.0, 2.0, 4.0, 6.0, 9.0)
 SINDR_SLACK = 2e-3  # relative shortfall of an achieved SINDR that still counts as meeting a target
 ACLR_MIN_DB = 24.0  # reference leakage limit (see docs/c3/PARAMETERS.md)
 
@@ -59,7 +59,10 @@ def drive_limits(amp, aclr_min_db: float | None = ACLR_MIN_DB, overdrive: float 
 
 
 def _shaped(scn: Scenario, x_block: np.ndarray, sym: np.ndarray) -> dict:
-    wf = waveform.evaluate_block(scn, x_block, sym)
+    return _shaped_record(scn, waveform.evaluate_block(scn, x_block, sym))
+
+
+def _shaped_record(scn: Scenario, wf) -> dict:
     return {
         "min_sindr_db": _db(wf.sindr.min()),
         "min_rate": float(np.log2(1.0 + wf.sindr.min())),
@@ -71,6 +74,146 @@ def _shaped(scn: Scenario, x_block: np.ndarray, sym: np.ndarray) -> dict:
         "dc_load_rms": wf.dc_load_rms,
         "input_papr_db": wf.input_papr_db,
     }
+
+
+def linear_cfr(
+    scn: Scenario,
+    gamma,
+    aclr_min_db: float | None,
+    dc_caps=(),
+    margins_db=(0.1, 0.25, 0.5, 1.0, 1.5, 2.0, 3.0),
+    clip_grid_db=(-6.0, -3.0, -1.5, 0.0, 0.5, 1.0, 1.5, 2.0, 2.5, 3.0, 4.0, 6.0),
+    drive_grid_db=None,
+    p_design: float = 0.5,
+    n_symbols: int = 1024,
+    seed: int = 0,
+    refine_top: int = 3,
+) -> dict:
+    """Waveform-level baseline "D2c": linear precoding, clipping and filtering, then the amplifiers.
+
+    The precoder shapes are ideal per-element designs that aim ``margins_db`` above the target
+    (their level is replaced by the drive sweep). For every shape, clipping level (none, or
+    ``clip_grid_db`` above the root-mean-square amplitude of each element) and mean drive, the
+    pulse-shaped waveform is clipped and filtered, amplified and measured. A point is admissible
+    if its matched-filter SINDR reaches ``gamma``, its measured leakage ratio is at least
+    ``aclr_min_db`` (if given) and its DC load is within the cap. The drive of the ``refine_top``
+    best combinations is refined in steps of 0.125 dB. Returns one record per cap, keyed
+    ``"D2c"`` and ``"D2c@dc0.60"``; the largest in-band illumination wins. A record holds the
+    measured values under ``"shaped"`` (as the other designs do for their pulse-shaped
+    evaluation) and no symbol-rate values: this design exists at waveform level only.
+
+    The search runs on one block of ``n_symbols`` Gaussian symbols. The chosen point is then
+    measured on a second, independent block, and ``"shaped"`` holds those values (the values of
+    the search block are kept under ``"selection"``). Because the mean drive is set per block,
+    the reported point can miss the target or the leakage limit by the sampling noise of a
+    block; the report marks such points.
+    """
+    t0 = time.perf_counter()
+    gamma = np.broadcast_to(np.asarray(gamma, dtype=float), (scn.k,))
+    if drive_grid_db is None:
+        top = 10.0 if aclr_min_db is None else 8.0
+        drive_grid_db = np.arange(-5.0, top + 1e-9, 1.0)
+    taps = waveform.rrc_taps(8, 12, 0.25)
+    shapes, prev = [], None
+    for margin in margins_db:
+        res = solve_first_order(
+            scn,
+            gamma * 10.0 ** (margin / 10.0),
+            "per_element",
+            p_elem=p_design,
+            **({} if prev is None else {"w0": prev}),
+        )
+        if res.feasible:
+            shapes.append((float(margin), res.w))
+            prev = res.w
+    caps = (None, *dc_caps)
+    out = {
+        "D2c" if c is None else f"D2c@dc{c:.2f}": {
+            "feasible": False,
+            "reason": "no admissible point",
+        }
+        for c in caps
+    }
+    if not shapes:
+        return out
+    n_streams = shapes[0][1].shape[1]
+    s = symbols.draw("gaussian", (n_streams, n_symbols), np.random.default_rng(seed))
+    # a second, independent block: the chosen point is reported from it, so that choosing the
+    # best of several hundred combinations on one block does not flatter the result
+    s_fresh = symbols.draw(
+        "gaussian", (n_streams, n_symbols), np.random.default_rng([seed, 20261222])
+    )
+
+    def unit_wave(w, clip_db, block=None):
+        """Element signals of one block, scaled to unit mean power over the array."""
+        x_t = waveform.shape(w @ (s if block is None else block), 8, taps)
+        if clip_db is not None:
+            x_t = waveform.clip_and_filter(x_t, 8, 0.25, clip_db)
+        return x_t / np.sqrt(np.mean(np.abs(x_t) ** 2))
+
+    def measure(unit, drive_db, block=None):
+        sym = (s if block is None else block)[: scn.k]
+        wf = waveform.evaluate_waveform(scn, unit * 10.0 ** (drive_db / 20.0), sym)
+        ok = bool(np.all(wf.sindr >= gamma * (1 - SINDR_SLACK)))
+        ok = ok and (aclr_min_db is None or wf.aclr_db >= aclr_min_db)
+        return ok, wf
+
+    def admissible(ok, wf, cap):
+        return ok and (cap is None or wf.dc_load <= cap * (1 + 1e-9))
+
+    coarse = {}  # (shape index, clip) -> list of (drive, ok, gs, dc)
+    tried = 0
+    for i, (_, w) in enumerate(shapes):
+        for clip_db in (None, *clip_grid_db):
+            unit = unit_wave(w, clip_db)
+            rows = []
+            for drive_db in drive_grid_db:
+                ok, wf = measure(unit, drive_db)
+                rows.append((float(drive_db), ok, wf.sensing_gain_matched, wf.dc_load))
+                tried += 1
+            coarse[(i, clip_db)] = rows
+    step = 0.125
+    for cap in caps:
+        key = "D2c" if cap is None else f"D2c@dc{cap:.2f}"
+        ranked = []
+        for combo, rows in coarse.items():
+            good = [r for r in rows if r[1] and (cap is None or r[3] <= cap * (1 + 1e-9))]
+            # with a cap the best drive can lie below the first admissible coarse point
+            near = [r for r in rows if r[1]] if not good and cap is not None else good
+            if near:
+                pick_row = max(good, key=lambda r: r[2]) if good else min(near, key=lambda r: r[3])
+                ranked.append((pick_row[2] if good else 0.0, combo, pick_row[0]))
+        ranked.sort(key=lambda r: -r[0])
+        best = None
+        for _, (i, clip_db), centre in ranked[:refine_top]:
+            unit = unit_wave(shapes[i][1], clip_db)
+            for drive_db in centre + step * np.arange(-8, 8):
+                ok, wf = measure(unit, drive_db)
+                tried += 1
+                if admissible(ok, wf, cap) and (
+                    best is None or wf.sensing_gain_matched > best[0].sensing_gain_matched
+                ):
+                    best = (wf, shapes[i][0], clip_db, float(drive_db))
+        if best is not None:
+            wf, margin, clip_db, drive_db = best
+            w_best = next(w for m, w in shapes if m == margin)
+            _, wf_fresh = measure(unit_wave(w_best, clip_db, s_fresh), drive_db, s_fresh)
+            shaped = _shaped_record(scn, wf_fresh)
+            out[key] = {
+                "feasible": True,
+                "waveform_only": True,
+                "shaped": shaped,
+                "selection": _shaped_record(scn, wf),
+                "dc_load": shaped["dc_load"],
+                "design_margin_db": margin,
+                "clip_db": clip_db,
+                "mean_drive_db": drive_db,
+            }
+    for rec in out.values():
+        rec["tried"] = tried
+        rec["seconds"] = time.perf_counter() - t0
+        rec["n_symbols"] = n_symbols
+    return out
 
 
 def shaped_linear(scn: Scenario, w: np.ndarray, n_symbols: int, seed: int) -> dict:
@@ -219,9 +362,10 @@ def point(
 
     ``limits`` are the drive limits (default: from the reference leakage limit). ``D1c`` is the
     ideal-amplifier design at the largest per-element output power the drive limits allow: an
-    upper bound for D2, D3 and D4 that respects the limits. ``dc_caps`` adds, for D2, D3 and D4,
-    operating points whose DC load (mean output envelope over the elements, class-B law) is
-    limited; for D4 the cap sets the envelope amplitude. Returns
+    upper bound for D2, D3 and D4 that respects the limits. ``D1g`` is the same at the largest
+    output power of a Gaussian signal at its drive cap: the upper bound for D2 and D3 alone.
+    ``dc_caps`` adds, for D2, D3 and D4, operating points whose DC load (mean output envelope
+    over the elements, class-B law) is limited; for D4 the cap sets the envelope amplitude. Returns
     ``{"gamma_db", "limits", "designs": {name: record}}``; records of capped points are named
     like ``"D3@dc0.70"``.
     """
@@ -244,6 +388,13 @@ def point(
     w1c = None
     if w1 is not None:
         rec["D1c"], w1c = _ideal(scn, gamma, "per_element", limits.p_out_max)
+        # the bound for the Gaussian designs alone: no element of D2 or D3 can radiate more
+        # than a Gaussian signal at the drive cap does
+        p_gauss_out = float(pa.output_power(scn.amp, np.asarray(limits.p_gauss)))
+        if p_gauss_out < limits.p_out_max * (1 - 1e-9):
+            rec["D1g"], _ = _ideal(scn, gamma, "per_element", p_gauss_out)
+        elif "D1c" in rec:
+            rec["D1g"] = dict(rec["D1c"])
     if w1c is None:  # by the upper bound nothing below D1c can meet the target
         for name in designs:
             if name not in ("D0", "D1", "D1c"):
@@ -254,7 +405,13 @@ def point(
         start = time.perf_counter()
         grid = backoff_grid(scn.amp, limits.p_gauss, backoff_points)
         _, _, table = best_backoff(
-            scn, gamma, grid, margin_grid_db, p_drive_max=limits.p_gauss, refine_dc_caps=dc_caps
+            scn,
+            gamma,
+            grid,
+            margin_grid_db,
+            rel_tol=SINDR_SLACK,
+            p_drive_max=limits.p_gauss,
+            refine_dc_caps=dc_caps,
         )
         seconds = time.perf_counter() - start
     w3_free = None

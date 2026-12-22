@@ -51,7 +51,8 @@ def test_point_orders_the_designs_and_is_serialisable():
     )
     json.dumps(out)  # plain numbers only
     d = out["designs"]
-    names = {"D0", "D1", "D1c", "D2", "D3", "D4", "D2@dc0.50", "D3@dc0.50", "D4@dc0.50"}
+    names = {"D0", "D1", "D1c", "D1g", "D2", "D3", "D4"}
+    names |= {"D2@dc0.50", "D3@dc0.50", "D4@dc0.50"}
     assert set(d) == names
     assert all(d[name]["feasible"] for name in ("D0", "D1", "D1c", "D2", "D3", "D4"))
     tol = 1 + 1e-6
@@ -89,3 +90,57 @@ def test_max_min_is_ordered_by_the_bounds():
     for name in ("D2", "D3", "D4"):
         assert mm[name] <= mm["D1c"] + 1e-3
     assert mm["D3"] >= mm["D2"] - 0.05
+
+
+def test_bound_for_the_gaussian_designs_holds_and_is_tighter():
+    scn = _scenario()
+    out = study.point(scn, 3.0, LIMITS, designs=("D2", "D3"), dc_caps=(0.55,))
+    d = out["designs"]
+    assert d["D1"]["gs"] >= d["D1c"]["gs"] >= d["D1g"]["gs"]
+    assert d["D1g"]["gs"] < 0.8 * d["D1c"]["gs"]  # the Gaussian drive cap costs about 2 dB here
+    assert abs(d["D1g"]["certificate_gap_db"]) < 1e-3
+    for name in ("D2", "D3", "D2@dc0.55", "D3@dc0.55"):
+        assert d[name]["feasible"]
+        assert d[name]["gs"] <= d["D1g"]["gs"] * (1 + 1e-3)
+    # the baseline is close to its bound and the amplifier-aware design cannot be far above it
+    assert d["D2"]["gs"] > 0.9 * d["D1g"]["gs"]
+    assert d["D3"]["gs"] >= d["D2"]["gs"] * (1 - 1e-3)
+    # under the DC cap both use the cap; the baseline is not left behind by its grid
+    assert d["D2@dc0.55"]["dc_load"] > 0.55 * (1 - 5e-3)
+    assert d["D3@dc0.55"]["gs"] < d["D2@dc0.55"]["gs"] * 1.06
+
+
+def test_clip_and_filter_baseline_meets_its_constraints_and_beats_plain_back_off():
+    scn = _scenario()
+    gamma = 10 ** (3.0 / 10)
+    kwargs = {"margins_db": (0.5, 2.0), "n_symbols": 512, "seed": 3}
+    plain = study.linear_cfr(scn, gamma, 24.0, clip_grid_db=(), **kwargs)["D2c"]
+    out = study.linear_cfr(scn, gamma, 24.0, dc_caps=(0.6,), clip_grid_db=(0.0, 3.0), **kwargs)
+    best, capped = out["D2c"], out["D2c@dc0.60"]
+    json.dumps(out)
+    for rec in (plain, best, capped):
+        assert rec["feasible"] and rec["waveform_only"] and "gs" not in rec
+        sel, sh = rec["selection"], rec["shaped"]
+        # the search block meets the constraints exactly ...
+        assert sel["min_sindr_db"] >= 3.0 + 10 * np.log10(1 - study.SINDR_SLACK)
+        assert sel["aclr_db"] >= 24.0
+        # ... and the reported values come from another block and agree within sampling noise
+        assert sh != sel
+        assert abs(sh["min_sindr_db"] - sel["min_sindr_db"]) < 0.5
+        assert abs(sh["aclr_db"] - sel["aclr_db"]) < 0.5
+        assert abs(10 * np.log10(sh["gs_matched"] / sel["gs_matched"])) < 0.3
+    assert plain["clip_db"] is None and best["clip_db"] is not None
+    # clipping lets the amplifiers be driven harder at the same leakage limit
+    assert best["mean_drive_db"] > plain["mean_drive_db"] + 0.5
+    assert best["shaped"]["gs_matched"] > 1.1 * plain["shaped"]["gs_matched"]
+    assert best["shaped"]["input_papr_db"] < plain["shaped"]["input_papr_db"] - 2.0
+    # the DC cap is respected and costs illumination
+    assert capped["selection"]["dc_load"] <= 0.6 * (1 + 1e-9) < best["selection"]["dc_load"]
+    assert capped["shaped"]["dc_load"] <= 0.6 * 1.01
+    assert capped["shaped"]["gs_matched"] < best["shaped"]["gs_matched"]
+    # nothing above the per-element bound at saturation power
+    bound = study.point(scn, 3.0, LIMITS, designs=("D1",))["designs"]["D1"]["gs"]
+    assert best["shaped"]["gs_matched"] <= bound
+    # an unreachable target is reported as such
+    none = study.linear_cfr(scn, 1e4, 24.0, clip_grid_db=(0.0,), **kwargs)["D2c"]
+    assert not none["feasible"]

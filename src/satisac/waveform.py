@@ -134,6 +134,20 @@ def evaluate_block(
         raise ValueError("sps must be at least 2")
     taps = rrc_taps(sps, span, rolloff)
     x_t = shape(np.asarray(x_block, dtype=complex), sps, taps)
+    return evaluate_waveform(scn, x_t, symbols, sps, span, rolloff)
+
+
+def evaluate_waveform(
+    scn: Scenario,
+    x_t: np.ndarray,
+    symbols: np.ndarray,
+    sps: int = 8,
+    span: int = 12,
+    rolloff: float = 0.25,
+) -> WaveformEvaluation:
+    """Amplify the oversampled amplifier-input waveform (N, L sps) and measure as in
+    :func:`evaluate_block`. Use this when the waveform was processed after pulse shaping."""
+    taps = rrc_taps(sps, span, rolloff)
     y_t = pa.amplify(scn.amp, x_t)
     r = matched_samples(scn.hh @ y_t, sps, taps)
     energy = np.sum(np.abs(symbols) ** 2, axis=1)
@@ -154,6 +168,29 @@ def evaluate_block(
         aclr_db=aclr_db(y_t, sps, rolloff),
         input_papr_db=float(10 * np.log10(np.max(p_inst.max(axis=1) / p_in))),
     )
+
+
+def clip_and_filter(
+    x_t: np.ndarray, sps: int, rolloff: float, clip_db: float, iterations: int = 8
+) -> np.ndarray:
+    """Iterative clipping and filtering of each row of an oversampled waveform.
+
+    Crest-factor reduction as used ahead of a power amplifier: the envelope of each row is
+    limited to ``clip_db`` above that row's original root-mean-square amplitude, then the
+    clipping products outside the occupied band (``(1 + rolloff)`` symbol rates) are removed
+    with an ideal filter, which lets some peaks grow back; the two steps are repeated. The
+    result stays inside the channel, carries in-band clipping noise and has a lower peak.
+    """
+    x = np.asarray(x_t, dtype=complex)
+    rms = np.sqrt(np.mean(np.abs(x) ** 2, axis=-1, keepdims=True))
+    level = rms * 10.0 ** (clip_db / 20.0)
+    f = np.fft.fftfreq(x.shape[-1], d=1.0 / sps)
+    keep = np.abs(f) <= (1.0 + rolloff) / 2
+    for _ in range(iterations):
+        mag = np.abs(x)
+        x = np.where(mag > level, x * level / np.maximum(mag, 1e-300), x)
+        x = np.fft.ifft(np.fft.fft(x, axis=-1) * keep, axis=-1)
+    return x
 
 
 def compliant_drive(

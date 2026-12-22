@@ -171,9 +171,11 @@ def solve_constant_envelope(
         w_init = scn.array.steering(scn.user_u).T
     n_streams = w_init.shape[1]
     s_all = symbol_streams.draw(kind, (n_streams, n_symbols), rng)
-    if (
-        orthogonal
-    ):  # rows exactly orthogonal with energy n_symbols each (needs n_symbols >= streams)
+    if orthogonal:  # rows exactly orthogonal with energy n_symbols each
+        if n_symbols < n_streams:
+            raise ValueError(
+                f"orthogonal symbol rows need n_symbols >= streams ({n_symbols} < {n_streams})"
+            )
         q, _ = np.linalg.qr(s_all.conj().T)
         s_all = np.sqrt(n_symbols) * q.conj().T
     symbols = s_all[: scn.k]

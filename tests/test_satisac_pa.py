@@ -76,9 +76,9 @@ def test_linear_amplifier_has_no_distortion():
     np.testing.assert_allclose(r_y, 4.0 * r_x, rtol=1e-12)
 
 
-@pytest.mark.parametrize("ibo_db", [0.0, 3.0, 8.0])
+@pytest.mark.parametrize("ibo_db", [-10.0, 0.0, 3.0, 8.0])  # -10: drive 10 dB above saturation
 def test_rapp_output_covariance_matches_monte_carlo(ibo_db):
-    rng = np.random.default_rng([20261222, int(ibo_db)])
+    rng = np.random.default_rng([20261222, int(abs(ibo_db))])
     amp = pa.Rapp(p=2.0)
     w = _random_precoder(rng, 6, 3, 10 ** (-ibo_db / 20))
     r_x = w @ w.conj().T
@@ -186,3 +186,9 @@ def test_hard_limiter_cross_correlation_matches_its_closed_form():
         first_two = np.pi / 4 * rho * (1.0 + abs(rho) ** 2 / 8)
         if abs(rho) > 0.8:
             assert abs(exact - first_two) > 0.03  # the higher orders matter in this case
+
+
+def test_quadrature_order_that_overflows_is_refused():
+    with pytest.raises(ValueError, match="too large"), np.errstate(all="ignore"):
+        pa.output_power(pa.Rapp(2.0), np.array([0.5]), order=400)
+    assert np.isfinite(pa.output_power(pa.Rapp(2.0), np.array([0.5]), order=250)).all()

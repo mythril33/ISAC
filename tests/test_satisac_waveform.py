@@ -160,3 +160,34 @@ def test_leakage_ratio_definition_on_a_signal_with_known_spectrum():
     assert waveform.aclr_db(edge, sps, rolloff) == pytest.approx(10 * np.log10(2 / 2e-2), abs=1e-6)
     with pytest.raises(ValueError):
         waveform.aclr_db(wave[::4], 2, rolloff)
+
+
+def test_clipping_and_filtering_lowers_the_peak_and_stays_in_the_channel():
+    sps, rolloff = 8, 0.25
+    rng = np.random.default_rng(11)
+    s = symbols.draw("gaussian", (3, 2048), rng) * np.array([[1.0], [0.3], [2.0]])
+    x = waveform.shape(s, sps, waveform.rrc_taps(sps, 12, rolloff))
+    rms = np.sqrt(np.mean(np.abs(x) ** 2, axis=1))
+
+    def papr_db(w):
+        return 10 * np.log10(np.max(np.abs(w) ** 2, axis=1) / np.mean(np.abs(w) ** 2, axis=1))
+
+    y = waveform.clip_and_filter(x, sps, rolloff, clip_db=3.0)
+    # each row is clipped relative to its own level, so the result scales with the row
+    np.testing.assert_allclose(
+        waveform.clip_and_filter(2.5 * x[:1], sps, rolloff, 3.0), 2.5 * y[:1], rtol=1e-10
+    )
+    assert np.all(papr_db(x) > 8.0) and np.all(papr_db(y) < 5.0)
+    assert np.all(np.abs(y).max(axis=1) < 1.25 * rms * 10 ** (3.0 / 20))  # small regrowth only
+    # nothing outside the occupied band, so a linear amplifier would add no leakage
+    f = np.fft.fftfreq(x.shape[1], d=1.0 / sps)
+    spectrum = np.abs(np.fft.fft(y, axis=1)) ** 2
+    assert spectrum[:, np.abs(f) > (1 + rolloff) / 2].sum() < 1e-20 * spectrum.sum()
+    # a level far above every peak removes only what the truncated pulse leaks out of the band
+    z = waveform.clip_and_filter(x, sps, rolloff, clip_db=30.0)
+    assert np.linalg.norm(z - x) < 1e-2 * np.linalg.norm(x)
+    # after the same amplifier the clipped signal leaks less at equal mean drive
+    amp = pa.Rapp(2.0)
+    plain = waveform.aclr_db(pa.amplify(amp, x[:1] / rms[0]), sps, rolloff)
+    clipped = y[:1] / np.sqrt(np.mean(np.abs(y[:1]) ** 2))
+    assert waveform.aclr_db(pa.amplify(amp, clipped), sps, rolloff) > plain + 1.0

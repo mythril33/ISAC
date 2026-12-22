@@ -10,6 +10,7 @@ from satisac.designs.backoff import (
     compensate_drive,
     design_with_backoff,
     linear_part_power,
+    pick,
 )
 from satisac.designs.certificate import dual_bound
 from satisac.designs.constant_envelope import (
@@ -167,10 +168,19 @@ def test_drive_compensation_makes_the_linear_part_equal_the_design():
 
 def test_back_off_search_returns_an_operating_point_that_meets_the_target():
     scn = _scenario()
-    coarse, ev_c, table = best_backoff(scn, GAMMA, (1.5, 4.0), margin_grid_db=(0.0, 2.0), refine=0)
+    grid, margins = (1.5, 4.0), (0.0, 2.0)
+    coarse, ev_c, table = best_backoff(
+        scn, GAMMA, grid, margin_grid_db=margins, refine=0, backoff_refine=0
+    )
     assert coarse is not None and len(table) == 4
-    best, ev, table = best_backoff(scn, GAMMA, (1.5, 4.0), margin_grid_db=(0.0, 2.0))
-    assert len(table) > 4  # bisection rows were added
+    _, ev_m, table_m = best_backoff(scn, GAMMA, grid, margin_grid_db=margins, backoff_refine=0)
+    assert len(table_m) > 4  # margin bisection rows were added
+    assert {r["backoff_db"] for r in table_m} == set(grid)
+    best, ev, table = best_backoff(scn, GAMMA, grid, margin_grid_db=margins)
+    # the back-off between the grid values is searched too, and it pays here
+    assert len({r["backoff_db"] for r in table}) > 2
+    assert best.info["backoff_db"] not in grid
+    assert ev.sensing_gain > ev_m.sensing_gain * 1.01 >= ev_c.sensing_gain * 1.01
     assert np.all(ev.sindr >= GAMMA * (1 - 1e-4))
     # the refined margin is smaller, the target is met more tightly, the illumination is larger
     assert ev.sensing_gain >= ev_c.sensing_gain * (1 - 1e-9)
@@ -255,3 +265,25 @@ def test_infeasible_target_is_reported():
     scn = _scenario(close=True)
     res = solve_first_order(scn, 1e4, "per_element", outer_iters=15)
     assert not res.feasible
+
+
+def test_back_off_search_reaches_a_binding_dc_cap():
+    scn = _scenario()
+    grid = (1.0, 2.5, 4.0, 5.5)
+    kwargs = {"margin_grid_db": (0.0, 2.0), "p_drive_max": 1.0}
+    _, ev_free, _ = best_backoff(scn, GAMMA, grid, **kwargs)
+    cap = 0.85 * ev_free.dc_load
+    _, ev_grid, t_grid = best_backoff(scn, GAMMA, grid, dc_cap=cap, cap_refine=0, **kwargs)
+    best, ev, table = best_backoff(scn, GAMMA, grid, dc_cap=cap, **kwargs)
+    assert ev_grid.dc_load < cap * 0.97  # the grid alone stops well short of the cap
+    assert cap * (1 - 5e-3) <= ev.dc_load <= cap * (1 + 1e-9)
+    assert ev.sensing_gain > ev_grid.sensing_gain * 1.02
+    assert np.all(ev.sindr >= GAMMA * (1 - 1e-4))
+    assert not any(b in grid for b in [best.info["backoff_db"]])
+    # a cap given for later selection is refined in the same way
+    _, _, t2 = best_backoff(scn, GAMMA, grid, refine_dc_caps=(cap,), **kwargs)
+    row = pick(t2, cap)
+    assert row["dc_load"] == pytest.approx(ev.dc_load, rel=1e-6)
+    # a cap that does not bind changes nothing
+    _, ev_loose, _ = best_backoff(scn, GAMMA, grid, dc_cap=2.0, **kwargs)
+    assert ev_loose.sensing_gain == pytest.approx(ev_free.sensing_gain, rel=1e-9)
