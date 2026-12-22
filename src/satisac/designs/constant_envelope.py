@@ -125,7 +125,12 @@ def _compiled(form: str, fixed: bool):
 
 
 def saturated_amplitude(amp, p_drive: float = 10.0) -> float:
-    """Output amplitude of a constant-envelope input of power ``p_drive`` (10 dB overdrive)."""
+    """Output amplitude of a constant-envelope input of power ``p_drive`` (default 10 dB overdrive).
+
+    The envelope is taken as constant, as at one sample per symbol. A pulse-shaped signal of the
+    same mean drive fluctuates and radiates less than the square of this amplitude (see
+    :func:`satisac.waveform.shaped_output_power`).
+    """
     return float(np.sqrt(p_drive) * np.abs(amp.complex_gain(np.asarray(p_drive))))
 
 

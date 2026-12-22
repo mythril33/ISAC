@@ -192,3 +192,9 @@ def test_quadrature_order_that_overflows_is_refused():
     with pytest.raises(ValueError, match="too large"), np.errstate(all="ignore"):
         pa.output_power(pa.Rapp(2.0), np.array([0.5]), order=400)
     assert np.isfinite(pa.output_power(pa.Rapp(2.0), np.array([0.5]), order=250)).all()
+    # the rule of the mean envelope (DC load) has its own nodes and its own guard
+    with pytest.raises(ValueError, match="too large"), np.errstate(all="ignore"):
+        pa.mean_envelope(pa.Rapp(2.0), np.array([0.5]), order=400)
+    assert pa.mean_envelope(pa.Rapp(2.0), np.array([0.5]), order=250) == pytest.approx(
+        pa.mean_envelope(pa.Rapp(2.0), np.array([0.5])), rel=1e-6
+    )

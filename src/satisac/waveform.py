@@ -91,7 +91,7 @@ class WaveformEvaluation:
 
     sindr: np.ndarray  # (K,) after the matched filter, by regression on the user symbols
     illum_total: np.ndarray  # (T,) radiated towards the sensing directions, all frequencies
-    illum_matched: np.ndarray  # (T,) part of it that passes the matched filter
+    illum_matched: np.ndarray  # (T,) matched-filter output power at the symbol instants
     p_in: np.ndarray  # (N,) mean amplifier input power
     p_out: np.ndarray  # (N,) mean amplifier output power
     envelope: np.ndarray  # (N,) mean amplifier output amplitude
@@ -193,6 +193,38 @@ def clip_and_filter(
     return x
 
 
+def _test_stream(
+    kind: str, sps: int, span: int, rolloff: float, n_symbols: int, seed: int
+) -> np.ndarray:
+    """Pulse-shaped single-element stream (1, n_symbols sps): Gaussian or unit-modulus symbols."""
+    rng = np.random.default_rng(seed)
+    if kind == "ce":
+        s = np.exp(2j * np.pi * rng.random(n_symbols))
+    else:
+        s = symbols.draw(kind, n_symbols, rng)
+    return shape(s[None, :], sps, rrc_taps(sps, span, rolloff))
+
+
+def shaped_output_power(
+    amp,
+    p_drive: float,
+    kind: str = "gaussian",
+    sps: int = 8,
+    span: int = 12,
+    rolloff: float = 0.25,
+    n_symbols: int = 16384,
+    seed: int = 0,
+) -> float:
+    """Mean output power of the test signal of :func:`compliant_drive` at the drive ``p_drive``.
+
+    With the drive that function returns, this is the output power a measurement of the signal
+    at the leakage limit shows. For ``kind="ce"`` it is below the output power of an envelope
+    that stays constant at that drive, because the shaped envelope fluctuates.
+    """
+    x = _test_stream(kind, sps, span, rolloff, n_symbols, seed)
+    return float(np.mean(np.abs(pa.amplify(amp, np.sqrt(p_drive) * x)) ** 2))
+
+
 def compliant_drive(
     amp,
     aclr_min_db: float,
@@ -209,14 +241,10 @@ def compliant_drive(
     One element is driven by a pulse-shaped stream of Gaussian symbols (``kind="gaussian"``)
     or of unit-modulus symbols with independent uniform phases (``kind="ce"``). The leakage
     ratio falls as the drive grows, so the limit is found by bisection in dB. If every element
-    of an array meets the ratio, so does the total radiated power.
+    of an array meets the ratio, so does the total radiated power. The drive holds for these
+    two signals; a clipped and filtered one may be driven harder within the same limit.
     """
-    rng = np.random.default_rng(seed)
-    if kind == "ce":
-        s = np.exp(2j * np.pi * rng.random(n_symbols))
-    else:
-        s = symbols.draw(kind, n_symbols, rng)
-    x = shape(s[None, :], sps, rrc_taps(sps, span, rolloff))
+    x = _test_stream(kind, sps, span, rolloff, n_symbols, seed)
 
     def ratio(drive_db: float) -> float:
         return aclr_db(pa.amplify(amp, 10.0 ** (drive_db / 20.0) * x), sps, rolloff)

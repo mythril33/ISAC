@@ -105,9 +105,40 @@ def test_out_of_band_distortion_makes_the_symbol_rate_model_conservative():
     assert np.all(wf.sindr >= ev.sindr * 0.98)
     assert np.all(wf.illum_matched <= wf.illum_total * (1 + 1e-9))
     np.testing.assert_allclose(wf.p_in, ev.p_in, rtol=0.1)
+    # the matched filter removes a visible part of the illumination near saturation; its output
+    # is recomputed here as a plain correlation with the pulse at every symbol instant
+    assert np.all(wf.illum_matched < 0.99 * wf.illum_total)
+    taps = waveform.rrc_taps(8, 12, 0.25)
+    x_t = waveform.shape(w @ s, 8, taps)
+    y_t = x_t / (1.0 + np.abs(x_t) ** 4) ** 0.25
+    f_t = (scn.a_target.conj() @ y_t)[0]
+    offsets = np.arange(-96, 97)
+    instants = 8 * np.arange(8192)[:, None]
+    correlated = f_t[(instants + offsets) % f_t.size] @ taps / np.sqrt(8)
+    assert wf.illum_matched[0] == pytest.approx(np.mean(np.abs(correlated) ** 2), rel=1e-9)
+    assert wf.illum_total[0] == pytest.approx(np.mean(np.abs(f_t) ** 2), rel=1e-9)
 
 
-def test_finite_alphabet_streams_stay_close_to_the_gaussian_model():
+def test_output_power_and_peak_ratio_of_a_driven_array():
+    """``p_out`` against the Gaussian quadrature, ``input_papr_db`` on rows of known peaks."""
+    amp = pa.Rapp(2.0)
+    scn = _scenario(amp)
+    rng = np.random.default_rng(8)
+    drive = np.linspace(0.2, 5.0, 16)
+    s = symbols.draw("gaussian", (16, 8192), rng)
+    wf = waveform.evaluate_block(scn, np.sqrt(drive)[:, None] * s, s[:2])
+    np.testing.assert_allclose(wf.p_out, pa.output_power(amp, wf.p_in), rtol=0.03)
+    np.testing.assert_allclose(wf.envelope, pa.mean_envelope(amp, wf.p_in), rtol=0.03)
+    assert np.all(wf.p_out[8:] < 0.5 * wf.p_in[8:])  # far from linear: input and output differ
+    # constant rows have a ratio of 0 dB; one sample of amplitude 3 in one row sets the largest
+    x_t = np.full((16, 256 * 8), 0.7, dtype=complex)
+    x_t[5, 100] = 3.0
+    peak = 9.0 / ((0.49 * 2047 + 9.0) / 2048)
+    wf = waveform.evaluate_waveform(scn, x_t, s[:2, :256])
+    assert wf.input_papr_db == pytest.approx(10 * np.log10(peak), abs=1e-9)
+
+
+def test_two_qpsk_streams_deviate_by_less_than_one_decibel_from_the_gaussian_model():
     scn = _scenario(pa.Rapp(2.0))
     w = scn.array.steering(scn.user_u).T * 0.7
     ev = evaluate(scn, w)
@@ -115,7 +146,8 @@ def test_finite_alphabet_streams_stay_close_to_the_gaussian_model():
     np.testing.assert_allclose(mc.sindr, ev.sindr, rtol=0.03)
     qpsk = evaluate_monte_carlo(scn, w, 200_000, np.random.default_rng(6), kind="qpsk")
     # two QPSK streams are far from Gaussian at the elements: the model is only approximate
-    assert np.all(np.abs(10 * np.log10(qpsk.sindr / ev.sindr)) < 6.0)
+    deviation = np.abs(10 * np.log10(qpsk.sindr / ev.sindr))  # 0.68 dB for both users
+    assert np.all(deviation < 1.0) and np.all(deviation > 0.3)
 
 
 def test_leakage_ratio_falls_with_the_drive_and_the_compliant_drive_meets_the_limit():
@@ -160,6 +192,33 @@ def test_leakage_ratio_definition_on_a_signal_with_known_spectrum():
     assert waveform.aclr_db(edge, sps, rolloff) == pytest.approx(10 * np.log10(2 / 2e-2), abs=1e-6)
     with pytest.raises(ValueError):
         waveform.aclr_db(wave[::4], 2, rolloff)
+
+
+def test_clipping_below_the_rms_level_against_an_independent_loop():
+    """Clip levels below 0 dB, relative to the original (not the current) rms amplitude."""
+    sps, rolloff = 8, 0.25
+    rng = np.random.default_rng(12)
+    s = symbols.draw("gaussian", (2, 512), rng) * np.array([[1.0], [0.4]])
+    x = waveform.shape(s, sps, waveform.rrc_taps(sps, 12, rolloff))
+    n = x.shape[1]
+    # projection on the occupied band, written as a sum over its bins (0.625 symbol rates)
+    k_max = int(np.floor(0.625 * n / sps))
+    basis = np.exp(2j * np.pi * np.outer(np.arange(-k_max, k_max + 1), np.arange(n)) / n)
+
+    def reference(row, clip_db):
+        level = np.sqrt(np.mean(np.abs(row) ** 2)) * 10 ** (clip_db / 20)
+        for _ in range(8):
+            row = np.minimum(np.abs(row), level) * np.exp(1j * np.angle(row))
+            row = (basis.conj() @ row) @ basis / n
+        return row
+
+    def papr_db(w):
+        return 10 * np.log10(np.max(np.abs(w) ** 2, axis=1) / np.mean(np.abs(w) ** 2, axis=1))
+
+    y = waveform.clip_and_filter(x, sps, rolloff, clip_db=-6.0)
+    np.testing.assert_allclose(y, np.stack([reference(r, -6.0) for r in x]), atol=1e-10)
+    peaks = [papr_db(waveform.clip_and_filter(x, sps, rolloff, c)) for c in (-6.0, -3.0, 0.0)]
+    assert np.all(peaks[0] < peaks[1] - 0.1) and np.all(peaks[1] < peaks[2] - 0.1)
 
 
 def test_clipping_and_filtering_lowers_the_peak_and_stays_in_the_channel():
