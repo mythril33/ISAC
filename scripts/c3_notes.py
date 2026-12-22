@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 import c3_paper as cp
@@ -53,9 +54,10 @@ def tr_case(case: str) -> str:
         ("nadir cell", "nadir hücre"),
         ("45° cell", "45° hücre"),
         ("soft limiter", "yumuşak sınırlayıcı"),
+        ("Ku band", "Ku bandı"),
     ):
         text = text.replace(a, b)
-    return text
+    return re.sub(r"reference back-off (\S+) dB", r"referans geri çekilme \1 dB", text)
 
 
 def _summary_text(r: cp.Results, lowmid: float, n: int) -> str:
@@ -567,7 +569,7 @@ def notes(r: cp.Results, lim: dict) -> str:
         "",
         "> **Bu dosya nasıl üretildi.** Sonuç sayıları `scripts/c3_notes.py` tarafından "
         "`results/c3/summary.json` ve yanındaki sonuç dosyalarından alınır. Senaryo değerleri (dizi, "
-        "kullanıcı sayısı, 24 dB, 30 MHz) ve kaynaklardan alınan değerler (−45 dB, 3–20 MHz) elle "
+        "kullanıcı sayısı, 24 dB) ve kaynaklardan alınan değer (−45 dB) elle "
         "yazılmıştır. Çevresindeki cümleler asistanın yorumudur; doğruluğu sayılara bağlı olanlar sayılara "
         "göre seçilir. Aday ve danışman bu yorumu henüz kontrol etmedi. İncelemelerin durumu: "
         "`docs/c3/VALIDATION.md`, Bölüm 4.",
@@ -605,7 +607,7 @@ def notes(r: cp.Results, lim: dict) -> str:
         "eleman.",
         "- CP-OFDM; sabit zarflı sinyalin dalga biçimi düzeyinde tasarımı.",
         "- Yeniden boyutlanmış yükselteçlerle tasarım: eşit DC güçteki o karşılaştırma bir kestirimdir.",
-        "- 3GPP bant dışı yayın maskesi; 24 dB değeri 3–20 MHz kanallar için tanımlı, senaryo 30 MHz.",
+        *([] if cp.has_mask(r) else ["- 3GPP bant dışı yayın maskesi."]),
         "- Donanım ölçümü.",
         "- Literatürde aynı sorunun çalışılmadığı: tarama ön düzeydedir, özgünlük iddiası yoktur.",
         "",
@@ -639,7 +641,7 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     r = cp.Results(args.results)
     path = args.out or (args.results / "RESULTS_NOTES.md")
-    path.write_text(notes(r, cp.drive_limit_values()))
+    path.write_text(notes(r, cp.drive_limit_values(r)))
     print(f"wrote {path}")
     return 0
 

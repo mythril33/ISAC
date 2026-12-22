@@ -21,6 +21,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from matplotlib import patheffects  # noqa: E402
 
+from satisac import scenarios  # noqa: E402
+
 # Fixed assignment of colours and markers to designs (never by rank). D0 is a reference line.
 INK, MUTED, GRID = "#191919", "#666666", "#e3e3e3"
 STYLE = {
@@ -97,6 +99,46 @@ ALL_BOUNDS_OF = {
     "D2c": ("D1", "D0"),
 }
 NOT_FOUND = "n.f."
+
+
+# groups in which cases are counted together; cases of different groups are never pooled
+LIMITED, FREE, KU, SENSITIVITY = (
+    "emission limit",  # S band at the leakage limit of its band
+    "no emission limit",
+    "Ku band",
+    "reference back-off",  # main case with another saturation power
+)
+
+
+def _payload(spec: dict) -> scenarios.Payload:
+    return scenarios.REFERENCE[spec.get("key", "s8_nadir")][0]
+
+
+def _is_ku(spec: dict) -> bool:
+    return _payload(spec).carrier_hz >= 10.0e9
+
+
+def _aclr(spec: dict) -> float | None:
+    """Leakage-ratio limit of a case (dB): its own, else that of its band; None without a limit."""
+    if "aclr" in spec:
+        return spec["aclr"]
+    return scenarios.emission_limit(spec.get("key", "s8_nadir")).aclr_min_db
+
+
+def case_group(spec: dict) -> str:
+    """The group a case is counted in: same band, same leakage limit, same reference back-off."""
+    aclr, ku = _aclr(spec), _is_ku(spec)
+    if aclr is None:
+        return f"{KU}, {FREE}" if ku else FREE
+    if aclr != _aclr({"key": spec.get("key", "s8_nadir")}):
+        return f"{KU if ku else 'S band'}, {aclr:g} dB"
+    if ku:
+        return KU
+    return SENSITIVITY if spec.get("obo") is not None else LIMITED
+
+
+def _cases_of(fronts: dict, *groups) -> dict:
+    return {n: fr for n, fr in fronts.items() if case_group(fr["spec"]) in groups}
 
 
 def _bound_gain(rec: dict) -> float:
@@ -359,9 +401,21 @@ def _d2c_misses(rec: dict, gamma_db: float, aclr) -> list[str]:
         out.append(f"SINDR {gamma_db - sh['min_sindr_db']:.2f} dB short")
     if aclr is not None and sh["aclr_db"] < aclr - ACLR_TOL_DB:
         out.append(f"leakage ratio {aclr - sh['aclr_db']:.2f} dB short")
+    if sh.get("mask_margin_db", 0.0) < -ACLR_TOL_DB:  # stored only where the mask is a rule
+        out.append(f"emission mask {-sh['mask_margin_db']:.2f} dB short")
     if rec.get("validated") is False:
         out.append("marked as not validated by the search")
     return out
+
+
+def _within_rules(sh: dict, aclr, limits: dict | None) -> bool:
+    """Whether a shaped record meets every emission rule of its point as measured."""
+    evm = ((limits or {}).get("emission") or {}).get("evm_max")
+    return (
+        (aclr is None or sh["aclr_db"] >= aclr)
+        and sh.get("mask_margin_db", 0.0) >= 0.0
+        and (evm is None or sh["evm_max"] <= evm)
+    )
 
 
 KIND_SHORT = {
@@ -378,9 +432,9 @@ KIND_TEXT = {
     "d2-d3": "D2 without a point where D3 has one (same cap); can be a real limit of D2, above "
     "all at targets above its own max-min",
     "d3-d2": "D3 without a point where D2 has one (same cap)",
-    "d2c-plain": "D2c without a point although the unclipped D2 signal meets target, leakage "
-    "limit and cap as measured",
-    "d2c-miss": "D2c point that misses its target or its leakage limit on the reporting block, or "
+    "d2c-plain": "D2c without a point although the unclipped D2 signal meets target, emission "
+    "rules and cap as measured",
+    "d2c-miss": "D2c point that misses its target, its leakage limit or the emission mask on the reporting block, or "
     "is marked as not validated",
     "edge": "D2c point with a parameter at an end of its search range",
     "bound": "bound marked infeasible by the solver without a certificate",
@@ -390,8 +444,7 @@ KIND_TEXT = {
 def _stored_points(fronts: dict, limits):
     """(case, group, leakage limit, point, max-min values) of every stored operating point."""
     for name, fr in fronts.items():
-        aclr = fr["spec"].get("aclr", 24.0)
-        group = "no emission limit" if aclr is None else "emission limit"
+        aclr, group = _aclr(fr["spec"]), case_group(fr["spec"])
         for p in fr["points"]:
             yield name, group, aclr, p, fr.get("max_min_db", {})
     if limits:
@@ -404,53 +457,59 @@ def search_health(fronts: dict, limits=None) -> list[dict]:
     """Points at which a search, and not the design, decided or may have decided the result."""
     found = []
 
-    def add(kind, case, design, gamma_db, detail):
-        entry = {"kind": kind, "case": case, "design": design}
+    def add(kind, where, design, gamma_db, detail):
+        case, group = where
+        entry = {"kind": kind, "case": case, "group": group, "design": design}
         found.append(entry | {"gamma_db": gamma_db, "detail": detail})
 
-    for case, _, aclr, p, mm in _stored_points(fronts, limits):
-        d, g = p["designs"], p["gamma_db"]
+    for case, group, aclr, p, mm in _stored_points(fronts, limits):
+        d, g, where = p["designs"], p["gamma_db"], (case, group)
         for name, rec in d.items():
             base, _, cap = name.partition("@dc")
             if base in BOUNDS:
                 if not rec.get("feasible") and rec.get("infeasible_certified") is False:
-                    add("bound", case, name, g, "no certificate")
+                    add("bound", where, name, g, "no certificate")
                 continue
             if not rec.get("feasible"):
                 own = mm.get(base)
                 tag = f"@dc{cap}" if cap else ""
                 if not cap and own is not None and own >= g:
-                    add("max-min", case, name, g, f"own max-min {own:.2f} dB")
+                    add("max-min", where, name, g, f"own max-min {own:.2f} dB")
                 elif base == "D2" and d.get("D3" + tag, {}).get("feasible"):
                     detail = "D3 has a point"
                     if not cap and own is not None:
                         detail += f"; above the own max-min of {own:.2f} dB"
-                    add("d2-d3", case, name, g, detail)
+                    add("d2-d3", where, name, g, detail)
                 elif base == "D3" and d.get("D2" + tag, {}).get("feasible"):
-                    add("d3-d2", case, name, g, "D2 has a point")
+                    add("d3-d2", where, name, g, "D2 has a point")
                 sh = d.get("D2" + tag, {}).get("shaped") or {}
                 if (
                     base == "D2c"
                     and sh
                     and sh["min_sindr_db"] >= g - SLACK_DB
-                    and (aclr is None or sh["aclr_db"] >= aclr)
+                    and _within_rules(sh, aclr, p.get("limits"))
                     and (not cap or sh["dc_load"] <= float(cap))
                 ):
-                    add("d2c-plain", case, name, g, rec.get("reason", "no reason stored"))
+                    add("d2c-plain", where, name, g, rec.get("reason", "no reason stored"))
                 continue
             if base == "D2c":
                 misses = _d2c_misses(rec, g, aclr)
                 if misses:
-                    add("d2c-miss", case, name, g, "; ".join(misses))
+                    add("d2c-miss", where, name, g, "; ".join(misses))
                 edges = _edge_names(rec)
                 if edges:
-                    add("edge", case, name, g, ", ".join(edges))
+                    add("edge", where, name, g, ", ".join(edges))
     return found
 
 
 def report_health(fronts: dict, limits, md: list, summary: dict) -> None:
     entries = search_health(fronts, limits)
     counts = {k: sum(e["kind"] == k for e in entries) for k in KIND_TEXT}
+    groups = list(dict.fromkeys(g for _, g, _, _, _ in _stored_points(fronts, limits)))
+    by_group = {
+        g: {k: sum(e["kind"] == k and e["group"] == g for e in entries) for k in KIND_TEXT}
+        for g in groups
+    }
     found = [
         rec
         for _, _, _, p, _ in _stored_points(fronts, limits)
@@ -460,7 +519,7 @@ def report_health(fronts: dict, limits, md: list, summary: dict) -> None:
     n_d2c = len(found)
     summary["d2c_validation"] = d2c_validation(found)
     summary["search_health"] = {"entries": len(entries), "counts": counts, "list": entries}
-    summary["search_health"]["d2c_points"] = n_d2c
+    summary["search_health"] |= {"d2c_points": n_d2c, "counts_by_group": by_group}
     md.append("## Search health\n")
     md.append(
         "Points at which the search decided, or may have decided, the stored result. A missing point "
@@ -475,8 +534,11 @@ def report_health(fronts: dict, limits, md: list, summary: dict) -> None:
     )
     md.append(
         _table(
-            ["kind", "meaning", "entries"],
-            [[KIND_SHORT[k], KIND_TEXT[k], n] for k, n in counts.items()],
+            ["kind", "meaning", *groups, "all"],
+            [
+                [KIND_SHORT[k], KIND_TEXT[k], *(by_group[g][k] for g in groups), n]
+                for k, n in counts.items()
+            ],
         )
     )
     md.append("")
@@ -496,10 +558,15 @@ def report_health(fronts: dict, limits, md: list, summary: dict) -> None:
 
 
 def leakage_misses(fronts: dict) -> dict:
-    """Points of the uncapped fronts with a leakage limit, by design: how many miss it."""
+    """Points of the uncapped fronts with a leakage limit, by design: how many miss it.
+
+    Call it with the cases of one group (:func:`case_group`), so that every count refers to one
+    limit. ``mask_below`` counts the points below the emission mask among the ``mask_points``
+    that were measured against it, and ``mask_smallest_db`` is their smallest margin.
+    """
     out = {}
     for name, fr in fronts.items():
-        limit = fr["spec"].get("aclr", 24.0)
+        limit = _aclr(fr["spec"])
         if limit is None:
             continue
         for p in fr["points"]:
@@ -509,7 +576,8 @@ def leakage_misses(fronts: dict) -> dict:
                     continue
                 e = out.setdefault(
                     design,
-                    {"points": 0, "below": 0, "missed": 0, "worst_shortfall_db": 0.0, "cases": []},
+                    {"points": 0, "below": 0, "missed": 0, "worst_shortfall_db": 0.0, "cases": []}
+                    | {"mask_points": 0, "mask_below": 0, "mask_smallest_db": None},
                 )
                 short = limit - sh["aclr_db"]
                 e["points"] += 1
@@ -518,17 +586,24 @@ def leakage_misses(fronts: dict) -> dict:
                 if short > ACLR_TOL_DB:
                     e["missed"] += 1
                     e["cases"] = sorted({*e["cases"], name})
+                margin = sh.get("mask_margin_db")
+                if margin is not None:
+                    e["mask_points"] += 1
+                    e["mask_below"] += margin < 0
+                    lowest = e["mask_smallest_db"]
+                    e["mask_smallest_db"] = margin if lowest is None else min(lowest, margin)
     return out
 
 
-def leakage_worth(robust, limit: float = 24.0) -> float | None:
+def leakage_worth(robust) -> float | None:
     """Illumination (dB) per dB of leakage ratio when the drive of a constant envelope changes.
 
-    Slope of the measured drive sweep between the two drives around the limit; the largest value
-    over the operating points examined.
+    Slope of the measured drive sweep between the two drives around the limit of its case; the
+    largest value over the operating points examined.
     """
     slopes = []
     for rec in (robust or {}).values():
+        limit = _aclr(rec["spec"])
         rows = sorted(rec["constant_envelope"]["shaped"], key=lambda r: r["drive_db"])
         for a, b in zip(rows, rows[1:], strict=False):
             if a["aclr_db"] >= limit > b["aclr_db"]:
@@ -538,45 +613,81 @@ def leakage_worth(robust, limit: float = 24.0) -> float | None:
 
 
 def report_leakage(fronts: dict, robust, md: list, summary: dict) -> None:
-    misses = leakage_misses(fronts)
+    """Leakage ratio and mask margin of the shaped points, counted per group of cases."""
+    groups = {}
+    for name, fr in fronts.items():
+        if _aclr(fr["spec"]) is not None:
+            groups.setdefault(case_group(fr["spec"]), {})[name] = fr
+    found = {g: leakage_misses(members) for g, members in groups.items()}
+    limits = {g: _aclr(next(iter(m.values()))["spec"]) for g, m in groups.items()}
     worth = leakage_worth(robust)
-    summary["leakage"] = {"designs": misses, "gain_db_per_db": worth}
-    if not misses:
+    summary["leakage"] = {"designs": found.get(LIMITED, {}), "gain_db_per_db": worth}
+    summary["leakage"] |= {"limit_db": limits, "groups": found}
+    if not any(found.values()):
         return
     md.append("## Leakage ratio of the pulse-shaped points\n")
     text = (
-        "Points of the fronts with a leakage limit and without a DC cap. The limit acts on D2, D3 and "
-        "D4 through a drive cap derived from single-element signals, so the array signal can miss it. "
+        "Points of the fronts with a leakage limit and without a DC cap, counted separately for every band, "
+        "leakage limit and reference back-off. The rules act on D2, D3 and D4 through a drive cap derived "
+        "from single-element signals, so the array signal can miss them. "
     )
-    v = summary.get("d2c_validation") or {"n": 0, "two_block": 0, "passed": 0}
-    if v["two_block"]:
-        text += (
-            f"On D2c it acts on the block of the search and on the reported block; {v['passed']} of "
-            f"{v['two_block']} points passed on both, the others can miss it. "
+    d2c = {
+        g: d2c_validation(
+            [
+                p["designs"]["D2c"]
+                for fr in members.values()
+                for p in fr["points"]
+                if p["designs"].get("D2c", {}).get("feasible")
+            ]
         )
-    if v["n"] > v["two_block"]:
+        for g, members in groups.items()
+    }
+    new = {g: v for g, v in d2c.items() if v["two_block"]}
+    if new:
+        text += "On D2c they act on the block of the search and on the reported block; "
+        text += ", ".join(f"{v['passed']} of {v['two_block']} points ({g})" for g, v in new.items())
+        text += " passed on both, the others can miss a rule. "
+    if any(v["n"] > v["two_block"] for v in d2c.values()):
         text += (
-            "For the other D2c points" if v["two_block"] else "On D2c"
+            "For the other D2c points" if new else "On D2c"
         ) + " it acts on the block of the search only, so the reported block can miss it. "
-    head = ["design", "points", "below the limit", f"more than {ACLR_TOL_DB:g} dB below"]
-    head += ["largest shortfall [dB]", "cases more than that below"]
+    head = ["group", "limit [dB]", "design", "points", "below the limit"]
+    head += [f"more than {ACLR_TOL_DB:g} dB below", "largest shortfall [dB]"]
+    head += ["cases more than that below"]
     if worth is not None:
         text += (
-            f"In the measured drive sweep of the constant envelope, 1 dB of leakage ratio at the limit is "
-            f"worth {worth:.2f} dB of in-band illumination. The last column applies this slope to the "
-            "largest shortfall; for the other designs that is an estimate."
+            f"In the measured drive sweep of the constant envelope (main case), 1 dB of leakage ratio at the "
+            f"limit is worth {worth:.2f} dB of in-band illumination. The last column applies this slope to "
+            "the largest shortfall in the S-band groups; for the other designs that is an estimate."
         )
         head.append("worth in illumination [dB]")
     md.append(text.strip() + "\n")
-    rows = []
-    for design, e in misses.items():
-        row = [design, e["points"], e["below"], e["missed"], _f(e["worst_shortfall_db"])]
-        row.append(", ".join(e["cases"]) or "none")
-        if worth is not None:
-            row.append(_f(worth * e["worst_shortfall_db"]))
-        rows.append(row)
+    rows, mask_rows = [], []
+    for group, misses in found.items():
+        for design, e in misses.items():
+            row = [group, f"{limits[group]:g}", design, e["points"], e["below"], e["missed"]]
+            row += [_f(e["worst_shortfall_db"]), ", ".join(e["cases"]) or "none"]
+            if worth is not None:
+                row.append("–" if group == KU else _f(worth * e["worst_shortfall_db"]))
+            rows.append(row)
+            if e["mask_points"]:
+                mask_rows.append(
+                    [group, design, e["mask_points"], e["mask_below"], _f(e["mask_smallest_db"])]
+                )
     md.append(_table(head, rows))
     md.append("")
+    if mask_rows:
+        md.append(
+            "Margin of the same points to the emission mask. The smallest margin over the mask is read from "
+            "the spectrum of a short block, whose sampling scatter lowers it, so a small negative value does "
+            "not prove a violation:\n"
+        )
+        md.append(
+            _table(
+                ["group", "design", "points", "below the mask", "smallest margin [dB]"], mask_rows
+            )
+        )
+        md.append("")
 
 
 # --------------------------------------------------------------------------- B1
@@ -759,7 +870,7 @@ def _place_labels(fig, panels, min_gap_pt: float = 8.5) -> None:
 
 def _front_axes(ax, front, designs=FRONT_DESIGNS, suffix="", shaped=False):
     """Draw one front; returns the curve ends for :func:`_place_labels`."""
-    limit = front["spec"].get("aclr", 24.0)
+    limit = _aclr(front["spec"])
     ends = []
     for name in designs:
         st = STYLE[name]
@@ -800,12 +911,19 @@ def _case_text(spec: dict) -> str:
     """Plain description of a case from its spec."""
     key = spec["key"]
     parts = [_array(key), "45° cell" if "mid" in key else "nadir cell"]
+    if _is_ku(spec):
+        parts[:0] = [f"Ku band, {_payload(spec).bandwidth_hz / 1e6:g} MHz"]
+        parts.append(f"terminals: {scenarios.REFERENCE[key][1].name}")
     if "fixed" in key:
         parts.append("fixed terminals")
     parts.append("soft limiter" if spec.get("amp") == "soft" else f"Rapp s = {spec['p']:g}")
     parts.append(f"K = {spec.get('n_users', 4)}")
-    if spec.get("aclr", 24.0) is None:
+    if spec.get("obo") is not None:
+        parts.append(f"reference back-off {spec['obo']:g} dB")
+    if _aclr(spec) is None:
         parts.append("no emission limit")
+    elif case_group(spec) not in (LIMITED, SENSITIVITY):
+        parts.append(f"leakage limit {_aclr(spec):g} dB")
     return ", ".join(parts)
 
 
@@ -898,7 +1016,7 @@ def _field(designs: dict, name: str, key: str, nd: int = 2) -> str:
 
 def d2c_facts(front: dict) -> dict:
     """What the D2c search chose along one uncapped front and how the points came out."""
-    aclr = front["spec"].get("aclr", 24.0)
+    aclr = _aclr(front["spec"])
     rows = [
         (p["gamma_db"], p["designs"]["D2c"])
         for p in front["points"]
@@ -937,7 +1055,7 @@ def d2c_facts(front: dict) -> dict:
 
 
 def permitted_power(front: dict) -> dict | None:
-    """Output powers per element (dB rel. saturation) that the leakage limit permits.
+    """Output powers per element (dB rel. saturation) that the emission rules permit.
 
     ``symbol``: the design values, which assume that the envelope between the symbols is the one at
     the symbols. ``shaped``: mean output powers of the pulse-shaped signals at the same drives,
@@ -945,7 +1063,7 @@ def permitted_power(front: dict) -> dict | None:
     element of D3 is at its drive limit and D4 has a point as well (D4 always is). Both ratios
     describe the same two signals at the same drives; the second is what a power meter shows.
     """
-    if front["spec"].get("aclr", 24.0) is None:
+    if _aclr(front["spec"]) is None:
         return None
     lim = front.get("limits", {})
     rows = [
@@ -1020,7 +1138,7 @@ def _shaped_of(designs: dict, name: str):
 
 def _front_tables(name: str, fr: dict, md: list) -> None:
     lim = fr.get("limits", {})
-    aclr = fr["spec"].get("aclr", 24.0)
+    aclr = _aclr(fr["spec"])
     md.append(f"### {name}: {_case_text(fr['spec'])}\n")
     mm = fr["max_min_db"]
     md.append(
@@ -1067,10 +1185,11 @@ def _front_tables(name: str, fr: dict, md: list) -> None:
         head += [f"{n} SINDR [dB]", f"{n} G_s in-band [dB]", f"{n} ACLR [dB]", f"{n} DC"]
     md.append(
         "After pulse shaping (D2, D3, D4: the same transmit signals; D2c: its own; `*`: the D2c point "
-        "misses its target or the leakage limit on the reporting block, see Search health):\n"
+        "misses its target or an emission rule on the reporting block, see Search health):\n"
     )
     md.append(_table(head, rows))
     md.append("")
+    _quality_table(fr, md)
     _sensing_and_dc_table(fr, md)
     if any("D2c" in p["designs"] for p in fr["points"]):
         rows = []
@@ -1099,6 +1218,41 @@ def _front_tables(name: str, fr: dict, md: list) -> None:
         md.append("")
     for cap in fr["spec"].get("caps") or ():
         _cap_table(fr, cap, aclr, md)
+
+
+def _quality_table(fr: dict, md: list) -> None:
+    """Error-vector magnitude and mask margin of every design at its operating points."""
+    designs, rows, stored = ("D2", "D3", "D2c", "D4"), [], False
+    for p in fr["points"]:
+        row = [f"{p['gamma_db']:.2f}"]
+        for n in designs:
+            sh = _shaped_of(p["designs"], n) or {}
+            evm = sh.get("evm_max")
+            stored |= evm is not None
+            row += [
+                "–" if evm is None else _f(100.0 * evm, 1),
+                _f(sh.get("mask_margin_db"), 1),
+            ]
+        rows.append(row)
+    if not stored:
+        return
+    evm_rule = ((fr.get("limits") or {}).get("emission") or {}).get("evm_max")
+    md.append(
+        "Largest error-vector magnitude over the users (what the transmitter adds that is no linear "
+        "function of its symbol streams, without receiver noise) and margin to the emission mask, after "
+        "pulse shaping. For D4, which has no streams, interference between the users counts as error. The "
+        + (
+            f"error-vector magnitude is a rule of this case (at most {100 * evm_rule:g} %)"
+            if evm_rule
+            else "error-vector magnitude is reported only; it is no rule of this case"
+        )
+        + ". Mask margins of these short blocks read low:\n"
+    )
+    head = ["target [dB]"]
+    for n in designs:
+        head += [f"{n} EVM [%]", f"{n} mask margin [dB]"]
+    md.append(_table(head, rows))
+    md.append("")
 
 
 def _sensing_and_dc_table(fr: dict, md: list) -> None:
@@ -1170,7 +1324,7 @@ def _cap_table(fr: dict, cap: float, aclr, md: list) -> None:
             n_plain += bool(
                 s
                 and s["min_sindr_db"] >= g - SLACK_DB
-                and (aclr is None or s["aclr_db"] >= aclr)
+                and _within_rules(s, aclr, p.get("limits"))
                 and s["dc_load"] <= cap
             )
     md.append(
@@ -1193,7 +1347,7 @@ def _cap_table(fr: dict, cap: float, aclr, md: list) -> None:
         if n_plain:
             text += (
                 f" At {n_plain} of these targets the unclipped D2 signal under the same cap meets the "
-                "target, the leakage limit and the cap as measured, so a D2c point exists there."
+                "target, the emission rules and the cap as measured, so a D2c point exists there."
             )
         md.append(text + "\n")
 
@@ -1295,19 +1449,21 @@ def _report_gaps(fronts: dict, md: list, summary: dict) -> None:
     head = ["case", "difference", "level", "from rate", "to rate", "low [dB]", "middle [dB]"]
     md.append(_table([*head, "end [dB]", "largest [dB]", "smallest [dB]", "last point [dB]"], rows))
     md.append("")
-    block = [
-        (n, f["block_change_db"], f["n_symbols"])
-        for n, f in summary["d2c"].items()
-        if f.get("block_change_db")
-    ]
+    block = {}
+    for n, f in summary["d2c"].items():
+        if f.get("block_change_db"):
+            block.setdefault(case_group(fronts[n]["spec"]), []).append(f["block_change_db"])
     if block:
-        largest = max(b[1][1] for b in block)
-        summary["d2c_block_change_db_max"] = largest
+        span = {g: [min(v[0] for v in x), max(v[1] for v in x)] for g, x in block.items()}
+        summary["d2c_block_change_db_by_group"] = span
+        if LIMITED in span:
+            summary["d2c_block_change_db_max"] = span[LIMITED][1]
         md.append(
             "Resolution of the D2c rows: between the block a D2c point was chosen on and the block it is "
-            f"reported from, its in-band illumination changes by {_span([min(b[1][0] for b in block), largest])} "
-            f"dB over all fronts (part of this is the selection). Differences to D2c smaller than about "
-            f"{_up(largest, 1)} dB are not resolved by these data.\n"
+            "reported from, its in-band illumination changes by "
+            + "; ".join(f"{_span(v)} dB ({g})" for g, v in span.items())
+            + ". Part of this is the selection. Differences to D2c smaller than the upper value of the group "
+            "are not resolved by these data.\n"
         )
 
 
@@ -1360,11 +1516,11 @@ def _report_power(fronts: dict, md: list, summary: dict) -> None:
         )
     if not rows:
         return
-    md.append("### Output power that the leakage limit permits\n")
+    md.append("### Output power that the emission rules permit\n")
     md.append(
         "Mean output power per element in dB relative to saturation, for a Gaussian signal and for a "
         "signal of constant envelope at the symbol instants, both at the largest drive that meets the "
-        "limit. The symbol-rate columns are design values: they take the envelope of the second signal as "
+        "rules of the case. The symbol-rate columns are design values: they take the envelope of the second signal as "
         "constant at all times, and the bounds D1c and D1g use them. The pulse-shaped columns are the mean "
         "output powers of the signals whose leakage was measured; their ratio is what a power meter "
         "would show. The two ratios belong to the same signals at the same drives, so their difference is "
@@ -1383,6 +1539,124 @@ def _report_power(fronts: dict, md: list, summary: dict) -> None:
         "from",
     ]
     md.append(_table(head, rows))
+    md.append("")
+
+
+BINDING = {
+    "aclr": "leakage ratio",
+    "mask": "emission mask",
+    "evm": "error-vector magnitude",
+    "drive cap": "overdrive cap",
+    "none": "none",
+}
+SIGNALS = (("gaussian", "Gaussian (D2, D3)"), ("ce", "constant envelope (D4)"))
+
+
+def _report_binding(fronts: dict, md: list, summary: dict) -> None:
+    """Which emission rule stops each test signal, from the limits stored with the fronts."""
+    summary["binding"], rows = {}, []
+    for name, fr in fronts.items():
+        lim = fr.get("limits") or {}
+        if not lim.get("signals"):
+            continue
+        summary["binding"][name] = {"label": lim["label"]} | lim["signals"]
+        for kind, text in SIGNALS:
+            s = lim["signals"][kind]
+            rows.append(
+                [name, lim["label"], text, BINDING[s["binding"]], _f(s["drive_db"])]
+                + [_f(100.0 * s["evm"], 1), _f(s["mask_margin_db"]), _f(s["aclr_db"])]
+            )
+    if not rows:
+        return
+    md.append("### Which rule binds\n")
+    md.append(
+        "The drive limits come from two single-element test signals. For each case and signal: the rule "
+        "that stops the drive, the largest permitted mean drive relative to the saturation input power, "
+        "and the error-vector magnitude, the margin to the emission mask and the leakage ratio measured at "
+        "that drive, whether or not they are a rule of the case. The clipped design D2c has no test "
+        "signal: its own waveform is checked against the same rules.\n"
+    )
+    head = ["case", "rules", "signal", "binding rule", "drive [dB]", "EVM [%]"]
+    md.append(_table([*head, "mask margin [dB]", "leakage ratio [dB]"], rows))
+    md.append("")
+
+
+SENSITIVITY_BASE = "s8_nadir_p2_k4"  # the case whose saturation power the sensitivity cases change
+
+
+def _report_sensitivity(fronts: dict, md: list, summary: dict) -> None:
+    """The main case at other reference back-offs, i.e. with other saturation powers."""
+    names = [n for n in fronts if n == SENSITIVITY_BASE or n in _cases_of(fronts, SENSITIVITY)]
+    names = [n for n in names if fronts[n]["meta"].get("reference_point")]
+    names.sort(key=lambda n: fronts[n]["meta"]["reference_obo_db"])
+    if len(names) < 2 or SENSITIVITY_BASE not in names:
+        return
+    p_ref = fronts[SENSITIVITY_BASE]["meta"]["p_sat_w"]
+    out = summary["sensitivity"] = {}
+    rows = []
+    for n in names:
+        meta, ref = fronts[n]["meta"], fronts[n]["meta"]["reference_point"]
+        gaps = front_gaps(fronts[n])
+        cells = []
+        for label in ("D3 - D2", "D4 - D3, shaped", "D4 - D2c, shaped"):
+            g = gaps[label]
+            cells += [_f(g[k]) if g else "–" for k in ("low", "middle")]
+        rows.append(
+            [
+                n,
+                f"{meta['reference_obo_db']:g}",
+                _f(meta["p_sat_w"]),
+                _f(meta["full_beam_snr_db"], 1),
+            ]
+            + [_f(ref["permitted_obo_gauss_db"]), _f(ref["shortfall_db"]), *cells]
+        )
+        out[n] = {"p_sat_w": meta["p_sat_w"], "reference_point": ref}
+    md.append("### Sensitivity to the saturation power\n")
+    md.append(
+        "The saturation power is not sourced: it follows from the assumption that the 3GPP EIRP is "
+        "radiated at a reference back-off below saturation. The main case is repeated with other reference "
+        "back-offs. Only the saturation power changes, and with it the signal-to-noise ratio of the users; "
+        "the drive limits do not. The permitted back-off is what the emission rules ask of a Gaussian "
+        "signal (design value). Differences in illumination are at equal minimum rate, at the lowest "
+        "common rate and in the middle of the common range.\n"
+    )
+    head = ["case", "reference back-off [dB]", "saturation power [W]", "full-beam SNR [dB]"]
+    head += ["permitted back-off, Gaussian [dB]", "reference EIRP out of reach by [dB]"]
+    for label in ("D3 - D2", "D4 - D3, shaped", "D4 - D2c, shaped"):
+        head += [f"{label}, low [dB]", "middle [dB]"]
+    md.append(_table(head, rows))
+    md.append("")
+    for n in names:
+        note = fronts[n]["meta"]["reference_point"].get("note")
+        if note:
+            md.append(f"- `{n}`: {note}\n")
+    # one common rate for all cases: the normalised curves do not share their power reference
+    designs = ("D2", "D3", "D2c", "D4")
+    curves = {(n, d): _series(fronts[n], d, True) for n in names for d in designs}
+    present = [d for d in designs if all(len(curves[(n, d)]) > 1 for n in names)]
+    if not present:
+        return
+    used = [curves[(n, d)] for n in names for d in present]
+    lo, hi = max(c[0][0] for c in used), min(c[-1][0] for c in used)
+    if hi <= lo:
+        return
+    rate, rows = 0.5 * (lo + hi), []
+    for n in names:
+        shift = float(_db(fronts[n]["meta"]["p_sat_w"] / p_ref))
+        own = {
+            d: float(np.interp(rate, *zip(*[(q[0], q[1]) for q in curves[(n, d)]], strict=True)))
+            for d in present
+        }
+        out[n] |= {"rate": rate, "gs_db": own, "gs_same_reference_db": {}}
+        out[n]["gs_same_reference_db"] = {d: v + shift for d, v in own.items()}
+        rows.append([n, _f(shift)] + [f"{_f(v)} / {_f(v + shift)}" for v in own.values()])
+    md.append(
+        f"In-band illumination after pulse shaping at a minimum rate of {rate:.2f} bit/s/Hz, the middle of the "
+        "range that all these fronts cover. Before the stroke relative to one coherent beam at the "
+        "saturation power of the case itself, after it relative to that of the main case, which compares the "
+        "cases in watts:\n"
+    )
+    md.append(_table(["case", "saturation power [dB]", *(f"{d} [dB]" for d in present)], rows))
     md.append("")
 
 
@@ -1436,6 +1710,87 @@ def _report_settings(fronts: dict, md: list) -> None:
         )
 
 
+def _dc_figure(fronts: dict, names: list, path: Path, md: list) -> None:
+    """Fronts under the DC caps, one row per case and one column per cap."""
+    caps = fronts[names[0]]["spec"]["caps"]
+    fig, axes = plt.subplots(
+        len(names),
+        len(caps),
+        figsize=(4.2 * len(caps), 3.4 * len(names)),
+        squeeze=False,
+        layout="constrained",
+    )
+    panels = []
+    for i, name in enumerate(names):
+        for j, cap in enumerate(caps):
+            ax = axes[i][j]
+            ax.axhline(_db(cap), color=MUTED, ls="--", lw=1.2, label="bound from the DC cap")
+            ends = _front_axes(ax, fronts[name], ("D2", "D3", "D4"), suffix=f"@dc{cap:.2f}")
+            panels.append((ax, ends))
+            ax.set_title(f"{_case_text(fronts[name]['spec'])}\nDC load at most {cap:g}", fontsize=8)
+            if j == 0:
+                ax.set_ylabel("illumination $G_s$ [dB]")
+    axes[0][0].legend(fontsize=7, loc="lower left")
+    _place_labels(fig, panels)
+    fig.savefig(path)
+    plt.close(fig)
+    md.append(
+        "DC load capped on amplifiers of fixed size, symbol-rate model (class-B law, mean output "
+        "envelope; the cap is a fraction of the DC power of all elements at saturation). The dashed "
+        "line is the largest illumination any signal can have under the cap, `10 log10(cap)`: "
+        "no output exceeds saturation, so `E|y|^2 <= E|y|` for every element:\n"
+    )
+    md.append(f"![dc]({path.name})\n")
+
+
+def report_ku(fronts: dict, out: Path, md: list) -> None:
+    """The Ku-band cases: conditions and fronts, apart from the S-band cases."""
+    if not fronts:
+        return
+    md.append("## Second case: Ku band\n")
+    name, fr = next(iter(fronts.items()))
+    meta, lim = fr["meta"], fr.get("limits") or {}
+    if "carrier_hz" in meta:
+        md.append(
+            f"{meta['payload']}, {meta['terminal']}: carrier {meta['carrier_hz'] / 1e9:g} GHz, channel "
+            f"{meta['bandwidth_hz'] / 1e6:g} MHz (occupied {meta['occupied_hz'] / 1e6:g} MHz, symbol rate "
+            f"{meta['symbol_rate_hz'] / 1e6:g} MHz), EIRP {_db(meta['eirp_w']):.1f} dBW, saturation power "
+            f"{meta['p_sat_w']:.3f} W per element at a reference back-off of {meta['reference_obo_db']:g} dB, "
+            f"noise temperature {meta['noise_temperature_k']:.0f} K, full-beam SNR per symbol "
+            f"{meta['full_beam_snr_db']:.1f} dB. Rules: {lim.get('label', '?')}. The 8 × 8 array stands in for "
+            "the 3GPP satellite and is not that satellite. These cases are not pooled with the S-band "
+            "cases anywhere in this report.\n"
+        )
+    below = fr["spec"].get("targets_below")
+    if below:
+        text = ", ".join(f"{v:g}" for v in fr["spec"]["offsets"])
+        md.append(
+            f"SINDR targets of `{name}`: {text} dB below the largest common SINDR of the bound {below} "
+            f"({fr['max_min_db'][below]:.2f} dB).\n"
+        )
+    fig, axes = plt.subplots(
+        2, len(fronts), figsize=(4.2 * len(fronts), 7.0), squeeze=False, layout="constrained"
+    )
+    panels = []
+    for j, front in enumerate(fronts.values()):
+        panels.append((axes[0][j], _front_axes(axes[0][j], front)))
+        shaped = _front_axes(axes[1][j], front, ("D1", "D2", "D2c", "D3", "D4"), shaped=True)
+        panels.append((axes[1][j], shaped))
+        axes[0][j].set_title(_title(front), fontsize=8)
+        axes[1][j].set_title("after pulse shaping", fontsize=8)
+    for row, label in zip(axes, ("symbol rate", "in-band, shaped"), strict=True):
+        row[0].set_ylabel(f"illumination $G_s$, {label} [dB]")
+        row[-1].legend(fontsize=7, loc="lower left")
+    _place_labels(fig, panels)
+    fig.savefig(out / "fig_ku.png")
+    plt.close(fig)
+    md.append(f"Fronts at symbol rate (top) and after pulse shaping (bottom). {HOLLOW}\n")
+    md.append("![ku](fig_ku.png)\n")
+    with_caps = [n for n in fronts if fronts[n]["spec"].get("caps")]
+    if with_caps:
+        _dc_figure(fronts, with_caps, out / "fig_ku_dc.png", md)
+
+
 def report_fronts(fronts: dict, out: Path, md: list, summary: dict) -> None:
     summary["d2c"] = {n: d2c_facts(fr) for n, fr in fronts.items()}
     md.append("## Fronts — minimum user rate against illumination\n")
@@ -1470,7 +1825,7 @@ def report_fronts(fronts: dict, out: Path, md: list, summary: dict) -> None:
     if any(n in fronts for n in free):
         md.append("No emission limit (drive up to 10 dB above saturation), symbol-rate model:\n")
         _front_figure(fronts, free, out / "fig_fronts_free.png", md, "fronts free")
-    variants = [n for n in fronts if n not in main and n not in free]
+    variants = [n for n in _cases_of(fronts, LIMITED, FREE) if n not in main and n not in free]
     if variants:
         cols = min(3, len(variants))
         rows_n = int(np.ceil(len(variants) / cols))
@@ -1498,40 +1853,13 @@ def report_fronts(fronts: dict, out: Path, md: list, summary: dict) -> None:
         md.append("![variants](fig_variants.png)\n")
 
     # equal DC power
-    with_caps = [n for n in fronts if fronts[n]["spec"].get("caps")]
+    with_caps = [
+        n for n in fronts if fronts[n]["spec"].get("caps") and not _is_ku(fronts[n]["spec"])
+    ]
     if with_caps:
-        caps = fronts[with_caps[0]]["spec"]["caps"]
-        fig, axes = plt.subplots(
-            len(with_caps),
-            len(caps),
-            figsize=(4.2 * len(caps), 3.4 * len(with_caps)),
-            squeeze=False,
-            layout="constrained",
-        )
-        panels = []
-        for i, name in enumerate(with_caps):
-            for j, cap in enumerate(caps):
-                ax = axes[i][j]
-                ax.axhline(_db(cap), color=MUTED, ls="--", lw=1.2, label="bound from the DC cap")
-                ends = _front_axes(ax, fronts[name], ("D2", "D3", "D4"), suffix=f"@dc{cap:.2f}")
-                panels.append((ax, ends))
-                ax.set_title(
-                    f"{_case_text(fronts[name]['spec'])}\nDC load at most {cap:g}", fontsize=8
-                )
-                if j == 0:
-                    ax.set_ylabel("illumination $G_s$ [dB]")
-        axes[0][0].legend(fontsize=7, loc="lower left")
-        _place_labels(fig, panels)
-        fig.savefig(out / "fig_dc.png")
-        plt.close(fig)
-        md.append(
-            "DC load capped on amplifiers of fixed size, symbol-rate model (class-B law, mean output "
-            "envelope; the cap is a fraction of the DC power of all elements at saturation). The dashed "
-            "line is the largest illumination any signal can have under the cap, `10 log10(cap)`: "
-            "no output exceeds saturation, so `E|y|^2 <= E|y|` for every element:\n"
-        )
-        md.append("![dc](fig_dc.png)\n")
+        _dc_figure(fronts, with_caps, out / "fig_dc.png", md)
 
+    _report_binding(fronts, md, summary)
     _report_power(fronts, md, summary)
 
     ts_rows = []
@@ -1564,7 +1892,10 @@ def report_fronts(fronts: dict, out: Path, md: list, summary: dict) -> None:
     md.append("")
     _report_gaps(fronts, md, summary)
     _report_coverage(fronts, md, summary)
+    _report_sensitivity(fronts, md, summary)
     _report_settings(fronts, md)
+    report_ku(_cases_of(fronts, KU), out, md)
+    md.append("## Tables of every case\n")
     for name, fr in fronts.items():
         _front_tables(name, fr, md)
 
@@ -1677,7 +2008,8 @@ def check_points(fronts: dict, limits=None, tol: float = 1e-3) -> dict:
             d2, d3 = d.get("D2" + tag, {}), d["D3" + tag]
             out["d3_records"] += 1
             if d2.get("feasible"):
-                counts = out["d3_by_group"].setdefault("DC cap" if tag else group, [0, 0])
+                capped = "DC cap" if group in (LIMITED, FREE) else f"{group}, DC cap"
+                counts = out["d3_by_group"].setdefault(capped if tag else group, [0, 0])
                 counts[0] += 1
                 if not d3.get("feasible") or d3["gs"] < d2["gs"] * (1 - tol):
                     counts[1] += 1
@@ -1791,9 +2123,16 @@ def _sweep_name(aclr, gamma_db) -> str:
 
 def report_limits(data: dict, out: Path, md: list, summary: dict) -> None:
     md.append("## Sweep of the emission limit\n")
+    points = data["points"].values()
     md.append(
         "Main case at fixed SINDR targets while the leakage limit that sets the drive limits is "
-        "varied (`none`: drive up to 10 dB above saturation). In the tables a dash means that the upper "
+        "varied (`none`: no emission rule, drive up to 10 dB above saturation)"
+        + (
+            "; the emission mask stays a rule at every other point of the sweep"
+            if any((p["limits"].get("emission") or {}).get("mask_delta_db") for p in points)
+            else ""
+        )
+        + ". In the tables a dash means that the upper "
         "bound of the signal family has no design at this target either; "
         f"`{NOT_FOUND}` means that the search found no point although the bound leaves it open.\n"
     )
@@ -1848,10 +2187,14 @@ def report_limits(data: dict, out: Path, md: list, summary: dict) -> None:
             ["none" if a is None else f"{a:g}", _f(lim["gauss_drive_db"]), _f(lim["ce_obo_db"])]
             + [_f(_db(lim["p_out_max"]))]
             + ["not stored" if not v else _f(_db(v)) for v in shaped]
+            + [
+                BINDING[lim["signals"][k]["binding"]] if lim.get("signals") else "not stored"
+                for k, _ in SIGNALS
+            ]
         )
     md.append(
         "Drive limits that follow from each leakage limit (Rapp, s = 2). The back-off and the largest "
-        "output power of the constant envelope are symbol-rate design values; the last two columns are "
+        "output power of the constant envelope are symbol-rate design values; the two columns after them are "
         "the mean output powers of the pulse-shaped signals at the same drives:\n"
     )
     head = [
@@ -1860,7 +2203,8 @@ def report_limits(data: dict, out: Path, md: list, summary: dict) -> None:
         "constant-envelope back-off, design value [dB]",
     ]
     head += ["largest output power, design value [dB]", "Gaussian output, pulse shaped [dB]"]
-    md.append(_table([*head, "constant-envelope output, pulse shaped [dB]"], rows))
+    head += ["constant-envelope output, pulse shaped [dB]", "rule that stops the Gaussian signal"]
+    md.append(_table([*head, "rule that stops the constant envelope"], rows))
     md.append("")
 
     # the same sweep at waveform level, with the clip-and-filter baseline
@@ -2238,7 +2582,8 @@ def report_robustness(data: dict, out: Path, md: list, summary: dict) -> None:
         if ref is not None:
             ax.axhline(ref, color=MUTED, ls="--", lw=1.2, label="symbol-rate design value")
         else:
-            ax.axhline(24.0, color=MUTED, ls="--", lw=1.2, label="reference limit, 24 dB")
+            limit = _aclr(rec["spec"])
+            ax.axhline(limit, color=MUTED, ls="--", lw=1.2, label=f"leakage limit, {limit:g} dB")
             ax.set_ylim(top=60)
         ax.set_xlabel("mean input drive [dB rel. saturation]")
         ax.set_ylabel(label)

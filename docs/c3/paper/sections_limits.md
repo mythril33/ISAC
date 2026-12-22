@@ -6,9 +6,9 @@ The findings hold inside the following model, and each item could change them.
   per-element drive cap derived from a single-element signal; on the array signal it is measured, not
   constrained. Only D2c is searched at waveform level. A constant-envelope design made at waveform level
   could do better than D4 as evaluated here.
-- *Emission limit.* The 24 dB requirement is specified for channel bandwidths of 3 to 20 MHz; the scenario
-  uses 30 MHz. Our leakage measurement approximates the 3GPP definition, and the out-of-band emission mask
-  of the same specification is not modelled. Section 5.4 sweeps the limit.
+- *Emission limit.* The limits are those of TS 38.108 for the LEO class: a leakage ratio of 24 dB, specified
+  for channels of 3 to 20 MHz (the scenario uses 20 MHz), and the out-of-band emission mask. Our measurements
+  approximate the 3GPP definitions of both. Section 5.4 sweeps the leakage ratio.
 - *Amplifier.* Memoryless and identical Rapp amplifiers without phase distortion; the smoothness values are
   not taken from a satellite amplifier. No predistortion model beyond the soft limiter. The class-B law for
   DC power is a textbook model without quiescent current or thermal limits.

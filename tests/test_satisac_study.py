@@ -107,6 +107,23 @@ def test_shaped_records_carry_the_error_vector_magnitude_and_the_mask_margin():
     assert full["aclr_db"] == plain["aclr_db"]  # occupancy 1: the same filters
 
 
+def test_interference_between_the_streams_is_no_error_of_a_linear_design():
+    """The error-vector magnitude of a linear design is fitted on all its streams."""
+    scn = _scenario()
+    n_symbols, seed = 2048, 1
+    mix = np.eye(scn.k) + 0.5 * np.eye(scn.k, k=1)  # user 0 receives half the amplitude of 1
+    w = np.linalg.pinv(scn.hh) @ mix
+    w = 0.05 * w / np.sqrt(np.mean(np.sum(np.abs(w) ** 2, axis=1)))  # 26 dB below saturation
+    s = symbols.draw("gaussian", (scn.k, n_symbols), np.random.default_rng(seed))
+    # Fitted on its own symbols alone, the error of user 0 would be the other stream, a ratio of
+    # 0.5 up to the sample scatter 1 / sqrt(n_symbols) of the powers. Fitted on all streams, the
+    # amplifier remains: Rapp s = 2 loses about (p / p_sat)^2 / 4 of the amplitude, i.e.
+    # 2e-6 at the mean drive, and the truncated pulse leaves 0.06 %.
+    own = waveform.evaluate_block(scn, w @ s, s).evm.max()
+    assert own == pytest.approx(0.5, abs=3 / np.sqrt(n_symbols))
+    assert study.shaped_linear(scn, w, n_symbols, seed)["evm_max"] < 0.01
+
+
 def test_shaped_output_powers_at_the_compliant_drives():
     """What a measurement at the leakage limit shows, next to the symbol-rate design values."""
     amp = pa.Rapp(2.0)

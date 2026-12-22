@@ -18,6 +18,7 @@ one thread per process and the cases run in --workers processes.
 """
 
 import argparse
+import dataclasses
 import functools
 import hashlib
 import inspect
@@ -37,7 +38,7 @@ os.environ.setdefault(
 
 import numpy as np  # noqa: E402
 
-from satisac import link, metrics, pa, scenarios, study, symbols  # noqa: E402
+from satisac import link, metrics, pa, scenarios, study, symbols, waveform  # noqa: E402
 from satisac.designs.backoff import best_backoff, design_with_backoff  # noqa: E402
 from satisac.designs.certificate import dual_bound  # noqa: E402
 from satisac.designs.constant_envelope import (  # noqa: E402
@@ -56,8 +57,19 @@ FRONT_DESIGNS = ("D0", "D1", "D1c", "D2", "D3", "D4")
 LIMIT_DESIGNS = ("D1", "D1c", "D2", "D3", "D4")
 # SINDR targets, in dB below the best max-min SINDR of the amplifier-limited designs
 OFFSETS_DB = (22.0, 17.0, 13.0, 10.0, 7.5, 5.5, 4.0, 3.0, 2.0, 1.2, 0.6, 0.2)
+# Ku band: targets in dB below the largest common SINDR of the bound D1c (``targets_below``). That
+# value (14.4 dB for Rapp s = 2) needs no design and moves with the link budget, 4 dB above that of
+# the S-band case. The range follows from a run of the max-min stage. Low end: 24 dB below, the
+# bound has lost less than 0.01 dB of its illumination, so the front is flat from there down. High
+# end: D2, D3 and D4 reach their own max-min values 4.2, 4.0 and 2.9 dB below that of D1c, so the
+# last targets lie just inside the ends of the fronts of D2 (4.2) and D4 (3.0).
+KU_OFFSETS_DB = (24.0, 19.0, 15.0, 12.0, 10.0, 8.5, 7.0, 6.0, 5.0, 4.2, 3.5, 3.0)
 DC_CAPS = (0.6, 0.45)
-ACLR_SWEEP_DB = (None, 18.0, 21.0, 24.0, 27.0, 30.0, 35.0)
+ACLR_SWEEP_DB = (None, 16.0, 18.0, 21.0, 24.0, 27.0, 30.0, 35.0)
+# Largest error-vector magnitude as a rule of every case, or None: measured and reported only.
+# Open decision of the candidate (DEC-35, item 4). Candidate value: waveform.EVM_QPSK (0.175);
+# sensitivity: waveform.EVM_16QAM (0.125). The value is part of every cache key.
+EVM_RULE = None
 # fronts that also get the waveform-level baseline D2c (clipping and filtering)
 CFR_FRONTS = (
     "s8_nadir_p2_k4",
@@ -66,6 +78,10 @@ CFR_FRONTS = (
     "s8_fixed_p2_k4_free",
     "s8_nadir_p3_k4",
     "s8_nadir_soft_k4",
+    "s8_nadir_p2_k4_obo3",
+    "s8_nadir_p2_k4_obo7",
+    "k8_vsat_p2_k4",
+    "k8_vsat_p3_k4",
 )
 QUICK_CFR = {"margins_db": (0.5, 2.0), "clip_grid_db": (0.0, 3.0), "n_symbols": 256}
 
@@ -78,17 +94,55 @@ def _amp(spec: dict):
     return pa.SoftLimiter() if spec.get("amp") == "soft" else pa.Rapp(spec["p"])
 
 
+def _emission(spec: dict) -> waveform.EmissionLimit | None:
+    """Transmitter rules of a case: those of its band, with ``EVM_RULE``.
+
+    ``spec["aclr"]`` replaces the leakage ratio of the band and leaves the mask in place;
+    ``aclr: None`` means no emission rule at all.
+    """
+    if "aclr" in spec and spec["aclr"] is None:
+        return None
+    limit = scenarios.emission_limit(spec["key"], mask=True, evm_max=EVM_RULE)
+    if "aclr" in spec:
+        limit = dataclasses.replace(limit, aclr_min_db=float(spec["aclr"]))
+    return limit
+
+
 def _limits(spec: dict) -> study.DriveLimits:
-    """Drive limits of a case: from its leakage limit, or 10 dB overdrive if that is ``None``."""
-    return study.drive_limits(_amp(spec), spec.get("aclr", study.ACLR_MIN_DB))
+    """Drive limits of a case: from its emission rules, or 10 dB overdrive without any."""
+    return study.drive_limits(_amp(spec), _emission(spec))
+
+
+@functools.cache
+def _test_signals(amp, limit, yardstick: waveform.EmissionLimit) -> dict:
+    """The Gaussian and the constant-envelope test signal at the drives permitted by ``limit``.
+
+    For each: drive (dB), error-vector magnitude (ratio), leakage ratio (dB) and margin to the
+    emission mask (dB). ``yardstick`` holds the mask and the occupancy both are measured with,
+    so that they are known as well where they are no rule.
+    """
+    measure = dataclasses.replace(yardstick, aclr_min_db=0.0, evm_max=None)
+    out = {}
+    for kind in ("gaussian", "ce"):
+        drive = waveform.compliant_drive(amp, limit, kind)
+        seen = waveform.stream_margins(amp, drive, measure, kind)
+        out[kind] = {
+            "drive_db": _db(drive),
+            "evm": seen["evm_value"],
+            "aclr_db": seen["aclr"],
+            "mask_margin_db": seen["mask"],
+        }
+    return out
 
 
 def _limits_record(spec: dict, lim: study.DriveLimits | None = None) -> dict:
     """The drive limits as stored with every point and every front (powers in saturation units).
 
     ``p_out_gauss`` and ``p_out_max`` are the symbol-rate design values; ``p_out_gauss_shaped``
-    and ``p_out_ce_shaped``, if the package provides them, are the mean output powers of the
-    pulse-shaped signals at their compliant drives.
+    and ``p_out_ce_shaped`` are the mean output powers of the pulse-shaped signals at their
+    compliant drives. ``emission`` holds the rules (None without any) and ``signals`` the two
+    test signals at these drives (:func:`_test_signals`) with the rule that stops each
+    (``binding``).
     """
     lim = _limits(spec) if lim is None else lim
     entry = {
@@ -102,6 +156,10 @@ def _limits_record(spec: dict, lim: study.DriveLimits | None = None) -> dict:
         value = getattr(lim, name, None)
         if value is not None:
             entry[name] = float(value)
+    entry["emission"] = None if lim.emission is None else dataclasses.asdict(lim.emission)
+    signals = _test_signals(_amp(spec), lim.emission, scenarios.emission_limit(spec["key"]))
+    binding = {"gaussian": lim.binding_gauss, "ce": lim.binding_ce}
+    entry["signals"] = {k: {"binding": binding[k]} | v for k, v in signals.items()}
     return entry
 
 
@@ -123,23 +181,61 @@ def _scenario(spec: dict) -> Scenario:
         n_users=spec.get("n_users", 4),
         spacing_bw=spec.get("spacing_bw", 1.5),
         target_offset_bw=tuple(spec.get("target_offset_bw", (0.75, -0.9))),
+        reference_obo_db=spec.get("obo"),
     )
 
 
-def _meta(scn: Scenario) -> dict:
-    payload = scn.meta["payload"]
+def _reference_point(spec: dict, payload: scenarios.Payload, lim: study.DriveLimits) -> dict:
+    """Whether the reference EIRP can be reached within the emission rules of the case.
+
+    The saturation power assumes that the 3GPP EIRP is radiated ``reference_obo_db`` below
+    saturation. The rules ask a Gaussian signal for ``permitted_obo_gauss_db`` (design value).
+    If that is more, the reference EIRP is out of reach of such a signal by ``shortfall_db``,
+    and the case contradicts its own assumption by that amount.
+    """
+    permitted = -_db(float(pa.output_power(_amp(spec), np.asarray(lim.p_gauss))))
+    short = max(0.0, permitted - payload.reference_obo_db)
+    out = {
+        "reference_obo_db": payload.reference_obo_db,
+        "permitted_obo_gauss_db": permitted,
+        "shortfall_db": short,
+        "consistent": short == 0.0,
+    }
+    if short > 0.0:
+        out["note"] = (
+            f"Internally inconsistent by {short:.2f} dB: the 3GPP EIRP is assumed at "
+            f"{payload.reference_obo_db:.2f} dB output back-off, while the emission rules "
+            f"({lim.label}) ask a Gaussian signal for {permitted:.2f} dB."
+        )
+    return out
+
+
+def _meta(scn: Scenario, spec: dict) -> dict:
+    """Scenario, carrier, power and emission rules of a case, as stored with its results."""
+    payload, terminal = scn.meta["payload"], scn.meta["terminal"]
+    lim = _limits(spec)
     return {
         "n": scn.n,
         "k": scn.k,
         "full_beam_snr_db": scn.meta["full_beam_snr_db"],
         "p_sat_w": payload.p_sat_w,
         "payload": payload.name,
-        "terminal": scn.meta["terminal"].name,
+        "terminal": terminal.name,
         "elevation_deg": scn.meta["elevation_deg"],
         "beamwidth_u": scn.meta["beamwidth_u"],
         "user_u": scn.user_u.tolist(),
         "target_u": scn.target_u.tolist(),
         "user_gain": scn.user_gain.tolist(),
+        "carrier_hz": payload.carrier_hz,
+        "bandwidth_hz": payload.bandwidth_hz,
+        "occupied_hz": payload.occupied_hz,
+        "symbol_rate_hz": payload.symbol_rate_hz,
+        "eirp_w": payload.eirp_w,
+        "reference_obo_db": payload.reference_obo_db,
+        "noise_temperature_k": terminal.t_sys_k,
+        "emission": None if lim.emission is None else dataclasses.asdict(lim.emission),
+        "binding": {"gaussian": lim.binding_gauss, "ce": lim.binding_ce},
+        "reference_point": _reference_point(spec, payload, lim),
     }
 
 
@@ -177,7 +273,7 @@ def _work_cfr(spec, gamma_db, dc_caps):
     return study.linear_cfr(
         scn,
         10.0 ** (gamma_db / 10.0),
-        spec.get("aclr", 24.0),
+        _emission(spec),
         dc_caps=dc_caps,
         seed=SEED,
         **spec.get("cfr", {}),
@@ -287,7 +383,7 @@ def _work_robustness(spec, gamma_db, quick):
     """Checks of the modelling assumptions at one operating point."""
     scn = _scenario(spec)
     gamma = 10.0 ** (gamma_db / 10.0)
-    out = {"spec": spec, "gamma_db": gamma_db, "meta": _meta(scn)}
+    out = {"spec": spec, "gamma_db": gamma_db, "meta": _meta(scn, spec)}
     limits = _limits(spec)
     out["limits"] = limits.label
     d1 = solve_first_order(scn, gamma, "per_element", p_elem=limits.p_out_max)
@@ -341,7 +437,7 @@ def _work_robustness(spec, gamma_db, quick):
                 "min_sindr_db": _db(ev.sindr.min()),
                 "dc_load": ev.dc_load,
             },
-            "shaped": study.shaped_linear(scn, w, n_wave, SEED + 2),
+            "shaped": study.shaped_linear(scn, w, n_wave, SEED + 2, limits.emission),
         }
 
     # (d) constant envelope: block length, number of pooled blocks, alphabet, drive level
@@ -380,7 +476,7 @@ def _work_robustness(spec, gamma_db, quick):
                 "gs": pooled.sensing_gain / scn.n**2,
                 "min_sindr_db": _db(pooled.sindr.min()),
                 "block_sindr_db": [_db(b.sindr.min()) for b in pooled.blocks],
-                "shaped": study.shaped_blocks(scn, pooled),
+                "shaped": study.shaped_blocks(scn, pooled, limits.emission),
             }
         )
     for kind in ("qpsk", "16apsk"):
@@ -403,7 +499,7 @@ def _work_robustness(spec, gamma_db, quick):
         # mean input power of every element = 10**(drive_db/10) (saturation input power = 1)
         x = 10.0 ** (drive_db / 20.0) * ce.y / ce.a_out
         out["constant_envelope"]["shaped"].append(
-            {"drive_db": drive_db} | study._shaped(scn, x, ce.symbols)
+            {"drive_db": drive_db} | study._shaped(scn, x, ce.symbols, limits.emission)
         )
     out["constant_envelope"]["symbol_rate"] = {
         "gs": ce.sensing_gain / scn.n**2,
@@ -434,7 +530,7 @@ def _work_robustness(spec, gamma_db, quick):
             "min_sindr_db": _db(ev.sindr.min()),
             "mean_drive_db": _db(np.mean(ev.p_in)),
             "max_drive_db": _db(np.max(ev.p_in)),
-            "shaped": study.shaped_linear(scn, res.w, 2048, SEED),
+            "shaped": study.shaped_linear(scn, res.w, 2048, SEED, limits.emission),
         }
     out["D3"] = {k: v for k, v in rec3.items() if k != "starts"}
     return out
@@ -464,12 +560,15 @@ def _key(workers, **what) -> dict:
 
     ``workers`` are the functions of this script that compute the content; the helpers they share
     are hashed with them. The key is returned as it reads back from a JSON file (tuples as
-    lists), so keys can be compared with ``==``.
+    lists), so keys can be compared with ``==``. ``EVM_RULE`` is part of the key because a constant
+    does not show in the source of the functions that read it.
     """
-    helpers = (_db, _amp, _limits, _limits_record, _scenario, _meta)
+    helpers = (_db, _amp, _emission, _limits, _test_signals, _limits_record, _scenario)
+    helpers += (_reference_point, _meta)
     source = "".join(inspect.getsource(fn) for fn in (*workers, *helpers))
     key = what | {
         "seed": SEED,
+        "evm_rule": EVM_RULE,
         "code": _code_hash(),
         "worker": hashlib.sha256(source.encode()).hexdigest()[:16],
     }
@@ -549,7 +648,11 @@ def run_b1(pool, out: Path, quick: bool, force: bool) -> None:
 
 
 def front_specs(quick: bool) -> list[dict]:
-    """Cases of the front experiment. ``aclr: None`` means no emission limit (10 dB overdrive)."""
+    """Cases of the front experiment.
+
+    The emission rules follow from the band (:func:`_emission`); ``aclr: None`` means no emission
+    rule (10 dB overdrive). ``obo`` replaces the reference back-off behind the saturation power.
+    """
     if quick:
         return [
             {
@@ -562,7 +665,19 @@ def front_specs(quick: bool) -> list[dict]:
                 "ce_symbols": 96,
                 "shaped_symbols": 512,
                 "cfr": QUICK_CFR,
-            }
+            },
+            {
+                "name": "quick_ku",
+                "key": "k8_vsat",
+                "p": 2.0,
+                "n_users": 2,
+                "targets_below": "D1c",
+                "offsets": (12.0, 6.0),
+                "backoff_points": 6,
+                "ce_symbols": 96,
+                "shaped_symbols": 512,
+                "cfr": QUICK_CFR,
+            },
         ]
     short = OFFSETS_DB[1::2]
     specs = [
@@ -588,6 +703,16 @@ def front_specs(quick: bool) -> list[dict]:
             "shaped_symbols": 768,
         }
     )
+    # sensitivity of the main case to the assumed saturation power (DEC-32, K6)
+    for obo in (3.0, 7.0):
+        name = f"s8_nadir_p2_k4_obo{obo:g}"
+        specs.append({"name": name, "key": "s8_nadir", "p": 2.0, "obo": obo})
+    # second case: Ku band
+    ku = {"key": "k8_vsat", "targets_below": "D1c"}
+    specs += [
+        ku | {"name": "k8_vsat_p2_k4", "p": 2.0, "offsets": KU_OFFSETS_DB, "caps": DC_CAPS},
+        ku | {"name": "k8_vsat_p3_k4", "p": 3.0, "offsets": KU_OFFSETS_DB[1::2]},
+    ]
     return specs
 
 
@@ -625,8 +750,10 @@ def _cfr_key(spec, gamma_db, caps) -> dict:
 
 
 def _targets(spec, max_min: dict) -> list[float]:
-    """SINDR targets of a front (dB): offsets below the largest max-min value of D2, D3 and D4."""
-    top = max(max_min[d] for d in ("D2", "D3", "D4"))
+    """SINDR targets of a front (dB): ``offsets`` below the largest max-min value of D2, D3 and D4,
+    or below that of the design or bound named under ``targets_below``."""
+    names = (spec["targets_below"],) if "targets_below" in spec else ("D2", "D3", "D4")
+    top = max(max_min[d] for d in names)
     return [round(top - off, 3) for off in spec.get("offsets", OFFSETS_DB)]
 
 
@@ -721,7 +848,7 @@ def run_fronts(pool, out: Path, quick: bool, force: bool, only=None) -> None:
             "cache_key": _front_key(s, _targets(s, mm[s["name"]])),
             "spec": s,
             "run": _run_settings(s),
-            "meta": _meta(_scenario(s)),
+            "meta": _meta(_scenario(s), s),
             "max_min_db": mm[s["name"]],
             "limits": _limits_record(s),
             "points": [res[(s["name"], off)] for off in s.get("offsets", OFFSETS_DB)],
@@ -734,12 +861,12 @@ def _limit_name(aclr, gamma_db) -> str:
 
 
 def run_limits(pool, out: Path, quick: bool, force: bool) -> None:
-    """All designs at fixed targets while the emission limit is swept."""
+    """All designs at fixed targets while the leakage-ratio limit is swept (the mask stays)."""
     path = out / "limits.json"
     base = {"key": "s8_nadir", "p": 2.0, "n_users": 2 if quick else 4}
     if quick:
         base |= {"backoff_points": 6, "ce_symbols": 96, "shaped_symbols": 512}
-    sweep = (None, 24.0) if quick else ACLR_SWEEP_DB
+    sweep = (None, _emission(base).aclr_min_db) if quick else ACLR_SWEEP_DB
     gammas = (0.0,) if quick else (-3.0, 3.0)
     key = _limits_key(base, sweep, gammas)
     if _skip(path, key, force):
@@ -773,7 +900,7 @@ def run_cfr(pool, out: Path, quick: bool, force: bool) -> None:
     of the attached records is kept in the file as ``cfr_key``.
     """
     cache = out / "points"
-    names = ("quick",) if quick else CFR_FRONTS
+    names = tuple(s["name"] for s in front_specs(True)) if quick else CFR_FRONTS
     files = {n: out / f"front_{n}.json" for n in names if (out / f"front_{n}.json").exists()}
     data = {n: json.loads(f.read_text()) for n, f in files.items()}
 
@@ -952,16 +1079,16 @@ def run_pattern(pool, out: Path, quick: bool, force: bool) -> None:
     # and 2 u2 - u1 = +2.7 beamwidths. "on": the sensing direction sits on one of them.
     base = {"key": "s8_fixed", "p": 2.0, "users_bw": [[-0.9, 0.0], [0.9, 0.0]]}
     cases = {"on": [2.7, 0.0], "off": [0.0, 2.7]}
-    limit_cases = {"aclr": study.ACLR_MIN_DB, "free": None}
+    limit_cases = {"aclr": {}, "free": {"aclr": None}}  # rules of the band; no emission rule
     if quick:
         cases = {"on": cases["on"]}
-        limit_cases = {"aclr": study.ACLR_MIN_DB}
+        limit_cases = {"aclr": {}}
     gammas = (8.0,) if quick else (4.0, 8.0)
     jobs = {}
     for name, target in cases.items():
-        for lim, aclr in limit_cases.items():
+        for lim, rule in limit_cases.items():
             for g in gammas:
-                spec = base | {"target_bw": target, "aclr": aclr}
+                spec = base | {"target_bw": target} | rule
                 jobs[f"{name}_{lim}_{g:g}"] = (_work_pattern, (spec, g, grid))
     key = _key((_work_pattern,), cases={n: args for n, (_, args) in jobs.items()})
     if not _skip(path, key, force):

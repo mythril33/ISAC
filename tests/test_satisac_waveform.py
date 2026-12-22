@@ -281,6 +281,28 @@ def test_leakage_ratio_with_a_guard_between_the_channels():
         waveform.aclr_db(wave, sps, rolloff, 0.3)  # the adjacent channel no longer fits
 
 
+def test_the_leakage_rule_is_measured_with_the_occupancy_of_its_limit():
+    """Rule margins and the evaluation of given outputs use the filters of the limit."""
+    sps, rolloff, n_symbols = 8, 0.25, 100
+    t = np.arange(n_symbols * sps) / sps
+
+    def tone(f, power):
+        return np.sqrt(power) * np.exp(2j * np.pi * f * t)
+
+    # occupied band 1.25, edge at 0.625: with touching channels the tone at 0.8 leaks (ratio
+    # 20 dB); at occupancy 0.8 it lies in the guard (0.625 to 0.9375) and only the tone at 2.1
+    # leaks, inside the filter from 0.9375 to 2.1875 (ratio 40 dB)
+    wave = (tone(0.1, 1.0) + tone(0.8, 1e-2) + tone(2.1, 1e-4))[None, :]
+    one = Scenario(UPA(1, 1), np.zeros((1, 2)), np.ones(1), np.zeros((1, 2)), pa.Rapp(2.0), 0)
+    s = symbols.draw("gaussian", (1, n_symbols), np.random.default_rng(3))
+    for occupancy, ratio_db in ((1.0, 20.0), (0.8, 40.0)):
+        limit = waveform.EmissionLimit(15.0, occupancy=occupancy)
+        margins = waveform.spectral_margins(wave, sps, rolloff, limit)
+        assert margins == {"aclr": pytest.approx(ratio_db - 15.0, abs=1e-6)}
+        wf = waveform.evaluate_outputs(one, wave, wave, s, emission=limit)
+        assert wf.aclr_db == pytest.approx(ratio_db, abs=1e-6)
+
+
 @pytest.mark.parametrize("occupancy", [1.0, 0.9])
 def test_mask_margin_of_a_flat_pedestal(occupancy):
     """Flat channel, flat floor 40 dB below: the smallest margin is at the far end of the mask."""

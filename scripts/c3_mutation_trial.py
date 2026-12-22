@@ -4,7 +4,7 @@ One error at a time is applied to a temporary COPY of the package and the tests 
 are run against that copy. A mutation that no test notices ("SURVIVED") points to a gap in the
 tests, not to an error in the code. The repository itself is never modified.
 
-    uv run python scripts/c3_mutation_trial.py            # all mutations (about ten minutes)
+    uv run python scripts/c3_mutation_trial.py            # all mutations (about half an hour)
     uv run python scripts/c3_mutation_trial.py pa-05,wf-01  # selected ones
 """
 
@@ -26,6 +26,7 @@ W = "src/satisac/waveform.py"
 S = "src/satisac/study.py"
 E = "src/satisac/evaluate.py"
 F = "src/satisac/designs/firstorder.py"
+SC = "src/satisac/scenarios.py"
 
 
 def T(*names):
@@ -100,14 +101,14 @@ MUT = [
     (
         "bo-03 target check loosened",
         B,
-        "np.all(ev.sindr >= gamma_target * (1 - rel_tol))",
-        "np.all(ev.sindr >= gamma_target * 0.5)",
-        T("designs", "study"),
+        "np.all(ev.sindr >= self.gamma * (1 - self.rel_tol))",
+        "np.all(ev.sindr >= self.gamma * 0.5)",
+        T("backoff_search", "designs", "study"),
     ),
     (
         "bo-04 unreachable rows reported as reachable",
         B,
-        "bool(np.all(target <= top * (1 + 1e-9)))",
+        "bool(np.all(target <= top * (1 + REACH_TOL)))",
         "True",
         T("designs", "study"),
     ),
@@ -143,8 +144,8 @@ MUT = [
     (
         "wf-02 adjacent channel twice as wide",
         W,
-        "(f > width / 2) & (f <= 1.5 * width)",
-        "(f > width / 2) & (f <= 2.5 * width)",
+        "(f > spacing - width / 2) & (f <= spacing + width / 2)",
+        "(f > spacing - width / 2) & (f <= spacing + 1.5 * width)",
         T("waveform", "study"),
     ),
     (
@@ -207,8 +208,8 @@ MUT = [
     (
         "st-03 D2c ignores the leakage limit",
         S,
-        "ok = ok and (aclr_min_db is None or wf.aclr_db >= aclr_min_db)\n        return ok, wf",
-        "return ok, wf",
+        "        ok = ok and wf.complies(limit)\n",
+        "",
         T("study"),
     ),
     (
@@ -226,11 +227,11 @@ MUT = [
         T("study"),
     ),
     (
-        "bo-06 DC-cap bisection keeps the violating side",
+        "bo-06 DC-cap correction keeps the violating side",
         B,
-        '            if row["designed"] and row["dc_load"] <= cap * (1 + 1e-9):\n                hi = mid',
-        '            if not (row["designed"] and row["dc_load"] <= cap * (1 + 1e-9)):\n                hi = mid',
-        T("designs"),
+        "            if load <= cap:\n                hi = upper = b",
+        "            if load > cap:\n                hi = upper = b",
+        T("backoff_search", "designs"),
     ),
     (
         "bo-07 no back-off refinement",
@@ -240,11 +241,11 @@ MUT = [
         T("designs"),
     ),
     (
-        "bo-05 margin bisection keeps the missing side",
+        "bo-05 margin bracket ends at a missing design",
         B,
-        '            if row["meets_target"]:\n                hi, hi_row = mid, row\n            else:\n                lo = mid',
-        '            if not row["meets_target"]:\n                hi, hi_row = mid, row\n            else:\n                lo = mid',
-        T("designs"),
+        '(r for r in rows if r["meets_target"]), key=lambda r: r["margin_db"], default=None',
+        '(r for r in rows if not r["meets_target"]), key=lambda r: r["margin_db"], default=None',
+        T("backoff_search", "designs"),
     ),
     (
         "pa-06 quadrature guard removed",
@@ -352,11 +353,11 @@ MUT = [
         T("bench"),
     ),
     (
-        "bn-15 receiver noise left out of the emulated evaluation",
-        BN,
+        "bn-15 receiver noise left out of the evaluation of given outputs",
+        W,
         "sindr = signal / (np.mean(np.abs(resid) ** 2, axis=1) + 1.0)",
         "sindr = signal / np.mean(np.abs(resid) ** 2, axis=1)",
-        T("bench"),
+        T("bench", "waveform"),
     ),
     (
         "bn-16 frame leakage ratio from the better side",
@@ -366,6 +367,70 @@ MUT = [
         """        "p_out_db": _db(total),
         "aclr_db": _db(inside / min(lower, upper)),""",
         T("bench"),
+    ),
+    # ---- emission rules and bandwidth convention (DEC-34, DEC-35)
+    (
+        "wf-07 mask falls with half its slope",
+        W,
+        "limit_db = -(delta_db + 40.0 * np.log10(2.0 * centres + 1.0))",
+        "limit_db = -(delta_db + 20.0 * np.log10(2.0 * centres + 1.0))",
+        T("waveform"),
+    ),
+    (
+        "wf-08 mask reference spread over the occupied band, not the channel",
+        W,
+        "reference = total[-1] / (bw / df)",
+        "reference = total[-1] / ((1.0 + rolloff) / df)",
+        T("waveform"),
+    ),
+    (
+        "wf-09 occupancy ignored in the leakage ratio",
+        W,
+        "    spacing = width / occupancy\n",
+        "    spacing = width\n",
+        T("waveform"),
+    ),
+    (
+        "wf-10 leakage ratio of an evaluation without the occupancy of its rules",
+        W,
+        "aclr_db=aclr_db(y_t, sps, rolloff, occupancy)",
+        "aclr_db=aclr_db(y_t, sps, rolloff)",
+        T("waveform", "study"),
+    ),
+    (
+        "wf-11 leakage margin of the test streams without the occupancy",
+        W,
+        "aclr_db(wave, sps, rolloff, limit.occupancy) - limit.aclr_min_db",
+        "aclr_db(wave, sps, rolloff) - limit.aclr_min_db",
+        T("waveform", "study"),
+    ),
+    (
+        "wf-12 error vector fitted on the user's own symbols, not on all streams",
+        W,
+        "unexplained = r - fit.T @ streams",
+        "unexplained = resid",
+        T("waveform"),
+    ),
+    (
+        "wf-13 binding rule is the one with the largest margin",
+        W,
+        "name = min(rules, key=rules.get)",
+        "name = max(rules, key=rules.get)",
+        T("waveform"),
+    ),
+    (
+        "st-06 streams not handed to the evaluation of a linear design",
+        S,
+        "return _shaped(scn, w @ s, s[: scn.k], emission, s)",
+        "return _shaped(scn, w @ s, s[: scn.k], emission)",
+        T("study"),
+    ),
+    (
+        "sc-01 user noise over the channel bandwidth, not the symbol rate",
+        SC,
+        "        payload.symbol_rate_hz,\n",
+        "        payload.bandwidth_hz,\n",
+        T("scenarios"),
     ),
 ]
 

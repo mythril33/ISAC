@@ -12,6 +12,8 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from satisac import pa, scenarios, waveform
+
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "results" / "c3" / "data"
 
@@ -391,7 +393,7 @@ def workers(monkeypatch):
         return {"gamma_db": gamma_db, "designs": records, "limits": {"ce_obo_db": 1.0}}
 
     def max_min(spec):
-        return {"D2": state["gs"] * 10, "D3": 9.0, "D4": 8.0, "D1g": 10.0}
+        return {"D2": state["gs"] * 10, "D3": 9.0, "D4": 8.0, "D1g": 10.0, "D1c": 12.0}
 
     def cfr(spec, gamma_db, caps):
         return {"D2c": rec(gamma_db, -2.0, clip_db=-6.0, design_margin_db=0.0)}
@@ -400,7 +402,7 @@ def workers(monkeypatch):
     monkeypatch.setattr(exp, "_work_max_min", counting(max_min, state["max_min"]))
     monkeypatch.setattr(exp, "_work_cfr", counting(cfr, state["cfr"]))
     monkeypatch.setattr(exp, "_limits_record", lambda spec, lim=None: {"ce_obo_db": 1.0})
-    monkeypatch.setattr(exp, "_meta", lambda sc: {})
+    monkeypatch.setattr(exp, "_meta", lambda sc, spec: {})
     return state
 
 
@@ -463,7 +465,7 @@ def test_key_changes_with_the_case_the_target_and_the_code(monkeypatch):
 def test_stale_files_are_computed_again_and_fresh_ones_kept(tmp_path, workers, monkeypatch):
     exp.run_fronts(Pool(), tmp_path, True, False)
     n = len(workers["points"])
-    assert n == 2 and "cache_key" in read(tmp_path / "front_quick.json")
+    assert n == 4 and "cache_key" in read(tmp_path / "front_quick.json")
     exp.run_fronts(Pool(), tmp_path, True, False)
     assert len(workers["points"]) == n
     monkeypatch.setattr(exp, "_code_hash", lambda: "changed")
@@ -557,6 +559,238 @@ def test_redo_reaches_the_limit_sweep(tmp_path, workers):
     points = read(tmp_path / "limits.json")["points"].values()
     assert {p["designs"]["D2"]["gs"] for p in points} == {0.7}
     assert {p["designs"]["D3"]["gs"] for p in points} == {0.5}
+
+
+# ------------------------------------------------------------------ cases and emission rules
+
+ALL_SPECS = exp.front_specs(False) + exp.front_specs(True)
+
+
+def test_every_case_gets_the_rules_of_its_band():
+    for spec in ALL_SPECS:
+        expected = scenarios.emission_limit(spec["key"], mask=True)
+        if spec["name"].endswith("_free"):
+            expected = None
+        assert exp._emission(spec) == expected, spec["name"]
+        assert rep._aclr(spec) == (None if expected is None else expected.aclr_min_db)
+    # the sweep replaces the leakage ratio and leaves the mask and the filters in place
+    base = {"key": "s8_nadir", "p": 2.0}
+    band = scenarios.emission_limit("s8_nadir")
+    swept = exp._emission(exp._sweep_spec(base, "16_3"))
+    assert (swept.aclr_min_db, swept.mask_delta_db) == (16.0, band.mask_delta_db)
+    assert swept.occupancy == band.occupancy
+    assert exp._emission(exp._sweep_spec(base, "none_-3")) is None
+    assert {24.0, 16.0, None} <= set(exp.ACLR_SWEEP_DB)
+
+
+def test_one_constant_switches_the_modulation_quality_rule_on(monkeypatch):
+    spec = {"key": "k8_vsat", "p": 2.0}
+
+    def keys():
+        return (
+            exp._point_key(spec, 1.0, (), ("D2",)),
+            exp._max_min_key(spec),
+            exp._front_cfr_key(spec),
+        )
+
+    assert exp.EVM_RULE is None
+    off = keys()
+    monkeypatch.setattr(exp, "EVM_RULE", waveform.EVM_QPSK)
+    for s in ALL_SPECS:
+        limit = exp._emission(s)
+        assert limit is None or limit.rules == ("aclr", "mask", "evm")
+    assert exp._emission(exp._sweep_spec(spec, "30_3")).evm_max == waveform.EVM_QPSK
+    assert all(a != b for a, b in zip(off, keys(), strict=True))  # no stored point is reused
+
+
+def test_cases_are_grouped_alike_in_every_script():
+    names = {s["name"]: rep.case_group(s) for s in exp.front_specs(False)}
+    assert set(exp.CFR_FRONTS) <= set(names)
+    for group, members in (
+        (rep.LIMITED, paper.LIMITED),
+        (rep.FREE, paper.FREE),
+        (rep.KU, paper.KU),
+        (rep.SENSITIVITY, paper.SENSITIVITY),
+    ):
+        assert {n for n, g in names.items() if g == group} == set(members)
+    assert set(names) == set(paper.CASE_TEXT)
+    titles = [rep._case_text(s) for s in exp.front_specs(False)]
+    assert len(set(titles)) == len(titles)
+    # another limit or band is another group
+    assert rep.case_group({"key": "s8_nadir", "aclr": 30.0}) == "S band, 30 dB"
+    assert rep.case_group({"key": "k8_vsat", "aclr": None}) == "Ku band, no emission limit"
+
+
+def test_targets_lie_below_the_named_bound():
+    max_min = {"D2": 5.0, "D3": 6.0, "D4": 7.0, "D1c": 9.0}
+    assert exp._targets({"offsets": (3.0, 1.0)}, max_min) == [4.0, 6.0]
+    spec = {"offsets": (3.0, 1.0), "targets_below": "D1c"}
+    assert exp._targets(spec, max_min) == [6.0, 8.0]
+    ku = [s for s in exp.front_specs(False) if s["key"] == "k8_vsat"]
+    assert len(ku) == 2 and all(s["targets_below"] == "D1c" for s in ku)
+
+
+@pytest.fixture(scope="module")
+def s_band():
+    """Spec, limits and stored limits record of the main case; the drive search takes seconds."""
+    spec = {"name": "x", "key": "s8_nadir", "p": 2.0, "obo": 3.0}
+    return spec, exp._limits(spec), exp._limits_record(spec)
+
+
+def test_stored_limits_tell_which_rule_stops_which_signal(s_band):
+    spec, lim, stored = s_band
+    assert json.loads(json.dumps(stored)) == stored
+    assert waveform.EmissionLimit(**stored["emission"]) == lim.emission
+    signals = stored["signals"]
+    assert signals["gaussian"]["binding"] == lim.binding_gauss
+    assert signals["ce"]["binding"] == lim.binding_ce
+    assert signals["gaussian"]["drive_db"] == pytest.approx(stored["gauss_drive_db"], abs=1e-9)
+    assert signals["gaussian"]["evm"] == pytest.approx(lim.evm_gauss, rel=1e-9)
+    assert signals["ce"]["evm"] == pytest.approx(lim.evm_ce, rel=1e-9)
+    for s in signals.values():
+        # both rules are met, and the binding one has no margin left (tolerance of binding_rule)
+        margins = {"aclr": s["aclr_db"] - 24.0, "mask": s["mask_margin_db"]}
+        assert min(margins.values()) >= 0.0
+        assert margins[s["binding"]] <= 0.05
+
+
+def test_meta_says_whether_the_reference_power_fits_the_rules(s_band):
+    spec, lim, stored = s_band
+    meta = exp._meta(exp._scenario(spec), spec)
+    assert json.loads(json.dumps(meta)) == meta
+    assert (meta["carrier_hz"], meta["bandwidth_hz"], meta["occupied_hz"]) == (2e9, 20e6, 19.08e6)
+    assert meta["symbol_rate_hz"] == pytest.approx(19.08e6 / 1.25)
+    assert meta["reference_obo_db"] == 3.0
+    # EIRP and saturation power belong together: N^2 pi P_sat = EIRP at the reference back-off
+    assert 10 * np.log10(64**2 * np.pi * meta["p_sat_w"] / meta["eirp_w"]) == pytest.approx(3.0)
+    assert meta["binding"] == {"gaussian": lim.binding_gauss, "ce": lim.binding_ce}
+    ref = meta["reference_point"]
+    needed = -10 * np.log10(stored["p_out_gauss"])
+    assert ref["permitted_obo_gauss_db"] == pytest.approx(needed)
+    assert ref["shortfall_db"] == pytest.approx(max(0.0, needed - 3.0))
+    assert ref["consistent"] == ("note" not in ref) == (needed <= 3.0)
+    payload = scenarios.build("s8_nadir", pa.Rapp(2.0)).meta["payload"]
+    at_5 = exp._reference_point(spec, payload, lim)  # 5 dB is more than the rules ask for
+    assert at_5["shortfall_db"] == 0.0 and at_5["consistent"] and "note" not in at_5
+
+
+# ------------------------------------------------------------------ report of the new cases
+
+
+def stored_case(spec, shift=0.0, obo=5.0, aclr_db=24.1):
+    """A front as the experiments store it, with made-up straight curves ``shift`` dB higher."""
+    pts = {}
+    for g in (-6.0, -2.0, 2.0, 5.0, 8.0):
+        d = {"D0": bound(g, 1.0), "D1": bound(g, 0.9), "D1c": bound(g, 0.8), "D1g": bound(g, 0.7)}
+        for name, level in (("D2", -4.0), ("D3", -3.9), ("D2c", -2.5), ("D4", -2.0)):
+            r = rec(g, level + shift - 0.1 * rate(g), n_symbols=1024)
+            r["shaped"] |= {"aclr_db": aclr_db, "evm_max": 0.123, "mask_margin_db": 1.5}
+            d[name] = r
+        d["D2c"] |= {"clip_db": 3.0, "design_margin_db": 1.0, "mean_drive_db": 0.0}
+        d["D2c"] |= {"at_edge": {}, "validated": True}
+        for name in ("D2", "D3", "D4"):
+            d[f"{name}@dc0.60"] = copy.deepcopy(d[name])
+        pts[g] = d
+    payload = scenarios.REFERENCE[spec["key"]][0]
+    p_sat = payload.p_sat_w * lin(obo - 5.0)
+    signals = {
+        "gaussian": {"binding": "aclr", "drive_db": -0.9, "evm": 0.166}
+        | {"aclr_db": 24.0, "mask_margin_db": 7.0},
+        "ce": {"binding": "mask", "drive_db": 5.0, "evm": 0.07}
+        | {"aclr_db": 17.0, "mask_margin_db": 0.0},
+    }
+    ref = {"permitted_obo_gauss_db": 3.4, "shortfall_db": max(0.0, 3.4 - obo)}
+    if obo < 3.4:
+        ref["note"] = "NOTE ON THE REFERENCE POINT"
+    meta = {"p_sat_w": p_sat, "full_beam_snr_db": 16.5, "payload": "P", "terminal": "T"}
+    meta |= {"elevation_deg": 85.0, "k": 4, "carrier_hz": 1e9, "bandwidth_hz": 1e6}
+    meta |= {"occupied_hz": 1e6, "symbol_rate_hz": 1e6, "eirp_w": 1.0, "reference_obo_db": obo}
+    meta |= {"noise_temperature_k": 300.0, "reference_point": ref}
+    limits = {"label": "RULES", "gauss_drive_db": -0.9, "ce_obo_db": 0.9, "signals": signals}
+    limits |= {"p_out_gauss": lin(-3.4), "p_out_max": lin(-0.9)}
+    limits["emission"] = {"aclr_min_db": 24.0, "mask_delta_db": 3.0, "evm_max": None}
+    max_min = {"D1c": 9.5, "D1g": 9.4, "D2": 9.0, "D3": 9.1, "D4": 9.2}
+    out = front(pts, meta=meta, limits=limits, max_min_db=max_min, run={"seed": 1})
+    return out | {"spec": spec}
+
+
+@pytest.fixture(scope="module")
+def new_cases(tmp_path_factory):
+    """Report made from synthetic fronts: main case, two saturation powers and the Ku band."""
+    root = tmp_path_factory.mktemp("new")
+    base = {"key": "s8_nadir", "p": 2.0, "caps": [0.6]}
+    ku = {"key": "k8_vsat", "p": 2.0, "caps": [0.6], "targets_below": "D1c", "offsets": [3.5, 1.5]}
+    fronts = {
+        "s8_nadir_p2_k4": stored_case(base),
+        "s8_nadir_p2_k4_obo3": stored_case(base | {"obo": 3.0}, shift=-0.5, obo=3.0),
+        "s8_nadir_p2_k4_obo7": stored_case(base | {"obo": 7.0}, shift=0.5, obo=7.0),
+        "k8_vsat_p2_k4": stored_case(ku, shift=1.0, aclr_db=15.0),
+    }
+    (root / "data").mkdir()
+    for name, fr in fronts.items():
+        fr["spec"] = fr["spec"] | {"name": name}
+        (root / "data" / f"front_{name}.json").write_text(json.dumps(fr))
+    assert rep.main(["--data", str(root / "data"), "--out", str(root)]) == 0
+    return root, (root / "RESULTS.md").read_text(), read(root / "summary.json")
+
+
+def test_counts_of_the_report_do_not_mix_bands_or_reference_powers(new_cases):
+    _, _, summary = new_cases
+    groups = summary["leakage"]["groups"]
+    assert set(groups) == {rep.LIMITED, rep.SENSITIVITY, rep.KU}
+    assert summary["leakage"]["limit_db"] == {rep.LIMITED: 24, rep.SENSITIVITY: 24, rep.KU: 16}
+    # 24.1 dB meets the 24 dB of S band; 15 dB misses the 16 dB of the Ku band by one decibel
+    assert [groups[g]["D4"]["missed"] for g in (rep.LIMITED, rep.SENSITIVITY, rep.KU)] == [0, 0, 5]
+    assert groups[rep.KU]["D4"]["worst_shortfall_db"] == pytest.approx(1.0)
+    assert summary["leakage"]["designs"] == groups[rep.LIMITED]
+    by_group = summary["checks"]["d3_by_group"]
+    assert by_group[rep.LIMITED] == [5, 0] and by_group["DC cap"] == [5, 0]
+    assert by_group[rep.KU] == [5, 0] and by_group["Ku band, DC cap"] == [5, 0]
+    assert by_group[rep.SENSITIVITY] == [10, 0]
+    counts = summary["search_health"]["counts_by_group"]
+    assert counts[rep.KU]["d2c-miss"] == 5 and counts[rep.LIMITED]["d2c-miss"] == 0
+
+
+def test_report_shows_the_binding_rules_and_the_error_vector_magnitudes(new_cases):
+    _, text, summary = new_cases
+    row = "| k8_vsat_p2_k4 | RULES | constant envelope (D4) | emission mask | "
+    assert row + "5.00 | 7.0 | 0.00 | 17.00 |" in text
+    assert "| k8_vsat_p2_k4 | RULES | Gaussian (D2, D3) | leakage ratio | -0.90 | 16.6 |" in text
+    assert summary["binding"]["k8_vsat_p2_k4"]["ce"]["binding"] == "mask"
+    # one table per case: EVM and mask margin of D2, D3, D2c and D4 at every target
+    assert text.count("| D2 EVM [%] | D2 mask margin [dB] |") == 4
+    assert "| -6.00 |" + " 12.3 | 1.5 |" * 4 in text
+
+
+def test_ku_section_has_its_own_figures(new_cases):
+    root, text, _ = new_cases
+    ku = text[text.index("## Second case: Ku band") : text.index("## Tables of every case")]
+    assert "![ku](fig_ku.png)" in ku and "![dc](fig_ku_dc.png)" in ku
+    assert "3.5, 1.5 dB below the largest common SINDR of the bound D1c (9.50 dB)" in ku
+    assert (root / "fig_ku.png").exists() and (root / "fig_ku_dc.png").exists()
+    assert not (root / "fig_variants.png").exists()  # neither Ku nor sensitivity is a variant
+
+
+def test_sensitivity_table_compares_in_watts(new_cases):
+    _, text, summary = new_cases
+    s = summary["sensitivity"]
+    assert set(s) == {"s8_nadir_p2_k4", "s8_nadir_p2_k4_obo3", "s8_nadir_p2_k4_obo7"}
+    for name, db in (("_obo3", -2.0), ("", 0.0), ("_obo7", 2.0)):
+        # the saturation power behind the same EIRP follows the reference back-off
+        case = s["s8_nadir_p2_k4" + name]
+        for d, own in case["gs_db"].items():
+            assert case["gs_same_reference_db"][d] - own == pytest.approx(db)
+    main, low = s["s8_nadir_p2_k4"]["gs_db"], s["s8_nadir_p2_k4_obo3"]["gs_db"]
+    assert low["D4"] - main["D4"] == pytest.approx(-0.5)  # the shift the fronts were made with
+    assert text.count("NOTE ON THE REFERENCE POINT") == 1
+
+
+def test_a_point_outside_the_mask_is_no_proof_of_a_missed_clipping_point():
+    pts = {3.0: full_point(3.0) | {"D2c": NONE | {"reason": "no admissible point"}}}
+    kinds = [e["kind"] for e in rep.search_health({"x": front(pts)})]
+    assert kinds == ["d2c-plain"]
+    pts[3.0]["D2"]["shaped"]["mask_margin_db"] = -0.1
+    assert rep.search_health({"x": front(pts)}) == []
 
 
 # ------------------------------------------------------------------ texts from stored results
@@ -697,3 +931,59 @@ def test_texts_define_the_common_range_and_what_it_leaves_out(stored):
     assert "Two fronts are compared at equal rate over their common range" in english
     assert f"at least {value:.2f} dB" in english
     assert f"en az {value:.2f} dB".replace(".", ",") in turkish
+
+
+def test_pooled_statements_leave_out_the_ku_band_and_the_sensitivity_cases(stored, tmp_path):
+    """Fronts with absurd values under the new names change no statement about the 24 dB cases."""
+    before, lim = stored
+    data = tmp_path / "data"
+    data.mkdir()
+    for f in DATA.glob("*.json"):
+        if f.name.split("_")[0] == "front" and f.stem.removeprefix("front_") in (
+            *paper.KU,
+            *paper.SENSITIVITY,
+        ):
+            continue
+        (data / f.name).symlink_to(f)
+    for name, extra in (
+        ("k8_vsat_p2_k4", {"key": "k8_vsat"}),
+        ("s8_nadir_p2_k4_obo3", {"obo": 3.0}),
+    ):
+        fr = read(DATA / f"front_{paper.MAIN}.json")
+        fr["spec"] |= extra | {"name": name}
+        for p in fr["points"]:
+            for design, record in p["designs"].items():
+                if design.split("@")[0] in ("D3", "D4", "D2c") and record.get("feasible"):
+                    if "gs" in record:
+                        record["gs"] *= 10.0
+                    record["shaped"]["gs_matched"] *= 100.0
+                    record["shaped"]["aclr_db"] = 5.0
+        (data / f"front_{name}.json").write_text(json.dumps(fr))
+    assert rep.main(["--data", str(data), "--out", str(tmp_path)]) == 0
+    after = paper.Results(tmp_path)
+    assert "k8_vsat_p2_k4" in after.gaps and "s8_nadir_p2_k4_obo3" in after.gaps
+    without = {k: v for k, v in before.gaps.items() if k not in paper.KU + paper.SENSITIVITY}
+    assert {k: v for k, v in after.gaps.items() if k in without} == without
+    for part in (paper.abstract, paper.discussion, paper.conclusion):
+        assert part(after, lim) == part(before, lim)
+    for part in (paper._envelope_text, paper._clipping_text, paper._limit_text, paper._dc_text):
+        assert part(after) == part(before)
+    assert notes.notes(after, lim)
+
+
+def test_texts_state_the_carrier_of_the_scenario(stored):
+    english, turkish = texts(*stored)
+    assert "2 GHz with 20 MHz of bandwidth" in english
+    for text in (english, turkish, (paper.HERE / "sections_limits.md").read_text()):
+        assert "30 MHz" not in text
+
+
+def test_slide_figures_and_the_paper_run_on_the_stored_results(stored, tmp_path):
+    r, _ = stored
+    slides = _module("c3_slide_figures")
+    with rep.plt.rc_context():
+        assert slides.main(["--data", str(r.root / "data"), "--out", str(tmp_path)]) == 0
+    assert (tmp_path / "limits.png").exists()
+    out = tmp_path / "paper.md"
+    assert paper.main(["--results", str(r.root), "--out", str(out)]) == 0
+    assert "# Results" in out.read_text()

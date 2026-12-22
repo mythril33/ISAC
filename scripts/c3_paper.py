@@ -6,7 +6,7 @@ the numbers are chosen or completed from them. "At most" and "within" round upwa
 parameters of the scenario and the numbers in the ``sections_*.md`` files are typed by hand. The
 script stops if a number it needs is missing.
 
-    uv run python scripts/c3_paper.py [--results results/c3]
+    uv run python scripts/c3_paper.py [--results results/c3] [--out docs/c3/paper/paper.md]
 
 Then ``docs/c3/paper/build.sh`` turns paper.md into paper.html and paper.pdf.
 """
@@ -21,12 +21,13 @@ from pathlib import Path
 
 import numpy as np
 
-from satisac import pa, study
+from satisac import pa, scenarios, study, waveform
 
 ROOT = Path(__file__).resolve().parents[1]
 HERE = ROOT / "docs" / "c3" / "paper"
 MAIN = "s8_nadir_p2_k4"
-ACLR_DB = 24.0  # the leakage-ratio limit of the emission-limited cases
+# the leakage-ratio limit of the emission-limited cases (LIMITED)
+ACLR_DB = scenarios.emission_limit("s8_nadir").aclr_min_db
 ACLR_TOL_DB = 0.3  # shortfall on the hold-out block from which a point is called non-compliant
 NOT_FOUND = "n.f."  # mark of the report for a missing point that the bound does not exclude
 FIXED = "s8_fixed_p2_k4"
@@ -41,6 +42,10 @@ LIMITED = (
     "s16_nadir_p2_k4",
 )
 FREE = ("s8_nadir_p2_k4_free", "s8_fixed_p2_k4_free")
+# Kept out of LIMITED: statements over the emission-limited cases are about 24 dB in S band and
+# one assumption on the saturation power.
+KU = ("k8_vsat_p2_k4", "k8_vsat_p3_k4")
+SENSITIVITY = ("s8_nadir_p2_k4_obo3", "s8_nadir_p2_k4_obo7")
 CASE_TEXT = {
     "s8_mid_p2_k4": "8 × 8, 45° cell, Rapp s = 2, K = 4",
     "s8_nadir_p2_k4": "8 × 8, nadir cell, Rapp s = 2, K = 4 (main case)",
@@ -52,6 +57,10 @@ CASE_TEXT = {
     "s16_nadir_p2_k4": "16 × 16, nadir cell, Rapp s = 2, K = 4",
     "s8_nadir_p2_k4_free": "8 × 8, nadir cell, Rapp s = 2, K = 4, no emission limit",
     "s8_fixed_p2_k4_free": "8 × 8, nadir cell, fixed terminals, Rapp s = 2, K = 4, no emission limit",
+    "s8_nadir_p2_k4_obo3": "8 × 8, nadir cell, Rapp s = 2, K = 4, reference back-off 3 dB",
+    "s8_nadir_p2_k4_obo7": "8 × 8, nadir cell, Rapp s = 2, K = 4, reference back-off 7 dB",
+    "k8_vsat_p2_k4": "8 × 8, Ku band, nadir cell, Rapp s = 2, K = 4",
+    "k8_vsat_p3_k4": "8 × 8, Ku band, nadir cell, Rapp s = 3, K = 4",
 }
 
 
@@ -156,9 +165,14 @@ class Results:
         return p
 
     def larger_d3_gains(self, floor_db: float) -> list[tuple[str, float]]:
-        """(description, largest D3 - D2 over the common range) wherever it exceeds ``floor_db``."""
+        """(description, largest D3 - D2 over the common range) wherever it exceeds ``floor_db``.
+
+        Over the S-band cases with the reference saturation power (LIMITED and FREE).
+        """
         out = []
         for case, entry in self.gaps.items():
+            if case not in LIMITED + FREE:
+                continue
             for label, g in entry.items():
                 if not label.startswith("D3 - D2") or label.endswith("shaped") or not g:
                     continue
@@ -222,11 +236,24 @@ def section_file(name: str) -> str:
     return re.sub(r"^(#+) \d+(?:\.\d+)*\.? ", r"\1 ", text, flags=re.M)
 
 
-def drive_limit_values() -> dict:
-    """Symbol-rate design values of the drive limits at 24 dB."""
-    out = {}
+def main_rules(r: Results | None = None) -> waveform.EmissionLimit:
+    """Emission rules of the main case: those stored with its front, else those of its band."""
+    front = r.front.get(MAIN, {}) if r else {}
+    stored = front.get("limits", {}).get("emission")
+    return waveform.EmissionLimit(**stored) if stored else scenarios.emission_limit("s8_nadir")
+
+
+def has_mask(r: Results) -> bool:
+    """Whether the stored main case was computed with the out-of-band emission mask as a rule."""
+    stored = r.front.get(MAIN, {}).get("limits", {}).get("emission")
+    return bool(stored) and stored["mask_delta_db"] is not None
+
+
+def drive_limit_values(r: Results | None = None) -> dict:
+    """Symbol-rate design values of the drive limits of the main case (:func:`main_rules`)."""
+    out, rules = {}, main_rules(r)
     for key, amp in (("p2", pa.Rapp(2.0)), ("p3", pa.Rapp(3.0))):
-        lim = study.drive_limits(amp, ACLR_DB)
+        lim = study.drive_limits(amp, rules)
         p_g = float(pa.output_power(amp, lim.p_gauss))
         useful = float(abs(pa.bussgang_gain(amp, lim.p_gauss)) ** 2 * lim.p_gauss)
         out[key] = {
@@ -300,11 +327,13 @@ def _range_text(r: Results) -> str:
 
 def _scenario_text(r: Results, lim: dict) -> list[str]:
     p2, power = lim["p2"], r.power(MAIN)
+    payload = scenarios.S8
     shaped = power["shaped"]
     return [
         "## Scenario and drive limits",
         "",
-        "The main case is an 8 × 8 array at 600 km and 2 GHz with 30 MHz of bandwidth, a cell at nadir, "
+        f"The main case is an 8 × 8 array at 600 km and {payload.carrier_hz / 1e9:g} GHz with "
+        f"{payload.bandwidth_hz / 1e6:g} MHz of bandwidth, a cell at nadir, "
         "four handheld users 1.5 beamwidths apart and one sensing direction between them. Variants change "
         "the cell position, the terminal class, the amplifier model, the number of users and the array "
         "size. Powers are in units of the saturation power of one element and illumination is relative to "
@@ -344,6 +373,10 @@ def _linear_text(r: Results) -> list[str]:
             ("DC cap", "under a DC cap"),
             ("no emission limit", "without a leakage limit"),
             ("limit sweep", "in the sweep of the limit"),
+            ("reference back-off", "with another saturation power"),
+            ("reference back-off, DC cap", "with another saturation power under a DC cap"),
+            ("Ku band", "in Ku band"),
+            ("Ku band, DC cap", "in Ku band under a DC cap"),
         )
         if (v := chk["d3_by_group"].get(k))
     )
@@ -814,7 +847,10 @@ def _dc_text(r: Results) -> list[str]:
                 "contains the unclipped signal, negative values measure the search and not clipping."
             )
         out += [sentence, ""]
-        lost = r.summary["search_health"]["counts"].get("d2c-plain", 0)
+        lost = sum(
+            e["kind"] == "d2c-plain" and e["case"] not in KU + SENSITIVITY
+            for e in r.summary["search_health"]["list"]
+        )
         absent = [
             (c, cap)
             for c in (m, FIXED)
@@ -1157,9 +1193,10 @@ orbit, carrier, bandwidth, leakage limit) and the numbers in the other sections 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--results", type=Path, default=ROOT / "results" / "c3")
+    ap.add_argument("--out", type=Path, default=HERE / "paper.md")
     args = ap.parse_args(argv)
     r = Results(args.results)
-    lim = drive_limit_values()
+    lim = drive_limit_values(r)
     parts = [
         FRONT.replace("ABSTRACT", abstract(r, lim)),
         section_file("sections_intro.md"),
@@ -1172,8 +1209,8 @@ def main(argv=None) -> int:
         conclusion(r, lim),
         "# References {-}\n",
     ]
-    (HERE / "paper.md").write_text("\n\n".join(p.strip() for p in parts) + "\n")
-    print(f"wrote {HERE / 'paper.md'}")
+    args.out.write_text("\n\n".join(p.strip() for p in parts) + "\n")
+    print(f"wrote {args.out}")
     return 0
 
 

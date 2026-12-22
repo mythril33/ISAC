@@ -57,7 +57,7 @@ def _setup() -> None:
 def _front(front: dict, designs, path: Path, shaped: bool = False) -> None:
     """One front. ``designs`` in drawing order; bounds keep their symbol-rate values."""
     fig, ax = plt.subplots(figsize=(9.0, 6.0))
-    limit = front["spec"].get("aclr", 24.0)
+    limit = rep._aclr(front["spec"])
     for name in designs:
         st = rep.STYLE[name]
         pts = rep._series(front, name, shaped)
@@ -101,7 +101,7 @@ def _limits(data: dict, gamma_db: float, path: Path) -> None:
                 ls=st["ls"],
                 label=LABEL[name],
             )
-    ax.axvline(24.0, color=rep.MUTED, lw=1.5, ls=":")
+    ax.axvline(rep._aclr(data["spec"]), color=rep.MUTED, lw=1.5, ls=":")
     ax.set_xticks(xs)
     ax.set_xticklabels(["sınır yok" if a is None else f"{a:g}" for a in sweep])
     ax.set_xlabel("komşu kanal sızıntı oranı sınırı [dB]")
