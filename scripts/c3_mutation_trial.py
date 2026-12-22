@@ -19,6 +19,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 P = "src/satisac/pa.py"
 M = "src/satisac/metrics.py"
+BN = "src/satisac/bench.py"
 B = "src/satisac/designs/backoff.py"
 C = "src/satisac/designs/constant_envelope.py"
 W = "src/satisac/waveform.py"
@@ -251,6 +252,120 @@ MUT = [
         "t, w = roots_genlaguerre(order, 1.0)\n    if not (np.all(np.isfinite(t)) and np.all(np.isfinite(w))):",
         "t, w = roots_genlaguerre(order, 1.0)\n    if False:",
         T("pa"),
+    ),
+    (
+        "bn-01 frequency offset removed with the wrong sign",
+        BN,
+        "c = c * np.exp(-2j * np.pi * f0 * np.arange(c.size))",
+        "c = c * np.exp(2j * np.pi * f0 * np.arange(c.size))",
+        T("bench"),
+    ),
+    (
+        "bn-02 delay removed with the wrong sign",
+        BN,
+        "y = np.fft.ifft(spec * np.exp(2j * np.pi * f * delay))",
+        "y = np.fft.ifft(spec * np.exp(-2j * np.pi * f * delay))",
+        T("bench"),
+    ),
+    (
+        "bn-03 upper adjacent channel too narrow",
+        BN,
+        "upper = psd[(f > width / 2) & (f <= 1.5 * width)].sum()",
+        "upper = psd[(f > width / 2) & (f <= 1.0 * width)].sum()",
+        T("bench"),
+    ),
+    (
+        "bn-04 in-band ratio without the gain",
+        BN,
+        "sdr = np.abs(gain) ** 2 * np.mean(np.abs(s) ** 2) / np.mean(np.abs(resid) ** 2)",
+        "sdr = np.mean(np.abs(s) ** 2) / np.mean(np.abs(resid) ** 2)",
+        T("bench"),
+    ),
+    (
+        "bn-05 bin gain normalised by amplitude instead of energy",
+        BN,
+        "energy = np.bincount(idx, weights=r**2, minlength=n_bins)",
+        "energy = np.bincount(idx, weights=r, minlength=n_bins)",
+        T("bench"),
+    ),
+    (
+        "bn-06 compression point output without the drop",
+        BN,
+        '"r_out": r_in * g0 * 10.0 ** (-drop_db / 20.0)',
+        '"r_out": r_in * g0',
+        T("bench"),
+    ),
+    (
+        "bn-07 phase law of the fit without saturation",
+        BN,
+        "basis = np.column_stack([np.ones_like(v), v / (1.0 + v)])",
+        "basis = np.column_stack([np.ones_like(v), v])",
+        T("bench"),
+    ),
+    (
+        "bn-08 guard prefix taken from the wrong end",
+        BN,
+        "buffer = np.concatenate([pilot, payload[-guard:], payload, payload[:guard]])",
+        "buffer = np.concatenate([pilot, payload[:guard], payload, payload[:guard]])",
+        T("bench"),
+    ),
+    (
+        "bn-09 pilot delay refinement with the wrong sign",
+        BN,
+        "y = np.fft.ifft(np.fft.fft(aligned.y) * np.exp(2j * np.pi * f * fine.x))",
+        "y = np.fft.ifft(np.fft.fft(aligned.y) * np.exp(-2j * np.pi * f * fine.x))",
+        T("bench"),
+    ),
+    (
+        "bn-10 payload not referred to the pilot gain",
+        BN,
+        "return y[fr.payload] / gain, gain",
+        "return y[fr.payload], gain",
+        T("bench"),
+    ),
+    (
+        "bn-11 sweep interpolation from the wrong end",
+        BN,
+        "t = (aclr[i] - limit_db) / (aclr[i] - aclr[i + 1])",
+        "t = (limit_db - aclr[i + 1]) / (aclr[i] - aclr[i + 1])",
+        T("bench"),
+    ),
+    (
+        "bn-12 pilot level in power instead of amplitude",
+        BN,
+        "10.0 ** (pilot_dbfs / 20.0) * pilot.x",
+        "10.0 ** (pilot_dbfs / 10.0) * pilot.x",
+        T("bench"),
+    ),
+    (
+        "bn-13 noise floor of a frame not referred to the pilot gain",
+        BN,
+        "c = c[fr.payload] / gain",
+        "c = c[fr.payload]",
+        T("bench"),
+    ),
+    (
+        "bn-14 emulated element not scaled back",
+        BN,
+        "out[i] = payload / x_sat",
+        "out[i] = payload",
+        T("bench"),
+    ),
+    (
+        "bn-15 receiver noise left out of the emulated evaluation",
+        BN,
+        "sindr = signal / (np.mean(np.abs(resid) ** 2, axis=1) + 1.0)",
+        "sindr = signal / np.mean(np.abs(resid) ** 2, axis=1)",
+        T("bench"),
+    ),
+    (
+        "bn-16 frame leakage ratio from the better side",
+        BN,
+        """        "p_out_db": _db(total),
+        "aclr_db": _db(inside / max(lower, upper)),""",
+        """        "p_out_db": _db(total),
+        "aclr_db": _db(inside / min(lower, upper)),""",
+        T("bench"),
     ),
 ]
 

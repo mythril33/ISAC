@@ -11,3 +11,6 @@ results/c3/data/points/
 *.tmp
 docs/c3/paper/paper.html
 results/c3/data/pattern.json
+results/c3/data/bench_dryrun_quick.json
+results/c3/bench_dryrun_quick.md
+bench_data/
