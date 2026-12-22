@@ -286,6 +286,11 @@ def test_bound_for_the_gaussian_designs_holds_and_is_tighter():
     p_mc = np.mean((np.abs(z) / (1 + np.abs(z) ** 4) ** 0.25) ** 2)
     direct = solve_first_order(scn, 10 ** (3.0 / 10), "per_element", p_elem=p_mc)
     assert d["D1g"]["gs"] == pytest.approx(direct.value / scn.n**2, rel=5e-3)
+    # both designs end inside the acceptance tolerance below the target, so that the tolerance
+    # favours neither of them (the baseline search stops there, the aware design aims there)
+    tolerance_db = -10 * np.log10(1 - study.SINDR_SLACK)
+    for name in ("D2", "D3", "D2@dc0.55", "D3@dc0.55"):
+        assert -tolerance_db <= d[name]["min_sindr_db"] - 3.0 <= -0.5 * tolerance_db
     # under the DC cap both use the cap; the baseline is not left behind by its grid
     assert d["D2@dc0.55"]["dc_load"] > 0.55 * (1 - 5e-3)
     assert d["D3@dc0.55"]["gs"] < d["D2@dc0.55"]["gs"] * 1.06

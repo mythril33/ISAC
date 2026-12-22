@@ -23,6 +23,7 @@ from .scenario import Scenario
 
 DEFAULT_MARGIN_GRID_DB = (0.0, 1.0, 2.0, 4.0, 6.0, 9.0)
 SINDR_SLACK = 2e-3  # relative shortfall of an achieved SINDR that still counts as meeting a target
+D3_AIM_SHARE = 0.75  # share of that tolerance the amplifier-aware design aims to use
 ACLR_MIN_DB = 24.0  # reference leakage limit (see docs/c3/PARAMETERS.md)
 
 
@@ -693,11 +694,14 @@ def _amplifier_aware(scn, gamma, starts, limits, shaped_symbols, seed, dc_cap=No
     """
     start_time = time.perf_counter()
     best, tried = None, []
+    # The back-off search of D2 ends within the acceptance tolerance below its target. D3 aims
+    # at the same place, so that neither design is favoured by the tolerance (DEC-30).
+    aim = np.asarray(gamma) * (1 - D3_AIM_SHARE * SINDR_SLACK)
     for label, w0 in starts:
         if w0 is None:
             continue
         res = solve_first_order(
-            scn, gamma, "amplifier", w0=w0, dc_cap=dc_cap, p_drive_max=limits.p_gauss
+            scn, aim, "amplifier", w0=w0, dc_cap=dc_cap, p_drive_max=limits.p_gauss
         )
         ev = evaluate(scn, res.w)
         ok = bool(np.all(ev.sindr >= gamma * (1 - SINDR_SLACK)))
