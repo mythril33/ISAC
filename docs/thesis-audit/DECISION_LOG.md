@@ -396,3 +396,22 @@ Entries DEC-08 to DEC-13 were taken on 9 and 10 Dec 2026, after a four-lens revi
 - **Reason:** A rule that cannot be decided, or that compares with the wrong number, is cheaper to correct before the first capture than to explain after it.
 - **Cost:** None in measurements. The candidate and the advisor may change the thresholds before the first measurement; that needs a new record.
 - **Replaces:** The acceptance rules of E1 to E4 in `EXPERIMENT_PLAN.md` v0.2 and the class-AB table of `PARTS_LIST.md` v0.1.
+
+### DEC-32 — C3 after the novelty assessment: combined thesis; answers to K1-K6, K8 and K10a
+
+- **Decision (22 Dec 2026, the candidate's answers to the assistant's questions):**
+  - *Novelty (`docs/c3/OZGUNLUK.md`).* None of the eight claims of the C3 study carries a thesis contribution on its own (seven largely anticipated, the bound incremental), and none of the 21 proposed directions was found untouched. This rests on agents' readings; the candidate has read none of the works.
+  - *K1, direction.* **Combined thesis**: an experimental core (three signal families through one real amplifier at the same measured leakage; permitted power and echo detection against a prediction written before the measurement), the corrected present study as the simulation chapter, and optionally a requirement table from TS 38.108.
+  - *K2, sensing metric.* **A detection model is added to the simulation** (a bistatic receiver on the ground and a detection metric), against the assistant's recommendation to keep illumination only. Estimated 3 to 4 weeks.
+  - *K3, equal DC power.* Both definitions are reported side by side (given amplifiers at equal mean DC consumption; amplifiers resized for the waveform); neither is declared the main one.
+  - *K4, band and carrier.* The candidate supplied TS 38.108 V19.3.0; the assistant read the tables in it. Conducted and below-10-GHz over-the-air limit for the LEO class (Table 6.6.3.2-2): 24 dB for 3 to 20 MHz channels. Ku band n248/n247, LEO class (Table 9.7.3.2a-2): 16 dB for 10 to 100 MHz channels. Ka band (Table 9.7.3.3-2): 12 or 16 dB for 50 to 400 MHz. The present scenario (2 GHz, 30 MHz) is in none of the tables. **Main case: S band, 20 MHz, 24 dB. Second case: Ku band, 100 MHz, 16 dB.**
+  - *K5, amplifier model.* Rapp (s = 2 and s = 3) stays, labelled as an example model; the comparison is repeated with the curve of the measured amplifier once it exists.
+  - *K6, saturation power.* The 5 dB reference back-off stays as an assumption; the rerun adds one sensitivity point each at 3 and 7 dB.
+  - *K8, publication.* The candidate: a contribution that does not wait for the measurement must be found ("ölçümsüz çözmemiz gerekiyor"). The assistant reads this together with K1 as: the thesis stays combined, and a simulation-only contribution fit for a paper is sought in addition. A later answer ("measurement cannot be done") was withdrawn by the candidate in the same sitting ("accept my earlier answers").
+  - *K10a, C1.* The C1 work (terminal positioning: code, eight-item reading list, literature gate) continues in parallel.
+- **Open:** K9 (declaration of AI use) and the GitHub items of K10 (issues 7, 13, 16, pull request 32): the candidate's answers to these were given in the dialog that was then withdrawn, so nothing is changed until confirmed. Lab equipment for the bench measurement.
+- **Evidence and its level.** The band table above was read by the assistant in the document the candidate supplied. Time estimates (17 to 20 weeks for the experimental core, 3 to 4 for the corrected study, 24 to 29 in total) are the scorers' judgement, made before K2 and the Ku case were added and before C1 was set to run in parallel; they are too low now and must be re-estimated.
+- **Alternatives:** Standards limits as the core; the corrected study alone; leaving C3 (all offered in K1 and not chosen).
+- **Reason:** The candidate's choice; the advisor asked for an experimental component and for novelty together with feasibility (DEC-24).
+- **Cost:** The scenario of the study changes (20 MHz main case, a Ku-band case with its own link budget, two sensitivity points), a detection model must be specified, implemented and reviewed, and all experiments rerun. With about 10 hours a week and C1 in parallel the schedule of DEC-11 no longer holds; a new estimate is due with the next plan.
+- **Replaces:** The scenario "2 GHz, 30 MHz" of DEC-25 and the default answers of K1 to K6, K8 and K10 in `docs/c3/QUESTIONS.md`.

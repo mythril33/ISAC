@@ -8,6 +8,23 @@ Sayılar bu dosyada tekrarlanmaz: `results/c3/RESULTS_NOTES.md` (yorum) ve `resu
 
 ## 1. Kararlar
 
+**Yanıtlar (22 Aralık 2026, DEC-32).** Aşağıdaki maddelerin metni soruların sorulduğu hâliyle duruyor;
+adayın yanıtları şunlar:
+
+| Soru | Yanıt |
+|---|---|
+| K1 | Birleşik tez: deneysel çekirdek + düzeltilmiş çalışma (benzetim bölümü) + isteğe bağlı 3GPP sınır tablosu. Gerekçe ve seçenekler: `OZGUNLUK.md`. |
+| K2 | Benzetime tespit modeli eklenecek (yerde bistatik alıcı ve bir tespit ölçütü). |
+| K3 | İki "eşit DC güç" tanımı yan yana raporlanacak. |
+| K4 | Ana durum: S bandı, 20 MHz, 24 dB. İkinci durum: Ku bandı, 100 MHz, 16 dB (TS 38.108 V19.3.0, Tablo 6.6.3.2-2 ve 9.7.3.2a-2; aday belgeyi sağladı, asistan tabloları okudu). |
+| K5 | Rapp modeli kalır; ölçülen yükseltecin eğrisiyle karşılaştırma yinelenecek. |
+| K6 | 5 dB varsayım olarak kalır; 3 ve 7 dB duyarlılık noktaları eklenecek. |
+| K7 | K1 ile karara bağlandı: deneysel ayak tezin çekirdeği. Donanım soruları açık. |
+| K8 | Ölçümü beklemeyen, yalnızca benzetimle yayımlanabilir bir katkı aranacak. |
+| K9 | Açık. |
+| K10 | C1 paralel sürecek. GitHub maddeleri (issue 7, 13, 16; PR 32) açık. |
+
+
 Her madde: soru, neden önemli, şimdilik varsayılan, yanıt değişirse ne değişir.
 
 ### K1. Ana bulgu beklenenden zayıf: C3 bu hâliyle tez konusu olarak sürsün mü? (danışmanla)
