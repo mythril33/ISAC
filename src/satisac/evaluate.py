@@ -10,7 +10,7 @@ from .scenario import Scenario
 
 @dataclass(frozen=True)
 class Evaluation:
-    """Performance of a linear precoder ``w`` (N x (K + M)) in a scenario.
+    """Performance of a linear precoder ``w`` (N x (K + M), any M >= 0) in a scenario.
 
     All powers are in units of the per-element saturation power; user noise power is one.
     """
@@ -63,8 +63,8 @@ class Evaluation:
 def evaluate(scn: Scenario, w: np.ndarray, qmax: int = 16, order: int = 96) -> Evaluation:
     """Analytical evaluation with Gaussian streams (see :mod:`satisac.pa`)."""
     w = np.asarray(w, dtype=complex)
-    if w.shape != (scn.n, scn.n_streams):
-        raise ValueError(f"w must have shape {(scn.n, scn.n_streams)}, got {w.shape}")
+    if w.ndim != 2 or w.shape[0] != scn.n or w.shape[1] < scn.k:
+        raise ValueError(f"w must have shape ({scn.n}, >= {scn.k}), got {w.shape}")
     r_x = w @ w.conj().T
     r_y, b, c_d = pa.output_covariance(scn.amp, r_x, qmax=qmax, order=order)
     s, sig, interf, dist = metrics.sindr(scn.hh, w, b, c_d)
@@ -122,7 +122,7 @@ def evaluate_monte_carlo(
     done = 0
     while done < n_symbols:
         m = min(chunk, n_symbols - done)
-        s = rng.standard_normal((scn.n_streams, m)) + 1j * rng.standard_normal((scn.n_streams, m))
+        s = rng.standard_normal((w.shape[1], m)) + 1j * rng.standard_normal((w.shape[1], m))
         s /= np.sqrt(2.0)
         y = pa.amplify(scn.amp, w @ s)
         r = scn.hh @ y
