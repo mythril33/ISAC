@@ -451,6 +451,73 @@ def report_fronts(fronts: dict, out: Path, md: list, summary: dict) -> None:
         _front_tables(name, fr, md)
 
 
+# --------------------------------------------------------------------------- consistency
+
+
+def report_checks(fronts: dict, limits, md: list, summary: dict) -> None:
+    """Checks that must hold at every operating point, counted over all stored points."""
+    points = [(name, p) for name, fr in fronts.items() for p in fr["points"]]
+    if limits:
+        points += [(f"limits:{k}", p) for k, p in limits["points"].items()]
+    tol = 1e-3  # 0.004 dB
+    n_bound = n_bound_bad = n_cert = n_d3 = n_d3_below = n_solver = 0
+    worst_cert = 0.0
+    worst_bound = worst_d3 = None
+    for name, p in points:
+        d = p["designs"]
+        for key in ("D0", "D1", "D1c"):
+            if d.get(key, {}).get("feasible"):
+                n_cert += 1
+                worst_cert = max(worst_cert, abs(d[key]["certificate_gap_db"]))
+        chain = [d.get(k) for k in ("D0", "D1", "D1c")]
+        chain = [c["gs"] for c in chain if c and c.get("feasible")]
+        ok = all(a >= b * (1 - tol) for a, b in zip(chain, chain[1:], strict=False))
+        bound = d.get("D1c", {}).get("gs") if d.get("D1c", {}).get("feasible") else None
+        for key, rec in d.items():
+            if key.split("@")[0] in ("D2", "D3", "D4") and rec.get("feasible") and bound:
+                n_bound += 1
+                if rec["gs"] > bound * (1 + tol) or not ok:
+                    n_bound_bad += 1
+                    worst_bound = (name, p["gamma_db"], key)
+        for tag in {k[2:] for k in d if k.startswith("D3")}:
+            d2, d3 = d.get("D2" + tag, {}), d.get("D3" + tag, {})
+            if d2.get("feasible"):
+                n_d3 += 1
+                if not d3.get("feasible") or d3["gs"] < d2["gs"] * (1 - tol):
+                    n_d3_below += 1
+                    worst_d3 = (name, p["gamma_db"], "D3" + tag)
+            if not d3.get("feasible") and any(
+                s_.get("solver_feasible") for s_ in d3.get("starts", [])
+            ):
+                n_solver += 1
+    md.append("## Consistency checks over all stored operating points\n")
+    rows = [
+        ["Dual certificate of D0, D1, D1c: largest gap [dB]", n_cert, f"{worst_cert:.1e}"],
+        [
+            "Amplifier-limited points above the D1c bound, or D0 >= D1 >= D1c violated",
+            n_bound,
+            n_bound_bad,
+        ],
+        ["Points where D3 is below D2 although D2 is feasible", n_d3, n_d3_below],
+        ["D3 points the solver reached but the common evaluator rejected", len(points), n_solver],
+    ]
+    md.append(_table(["check", "points checked", "result"], rows))
+    md.append("")
+    if worst_bound:
+        md.append(f"Bound violated first at {worst_bound}.\n")
+    if worst_d3:
+        md.append(f"D3 below D2, last case: {worst_d3}.\n")
+    summary["checks"] = {
+        "points": len(points),
+        "certificate_gap_db_max": worst_cert,
+        "bound_checked": n_bound,
+        "bound_violations": n_bound_bad,
+        "d3_checked": n_d3,
+        "d3_below_d2": n_d3_below,
+        "d3_evaluator_rejections": n_solver,
+    }
+
+
 # --------------------------------------------------------------------------- emission limit
 
 
@@ -870,6 +937,7 @@ def main(argv=None) -> int:
         losses = [c["loss_db"] for c in b1["cases"] if "loss_db" in c]
         summary["b1"] = {"cases": len(losses), "largest_loss_db": max(losses)}
     if fronts:
+        report_checks(fronts, limits, md, summary)
         report_fronts(fronts, args.out, md, summary)
     if limits:
         report_limits(limits, args.out, md, summary)
