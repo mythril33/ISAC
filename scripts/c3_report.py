@@ -515,7 +515,12 @@ def report_fronts(fronts: dict, out: Path, md: list, summary: dict) -> None:
         cols = min(3, len(variants))
         rows_n = int(np.ceil(len(variants) / cols))
         fig, axes = plt.subplots(
-            rows_n, cols, figsize=(3.9 * cols, 3.1 * rows_n), squeeze=False, sharey=True
+            rows_n,
+            cols,
+            figsize=(3.9 * cols, 3.1 * rows_n),
+            squeeze=False,
+            sharey=True,
+            layout="constrained",
         )
         for ax, name in zip(axes.ravel(), variants, strict=False):
             _front_axes(ax, fronts[name])
@@ -539,6 +544,7 @@ def report_fronts(fronts: dict, out: Path, md: list, summary: dict) -> None:
             len(caps),
             figsize=(3.9 * len(caps), 3.1 * len(with_caps)),
             squeeze=False,
+            layout="constrained",
         )
         for i, name in enumerate(with_caps):
             for j, cap in enumerate(caps):
