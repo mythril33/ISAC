@@ -1,14 +1,27 @@
 # C3 deneysel ayak: ölçüm planı
 
-Sürüm 0.2 · 22 Aralık 2026 · Karar kayıtları: DEC-28, DEC-29
+Sürüm 0.3 · 22 Aralık 2026 · Karar kayıtları: DEC-28, DEC-29
 
 **Durum.** Bu belge bir plandır. Donanımla hiçbir ölçüm yapılmadı. Analiz kodu yazıldı ve
 benzetilmiş kayıtlar üzerinde sınandı ("kuru prova", `results/c3/bench_dryrun.md`). Belgedeki
 beklenen değerler o kuru provadan gelir; ölçüm sonucu değildir.
 
 **Kim ne yaptı.** Planı, analiz kodunu ve kuru provayı asistan yazdı. Bağımsız bir inceleme
-yapılamadı (kullanım sınırı 25 Aralık 2026 06:00 UTC'ye kadar). Ölçümü yalnızca aday yapabilir.
+sürüm 0.2'den sonra yapıldı; bulguları sürüm 0.3'te işlendi. Ölçümü yalnızca aday yapabilir.
 Donanım bilgileri arama özetlerinden alındı; aday veri sayfalarından doğrulayacak (Bölüm 14).
+
+**Sürüm 0.3'te değişenler.** Bu sürüm hiçbir ölçüm yapılmadan önce yazıldı. Ölçüm askıdadır; hiçbir
+parça alınmadı.
+
+- Kabul ölçütleri (Bölüm 2) ilk ölçümden önce sıkılaştırıldı.
+- Güvenlik kuralları (Bölüm 5) sayı ve formül içeriyor. Sızma testi düşük güçte yapılıyor (kural 15);
+  ön zayıflatıcı değişince kazanç sınırı yeniden hesaplanıyor (kural 9).
+- Sızma payı ve iki ayrı radyo hakkındaki yanlış ifadeler düzeltildi (4.5).
+- Süpürme iki sınırı tek pencerede kapsıyor (Adım 4).
+- Analiz kodu bozuk kaydı reddediyor (Bölüm 9).
+- `results/c3/bench_dryrun.md` sürüm 0.2'nin kuru provasıdır. Yeni kodla yalnızca kısa prova
+  (`--quick`) koşturuldu ve geçti. Bu belgede "yeniden hesaplandı" denen sayılar yeni koddan,
+  ötekiler sürüm 0.2'nin tam provasından gelir. Tam prova yenilenince ikisi karşılaştırılır.
 
 **Sürüm 0.2'de değişenler (DEC-29).** Parça listesi önerisi ayrı bir belgede:
 [`PARTS_LIST.md`](PARTS_LIST.md). Parça araştırması planı dört yerde değiştirdi: radyo sınırlarının
@@ -28,8 +41,8 @@ düzeni seçenekleri eklendi (4.5); güvenlik kurallarına yükselteç girişini
 - **Neye ihtiyaç var?** Eldeki bir USRP B210 (ya da ADALM-Pluto), küçük bir yükselteç, SMA
   zayıflatıcılar, kablolar ve bir DC kaynağı.
 - **Ne bekliyoruz?** 24 dB sınırında sabit zarflı sinyal Gauss sinyalinden yaklaşık 2,0 dB fazla
-  güç çıkarabilmeli. Kuru provada bu oran yükselteç eğrisinin biçimine neredeyse bağlı değil
-  (2,0–2,2 dB).
+  güç çıkarabilmeli. Kuru provada bu oran, faz kayması en çok 20° olan bütün eğri biçimlerinde
+  2,0–2,2 dB çıkıyor. Daha büyük faz kaymasında oran büyüyor: 40°'de 2,5 dB, 60°'de 3,0 dB.
 - **Ne kadar sürer?** Asistanın tahmini, ölçüm değil: parçalar geldikten sonra haftada yaklaşık
   10 saatle E1–E3 için 4–6 hafta; E4 için 2 hafta daha.
 - **Sizden beklenen:** Bölüm 13'teki dört soru (yükselteç, zayıflatıcılar, yazılım, kapsam).
@@ -54,9 +67,18 @@ Deney üç şeyi sınar:
 
 ## 2. Sorular, beklenen değerler ve kabul ölçütleri
 
-Kabul ölçütleri ilk ölçümden önce burada sabitlenir ve tutmayan bir ölçüm için sonradan
-değiştirilmez (DEC-28, kural 2). Eşikler asistanın önerisidir; ölçüme başlamadan önce
-değiştirmek isterseniz karar kaydına yazıp değiştiririz.
+**Bu ölçütler hiçbir ölçüm yapılmadan önce gözden geçirildi (sürüm 0.3).** İlk ölçümden önce burada
+sabitlenirler ve tutmayan bir ölçüm için sonradan değiştirilmezler (DEC-28, kural 2). Eşikler
+asistanın önerisidir; ölçüme başlamadan önce değiştirmek isterseniz karar kaydına yazıp
+değiştiririz.
+
+Bir sınır, yalnızca radyonun kendi sızıntı oranı o sınırdan en az 10 dB iyiyse sınanır (DEC-28,
+kural 4). 24 dB için en az 34 dB, 30 dB için en az 40 dB gerekir. Radyo 40 dB'yi vermezse 30 dB
+sınırındaki değerler yalnızca betimleyicidir ve E3'ün hükmüne girmez.
+
+E1–E3'ün istatistiklerini `src/satisac/bench.py` hesaplar (`ratio_verdict`, `clipping_verdict`,
+`clipping_chain_check`, `model_verdict`). Kuru prova bunları benzetilmiş kayıtlarda uçtan uca dener
+(Bölüm F).
 
 Öngörüler ölçülen yükseltecin kendi eğrisinden yapılır, simülasyondaki Rapp s = 2 modelinden
 değil (DEC-28, kural 3).
@@ -73,16 +95,45 @@ değil (DEC-28, kural 3).
   |---|---|---|---|
   | Rapp s = 2 (çalışmanın modeli) | 2,01 | 2,78 | 3,29 |
   | Rapp s = 1 … 5, sert sınırlayıcı, 20°'ye kadar faz kayması | 2,01–2,19 | 2,75–3,30 | 3,11–4,06 |
+  | Rapp s = 2, 40° / 60° faz kayması (yeniden hesaplandı) | 2,50 / 3,02 | | |
 
 - **Dikkat.** Çalışmanın tasarım modeli sembol düzeyinde 2,37 dB diyor. Tezgâhta ölçülen,
   darbe biçimlendirilmiş dalganın oranıdır; simülasyon bunun için 2,0 dB veriyor (sabit zarflı
   sinyalin zarfı semboller arasında çöküyor). Karşılaştırma 2,0 dB ile yapılır.
 - **Öngörü.** Ölçülen yükseltecin kendi eğrisinden hesaplanır (Adım 5) ve ölçümle yan yana
-  raporlanır. Kuru provaya göre bu öngörünün 2,0–2,2 dB aralığında çıkması beklenir.
-- **Kabul.** Sekiz bağımsız sinyal çiftinin ortalaması R̄ ve standart hatası SE ile:
-  - destekleniyor: R̄ − 2·SE ≥ 1,5 dB;
-  - çürütüldü: R̄ + 2·SE < 1,0 dB;
-  - arası: belirsiz, ölçüm tekrarlanır ya da kayıt uzatılır.
+  raporlanır. Yükseltecin faz kayması en çok 20° ise bu öngörünün 2,0–2,2 dB aralığında çıkması
+  beklenir.
+- **Kabul, 24 dB sınırında.** Sekiz bağımsız sinyal çiftinin ortalaması R̄ ve standart hatası SE ile:
+
+  **E1a, belirgin bir üstünlük var mı?**
+
+  | Sonuç | Koşul |
+  |---|---|
+  | destekleniyor | R̄ − 2·SE ≥ 1,5 dB |
+  | çürütüldü | R̄ + 2·SE < 1,0 dB |
+  | kısmi: üstünlük beklenenden küçük | R̄ ± 2·SE aralığının tamamı 1,0 ile 1,5 dB arasında |
+  | tekrar | aralık bir eşiğin iki yanına düşüyor |
+
+  Tekrar yalnızca bir kez yapılır. İki koşunun kayıtları birleştirilir ve hüküm yeniden verilir.
+  Aralık yine bir eşiğin iki yanındaysa sonuç "belirsiz" olarak yazılır; üçüncü koşu yapılmaz.
+
+  **E1b, model bu yükselteci doğru öngörüyor mu?** |R̄ ölçülen − R öngörülen| ≤ 0,3 dB. Öngörü,
+  ölçülen yükseltecin kendi eğrisindendir.
+
+- **Bölüm 1'deki birinci sorunun yanıtı** yalnızca E1a "destekleniyor" ve E1b tutuyorsa "evet"tir.
+  E1a tutar, E1b tutmazsa: üstünlük var, ama modelin dediği kadar değil. E1a tutmaz, E1b tutarsa:
+  model doğru öngörüyor, ama bu yükselteçte üstünlük küçük.
+- **30 dB sınırındaki oran** betimleyicidir; hüküm verilmez. Radyonun kendi sızıntı oranı en az
+  40 dB ise E1b'nin aynı farkı 30 dB için de raporlanır.
+- **Kuralın davranışı** (tek çiftte 0,054 dB standart sapma, 8 çift, yalnızca kayıt gürültüsü;
+  20 000 benzetim):
+
+  | Gerçek oran | destekleniyor | kısmi | belirsiz | tekrar gereken |
+  |---|---|---|---|---|
+  | 1,25 dB | 0,00 | 1,00 | 0,00 | 0,00 |
+  | 1,50 dB | 0,06 | 0,06 | 0,88 | 0,92 |
+  | 1,60 dB | 1,00 | 0,00 | 0,00 | 0,00 |
+  | 2,00 dB | 1,00 | 0,00 | 0,00 | 0,00 |
 
 ### E2. Kırpma aynı gücü verir mi (öncelik 1)
 
@@ -104,8 +155,18 @@ değil (DEC-28, kural 3).
   Yani sert kırpma sabit zarflı sinyalden 0,3 dB fazla güç çıkarıyor, ama bant içi kalitesi
   yaklaşık 16 dB daha kötü. Simülasyonda iki tasarımın düşük ve orta hızda başa baş çıkmasının
   nedeni bu: o hızlarda 8 dB'lik bir SDR yetiyor.
-- **Kabul.** −6 dB kırpmada: (a) P_kırpma − P_sabit, ölçülen eğriden yapılan öngörünün ±0,5 dB
-  içinde; (b) kırpılmış sinyalin SDR'si sabit zarflı sinyalinkinden en az 10 dB düşük.
+  Fark yükselteç biçimine göre değişiyor: kuru provada +0,1 dB (sert sınırlayıcı) ile +0,5 dB
+  (s = 1) arasında.
+- **Kabul.** −6 dB kırpmada, 24 dB sınırında, sekiz eşli kayıtla:
+  - **(a)** P_kırpma − P_sabit farkının ortalaması, ölçülen eğriden yapılan öngörünün ±0,2 dB
+    içinde. "Kırpma en az sabit zarf kadar güç verir" cümlesi yalnızca ortalama − 2·SE ≥ 0 ise
+    yazılır.
+  - **(b)** Kırpılmış sinyalin SDR'si sabit zarflı sinyalinkinden en az 10 dB düşük (sekiz eşli
+    farkın ortalaması; `clipping_chain_check`). **Bu, zincirin kontrolüdür, yükseltecin değil.**
+    Farkı yazılımdaki kırpma belirler; benzetilen bütün belleksiz yükselteçlerde 15–17 dB çıkıyor.
+    Yükselteçten önce bir sembol gecikmeli 0,2 genlikli bir yankı farkı yaklaşık 9 dB'ye indiriyor
+    (kısa prova): yankı sabit zarfın SDR'sini düşürür. Tutmazsa bu farktan yükselteç hakkında bir şey
+    söylenmez; önce zincirdeki yankı ve hatalar aranır, güçlü bellek de neden olabilir.
 
 ### E3. Belleksiz model yeterli mi (öncelik 1)
 
@@ -114,21 +175,45 @@ değil (DEC-28, kural 3).
 - **Ölçülen.** Her aile ve her sınır için: eğriden öngörülen izinli güç eksi süpürmeyle ölçülen.
   Dört sembol hızında tekrarlanır (Bölüm 6, Adım 5).
 - **Beklenen (kuru prova, Bölüm D).** Belleksiz bir yükselteçte fark ±0,1 dB içinde; Rapp eğrisine
-  uymayan bir yükselteçte (sert sınırlayıcı) de öyle. Yükselteçten önce bir sembol gecikmeli 0,2
+  uymayan yükselteçlerde (sert sınırlayıcı, kazanç genişlemesi) ölçülen eğriyle yapılan öngörü de
+  öyle. Yükselteçten önce bir sembol gecikmeli 0,2
   genlikli bir yankı varsa (güçlü bellek) fark −0,3 … −0,6 dB'ye çıkıyor. Yükselteçten sonraki
-  yankı ise farkı 0,15 dB'nin altında bırakıyor: çıkıştaki doğrusal süzgeç sorun değil.
-- **Kabul.** |öngörü − ölçüm| ≤ 0,3 dB ise o bant genişliğinde belleksiz model yeterli sayılır.
-  Aşılırsa bu bir bulgudur: çalışmanın modelinin o yükselteç için eksik olduğunu gösterir.
+  yankı ise farkı yaklaşık 0,15 dB'de bırakıyor: çıkıştaki doğrusal süzgeç güç öngörüsü için sorun
+  değil. Bant içi SDR'yi ise bozar (aşağıda).
+- **Kabul.** Her aile ve her sınır için öngörü − ölçüm farkının sekiz kayıt üzerindeki ortalaması
+  alınır. İstatistik, bu ortalamaların mutlak değerce **en büyüğüdür** (bütün aileler ve sınanan
+  bütün sınırlar). Tek bir kayda bakılmaz. Bu değer ≤ 0,2 dB ise o bant genişliğinde belleksiz model
+  yeterli sayılır. Bir satır bile ölçülememişse hüküm verilmez. Aşılırsa bu bir bulgudur: çalışmanın
+  modelinin o yükselteç için eksik olduğunu gösterir.
+- **Öngörü modeli** ölçülen eğrinin kendisidir (`table_chain`). Rapp uyumu yalnızca betimleme
+  içindir.
+- **Bant içi bozulma betimleyicidir.** Öngörülen ve ölçülen SDR yan yana raporlanır, hüküm
+  verilmez: eşik henüz bir kuru provadan türetilmedi. Kısa provada belleksiz yükselteçte fark
+  24 dB sınırında yaklaşık 0,1 dB, 30 dB sınırında sabit zarfta 0,7 dB'ye kadar çıkıyor. Ayrıca
+  kablolardaki ve radyodaki doğrusal yankı da ölçülen SDR'yi düşürür: yükselteçten bir sembol
+  sonra gelen 0,1 genlikli bir yankı sabit zarfın SDR'sini 24 dB'den 19 dB'ye indirir. Bu bir
+  yükselteç bozulması değildir. Karşılaştırma için radyonun yükselteçsiz SDR'si Adım 1'de ölçülür.
 
 ### E4. Tek yükselteçle dizi öykünmesi (öncelik 2)
 
 - **Soru.** D2, D2c, D3 ve D4 tasarımlarının eleman sinyalleri tek yükselteçten sırayla
   geçirilip yazılımda birleştirilirse, aydınlatma ve SINDR sıralaması simülasyondaki gibi mi?
 - **Varsayım.** Bütün elemanların yükselteci aynı ve elemanlar arasında kuplaj yok.
+- **Çalışma noktası.** Senaryo `s8_nadir_p2_k4` (8 × 8 dizi, 4 kullanıcı), hedef SINDR 3 dB,
+  sızıntı sınırı 24 dB. Ölçüme başlanmadan önce sabitlenmiştir.
 - **Beklenen (kuru prova, Bölüm E).** Tipik radyo varsayımlarıyla öykünme, doğrudan hesaptan
-  SINDR'de en çok 0,04 dB, aydınlatmada en çok 0,05 dB sapıyor.
+  SINDR'de en çok 0,05 dB, aydınlatmada en çok 0,05 dB sapıyor. **Bu sayılar vekil sinyal
+  ailelerinden gelir** (doğrusal, kırpılmış, sabit zarflı); çalışmanın ayarlanmış D2, D2c, D3 ve D4
+  tasarımları kuru provada denenmedi.
 - **Kabul.** Ölçülen çıkışlarla hesaplanan değerler, ölçülen eğriyle yapılan simülasyondan
-  SINDR'de en çok 0,3 dB, aydınlatmada en çok 0,2 dB sapar; tasarımların sıralaması aynıdır.
+  SINDR'de en çok 0,3 dB, aydınlatmada en çok 0,2 dB sapar.
+- **Sıralama testi** yalnızca aydınlatma için ve yalnızca simülasyonda birbirinden **0,4 dB'den
+  fazla** ayrılan tasarım çiftleri için yapılır. Bu çiftlerin ölçülen sırası simülasyondakiyle aynı
+  olmalıdır. SINDR sıralaması sınanmaz: tasarımlar aynı hedef SINDR'de karşılaştırılıyor, kalan
+  farklar anlamlı değildir.
+- **Hangi çiftler.** Bu çalışma noktasında D2 ile D3 arasındaki fark 0,01–0,02 dB'dir
+  (`results/c3/RESULTS.md`); bu çift sınanmaz. Çift listesi ölçümden önce güncel çalışma
+  sonuçlarından yeniden çıkarılır ve ölçüm günlüğüne yazılır.
 
 ### E5. DC akımı ve sinyal ailesi (öncelik 3, yalnızca AB sınıfı yükselteçle)
 
@@ -160,7 +245,10 @@ dB" ya da "1 dB sıkışma noktasına göre dB" olarak verilir. Watt cinsinden g
 
 **Süpürme.** Seviye sayısal olarak değiştirilir (tampon ölçeklenir); radyonun analog kazancı
 süpürme boyunca sabit kalır. Sızıntı oranının sınıra indiği seviye, komşu iki ölçüm arasında
-doğrusal ara değerle bulunur. 0,5 dB adımın hatası 0,001 dB'nin altında (kuru prova, Bölüm B).
+doğrusal ara değerle bulunur. Sızıntı eğrisi sınırı birden çok kez keserse **en düşük seviyedeki
+kesişim** alınır: sürüş artarken sınırın ilk aşıldığı yer. Öngörü ve süpürme aynı tanımı kullanır,
+kesişim sayısı raporlanır ve birden çoksa satır işaretlenir. 0,5 dB adımın hatası 0,001 dB'nin
+altında (kuru prova, Bölüm B).
 
 **Bant genişliği ölçekleme.** Çalışmanın senaryosu 30 MHz kanal kullanıyor. Kanal ile iki komşu
 kanalı görmek için kanalın üç katı gerekir; B210 bunu 30 MHz'te karşılayamaz. Ölçüm daha dar
@@ -171,7 +259,11 @@ kanalda yapılır:
 | 5 MS/s | 0,625 MBd | 0,78 MHz | 2,3 MHz |
 | 10 MS/s | 1,25 MBd | 1,56 MHz | 4,7 MHz |
 | 20 MS/s (ana ölçüm) | 2,5 MBd | 3,13 MHz | 9,4 MHz |
-| 40 MS/s | 5 MBd | 6,25 MHz | 18,8 MHz |
+| 40 MS/s (yedek: 30 MS/s) | 5 MBd (3,75) | 6,25 MHz (4,69) | 18,8 MHz (14,1) |
+
+40 MS/s her düzende mümkün olmayabilir. UHD el kitabı çift kanal kipinde saat hızını 30,72 MHz ile
+sınırlar. Tek B210'da bir verici ve bir alıcı kanalın bu kipe girip girmediği doğrulanmadı. Adım 1
+bunu denetler; 40 MS/s açılmazsa 30 MS/s kullanılır.
 
 Belleksiz bir yükselteçte sızıntı oranı bant genişliğine bağlı değildir. Bağlıysa bellek etkisi
 vardır; E3 tam bunu arar.
@@ -192,9 +284,9 @@ kanallar aynı genişlikte ve bitişik; dikdörtgen süzgeç; iki yandan kötü 
 
 | Özellik | USRP B210 | ADALM-Pluto |
 |---|---|---|
-| Frekans aralığı | 70 MHz – 6 GHz [Ö] | 325 MHz – 3,8 GHz [B] |
-| Anlık bant genişliği | 200 kHz – 56 MHz [B] | 20 MHz'e kadar [B] |
-| Dönüştürücü | 12 bit [Ö] | 12 bit [B] |
+| Frekans aralığı | 70 MHz – 6 GHz [Ö] | 325 MHz – 3,8 GHz [B] (Pluto dizin sayfası) |
+| Anlık bant genişliği | 200 kHz – 56 MHz [B] | 20 MHz'e kadar [B] (Pluto dizin sayfası) |
+| Dönüştürücü | 12 bit [Ö] | 12 bit [B] (Pluto verici sayfası) |
 | Verici çıkışı | 10 dBm'den fazla [Ö]; kapı sınırı +20 dBm [B] | başlık değeri 7 dBm [Ö] |
 | Alıcı girişine en çok | −15 dBm [B] (tepe mi ortalama mı yazmıyor; tepe sayıyoruz) | kart için değer yok; yonga için +2,5 dBm tepe [Ö] |
 | Döngü bağlantısı kuralı | en az 30 dB zayıflatma [B] | verici zayıflatması 10 dB'den az iken bağlanmaz [B] |
@@ -208,8 +300,7 @@ Somut parça numaraları, adetler, fiyatlar ve alım sırası: [`PARTS_LIST.md`]
 | Parça | Neden | Not |
 |---|---|---|
 | Deney yükselteci | Ölçülecek aygıt | Seçim ölçütleri 4.3'te |
-| SMA zayıflatıcılar: 10 dB (1 adet), 20 dB (1), 10 dB (2) | Alıcıyı korumak; vericiyi yükselteçten yalıtmak | İlk zayıflatıcı yükselteç çıkış gücünü taşımalı (en az 1 W) |
-| SMA kablolar (4 adet, kısa) ve 50 Ω sonlandırıcı (2 adet) | Bağlantı; açık uçları kapatmak | |
+| SMA zayıflatıcılar, sonlandırıcılar, kablolar | Alıcıyı ve yükselteç girişini korumak; açık uçları kapatmak | Adetler `PARTS_LIST.md` Bölüm 2'de: 30 dB, 20 dB, 2 × 10 dB, 6 dB, 3 dB; 4 sonlandırıcı; 4 kablo. İlk zayıflatıcı (30 dB) yükselteç çıkış gücünü taşımalı |
 | DC güç kaynağı, akım sınırlı | Yükselteci beslemek | Akım göstergesi E5 için gerekli |
 | İsteğe bağlı: spektrum analizörü ya da güç ölçer | Mutlak seviyeyi bir kez doğrulamak | Yoksa Bölüm 5'teki güvenlik payları daha önemli |
 | İsteğe bağlı: 10 MHz ortak referans | İki ayrı radyoyla ölçüm | Tek radyoyla gerekmez |
@@ -245,7 +336,10 @@ alternatif ZKL-1R5+ (1 GHz dolayında); seçim Adım 1'in sonucuna göre yapıl�
 
 Araştırmanın eklediği beşinci ölçüt: **yanlış bir kazanç ayarında radyonun verebileceği en yüksek
 güç, ön zayıflatıcıdan sonra yükseltecin giriş sınırını aşmamalı**; aşıyorsa kayıt betiğinde
-kazanca sabit bir üst sınır konur.
+kazanca sabit bir üst sınır konur (sayısı ve nasıl bulunacağı: Bölüm 5, kural 9).
+
+Adaylardan ikisi (ZX60-63GLN+ ve ZFL-1000LN+) ikinci ölçütü tutmuyor: doyum girişleri −14,0 ve
+−13,9 dBm.
 
 Laboratuvarda hâlihazırda bir yükselteç varsa, modelini yazın; ölçütlere göre birlikte bakarız.
 
@@ -268,19 +362,42 @@ Aşağıdaki sayılar örnektir; gerçek parçanın veri sayfasıyla yeniden hes
 Bu örnekte radyonun tepe çıkışı +7 dBm ediyor; bu, B210'un en büyük çıkışına yakın ve radyonun
 kendi bozulmasını artırır. Çözümler: ön zayıflatıcıyı 6 dB yapmak, daha yüksek kazançlı bir
 yükselteç seçmek ya da karakteristik sinyalini 1 dB yerine 0 dB sürmek. Hangisinin yettiğini
-Adım 1 ölçer.
+Adım 1 ölçer. **İlk iki çözüm verici kazancının üst sınırını değiştirir;** sınır yeniden hesaplanmadan
+RF açılmaz (Bölüm 5, kural 9).
 
-Sayısal seviye: doyum sürüşü tam ölçeğin 16 dB altına denk getirilir. Böylece en tepeli sinyal
-(Gauss, tepe/ortalama 10,8 dB) tam ölçeği aşmaz ve 12 bitlik dönüştürücünün çözünürlüğü yeter.
+Sayısal seviye: **doyum** sürüşü tam ölçeğin 16 dB altına denk getirilir. Bu iki geçişte yapılır:
+
+1. Kaba geçiş: 1 dB sıkışma noktası tam ölçeğin yaklaşık 17 dB altına getirilir.
+2. İnce geçiş: eğriden doyum seviyesi uydurulur ve verici kazancı, doyum −16 dB'ye gelecek biçimde
+   yeniden ayarlanır.
+
+Tek geçiş yetmez: yumuşak bir yükselteçte (s = 1) 1 dB noktası −17 dB'deyken doyum −11 dB'dedir ve
+karakteristik sinyalinin tepesi tam ölçeği 0,7 dB aşar. Tepesi tam ölçeğin 1 dB altından yüksek
+olan hiçbir tampon çalınmaz; `sweep_frame` böyle bir tamponu reddeder.
 
 Bu hesabı herhangi bir yükselteç için `scripts/c3_bench_levels.py` yapar (kazanç, 1 dB sıkışma,
-ön zayıflatıcı ve giriş sınırı verilir; seviyeleri, zayıflatmayı, gereken yalıtımı ve uyarıları
-yazar).
+ön zayıflatıcı ve giriş sınırı verilir; seviyeleri, zayıflatmayı, gereken yalıtımı, verici kapısı
+için üst sınırı, Adım 1'in zayıflatmasını ve uyarıları yazar). En yüksek sürüş, karakteristik
+sinyalinin tepesi ile Gauss süpürmesinin en üst seviyesinin tepesinden büyük olanıdır. Giriş sınırı
+(`--max-input`) verilmezse betik yükselteç hasarının denetlenmediğini söyler. Takılı zayıflatma
+`--fitted-attenuation` ile denetlenir.
 
 ### 4.5 Radyo düzeni ve yalıtım (sürüm 0.2)
 
-Verici sinyalinin radyonun içinden alıcıya sızan kopyası bozulmamıştır ve ölçümü olduğundan iyi
-gösterir. Adım 1'in koşulu (sızma, yükselteçli yolun en az 30 dB altında) şu yalıtımı ister:
+Verici sinyalinin radyonun içinden alıcıya sızan kopyası bozulmamıştır. Yükselteçli yoldan gelen
+sinyalle hangi fazda toplandığına göre ölçülen gücü **artırır ya da azaltır**; faz bilinmez. En kötü
+fazda izinli güçteki hata (24 dB sınırı, yeniden hesaplandı):
+
+| Sızma, yolun altında | Gauss | Sabit zarf | Oran (E1) |
+|---|---|---|---|
+| 30 dB | ±0,20 dB | ±0,18 dB | ±0,02 dB |
+| 36 dB | ±0,10 dB | ±0,09 dB | ±0,01 dB |
+| 40 dB | ±0,06 dB | ±0,06 dB | ±0,01 dB |
+| 50 dB | ±0,02 dB | ±0,02 dB | < 0,01 dB |
+
+Benzetimde sızma, yükselteçli yolla aynı gecikmededir; başka gecikme denenmedi. Adım 1'in koşulu
+sızmanın en az 30 dB altta olmasıdır; tek tek güçlerde ±0,1 dB isteniyorsa 36 dB gerekir. 30 dB
+koşulu şu yalıtımı ister:
 
     yalıtım ≥ 30 + ön zayıflatıcı + çıkış zayıflatması − kazanç      [dB]
 
@@ -290,39 +407,124 @@ Adaylarda 46–59 dB eder. B210 için üretici değeri yok; kullanıcı bildirim
 | Düzen | Yalıtım | Saatler | Durum |
 |---|---|---|---|
 | (a) Tek B210: verici A kanalı TX/RX, alıcı B kanalı RX2 | Ölçülecek | Ortak | İlk denenecek |
-| (b) İki B210: biri verici, biri alıcı | Sorun değil | Ayrı | (a) yetmezse |
-| (c) Pluto verici, B210 alıcı | Sorun değil | Ayrı, daha uzak | Yükselteç girişi için en güvenli |
+| (b) İki B210: biri verici, biri alıcı | Sorun değil | Ayrı | (a) yetmezse; önce saat işi (aşağıda) |
+| (c) Pluto verici, B210 alıcı | Sorun değil | Ayrı, daha uzak | Yükselteç girişi için en güvenli; önce saat işi (aşağıda) |
 
-(b) ve (c)'de iki radyonun örnekleme saatleri ayrıdır. Analiz frekans kaymasını kestirir, ama
-örnekleme saati kaymasını **henüz düzeltmez**; uzun kayıtlarda hizalama bozulur. İki çözüm var:
-iki B210'a ortak 10 MHz referans vermek ya da analize saat kayması düzeltmesi eklemek. İkincisi
-yazılmadı; DEC-28'in birinci kuralı gereği önce kuru provada sınanacak. Sızıntı oranı (güç
-spektrumundan hesaplanır) bu kaymadan etkilenmez; eğri ve bant içi kalite etkilenir.
+**(b) ve (c)'de iki radyonun saatleri ayrıdır ve analiz bu kaymaların ikisini de düzeltmez.**
+
+- **Taşıyıcı kayması.** Analiz yalnızca çerçeve başına yarım çevrime kadar olan kaymayı kestirir.
+  20 MS/s'de 35 328 örneklik çerçeve için bu 283 Hz'tir: 450 MHz'te 0,63 ppm. Ayrı iki radyoda
+  kayma bundan büyük olabilir. O durumda kestirim yanlış değere atlar ve bant içi kalite, güç ve
+  eğri anlamsız çıkar; sızıntı oranı ise olağan görünür.
+- **Örnekleme saati kayması.** Analiz çerçeveleri zamanda ortalar. Saat kayınca bu ortalama komşu
+  kanal gücünü siler ve **sızıntı oranı da olduğundan iyi çıkar**: 25 ppm'de 3–4 dB. Yalnızca saat
+  2 ppm kayarsa etkisi görülmez, ama onunla gelen taşıyıcı kayması yine sorundur.
+
+Analiz iki durumu da artık sezer ve kaydı **reddeder** (`CaptureError`). Düzeltmez. İki çözüm var:
+
+1. İki B210'a ortak 10 MHz referans vermek. Pluto için referans girişi araştırılmadı.
+2. Analize iki düzeltme eklemek: geniş aralıkta taşıyıcı kayması kestirimi ve örnekleme saati
+   kayması düzeltmesi. İkisi de yazılmadı. DEC-28'in birinci kuralı gereği önce kuru provada
+   sınanır.
+
+Bu iki yoldan biri tamamlanmadan iki radyolu ölçüm yapılmaz.
 
 ## 5. Güvenlik ve hasar önleme
 
+Seviyeler ve sınırlar seviye planından alınır:
+`scripts/c3_bench_levels.py --gain … --p1db … --pad … --max-input … --radio-worst 20`. Pluto verici
+ise `--radio-worst 10.4` yazılır.
+
 1. **Alıcı girişi.** B210'un hiçbir RF girişine −15 dBm'den fazla verilmez (UHD el kitabı,
-   kaynağı açılıp okundu). Tasarım hedefi: tepe en çok −25 dBm. Pluto kartı için sınır bulunamadı;
-   aynı hedef kullanılır.
+   kaynağı açılıp okundu). Tasarım hedefi: tepe en çok yaklaşık −25 dBm. Pluto kartı için sınır
+   bulunamadı; aynı hedef kullanılır.
 2. **Yükselteç çıkışı hiçbir zaman doğrudan alıcıya bağlanmaz.** İlk zayıflatıcı yükselteç
    çıkışına takılır ve çıkış gücünü taşıyacak güçtedir.
-3. **Ön zayıflatıcı.** Verici ile yükselteç arasında sabit bir zayıflatıcı durur. Yanlış bir
+3. **Adım 1'de zayıflatma (yükselteç yok).** Kural:
+
+       en yüksek verici çıkışı − anma zayıflatması + 1,5 dB ≤ −15 dBm
+
+   1,5 dB, zayıflatıcıların anma değerinden düşük çıkma payıdır. Verici B210 ise (+20 dBm) **en az
+   40 dB** (30 + 10) takılır; alıcıya en çok −18,5 dBm ulaşır. 30 dB yetmez: −8,5 dBm olur. Verici
+   Pluto ise (+10,4 dBm) en az 30 dB gerekir; −18,1 dBm ulaşır. **Bu kural yalnızca kablolu yolu
+   korur.** Radyonun içinden sızan gücü kural 15 sınırlar.
+4. **Toplam zayıflatma, DC verilmeden önce.** Yükselteç çıkışı ile alıcı arasındaki toplam
+   zayıflatma günlüğe yazılır ve seviye planının değeriyle karşılaştırılır:
+
+       toplam ≥ doyum çıkışı + 24,5 dB, 10 dB'lik adıma yukarı yuvarlanır, en az 30 dB
+
+   Hedef, alıcıda −25 dBm tepedir; 0,5 dB aşım kabul edilir. Betik aynı kuralı uygular.
+
+   ZFL-500LN+ için 40 dB, ZKL-1R5+ için 50 dB. Yalnızca 30 dB takılıysa ZKL-1R5+ alıcıya −9 dBm
+   verir. **İlk açılışta 10 dB fazlası takılır** (50 ve 60 dB); seviye beklendiği gibi çıkınca
+   fazlası RF ve DC kapalıyken sökülür. Takılı değer `--fitted-attenuation` ile denetlenir. İki
+   sayı tutmuyorsa DC verilmez.
+5. **Ön zayıflatıcı.** Verici ile yükselteç arasında sabit bir zayıflatıcı durur. Yanlış bir
    kazanç ayarında yükselteç girişine ulaşabilecek gücü sınırlar.
-4. **Sıra.** Önce zayıflatıcılar ve kablolar, sonra DC besleme, en son RF. Kapatırken tersi.
-5. **Besleme.** Akım sınırı veri sayfasındaki değerin biraz üstüne ayarlanır.
-6. **Açık uç bırakılmaz.** Kullanılmayan radyo kapıları 50 Ω ile kapatılır. Hiçbir şey ışımaz;
-   bu yüzden frekans izni gerekmez. Yine de laboratuvar kurallarını danışmana sorun.
-7. **Otomatik kazanç kapalı.** Alıcı kazancı elle ayarlanır ve bir süpürme boyunca değişmez.
-8. **Statik elektrik.** Yükselteç ve radyo girişlerine dokunmadan önce topraklanın.
-9. **Yükselteç girişi (sürüm 0.2).** Küçük yükselteçlerin giriş sınırı düşüktür (ör. +5 dBm) ve
-   radyo bunu aşabilir. Kayıt betiğinde verici kazancına sabit bir üst sınır konur; kazanç en
-   düşükten başlar.
-10. **Yüksüz çıkış yok (sürüm 0.2).** Yükselteç, çıkışına zayıflatıcı takılı değilken beslenmez
-    ve sürülmez. İlk zayıflatıcı (30 dB) yükselteçten hiç sökülmez.
-11. **Radyo ayarlanırken besleme kapalı (sürüm 0.2).** Frekans ya da örnekleme hızı değişirken
-    yükseltecin beslemesi kapalıdır. Pluto, taşıyıcı 100 MHz'den fazla değişince verici
+6. **Sıra.** Önce zayıflatıcılar ve kablolar, sonra kural 4'ün denetimi, sonra DC besleme, en son RF.
+   Kapatırken tersi.
+7. **Besleme.** Akım sınırı veri sayfasındaki değerin biraz üstüne ayarlanır.
+8. **Yüksüz çıkış yok.** Yükselteç, çıkışına zayıflatıcı takılı değilken beslenmez ve sürülmez. İlk
+   zayıflatıcı (30 dB) yükselteçten hiç sökülmez.
+9. **Verici kazancının üst sınırı.** Tam ölçekli bir tonun verici kapısındaki gücü şunu geçemez:
+
+       kapı gücü sınırı = yükseltecin giriş sınırı + ön zayıflatıcı − 3 dB
+
+   | Yükselteç | Ön zayıflatıcı | Kapı gücü sınırı | Planlanan tam ölçek |
+   |---|---|---|---|
+   | ZFL-500LN+ (+5 dBm) | 10 dB | +12 dBm | +8,3 dBm |
+   | ZFL-500LN+ (+5 dBm) | 6 dB | +8 dBm | +4,3 dBm |
+   | ZKL-1R5+ (+13 dBm, doğrulanmadı) | 10 dB | +20 dBm | +6,9 dBm |
+   | ZKL-1R5+ (+13 dBm, doğrulanmadı) | 6 dB | +16 dBm | +2,9 dBm |
+
+   **Kazanç karşılığı Adım 1'de bulunur.** Ölçümün yapılacağı frekansta, tam ölçekli tonla,
+   verici kapısının gücü kazanca karşı bir güç ölçer ya da spektrum analizörüyle ölçülür
+   (zayıflatıcı üzerinden; kural 15'in sırasıyla). Üst sınır, bu eğrinin kapı gücü sınırını
+   geçmediği en yüksek kazançtır ve ölçülmüş en yüksek kazancı geçmez. Değer günlüğe yazılır ve
+   kayıt betiğine konur. Kazanç en düşükten başlar.
+
+   **Ön zayıflatıcı ya da yükselteç değişirse üst sınır yeniden hesaplanır ve betikteki değer RF
+   açılmadan önce değiştirilir.** Örnek: ZFL-500LN+ için 10 dB ile bulunan +12 dBm, 6 dB'lik
+   zayıflatıcıyla yükseltece +6 dBm verir; giriş sınırı +5 dBm'dir. 3 dB'likle +9 dBm olur.
+
+   **Güç ölçer yoksa** alıcı, 40 dB'nin ardında göreli ölçer olarak kullanılır. Çıkış, kazanca karşı en
+   yüksek kazanca kadar kaydedilir; alıcı kazancı sabittir. En yüksek kazançtaki okuma +20 dBm sayılır
+   (kapı sınırı). Üst sınır, okumanın bundan 8 dB düşük olduğu en yüksek kazançtır (+12 dBm için;
+   +8 dBm için 12 dB düşük). Bu tarama yalnızca kural 15'in yalıtımı en az 45 dB ise yapılır. Kazanç
+   değerinden doğrudan hesap yapılmaz: güç kazançla bire bir düşseydi üst sınır 81,75 dB (+8 dBm için
+   77,75 dB) olurdu, ama bu varsayım doğrulanmadı. Çıkış katı en yüksek kazançta sıkışıyorsa 81,75 dB'de
+   kapıda +12 dBm'den fazlası vardır. Tarama yapılamıyorsa üst sınır bulunmuş sayılmaz. O zaman
+   ZFL-500LN+ yalnızca 16 dB ön zayıflatıcıyla (10 + 6) bağlanır: en kötü durumda +4 dBm alır.
+10. **Adım 2 üst sınırda durur.** Kazanç üst sınıra geldiği hâlde sıkışma görünmüyorsa artırma
+    durdurulur, RF kapatılır ve neden aranır (yanlış zayıflatma, alıcı ayarı, hizalama). Üst sınır
+    yükseltilmez.
+11. **Radyo ayarlanırken verici yolu yükselteçten ayrıdır.** Frekans ya da örnekleme hızı
+    değişirken verici kapısı yükselteçten sökülür ve 50 Ω ile sonlandırılır. Yükseltecin
+    beslemesini kapatmak yetmez: girişe gelen güç aynıdır ve giriş sınırının beslemesiz durumda
+    geçerli olup olmadığı bilinmiyor. Pluto, taşıyıcı 100 MHz'den fazla değişince verici
     kalibrasyonu yapar; bir forum yazısı bu sırada bir güç yükseltecinin bozulduğunu anlatır
     (arama özeti).
+12. **Açık uç bırakılmaz.** Kullanılmayan radyo kapıları 50 Ω ile kapatılır. Hiçbir şey ışımaz;
+    bu yüzden frekans izni gerekmez. Yine de laboratuvar kurallarını danışmana sorun.
+13. **Otomatik kazanç kapalı.** Alıcı kazancı elle ayarlanır ve bir süpürme boyunca değişmez.
+14. **Statik elektrik.** Yükselteç ve radyo girişlerine dokunmadan önce topraklanın.
+15. **Radyonun içinden sızan güç (tek radyo düzeni).** Vericinin bir kısmı, kablo takılı olmasa da
+    radyonun içinden alıcıya ulaşır. Kural 3'ün 40 dB'si buna karşı korumaz. Yalıtım 20 dB ise (4.5)
+    alıcıya +20 dBm'de 0 dBm, ZFL-500LN+ planının tam ölçeğinde (+8,3 dBm) −11,7 dBm ulaşır; ikisi de
+    −15 dBm sınırının üstündedir. Bu yüzden:
+
+    - Yalıtım ölçülmeden verici kapısının gücü **−20 dBm'i geçmez**. Yalıtım sıfır olsa bile alıcı
+      sınırının 5 dB altında kalınır. Güç ölçer yoksa verici kazancı en çok 40 dB'dir (en yüksek
+      değerin yaklaşık 50 dB altı; kazanç–güç ilişkisi doğrulanmadığı için pay bırakılmıştır).
+    - Yalıtım ölçüldükten sonra:
+
+          kapı gücü ≤ yalıtım − 25 dBm
+
+      Böylece sızma alıcıda −25 dBm'i geçmez. 4.5'teki yalıtım koşulunu (en az 46 dB) sağlayan bir
+      düzende bu, +20 dBm'e kadar sağlanır.
+    - Güç en düşük kazançtan başlanarak en çok 5 dB'lik adımlarla artırılır. Her adımda alıcıdaki
+      seviyeye bakılır; −25 dBm'e gelince durulur. 40 dB'lik kablolu yol takılıyken bu, kapıda +15 dBm
+      demektir. Güç ölçersiz tarama (kural 9) bunun tek istisnasıdır: orada sınır kural 3'ünkidir.
 
 ## 6. Ölçüm adımları
 
@@ -330,31 +532,62 @@ Her adımın sonunda bir "geçti / kaldı" koşulu var. Kalan adım geçilmeden 
 
 ### Adım 0. Yazılım ve kuru prova (donanım yok)
 
-- Depoyu kurun; `uv run python scripts/c3_bench_dryrun.py --quick` çalışmalı ve "all checks
-  passed" yazmalı (yaklaşık 3 dakika).
+- Depoyu kurun; `uv run python scripts/c3_bench_dryrun.py --quick` çalışmalı ve "Result: all …
+  checks of the table passed" satırını yazmalı (yaklaşık 3 dakika). Rapor, geçen denetimleri türüne
+  göre ayırır: bilinen doğruya karşı, iç tutarlılık (iki taraf aynı kodu paylaşır) ve reddedilmesi
+  gereken kayıtlar. Ölçütü olmayan satırları da sayar.
 - Radyo yazılımını kurun (UHD ya da pyadi-iio; Bölüm 13, soru 3).
 - **Geçti:** kuru prova geçer; radyo bilgisayarda görünür.
 
 ### Adım 1. Radyo tek başına (yükselteç yok)
 
-Bağlantı: verici → 30–40 dB zayıflatıcı → alıcı.
+Bağlantı: verici → zayıflatıcı → alıcı. Verici B210 ise **en az 40 dB** (30 + 10), Pluto ise en az
+30 dB (Bölüm 5, kural 3).
 
-**İlk ölçüm sızmadır (sürüm 0.2).** Zayıflatıcılı yol sökülür, verici ve alıcı kapıları 50 Ω ile
-kapatılır, verici planlanan seviyede çalışır ve alıcıda görülen seviye kaydedilir. Buradan
-yalıtım çıkar; 4.5'teki gereksinimle karşılaştırılır ve radyo düzeni seçilir. Bu adım yalnızca
-zayıflatıcı, sonlandırıcı ve kablo ister; yükselteç gerekmez.
+**Sıra** (Bölüm 5, kural 15). Planlanan seviye sızma bilinmeden kullanılmaz.
+
+1. **Düşük seviyede güç.** Verici kapısının gücü kazanca karşı, en düşük kazançtan −20 dBm'e kadar
+   ölçülür. Güç ölçer yoksa kazanç en çok 40 dB yapılır.
+2. **Sızma, bu düşük seviyede.** Önce kablolu yol takılıyken alıcıdaki seviye okunur. Sonra yol sökülür,
+   verici ve alıcı kapıları 50 Ω ile kapatılır ve seviye yeniden okunur. Alıcı ve verici kazançları iki
+   okumada aynıdır.
+
+       yalıtım = takılı zayıflatma + (kablolu okuma − sonlandırılmış okuma)      [dB]
+
+   İki okumanın farkı 10 dB'den azsa (yalıtım 50 dB dolayında ya da altında) sızma kablolu okumayı da
+   bozar ve sonuç güvenilir değildir. O zaman alıcının okuması ikinci radyoyla dBm'e bağlanır: ikinci
+   radyonun gücü ölçülür ve 40 dB üzerinden alıcıya verilir, bu radyonun vericisi kapalıdır.
+   Yalıtım = kapı gücü − sonlandırılmış okuma [dBm]. Bu yapılamıyorsa yalıtım bilinmiyor sayılır,
+   −20 dBm geçilmez ve (b) ya da (c) düzenine bakılır. Zayıflatma 40 dB'nin altına indirilmez
+   (kural 3). Sonlandırılmış okuma gürültü tabanından ayrılmıyorsa sonuç bir
+   alt sınırdır; öyle yazılır.
+3. **Karar.** Yalıtım 4.5'teki gereksinimle karşılaştırılır ve radyo düzeni seçilir. Sızma doğrusaldır:
+   planlanan seviyedeki sızma, planlanan kapı gücü eksi yalıtımdır.
+4. **Güç eğrisinin kalanı.** Kazanç 5 dB'lik adımlarla kural 15'in izin verdiği güce kadar artırılır.
+   Verici kazancının üst sınırı buradan bulunur (kural 9) ve yükselteç bağlanmadan önce kayıt betiğine
+   yazılır.
+
+Bu ölçümler yalnızca zayıflatıcı, sonlandırıcı ve kablo ister; yükselteç gerekmez.
 
 Ölçülenler ve koşullar:
 
 | Ölçüm | Koşul | Dayanak (kuru prova, Bölüm C) |
 |---|---|---|
-| Süreklilik: ardışık iki çerçeve aynı mı | ilinti > 0,999 | Örnek kaybı analizi bozar |
-| Her sinyalin sızıntı oranı, kullanılacak bütün seviyelerde | sınırdan en az 10 dB iyi (24 dB sınırı için ≥ 34 dB) | 34 dB'de her iki güçte −0,19 dB, oranda 0,00 dB; 28 dB'de −0,59 dB |
-| Radyonun kendi kazanç eğrisi | kullanılan aralıkta sıkışma < 0,1 dB | Radyonun sıkışması yükselteç eğrisine karışır |
-| Gürültü tabanı (verici kapalı) | doyum çıkışının en az 30 dB altında; taban çıkarılır | 30 dB ve taban çıkarmayla hata en çok 0,05 dB |
-| Vericiden alıcıya doğrudan sızma (iki kapı da sonlandırılmış) | yükselteçli yolun en az 30 dB altında | 30 dB'de güç hatası +0,1 dB (Bölüm 7) |
-| Alıcıdaki tepe seviye | tam ölçeğin 3–20 dB altında | Doyum çıkışı tam ölçeğin 40 dB altındaysa 30 dB sınırında −0,4 dB |
+| Süreklilik: ardışık çerçeveler aynı mı | ilinti en az 0,995 (gürültü payı çıkarılarak), toplam zaman kayması en çok yarım örnek; analiz tutmayan kaydı reddeder | Bir örnek kaybı ilintiyi 0,986'ya düşürüyor (kuru prova, Bölüm G) |
+| Gauss sinyalinin sızıntı oranı, kullanılacak bütün seviyelerde: 24 dB sınırı için | en az 34 dB | 34 dB'de her iki güçte −0,19 dB, oranda 0,00 dB; 28 dB'de −0,59 dB |
+| Aynısı, 30 dB sınırı için | en az 40 dB; tutmazsa 30 dB satırları betimleyici olur | 34 dB'li radyo 30 dB sınırında −0,3 dB hata yapıyor |
+| Radyonun kendi kazanç eğrisi | koşul yok, kaydedilir | Aşağıdaki not |
+| Radyonun yükselteçsiz bant içi SDR'si (sabit zarf) | koşul yok, kaydedilir | Doğrusal yankı SDR'yi düşürür (E3) |
+| 40 MS/s açılıyor mu (seçilen düzende) | açılmazsa 30 MS/s | Bölüm 3 |
+| Gürültü tabanı (verici kapalı) | doyum çıkışının en az 30 dB altında; taban çıkarılır | 30 dB ve taban çıkarmayla hata en çok 0,06 dB |
+| Vericiden alıcıya doğrudan sızma (iki kapı da sonlandırılmış) | yükselteçli yolun en az 30 dB altında | 30 dB'de güç hatası en kötü fazda ±0,2 dB, 36 dB'de ±0,1 dB (4.5) |
+| Alıcıdaki tepe seviye | tam ölçeğin 3–20 dB altında; `full_scale` verilirse analiz taşan kaydı reddeder, bu yüzden her kayıtta verilir | Doyum çıkışı tam ölçeğin 40 dB altındaysa 30 dB sınırında −0,4 dB |
 | Tekrarlanabilirlik: aynı kayıt 10 kez | güç dağılımı < 0,05 dB | |
+
+**Radyonun sıkışması.** Sürüm 0.2 burada "sıkışma < 0,1 dB" diyordu. Bu koşul kaldırıldı, çünkü
+sızıntı koşuluyla uyuşmuyordu. Benzetimdeki sıkışma yasasıyla 34 dB sızıntı oranı ortalama seviyede
+yaklaşık 0,4 dB, tepede 3 dB sıkışma demektir; 40 dB ise 0,2 ve 1,6 dB. Belirleyici koşul sızıntı
+oranıdır. Sıkışma eğrisi yalnızca kaydedilir.
 
 - **Geçti:** bütün koşullar sağlanır. Sağlanmayan koşul için önce verici kazancı düşürülür.
 - Aynı adım Pluto ile de yapılır; iki radyodan iyisi seçilir, diğeri çapraz kontrol için kalır.
@@ -363,18 +596,35 @@ zayıflatıcı, sonlandırıcı ve kablo ister; yükselteç gerekmez.
 
 Bağlantı: verici → ön zayıflatıcı → yükselteç → zayıflatıcılar → alıcı (Bölüm 4.4'teki şema).
 
-1. Verici kazancı en düşükte başlar.
-2. Gauss sinyali tam ölçeğin 16 dB altında çalınır; kazanç eğrisi çıkarılır.
-3. Verici kazancı 2 dB adımlarla artırılır; eğride 1 dB sıkışma noktası tam ölçeğin yaklaşık
-   17 dB altında görününce durulur.
-4. Alıcı kazancı, kayıttaki tepe tam ölçeğin 6–10 dB altında olacak biçimde ayarlanır.
-5. Ayarlar kaydedilir ve sonraki adımlarda değiştirilmez.
+Bağlamadan önce: üst sınır betikte yazılı mı ve takılı ön zayıflatıcı ile yükselteç için mi
+hesaplandı (kural 9), toplam zayıflatma seviye planına uyuyor mu
+(kural 4)? İkisi de günlüğe yazılmadan DC verilmez.
 
-- **Geçti:** verilerdeki en büyük sürüş doyumun en az 6 dB üstünde; hiçbir kayıt kırpılmıyor.
+1. Verici kazancı en düşükte başlar.
+2. Gauss sinyali, ortalaması tam ölçeğin 16 dB altında çalınır; kazanç eğrisi çıkarılır.
+3. Verici kazancı 2 dB adımlarla artırılır; eğride 1 dB sıkışma noktası tam ölçeğin yaklaşık
+   17 dB altında görününce durulur. **Üst sınıra gelindiyse ve sıkışma görünmüyorsa durulur, RF
+   kapatılır, nedeni bulunur** (kural 10).
+4. İnce geçiş: eğriden doyum uydurulur; verici kazancı, doyum tam ölçeğin 16 dB altına gelecek
+   biçimde yeniden ayarlanır. Üst sınır burada da geçerlidir. Üst sınıra takılırsa doyum tam ölçeğe
+   daha yakın bırakılır; tampon tepesinin −1 dB kuralı geçerlidir. Örnek: s = 1 ise ZFL-500LN+ ve 10 dB
+   ön zayıflatıcı için tam ölçek +13,0 dBm olmalıdır, üst sınır +12 dBm'dir (`PARTS_LIST.md`, Ek A,
+   2. komut); doyum −15 dB'de kalır. Uyum reddedilirse (Bölüm 10) 1 dB
+   noktası kullanılır ve tampon tepesi −1 dB sınırı ayrıca denetlenir.
+5. Alıcı kazancı, kayıttaki tepe tam ölçeğin 6–10 dB altında olacak biçimde ayarlanır.
+6. Ayarlar kaydedilir ve sonraki adımlarda değiştirilmez.
+
+- **Geçti:** verilerdeki en büyük sürüş doyumun en az 6 dB üstünde; hiçbir kayıt kırpılmıyor;
+  çalınan hiçbir tamponun tepesi tam ölçeğin 1 dB altından yüksek değil.
 
 ### Adım 3. Yükselteç eğrisi
 
 - Gauss sinyali, ortalama sürüş doyumun 1 dB üstünde, 8192 sembol, 4 tekrar, 8 ayrı sinyal.
+- Sinyal, süpürmelerdeki pilotla aynı çerçevede gönderilir (`frame_curve`). Böylece eğri ve süpürme
+  aynı küçük sinyal kazancına başvurur.
+- **`frame_curve`'e `full_scale` her zaman verilir.** Alıcı taşması sıkışan bir yükselteç gibi görünür
+  ve Rapp uyumunun denetimi onu yakalamaz: benzetimde tam ölçeğin 1,3 katındaki bir doyum çıkışı
+  öngörülen gücü 0,9 dB düşürdü ve uyum yine "yeterli" çıktı.
 - Çıkanlar: genlik ve faz eğrisi; modelsiz 1 dB sıkışma noktası; Rapp uyumu (s, doyum, faz terimi).
 - **Kontrol:** ölçülen 1 dB sıkışma noktası ile veri sayfası arasındaki fark. Mutlak güç
   ölçmüyorsak yalnızca kazanç ve eğri biçimi karşılaştırılır.
@@ -383,17 +633,24 @@ Bağlantı: verici → ön zayıflatıcı → yükselteç → zayıflatıcılar 
 ### Adım 4. Süpürmeler (E1 ve E2)
 
 - Sinyaller: Gauss, sabit zarf, kırpma −6, −3, 0, +3 dB. Her biri 4096 sembol.
-- Her sinyal için 8 bağımsız örnek; her örnek için 19 seviye (0,5 dB adım, beklenen izinli
-  seviyenin 5 dB altından 4 dB üstüne).
-- Her seviyede 5 çerçeve kaydedilir. Toplam yaklaşık 900 kayıt; asistanın tahminiyle 10–15 dakika.
-- Her süpürmenin başında ve sonunda verici kapalı bir gürültü kaydı alınır.
+- Her sinyal için 8 bağımsız örnek. Her örnek için **iki sınırı birden kapsayan tek bir süpürme**:
+  30 dB sınırında öngörülen seviyenin 2 dB altından 24 dB sınırında öngörülen seviyenin 2 dB
+  üstüne, 0,5 dB adımla (`sweep_levels`). Öngörüler Adım 3'ün eğrisinden gelir.
+- Seviye sayısı yükselteç eğrisine bağlı: s = 1 için 19–20, s = 2 için 15–17, s = 3 ve daha sert
+  eğriler için 13–16. Toplam: 6 sinyal × 8 örnek × 13–20 seviye ≈ 640–950 kayıt. Her seviyede
+  5 çerçeve kaydedilir. Asistanın tahminiyle 10–15 dakika.
+- Süpürme bir sınırı kesmezse pencere o yönde 2 dB uzatılır ve süpürme yinelenir. Üstte sınır,
+  tampon tepesinin −1 dB kuralıdır.
+- Her süpürmenin başında ve sonunda verici kapalı bir gürültü kaydı alınır (en az iki çerçeve,
+  tercihen beş).
 - **Sonuç:** E1 ve E2'nin kabul ölçütleri (Bölüm 2).
 
 ### Adım 5. Öngörü ve bant genişliği taraması (E3)
 
 - Adım 3'ün eğrisinden her sinyal ve sınır için izinli güç öngörülür; Adım 4'ün ölçümüyle
   karşılaştırılır.
-- Adım 3 ve 4, 5, 10 ve 40 MS/s örnekleme hızlarında tekrarlanır.
+- Adım 3 ve 4, 5, 10 ve 40 MS/s örnekleme hızlarında tekrarlanır. 40 MS/s seçilen radyo düzeninde
+  açılmıyorsa (Adım 1) yerine 30 MS/s kullanılır ve E3'ün bant genişliği aralığı 4,7 MHz'te biter.
 - **Sonuç:** E3'ün kabul ölçütü, her bant genişliği için ayrı.
 
 ### Adım 6. Dizi öykünmesi (E4)
@@ -411,13 +668,15 @@ Bağlantı: verici → ön zayıflatıcı → yükselteç → zayıflatıcılar 
 
 ### Çapraz kontroller
 
-- Adım 3 ve 4, ikinci radyoyla (Pluto) bir kez tekrarlanır. Aynı yükselteç için iki radyo aynı
-  sonucu vermeli (fark en çok 0,3 dB).
+- Adım 3 ve 4, ikinci radyoyla (Pluto; verici ve alıcı aynı cihaz) bir kez tekrarlanır. Aynı
+  yükselteç için iki radyo aynı sonucu vermeli (fark en çok 0,3 dB).
 - Bir süpürme ertesi gün tekrarlanır.
 
 ## 7. Ön koşullar ve belirsizlik
 
-Kuru provanın gösterdiği (Rapp s = 2; ayrıntı `results/c3/bench_dryrun.md`, Bölüm B–D):
+Kuru provanın gösterdiği (Rapp s = 2; ayrıntı `results/c3/bench_dryrun.md`, Bölüm B–D). Sızma
+satırları yeni kodla yeniden hesaplandı; ötekiler sürüm 0.2'nin tam provasından alındı ve tam prova
+yenilenince karşılaştırılacak:
 
 **Kayıt uzunluğu.** Tek bir sinyal çiftinden bulunan oranın standart sapması:
 
@@ -441,15 +700,20 @@ değil, radyonun kusurları belirleyecek.
 | Radyo tek başına 30 dB'de sızdırıyor | −0,39 dB | −0,39 dB | 0,00 dB |
 | Radyo tek başına 34 dB'de sızdırıyor (sınırdan 10 dB iyi) | −0,19 dB | −0,19 dB | 0,00 dB |
 | Radyo tek başına 40 dB'de sızdırıyor | −0,08 dB | −0,08 dB | 0,00 dB |
-| Vericiden alıcıya sızma, yolun 30 dB altında | +0,11 dB | +0,10 dB | −0,01 dB |
-| Vericiden alıcıya sızma, yolun 40 dB altında | +0,03 dB | +0,03 dB | 0,00 dB |
+| Vericiden alıcıya sızma, yolun 30 dB altında, en kötü faz | ±0,20 dB | ±0,18 dB | ±0,02 dB |
+| Aynısı, 36 dB altında | ±0,10 dB | ±0,09 dB | ±0,01 dB |
+| Aynısı, 40 dB altında | ±0,06 dB | ±0,06 dB | ±0,01 dB |
 | Faz gürültüsü 3°, görüntü −30 dB, kazanç kayması 0,5 dB (her biri) | ≤ 0,01 dB | ≤ 0,01 dB | ≤ 0,01 dB |
 | DC ofseti doyumun 40 dB altında | +0,03 dB | +0,02 dB | 0,00 dB |
 | "Tipik radyo" (bütün varsayımlar birlikte) | −0,03 dB | −0,02 dB | +0,01 dB |
 
 30 dB sınırında aynı kusurlar daha çok etkiler: 8 bitlik verici dönüştürücü ya da alıcıda tam
 ölçeğin 40 dB altında kalan seviye Gauss gücünü 0,4 dB düşürür; 34 dB'de sızdıran radyo her iki
-gücü 0,3 dB düşürür.
+gücü 0,3 dB düşürür. Bu son durum E3'ün 0,2 dB eşiğini aşar; ölçüm kuralı onu zaten dışarıda
+bırakır: 34 dB'lik bir radyoyla 30 dB sınırı sınanmaz (Bölüm 2).
+
+**Vericinin gürültüsü.** Seviye sayısal olarak düşürülünce vericinin gürültü tabanı düşmez; düşük
+seviyelerde göreli olarak büyür. Kuru prova bunu artık böyle benzetiyor.
 
 **Okuma.** İki gücün oranı (E1) radyo kusurlarına neredeyse duyarsız: radyonun bozulması iki
 sinyali aynı miktarda etkiliyor. Tek tek güçler ve onlara dayanan E3 karşılaştırması daha
@@ -461,11 +725,12 @@ sıkışmadır; gerçek radyonun bozulması faz da içerebilir ve yükselteçink
 Bu yüzden 10 dB'lik pay bir alt sınırdır; Adım 1'de daha fazlası varsa daha iyi.
 
 **Vericiden alıcıya sızma.** Aynı radyoda gönderip alırken vericinin bir kısmı yükselteçten
-geçmeden alıcıya ulaşır. Bu, doğrusal bir kopyadır ve kazanç eğrisini büker. Yolun 30 dB altında
-bir sızma: uydurulan s değerini 1,95'ten 1,83'e, doyum sürüşünü 0,14 dB, fazı 2,8° kaydırıyor;
-izinli güçleri 0,1 dB artırıyor; ölçülen eğriyi doğrudan model alan öngörü ise 0,01 dB içinde
-kalıyor. 40 dB altında etkiler bunun üçte biri. Bu yüzden Adım 1 sızmayı ölçer ve en az 30 dB
-pay ister.
+geçmeden alıcıya ulaşır. Bu, doğrusal bir kopyadır ve kazanç eğrisini büker. Etkinin yönü sızmanın
+fazına bağlıdır. Kısa provada 30 dB altındaki sızma uydurulan s değerini 0° fazda 1,95'ten 1,80'e
+indiriyor, 180° fazda 2,14'e çıkarıyor; doyum sürüşünü ±0,24 dB kaydırıyor. İzinli güçlerdeki hata
+4.5'teki tablodadır. Ölçülen eğriyi doğrudan model alan öngörü aynı sızmayı içerdiği için süpürmeyle
+uyuşur (0,02 dB içinde): **E3 sızmayı göstermez.** Bu yüzden Adım 1 sızmayı ayrıca ölçer ve en az
+30 dB pay ister.
 
 **"Tipik radyo" varsayımı.** Kuru provadaki tipik değerler (gürültü, faz gürültüsü, görüntü,
 ofset) varsayımdır, hiçbir cihazın ölçülmüş değeri değildir. Gerçek değerleri Adım 1 verir;
@@ -486,32 +751,47 @@ kuru prova o değerlerle yeniden koşturulur.
 
 ## 9. Analiz ve yazılım
 
-**Yazıldı ve sınandı** (`src/satisac/bench.py`, 31 test; `scripts/c3_bench_dryrun.py`):
+**Yazıldı ve sınandı** (`src/satisac/bench.py`, 48 test işlevi; `scripts/c3_bench_dryrun.py`):
 
 | İşlev | Ne yapar |
 |---|---|
-| `probe_wave`, `sweep_frame` | Ölçüm sinyallerini ve pilotlu çerçeveyi üretir |
-| `align`, `unframe` | Kaydı hizalar; pilottan gecikme, faz ve kazancı bulur |
+| `probe_wave`, `sweep_frame` | Ölçüm sinyallerini ve pilotlu çerçeveyi üretir; tepesi −1 dB'yi aşan tamponu reddeder |
+| `align`, `unframe` | Kaydı hizalar; pilottan gecikme, faz ve kazancı bulur; örnek kaybını, saat kaymasını ve çözülemeyen taşıyıcı kaymasını sezip kaydı reddeder; `unframe` iki çerçeveden kısa kaydı da reddeder (kayma orada görülemez) |
+| `check_overload` | Alıcı taşmasını tam ölçeğe yakın örneklerin oranından bulur; `full_scale` verilirse `measure_frame` ve `frame_curve` taşan kaydı reddeder. Verilmezse `measure_frame` satıra `overload_checked = False` yazar |
 | `measure_frame` | Çıkış gücü, sızıntı oranı, bant içi SDR; gürültü tabanını çıkarır |
-| `gain_curve`, `compression_point` | Genlik ve faz eğrisi; modelsiz 1 dB sıkışma noktası |
-| `fit_characteristic`, `table_chain` | Rapp uyumu; ya da ölçülen eğrinin kendisini model yapar |
+| `frame_curve`, `gain_curve`, `compression_point` | Genlik ve faz eğrisi (pilot kazancına göre); modelsiz 1 dB sıkışma noktası |
+| `fit_characteristic`, `table_chain` | Rapp uyumu ve uyumun yeterli olup olmadığı; ya da ölçülen eğrinin kendisini model yapar |
 | `predict` | Bir eğriden izinli gücü öngörür (E3) |
-| `permitted_from_sweep` | Süpürmeden izinli gücü bulur (E1, E2) |
+| `sweep_levels`, `permitted_from_sweep` | İki sınırı kapsayan seviyeler; süpürmeden izinli güç, SDR ve kesişim sayısı (E1, E2) |
+| `ratio_verdict`, `clipping_verdict`, `clipping_chain_check`, `model_verdict` | E1, E2 (a ve b) ve E3'ün kabul hükümleri |
 | `sequential_array`, `evaluate_output` | Tek zincirle dizi öykünmesi ve değerlendirme (E4) |
 | `Chain` | Benzetilmiş zincir; kuru prova için |
 
-Kasıtlı hata denemesi: analiz koduna tek tek konan 16 hatanın 16'sını testler yakaladı
-(`docs/c3/VALIDATION.md`, Bölüm 6). Benzetilmiş zincirin kendisi bu denemenin dışında.
+Analiz bir kaydı reddederse `CaptureError` verir ve nedenini yazar. O kayıt kullanılmaz; neden
+giderilir ve kayıt yinelenir.
+
+Kasıtlı hata denemesi (sürüm 0.2'nin koduyla): analiz koduna tek tek konan 16 hatanın 16'sını
+testler yakaladı (`docs/c3/VALIDATION.md`, Bölüm 6). Benzetilmiş zincirin kendisi bu denemenin
+dışında. Deneme sürüm 0.3'ün koduyla henüz yinelenmedi.
 
 **Yazılacak** (donanım ve yazılım yanıtlarınızdan sonra):
 
 - Yakalama betiği: çerçeveleri radyoya yükler, kaydeder, bilgileri yazar (B210 ve Pluto için).
+  Kapı gücü sınırını günlükteki ön zayıflatıcı ve giriş sınırından kendisi hesaplar; biri
+  değişmiş, kazanç karşılığı yenilenmemişse RF'i açmaz (kural 9).
 - Ölçüm raporu betiği: kayıtları okur, Bölüm 2'deki kabul satırlarını üretir.
 - E4 için eleman sinyallerini dışa aktaran betik.
-- Örnekleme saati kayması düzeltmesi (iki ayrı radyo kullanılırsa; 4.5) ve sızmanın yazılımda
-  çıkarılması seçeneği. İkisi de önce kuru provaya eklenir ve orada sınanır.
+- Sızmanın yazılımda çıkarılması seçeneği. Önce kuru provaya eklenir ve orada sınanır.
 
-Seviye planı hesabı yazıldı: `scripts/c3_bench_levels.py` (yalnızca aritmetik; 3 test).
+**İki ayrı radyoyla ölçümden önce zorunlu** (4.5; ortak referans yoksa ikisi de):
+
+1. Geniş aralıkta taşıyıcı kayması kestirimi (çerçeve başına yarım çevrimin ötesi).
+2. Örnekleme saati kaymasının kestirilip düzeltilmesi; çerçeveler ortalanmadan önce.
+
+İkisi de yazılmadı. Kuru provaya eklenip orada sınanmadan iki radyolu ölçüm yapılmaz.
+
+Seviye planı hesabı yazıldı: `scripts/c3_bench_levels.py` (yalnızca aritmetik; 9 test
+işlevi).
 
 Bu betikler burada donanımla denenemez. İlk çalıştırmayı sizinle birlikte yapacağız; hatalar
 o zaman çıkar.
@@ -520,15 +800,16 @@ o zaman çıkar.
 
 | Risk | Belirti | Önlem |
 |---|---|---|
-| Radyonun kendi bozulması sınıra yakın | Adım 1'de sızıntı payı < 10 dB | Verici kazancını düşür; daha yüksek kazançlı yükselteç; ön zayıflatıcıyı küçült |
-| Alıcı girişi zarar görür | — | Bölüm 5; ilk bağlantıda en yüksek zayıflatma |
-| Örnek kaybı (USB) | Süreklilik koşulu tutmaz | Örnekleme hızını düşür; kaydı kısalt |
+| Radyonun kendi bozulması sınıra yakın | Adım 1'de sızıntı payı < 10 dB | Verici kazancını düşür; daha yüksek kazançlı yükselteç; ön zayıflatıcıyı küçült. Ön zayıflatıcı ya da yükselteç değişirse üst sınır yeniden hesaplanır ve betikteki değer RF açılmadan önce değiştirilir (kural 9) |
+| Alıcı girişi zarar görür | — | Bölüm 5, kural 3, 4 ve 15: Adım 1'de en az 40 dB (B210); yalıtım ölçülmeden kapı gücü en çok −20 dBm; toplam zayıflatma DC'den önce yazılıp denetlenir; ilk açılışta 10 dB fazlası |
+| Örnek kaybı (USB) | Analiz kaydı reddeder ("samples were lost") | Örnekleme hızını düşür; kaydı kısalt |
 | Yükselteç ısınır, kazanç kayar | Pilot kazancı süpürme boyunca değişir | Pilot bunu düzeltir; kayma 0,5 dB'yi aşarsa bekleme süresi eklenir |
 | Yükselteçte bellek etkisi | E3 farkı bant genişliğiyle büyür | Bu bir bulgudur; dar bantta ölçüm geçerli kalır |
-| Rapp eğrisi uymuyor (kazanç genişlemesi) | Uyum hatası > 0,2 dB | Ölçülen eğri doğrudan model olarak kullanılır (`table_chain`) |
-| Vericiden alıcıya sızma | Adım 1'de pay < 30 dB | Radyo düzenini değiştir (4.5); ayrı radyo ve ortak referans ya da saat düzeltmesi |
-| İki radyonun saatleri ayrı | Hizalama uzun kayıtta bozulur; bant içi kalite kötü görünür | Ortak 10 MHz; ya da analizde saat kayması düzeltmesi (yazılmadı) |
-| Yanlış kazanç ayarı yükselteci bozar | — | Bölüm 5, kural 9–11; ön zayıflatıcı; betikte üst sınır |
+| Rapp eğrisi uymuyor (kazanç genişlemesi) | Pilot seviyesinin üstündeki herhangi bir genlikte uyum hatası > 0,2 dB ya da > 1° | Uyum reddedilir. Öngörü zaten ölçülen eğriyle yapılır (`table_chain`); Rapp değerleri raporda "uymadı" diye yazılır |
+| Sızıntı eğrisi sınırı birden çok kez keser | Kesişim sayısı > 1 | En düşük seviyedeki kesişim alınır, satır işaretlenir |
+| Vericiden alıcıya sızma | Adım 1'de pay < 30 dB | Radyo düzenini değiştir (4.5); ayrı radyo ve ortak referans ya da Bölüm 9'daki iki düzeltme |
+| İki radyonun saatleri ayrı | Analiz kaydı reddeder (taşıyıcı ya da zaman kayması) | Ortak 10 MHz; ya da taşıyıcı ve saat düzeltmeleri (ikisi de yazılmadı; Bölüm 9) |
+| Yanlış kazanç ayarı yükselteci bozar | — | Bölüm 5, kural 5 ve 9–11: ön zayıflatıcı; ölçülmüş kapı gücünden üst sınır; Adım 2 üst sınırda durur; ayarda verici yolu ayrık |
 | Uygun yükselteç bulunamaz ya da geç gelir | — | Laboratuvardaki herhangi bir kazanç bloğuyla Adım 0–3 yapılır |
 | Sonuç modeli çürütür | E1 ya da E3 kalır | Sonuç olduğu gibi raporlanır; eşik değiştirilmez |
 
@@ -559,7 +840,7 @@ Parça tedarik süresi bilinmiyor; takvim parçalar geldiğinde başlar. Adım 0
 | Ölçüm günlüğü | Siz |
 | Kayıtların analizi ve rapor | Birlikte: betik üretir, siz ve asistan okur |
 | Kabul ölçütlerinin onayı, laboratuvar ve bütçe | Danışman |
-| Planın bağımsız incelemesi | Asistan, 25 Aralık'tan sonra ayrı gözden geçirenlerle |
+| Planın bağımsız incelemesi | Yapıldı; bulguları sürüm 0.3'te |
 
 ## 13. Sizden beklenen kararlar ve kontroller
 
@@ -581,6 +862,10 @@ Parça tedarik süresi bilinmiyor; takvim parçalar geldiğinde başlar. Adım 0
       açıp okudu: "Never apply more than -15 dBm of power into any RF input").
 - [ ] Pluto'nun alıcı giriş sınırını veri sayfasından bulun (kart için değer bulunamadı).
 - [ ] `PARTS_LIST.md` Bölüm 8'deki sipariş öncesi kontrol listesini izleyin.
+- [ ] Yükseltecin giriş sınırı beslemesiz durumda da geçerli mi? Veri sayfasında arayın; yazmıyorsa
+      üreticiye sorun.
+- [ ] Bölüm 5'teki üç sayıyı ölçümden önce günlüğe yazın: yalıtım, toplam zayıflatma ve verici
+      kazancının üst sınırı (hangi ön zayıflatıcı ve yükselteç için olduğuyla birlikte).
 - [ ] Seçilen yükseltecin kazancını, 1 dB sıkışma noktasını, en büyük giriş gücünü, besleme
       gerilimini ve akımını veri sayfasından yazın; Bölüm 4.4'ü o sayılarla yeniden hesaplayalım.
 - [ ] Laboratuvarda kablolu RF ölçümü için bir kural ya da izin gerekip gerekmediğini sorun.
@@ -591,7 +876,7 @@ Parça tedarik süresi bilinmiyor; takvim parçalar geldiğinde başlar. Adım 0
 Sürüm 0.2'de açılıp okunanlar (ayrıntı ve adresler `PARTS_LIST.md` Bölüm 7 ve 11'de): UHD el
 kitabının B200/B210 sayfasının kaynağı (giriş sınırı, döngü kuralı, kapı tablosu, bant genişliği,
 saat, referans girişi), UHD sürücü kodundaki kazanç aralıkları, Analog Devices'in Pluto verici
-belgesi, pyadi-iio kaynak kodu.
+belgesi ve Pluto dizin sayfası (aralık ve bant genişliği), pyadi-iio kaynak kodu.
 
 Aşağıdakilerin hiçbiri tam metin okunmadı; bilgiler arama özetlerinden alındı.
 
@@ -616,14 +901,18 @@ Bellekten yazılan ve doğrulanmamış: B210 ve Pluto'nun aynı alıcı-verici a
  ── USB ────┤                                                               │
             └─────┬───────────────────────────────────────────────────▲────┘
                   │                                                   │
-          [ön zayıflatıcı 6–10 dB]                      [zayıflatıcılar, toplam 30–50 dB]
+          [ön zayıflatıcı 6–10 dB]                      [zayıflatıcılar: seviye planının değeri]
                   │                                                   │
                   └──────────► [ deney yükselteci ] ──────────────────┘
                                        ▲
                                  DC kaynağı (akım sınırlı)
 ```
 
-Adım 1'de yükselteç ve ön zayıflatıcı yoktur: verici → zayıflatıcılar → alıcı.
+Zayıflatıcıların toplamı: ZFL-500LN+ için 40 dB, ZKL-1R5+ için 50 dB; ilk açılışta 10 dB fazlası.
+Başka bir yükselteçte seviye planı hesaplanır; 30 dB'nin altına inilmez.
+
+Adım 1'de yükselteç ve ön zayıflatıcı yoktur: verici → zayıflatıcılar → alıcı. Verici B210 ise en az
+40 dB.
 
 ## Ek B. Bir kaydın işlenmesi (kısa)
 
@@ -636,9 +925,13 @@ wave = bench.probe_wave("ce", 4096, np.random.default_rng(3))
 fr = bench.sweep_frame(wave, level_dbfs=-17.5, pilot_dbfs=-36.0)
 
 # fr.buffer radyoda sürekli çalınır; `capture` en az beş çerçevelik kayıttır,
-# `noise_capture` verici kapalıyken alınan kayıttır
-row = bench.measure_frame(capture, fr, wave, noise_capture)
-# row: çıkış gücü, sızıntı oranı, bant içi SDR, pilot kazancı
+# `noise_capture` verici kapalıyken alınan, en az iki çerçevelik kayıttır;
+# `full_scale` alıcı dönüştürücüsünün tam ölçeğidir (ör. 12 bitlik tamsayı örneklerde 2048)
+row = bench.measure_frame(capture, fr, wave, noise_capture, full_scale=2048.0)
+# (`frame_curve` da aynı `full_scale` değerini alır; verilmezse taşma denetlenmez)
+# row: çıkış gücü, sızıntı oranı, bant içi SDR, pilot kazancı, tepe seviye;
+# bozuk kayıtta bench.CaptureError verir ve nedenini yazar
 ```
 
-Bir süpürmenin satırlarından izinli güç: `bench.permitted_from_sweep(rows, 24.0)`.
+Bir süpürmenin satırlarından izinli güç: `bench.permitted_from_sweep(rows, 24.0)`. Sekiz çiftin
+oranından E1'in hükmü: `bench.ratio_verdict(oranlar, ongorulen)`.

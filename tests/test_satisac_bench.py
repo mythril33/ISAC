@@ -1,5 +1,7 @@
 """Bench measurement chain: every analysis step against a simulated chain with known truth."""
 
+from dataclasses import dataclass
+
 import numpy as np
 import pytest
 
@@ -151,6 +153,7 @@ def test_characteristic_is_recovered_from_a_noisy_delayed_capture(p, am_pm):
     assert fit.a_sat == pytest.approx(0.3, rel=0.01)
     assert fit.max_drive_db > 6.0
     assert fit.rms_db < 0.05 and fit.rms_deg < 0.5
+    assert fit.adequate and fit.max_db < 0.1 and fit.max_deg < 0.5
     assert fit.amp == pa.Rapp(fit.p)
     assert fit.chain().x_sat == fit.x_sat
 
@@ -164,17 +167,20 @@ def test_characteristic_reports_that_the_data_do_not_reach_compression():
     assert abs(fit.gain) == pytest.approx(2.0, rel=1e-3)
 
 
-def test_permitted_interpolates_the_last_compliant_crossing():
+def test_permitted_interpolates_the_lowest_crossing():
     level = [-10.0, -8.0, -6.0, -4.0]
     aclr = [40.0, 30.0, 20.0, 10.0]
     p_out = [-12.0, -10.2, -8.6, -7.4]
     got = bench.permitted(level, aclr, p_out, 24.0)
-    assert got == pytest.approx({"level_db": -6.8, "p_out_db": -9.24, "censored": False})
+    assert got == pytest.approx(
+        {"level_db": -6.8, "p_out_db": -9.24, "censored": False, "n_crossings": 1}
+    )
     assert bench.permitted(level, aclr, p_out, 50.0) is None
     assert bench.permitted(level, aclr, p_out, 5.0) == {
         "level_db": -4.0,
         "p_out_db": -7.4,
         "censored": True,
+        "n_crossings": 0,
     }
     with pytest.raises(ValueError, match="increase"):
         bench.permitted([0.0, 0.0], [30.0, 20.0], [0.0, 0.0], 24.0)
@@ -389,10 +395,14 @@ def test_transmitter_compression_and_noise_enter_before_the_amplifier():
     # the compression saturates: a full-scale sample comes out at 1 / sqrt(1 + 2 c3), not folded
     one = bench.Chain(**base, tx_c3=50.0).run(np.ones(64, complex), _rng(48), periods=1)
     assert np.abs(one).max() == pytest.approx(1 / np.sqrt(101.0), rel=1e-9)
-    hiss = bench.metrics(bench.Chain(**base, tx_noise_db=-30.0).run(x, _rng(48), periods=4), wave)
-    # white noise 30 dB below the signal over the sampled band: the adjacent channel holds the
-    # share (1 + rolloff) / sps of it
+    noisy = bench.Chain(**base, tx_noise_dbfs=-50.0)
+    hiss = bench.metrics(noisy.run(x, _rng(48), periods=4), wave)
+    # white noise 30 dB below the signal (which is at -20 dB full scale) over the sampled band:
+    # the adjacent channel holds the share (1 + rolloff) / sps of it
     assert hiss["aclr_db"] == pytest.approx(30.0 - 10 * np.log10(1.25 / 8), abs=0.5)
+    # the floor of a transmitter stays when the level is lowered digitally
+    weak = bench.metrics(noisy.run(0.1 * x, _rng(48), periods=4), wave)
+    assert weak["aclr_db"] == pytest.approx(hiss["aclr_db"] - 20.0, abs=0.7)
 
 
 def test_compression_point_of_a_rapp_amplifier_without_a_fit():
@@ -556,3 +566,339 @@ def test_compression_point_ignores_a_noisy_bin_at_small_amplitude():
     assert noisy is not None
     assert noisy["r_in"] == pytest.approx(clean["r_in"], rel=0.01)
     assert clean["r_in"] == pytest.approx(10 ** (-1.16 / 20), rel=0.01)
+
+
+@dataclass(frozen=True)
+class _Expanding:
+    """Rapp law whose gain rises by ``depth_db`` above amplitudes of about ``width``."""
+
+    s: float
+    depth_db: float
+    width: float
+
+    def complex_gain(self, r2, xp=np):
+        rise = self.depth_db * (1.0 - np.exp(-r2 / self.width**2))
+        return pa.Rapp(self.s).complex_gain(r2) * 10.0 ** (rise / 20.0)
+
+
+@dataclass(frozen=True)
+class _EarlyPhase:
+    """Rapp law whose phase turns at small amplitudes, not as ``v / (1 + v)``."""
+
+    deg: float
+    v0: float
+
+    def complex_gain(self, r2, xp=np):
+        phase = np.deg2rad(self.deg) * r2 / (self.v0 + r2)
+        return pa.Rapp(2.0).complex_gain(r2) * np.exp(1j * phase)
+
+
+def _curve(chain, seed=90, n_symbols=8192):
+    fr = bench.sweep_frame(
+        bench.probe_wave("gaussian", n_symbols, _rng(seed)), 20 * np.log10(chain.x_sat) + 1.0, -40.0
+    )
+    return bench.frame_curve(chain.run(fr.buffer, _rng(seed + 1), 2), fr)
+
+
+def test_prediction_and_sweep_share_the_pilot_as_gain_reference():
+    # gain expansion at small drive: a gain pooled over the lowest bins of the curve is 0.8 dB
+    # above the gain at the pilot level, and used to shift the prediction by that much
+    amp = _Expanding(3.0, 2.0, 0.15)
+    chain = bench.Chain(amp, x_sat=0.1, path=0.3 * np.exp(1.2j), rx_noise=1e-3)
+    curve = _curve(chain)
+    model = bench.table_chain(*curve)
+    assert 20 * np.log10(abs(bench.small_signal_gain(*curve))) > 0.5
+    hi = 20 * np.log10(model.amp.r_max) - 3.0
+    for kind in ("gaussian", "ce"):
+        wave = bench.probe_wave(kind, 4096, _rng(92))
+        pred = bench.predict(model, wave, 24.0, lo_db=hi - 25.0, hi_db=hi)
+        levels = pred["drive_db"] + np.arange(-2.0, 2.1, 0.5)
+        rows = bench.sweep(chain, wave, levels, _rng(93), 1, pilot_dbfs=-40.0)
+        meas = bench.permitted_from_sweep(rows, 24.0)
+        assert pred["p_out_db"] == pytest.approx(meas["p_out_db"], abs=0.05)
+        assert pred["drive_db"] == pytest.approx(meas["level_db"], abs=0.05)
+        assert pred["sdr_db"] == pytest.approx(meas["sdr_db"], abs=0.3)
+
+
+@pytest.mark.parametrize(
+    "amp, field",
+    [(_Expanding(3.0, 1.0, 0.15), "max_db"), (_Expanding(3.0, 3.0, 0.5), "max_db")]
+    + [(_EarlyPhase(10.0, 0.05), "max_deg")],
+)
+def test_a_wrong_law_is_recognised_although_the_weighted_error_is_small(amp, field):
+    fit = bench.fit_characteristic(*_curve(bench.Chain(amp, x_sat=0.1, path=0.3 + 0j)))
+    assert fit.rms_db < 0.2 and fit.rms_deg < 1.0  # what the guard used to look at
+    limit = {"max_db": bench.FIT_MAX_DB, "max_deg": bench.FIT_MAX_DEG}[field]
+    assert getattr(fit, field) > limit
+    assert not fit.adequate
+
+
+def test_a_leakage_curve_with_several_crossings_is_reported_and_read_at_the_lowest():
+    level = [-10.0, -8.0, -6.0, -4.0, -2.0, 0.0]
+    aclr = [36.0, 30.0, 34.0, 38.0, 32.0, 20.0]
+    p_out = [-10.0, -8.0, -6.0, -4.0, -2.5, -1.5]
+    got = bench.permitted(level, aclr, p_out, 33.0)
+    assert got == pytest.approx(
+        {"level_db": -9.0, "p_out_db": -9.0, "censored": False, "n_crossings": 3}
+    )
+    # noise at the low levels: the first point fails, the value is the first loss after it
+    got = bench.permitted(level[:3], [20.0, 30.0, 22.0], p_out[:3], 24.0)
+    assert got["level_db"] == pytest.approx(-6.5) and got["n_crossings"] == 2
+    # compliance gained and never lost: a lower bound
+    got = bench.permitted(level[:2], [20.0, 30.0], p_out[:2], 24.0)
+    assert got["censored"] and got["n_crossings"] == 1
+
+
+def test_prediction_and_sweep_take_the_same_one_of_several_crossings():
+    chain = bench.Chain(_Expanding(3.0, 3.0, 0.5), x_sat=0.1, path=1.0 + 0j)
+    wave = bench.probe_wave("ce", 4096, _rng(95))
+    pred = bench.predict(chain, wave, 33.0)
+    levels = np.arange(-14.0, 1.1, 0.5)
+    rows = bench.sweep(chain, wave, levels - 20.0, _rng(96), 1)
+    meas = bench.permitted_from_sweep(rows, 33.0)
+    assert pred["n_crossings"] == meas["n_crossings"] == 3
+    assert pred["drive_db"] == pytest.approx(meas["level_db"] + 20.0, abs=0.05)
+    assert pred["drive_db"] < -7.0  # the highest crossing lies near -1.6 dB
+
+
+def _frame_and_wave(n_symbols=1024):
+    wave = bench.probe_wave("gaussian", n_symbols, _rng(100))
+    return bench.sweep_frame(wave, -21.5, -40.0), wave
+
+
+def test_lost_samples_raise():
+    fr, wave = _frame_and_wave()
+    chain = bench.Chain(pa.Rapp(2.0), x_sat=0.1, rx_noise=1e-3)
+    n = fr.buffer.size
+    c = chain.run(fr.buffer, _rng(101), 5)
+    good = bench.align(c, fr.buffer)
+    assert good.continuity == pytest.approx(1.0, abs=1e-3) and abs(good.drift) < 0.01
+    assert good.correlation > 0.95
+    for lost, at in ((1, 2.4), (3, 2.4), (40, 2.4), (40, 3.9)):
+        cut = int(at * n)
+        bad = np.concatenate([c[:cut], c[cut + lost :]])[: 4 * n]
+        with pytest.raises(bench.CaptureError, match="samples were lost"):
+            bench.measure_frame(bad, fr, wave)
+    seen = bench.align(bad, fr.buffer, check=False)
+    assert seen.continuity < bench.MIN_CONTINUITY
+
+
+def test_noise_alone_does_not_trip_the_capture_checks():
+    fr, wave = _frame_and_wave(256)
+    x = fr.buffer
+    power = np.mean(np.abs(0.3 * x / 0.1) ** 2)
+    for snr_db in (30.0, 10.0, 3.0):
+        chain = bench.Chain(
+            pa.Rapp(2.0),
+            x_sat=0.1,
+            path=0.3 + 0j,
+            rx_noise=np.sqrt(power * 10 ** (-snr_db / 10)),
+            phase_noise_deg=2.0,
+        )
+        for seed in range(10):
+            got = bench.align(chain.run(x, _rng(200 + seed), 4), x)
+            assert got.continuity == pytest.approx(1.0, abs=0.05)
+
+
+def test_a_sample_clock_offset_raises_when_it_matters():
+    fr, wave = _frame_and_wave()
+    n = fr.buffer.size
+    kw = dict(amp=pa.Rapp(2.0), x_sat=0.1, rx_noise=1e-4)
+    # one sample per period: 25 ppm on a frame of 40000 samples
+    with pytest.raises(bench.CaptureError, match="time base drifts"):
+        bench.measure_frame(
+            bench.Chain(**kw, sro_ppm=1e6 / n).run(fr.buffer, _rng(103), 5), fr, wave
+        )
+    # with two periods a drift cannot be told from a loss, but it is refused as well
+    with pytest.raises(bench.CaptureError, match="sample clocks"):
+        bench.align(bench.Chain(**kw, sro_ppm=1e6 / n).run(fr.buffer, _rng(103), 2), fr.buffer)
+    small = bench.Chain(**kw, sro_ppm=0.05e6 / n)
+    got = bench.align(small.run(fr.buffer, _rng(103), 5), fr.buffer)
+    assert abs(got.drift) == pytest.approx(0.2, abs=0.01)
+
+
+def test_a_carrier_offset_beyond_the_unambiguous_range_raises():
+    fr, wave = _frame_and_wave()
+    n = fr.buffer.size
+    kw = dict(amp=pa.Rapp(2.0), x_sat=0.1)
+    inside = bench.Chain(**kw, cfo=0.4 / n).run(fr.buffer, _rng(104), 4)
+    assert bench.align(inside, fr.buffer).cfo * n == pytest.approx(0.4, abs=1e-6)
+    for cycles in (0.6, -0.7, 1.6):
+        beyond = bench.Chain(**kw, cfo=cycles / n).run(fr.buffer, _rng(104), 4)
+        with pytest.raises(bench.CaptureError, match="half a cycle per period"):
+            bench.measure_frame(beyond, fr, wave)
+
+
+def test_receiver_overload_raises():
+    fr, wave = _frame_and_wave()
+    kw = dict(amp=pa.Rapp(2.0), x_sat=0.1, adc_bits=12)
+    fine = bench.Chain(**kw, path=0.7 + 0j).run(fr.buffer, _rng(105), 2)
+    row = bench.measure_frame(fine, fr, wave, full_scale=1.0)
+    assert row["overload_checked"] and row["clipped_fraction"] == 0.0
+    assert -5.0 < row["peak_dbfs"] < -3.0
+    over = bench.Chain(**kw, path=1.3 + 0j)
+    assert bench.check_overload(over.run(fr.buffer, _rng(105), 2))["clipped_fraction"] > 0.005
+    with pytest.raises(bench.CaptureError, match="overload"):
+        bench.measure_frame(over.run(fr.buffer, _rng(105), 2), fr, wave, full_scale=1.0)
+    for pilot in (None, -40.0):  # the sweep knows the full scale of its receiver
+        with pytest.raises(bench.CaptureError, match="overload"):
+            bench.sweep(over, wave, [-20.0], _rng(106), pilot_dbfs=pilot)
+    # without the full scale nothing can be checked, and the record says so
+    silent = bench.measure_frame(over.run(fr.buffer, _rng(105), 2), fr, wave)
+    assert not silent["overload_checked"] and "clipped_fraction" not in silent
+    # the scale is an argument: the same capture in other units
+    assert bench.check_overload(2048 * fine, 2048.0) == pytest.approx(bench.check_overload(fine))
+
+
+def test_an_overloaded_characterisation_raises_although_the_fitted_law_looks_adequate():
+    wave = bench.probe_wave("gaussian", 8192, _rng(107))
+    fr = bench.sweep_frame(wave, -19.0, -40.0)
+    kw = dict(amp=pa.Rapp(2.0), x_sat=0.1, adc_bits=12, rx_noise=1e-3)
+    fine = bench.Chain(**kw, path=0.7 + 0j).run(fr.buffer, _rng(108), 4)
+    fit = bench.fit_characteristic(*bench.frame_curve(fine, fr, full_scale=1.0))
+    assert fit.p == pytest.approx(2.0, rel=0.02)
+    over = bench.Chain(**kw, path=1.1 + 0j)
+    capture = over.run(fr.buffer, _rng(108), 4)
+    fit = bench.fit_characteristic(*bench.frame_curve(capture, fr))
+    assert fit.adequate and fit.p > 2.2  # clipped by the receiver, read as a harder amplifier
+    with pytest.raises(bench.CaptureError, match="overload"):
+        bench.frame_curve(capture, fr, full_scale=1.0)
+    with pytest.raises(bench.CaptureError, match="overload"):  # the scale is used as given
+        bench.frame_curve(fine, fr, full_scale=0.5)
+    with pytest.raises(bench.CaptureError, match="overload"):
+        bench.sequential_array(over, 1.5 * wave.x[None, :], 0.1, _rng(109))
+
+
+def test_a_single_period_is_refused_because_its_carrier_offset_is_not_seen():
+    fr, wave = _frame_and_wave()
+    n = fr.buffer.size
+    one = bench.Chain(pa.Rapp(2.0), x_sat=0.1, cfo=0.2 / n).run(fr.buffer, _rng(104), 1)
+    clean = bench.Chain(pa.Rapp(2.0), x_sat=0.1).run(fr.buffer, _rng(104), 1)
+    blind, good = (bench.measure_frame(c, fr, wave, check=False)["sdr_db"] for c in (one, clean))
+    assert blind < good - 3.0  # wrong, and nothing in the capture shows it
+    for analyse in (
+        lambda c: bench.measure_frame(c, fr, wave),
+        lambda c: bench.frame_curve(c, fr),
+        lambda c: bench.unframe(c, fr),
+    ):
+        with pytest.raises(bench.CaptureError, match="fewer than two periods"):
+            analyse(one)
+        with pytest.raises(bench.CaptureError, match="fewer than two periods"):
+            analyse(np.concatenate([one, one[: n - 1]]))
+
+
+def test_noise_floor_with_another_number_of_periods_and_an_offset():
+    fr, wave = _frame_and_wave(4096)
+    kw = dict(amp=pa.Rapp(2.0), x_sat=0.1, path=0.3 + 0j)
+    truth = bench.measure_frame(bench.Chain(**kw).run(fr.buffer, _rng(110), 2), fr, wave)
+    noisy = bench.Chain(**kw, rx_noise=0.03, dc_offset=0.003)
+    capture = noisy.run(fr.buffer, _rng(111), 5)
+    raw = bench.measure_frame(capture, fr, wave)
+    assert raw["aclr_db"] < truth["aclr_db"] - 0.5
+    for periods in (2, 5, 12):
+        floor = noisy.run(fr.buffer, _rng(112), periods, transmit=False)
+        got = bench.measure_frame(capture, fr, wave, floor)
+        assert got["aclr_db"] == pytest.approx(truth["aclr_db"], abs=0.25)
+        assert got["p_out_db"] == pytest.approx(truth["p_out_db"], abs=0.03)
+        assert not got["floor_clamped"]
+    with pytest.raises(ValueError, match="two periods"):
+        bench.measure_frame(capture, fr, wave, floor[: fr.buffer.size])
+    # a floor above the leakage is flagged instead of passing as a 60 dB leakage ratio
+    loud = bench.Chain(**kw, rx_noise=0.3).run(fr.buffer, _rng(113), 5, transmit=False)
+    assert bench.measure_frame(capture, fr, wave, loud)["floor_clamped"]
+    alone = bench.Chain(**kw).run(0.05 * wave.x, _rng(114), 2)
+    assert bench.metrics(alone, wave, loud[: 2 * wave.x.size])["floor_clamped"]
+
+
+def test_permitted_from_sweep_interpolates_the_in_band_ratio():
+    rows = [
+        {"level_dbfs": lv, "aclr_db": a, "p_out_db": lv, "sdr_db": s}
+        for lv, a, s in ((-4.0, 30.0, 20.0), (-2.0, 26.0, 18.0), (0.0, 22.0, 14.0))
+    ]
+    got = bench.permitted_from_sweep(rows, 24.0)
+    assert got["level_db"] == pytest.approx(-1.0) and got["sdr_db"] == pytest.approx(16.0)
+    assert bench.permitted_from_sweep(rows, 40.0) is None
+
+
+def test_one_sweep_covers_both_limits_of_a_soft_amplifier():
+    amp = pa.Rapp(1.0)
+    wave = bench.probe_wave("gaussian", 2048, _rng(120))
+    level = {lim: bench.predict(bench.Chain(amp), wave, lim)["drive_db"] for lim in (24.0, 30.0)}
+    assert level[24.0] - level[30.0] > 5.0  # a window from -5 to +4 dB around 24 dB misses 30 dB
+    levels = bench.sweep_levels(level[30.0] - 20.0, level[24.0] - 20.0)
+    assert levels[0] == pytest.approx(level[30.0] - 22.0)
+    assert level[24.0] - 18.0 <= levels[-1] < level[24.0] - 17.5
+    np.testing.assert_allclose(np.diff(levels), 0.5)
+    rows = bench.sweep(bench.Chain(amp, x_sat=0.1), wave, levels, _rng(121), 1)
+    for lim, drive in level.items():
+        got = bench.permitted_from_sweep(rows, lim)
+        assert not got["censored"] and got["n_crossings"] == 1
+        assert got["level_db"] == pytest.approx(drive - 20.0, abs=0.02)
+    with pytest.raises(ValueError, match="stricter limit"):
+        bench.sweep_levels(0.0, -1.0)
+
+
+def test_a_frame_that_would_reach_full_scale_is_refused():
+    wave = bench.probe_wave("gaussian", 1024, _rng(122))
+    bench.sweep_frame(wave, -1.5 - wave.papr_db, -40.0)
+    with pytest.raises(ValueError, match="peaks at"):
+        bench.sweep_frame(wave, -0.5 - wave.papr_db, -40.0)
+
+
+def _records(mean, se):
+    """Eight records with exactly this mean and standard error."""
+    v = np.array([-1.0, 1.0] * 4)
+    return mean + v / v.std(ddof=1) * np.sqrt(8) * se
+
+
+@pytest.mark.parametrize(
+    "mean, se, verdict",
+    [
+        (1.60, 0.04, "supported"),
+        (1.55, 0.03, "repeat"),
+        (1.45, 0.03, "repeat"),
+        (1.25, 0.05, "partial"),
+        (1.25, 0.20, "repeat"),
+        (1.00, 0.02, "repeat"),
+        (0.90, 0.04, "refuted"),
+        (0.95, 0.04, "repeat"),
+    ],
+)
+def test_ratio_verdict_follows_the_plan(mean, se, verdict):
+    got = bench.ratio_verdict(_records(mean, se), predicted_db=mean + 0.25)
+    assert got["mean_db"] == pytest.approx(mean) and got["se_db"] == pytest.approx(se)
+    assert got["advantage"] == verdict
+    assert got["agrees"] and got["question_1"] == (verdict == "supported")
+    far = bench.ratio_verdict(_records(mean, se), predicted_db=mean + 0.35)
+    assert not far["agrees"] and not far["question_1"]
+    # after the one repetition the open case is final
+    last = bench.ratio_verdict(_records(mean, se), mean, pooled=True)["advantage"]
+    assert last == ("undecided" if verdict == "repeat" else verdict)
+
+
+def test_clipping_and_model_verdicts_follow_the_plan():
+    got = bench.clipping_verdict(_records(0.30, 0.10), 0.45)
+    assert got["agrees"] and got["at_least_ce"]
+    assert got["minus_predicted_db"] == pytest.approx(-0.15)
+    got = bench.clipping_verdict(_records(0.10, 0.06), 0.35)
+    assert not got["agrees"] and not got["at_least_ce"]
+    got = bench.clipping_chain_check(20.0 + _records(4.0, 0.5), np.full(8, 13.9))
+    assert got["passed"] and got["mean_db"] == pytest.approx(10.1)
+    assert got["se_db"] == pytest.approx(0.5)
+    assert not bench.clipping_chain_check(20.0 + _records(4.0, 0.5), np.full(8, 14.1))["passed"]
+    with pytest.raises(ValueError, match="paired"):
+        bench.clipping_chain_check([24.0, 24.0], [8.0])
+    entries = {"gaussian@24": -0.15, "ce@24": 0.05, "gaussian@30": 0.19}
+    got = bench.model_verdict(entries)
+    assert got == {"largest_db": 0.19, "where": "gaussian@30", "missing": [], "adequate": True}
+    # one entry decides: a constant envelope inside the tolerance does not rescue the Gaussian
+    assert not bench.model_verdict(entries | {"gaussian@24": -0.58})["adequate"]
+    got = bench.model_verdict(entries | {"ce@30": None})
+    assert got["missing"] == ["ce@30"] and not got["adequate"]
+    assert not bench.model_verdict({"ce@30": None})["adequate"]
+    with pytest.raises(ValueError):
+        bench.model_verdict({})
+    with pytest.raises(ValueError):
+        bench.mean_and_error([1.0])
+    with pytest.raises(ValueError):
+        bench.mean_and_error([1.0, np.nan])
