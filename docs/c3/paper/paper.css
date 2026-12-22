@@ -1,0 +1,22 @@
+html { font-size: 10.5pt; }
+body { font-family: "Liberation Serif", "Times New Roman", serif; line-height: 1.35; max-width: none; margin: 0; padding: 0; color: #111; }
+h1 { font-size: 1.25rem; margin: 1.3em 0 0.4em; }
+h2 { font-size: 1.08rem; margin: 1.1em 0 0.3em; }
+h1.title { font-size: 1.6rem; text-align: left; margin-top: 0; }
+p { margin: 0.45em 0; text-align: justify; hyphens: auto; }
+table { border-collapse: collapse; margin: 0.7em auto; font-size: 0.88rem; }
+th, td { border-bottom: 1px solid #bbb; padding: 2px 7px; text-align: left; vertical-align: top; }
+th { border-bottom: 1.5px solid #333; }
+figure { margin: 0.8em 0; text-align: center; break-inside: avoid; }
+figure img { max-width: 100%; }
+figcaption { font-size: 0.88rem; text-align: left; margin-top: 0.3em; }
+img { max-width: 100%; }
+math[display="block"] { margin: 0.5em 0; }
+code { font-size: 0.88em; }
+blockquote { margin: 0.6em 0; padding: 0.3em 0.9em; border-left: 3px solid #999; background: #f4f4f4; font-size: 0.95rem; }
+.references { font-size: 0.9rem; }
+.csl-entry { margin: 0.3em 0; }
+table, blockquote { break-inside: avoid; }
+.notice { margin: 0.8em 0; padding: 0.4em 0.9em; border-left: 3px solid #8a6d00; background: #fbf6e3; font-size: 0.93rem; }
+.notice p { margin: 0.2em 0; }
+caption { caption-side: top; font-size: 0.88rem; text-align: left; padding-bottom: 0.3em; }

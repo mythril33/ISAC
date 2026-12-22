@@ -2,9 +2,23 @@
 
 ISAC (Integrated Sensing and Communication) alanındaki yüksek lisans tezi için denetim belgeleri, tez önerisi ve çalışma planı.
 
-**Durum (10 Aralık 2026):** Master prompt'un Faz 1–5'i tamamlandı (denetim, araştırma geçmişi, yön değerlendirmesi, öneri, kapsam). Tez yönü koşullu olarak onaylandı (DEC-01; T0 = 9 Aralık 2026). Kesinleşmesi danışman görüşmesine (#2) ve literatür kapısına (#10) bağlı. Danışman görüşmesi için özet ve kayıt formu hazır ([`docs/danisman/`](docs/danisman/); DEC-12); görüşme bekleniyor. Kod tabanı sıfırdan, testlerle kuruluyor (DEC-02): N0 çekirdeği `leoloc` hazır ve denetimin deterministik sayılarını yeniden üretiyor (49/49 satır, [`results/n0_reproduction.md`](results/n0_reproduction.md)). Kestirici, Monte Carlo altyapısı ve baseline raporu hazır ([`results/m2_baseline.md`](results/m2_baseline.md), 46/46 satır; kurallar DEC-14 ve DEC-22). Rapor bir tutarlılık sınamasıdır; gürültü değerleri kaynaklı olmadığı için başarım sonucu değildir. Açık kararlar [Issues](../../issues) altında, `M0 — Kararlar ve girdiler` kilometre taşında.
+**Durum (22 Aralık 2026):** Çalışılan yön C3'tür (DEC-25): LEO uydularında RF ve faydalı yük kısıtları altında ISAC verici tasarımı; ayrıntı hemen aşağıdaki bölümde. C1 yönü beklemede.
 
-## Tez yönü (koşullu olarak onaylandı, DEC-01)
+**C1 döneminin durumu (10 Aralık 2026):** Master prompt'un Faz 1–5'i tamamlandı (denetim, araştırma geçmişi, yön değerlendirmesi, öneri, kapsam). Tez yönü koşullu olarak onaylandı (DEC-01; T0 = 9 Aralık 2026). Kesinleşmesi danışman görüşmesine (#2) ve literatür kapısına (#10) bağlı. Danışman görüşmesi için özet ve kayıt formu hazır ([`docs/danisman/`](docs/danisman/); DEC-12); görüşme bekleniyor. Kod tabanı sıfırdan, testlerle kuruluyor (DEC-02): N0 çekirdeği `leoloc` hazır ve denetimin deterministik sayılarını yeniden üretiyor (49/49 satır, [`results/n0_reproduction.md`](results/n0_reproduction.md)). Kestirici, Monte Carlo altyapısı ve baseline raporu hazır ([`results/m2_baseline.md`](results/m2_baseline.md), 46/46 satır; kurallar DEC-14 ve DEC-22). Rapor bir tutarlılık sınamasıdır; gürültü değerleri kaynaklı olmadığı için başarım sonucu değildir. Açık kararlar [Issues](../../issues) altında, `M0 — Kararlar ve girdiler` kilometre taşında.
+
+## Çalışılan yön: C3 (22 Aralık 2026'dan beri, DEC-25)
+
+Danışman görüşmesinden (DEC-24) sonra aday, danışmanın ilk tercihi olan C3 adayının tam çalışmasını istedi: **LEO uydularında RF ve faydalı yük kısıtları altında ISAC verici tasarımı.** Soru: dizinin her elemanında doyan bir yükselteç ve bant dışı yayın sınırı varken, kullanıcı hızı ile algılama yönüne gönderilen güç arasındaki ödünleşim nasıl değişir ve hangi tasarım kullanılmalıdır?
+
+- Başlangıç: [`docs/c3/OKUMA_REHBERI.md`](docs/c3/OKUMA_REHBERI.md) (Türkçe rehber), ardından [`results/c3/RESULTS_NOTES.md`](results/c3/RESULTS_NOTES.md) (bulgular) ve [`docs/c3/QUESTIONS.md`](docs/c3/QUESTIONS.md) (sizden beklenen kararlar ve kontrol listesi).
+- Kod: `src/satisac/`, testler `tests/test_satisac_*.py`, deneyler `scripts/c3_experiments.py`, rapor `scripts/c3_report.py`. Makale taslağı ve derleme betiği `docs/c3/paper/` altında.
+- Kararlar: DEC-25 (başlangıç), DEC-26 (model ve soru değişiklikleri), DEC-27 (baseline araması, kırpmalı baseline, Gauss ailesi için üst sınır).
+- Durum: tanım, kod, testler, deneyler ve belgeler asistan tarafından yazıldı; aday ve danışman henüz kontrol etmedi. Literatür kapısı C3 için geçilmedi; her özgünlük ifadesi geçicidir.
+- Deneysel ayak (DEC-28): planlandı, ölçülmedi. Eldeki radyolarla kablolu, tek zincirli ölçüm; plan [`docs/c3/EXPERIMENT_PLAN.md`](docs/c3/EXPERIMENT_PLAN.md), donanımsız kuru prova [`results/c3/bench_dryrun.md`](results/c3/bench_dryrun.md), parça listesi önerisi [`docs/c3/PARTS_LIST.md`](docs/c3/PARTS_LIST.md) (DEC-29; değerler arama özetlerinden).
+
+Aşağıdaki bölümler C1 yönünü (terminal konumlama) anlatır. C1 terk edilmedi: kodu, testleri ve raporları olduğu gibi duruyor (DEC-25).
+
+## Önceki yön: C1 (koşullu olarak onaylanmıştı, DEC-01)
 
 LEO NTN aşağı bağlantısının gecikme ve Doppler ölçümlerinden, yapılandırılmış yörünge ve saat belirsizliği altında terminal konumlama: tanımlanabilirlik, hibrit Cramér-Rao sınırı ve GNSS'siz uplink senkronizasyon doğruluğu.
 
@@ -14,10 +28,11 @@ Yedek yön: LEO aşağı bağlantı aydınlatıcılarıyla, senkronizasyon ve y�
 
 | Yol | İçerik |
 |---|---|
-| [`PLAN.md`](PLAN.md) | Kilometre taşları, kapılar, kabul ölçütleri, tahmini tarihler ve issue eşlemesi (v0.4.2) |
+| [`PLAN.md`](PLAN.md) | Kilometre taşları, kapılar, kabul ölçütleri, tahmini tarihler ve issue eşlemesi (v0.5; kilometre taşları C1 içindir) |
 | [`docs/thesis-audit/`](docs/thesis-audit/) | 12 denetim ve öneri belgesi (İngilizce) |
 | [`docs/thesis-audit/audit_evidence/`](docs/thesis-audit/audit_evidence/) | Denetimde kullanılan salt-okunur test betikleri ve çalıştırma kayıtları |
 | [`docs/MASTER_PROMPT.md`](docs/MASTER_PROMPT.md) | Belgelerin atıf yaptığı görev tanımı |
+| [`docs/c3/`](docs/c3/), [`src/satisac/`](src/satisac/), [`results/c3/`](results/c3/) | C3 çalışması: tanım, parametreler, literatür özeti, doğrulama, sorular, makale taslağı; kod; üretilen sonuç raporu ve şekiller |
 | [`src/leoloc/`](src/leoloc/) | Kod çekirdeği: WGS84 ve ENU çerçeveleri, Walker yörüngeleri, gecikme ve Doppler ölçüm modeli, Fisher bilgisi ve sınırlar, Gauss-Newton kestirici, Monte Carlo tutarlılık istatistikleri, baseline satırları, deney başına rastgele akış |
 | [`tests/`](tests/) | Fizik ve tutarlılık testleri; denetim sayılarına karşı hızlı regresyon testleri |
 | [`docs/danisman/`](docs/danisman/) | Danışman görüşmesi: özet ([`DANISMAN_OZETI.md`](docs/danisman/DANISMAN_OZETI.md)), kayıt formu, özetteki sayıların kontrol betiği ve çıktısı, H4 mekanizmasının tek seferlik denemesi ve çıktısı |
@@ -31,7 +46,7 @@ Yedek yön: LEO aşağı bağlantı aydınlatıcılarıyla, senkronizasyon ve y�
 1. [`EXECUTIVE_SUMMARY.md`](docs/thesis-audit/EXECUTIVE_SUMMARY.md)
 2. [`THESIS_TOPIC_SELECTION.md`](docs/thesis-audit/THESIS_TOPIC_SELECTION.md)
 3. [`THESIS_PROPOSAL.md`](docs/thesis-audit/THESIS_PROPOSAL.md)
-4. [`DECISION_LOG.md`](docs/thesis-audit/DECISION_LOG.md), Bölüm 3 (bekleyen kararlar) ve Bölüm 4 (denetim sonrası kararlar, DEC-01 … DEC-24)
+4. [`DECISION_LOG.md`](docs/thesis-audit/DECISION_LOG.md), Bölüm 3 (bekleyen kararlar) ve Bölüm 4 (denetim sonrası kararlar, DEC-01 … DEC-27)
 5. Kanıt için [`PROJECT_AUDIT.md`](docs/thesis-audit/PROJECT_AUDIT.md) ve [`MATHEMATICAL_MODEL_REVIEW.md`](docs/thesis-audit/MATHEMATICAL_MODEL_REVIEW.md)
 
 Diğer belgeler: `RESEARCH_HISTORY`, `CURRENT_ARCHITECTURE`, `LITERATURE_REVIEW`, `RESEARCH_GAP_ANALYSIS`, `RISK_REGISTER`, `OPEN_ISSUES`.
@@ -46,6 +61,8 @@ Diğer belgeler: `RESEARCH_HISTORY`, `CURRENT_ARCHITECTURE`, `LITERATURE_REVIEW`
 - Henüz yazılmayan belgeler: `TECHNICAL_ROADMAP.md`, `VERIFICATION_AND_VALIDATION_PLAN.md`, `PRELIMINARY_SEMINAR_OUTLINE.md`. Kapsam onayına ve takvim bilgisine bağlılar.
 
 ## Sıradaki adımlar
+
+C3 için: `docs/c3/QUESTIONS.md` içindeki kararlar (K1–K10) ve kontrol listesi. C1 için (beklemede):
 
 1. Danışman görüşmesi (#2): özet ve kayıt formu `docs/danisman/` altında hazır (DEC-07, DEC-12). Görüşmeden sonra form doldurulur ve yanıtlar karar kaydına işlenir.
 2. Literatür ön okuması ve K2 hazırlığı (#7–#10).
@@ -71,8 +88,18 @@ uv run python scripts/repro_audit_n0.py
 uv run python scripts/baseline_m2.py
 ```
 
+C3 için:
+
+```bash
+uv run python scripts/c3_experiments.py all --quick
+```
+
+```bash
+uv run python scripts/c3_report.py --data results/c3/data/quick --out /tmp/c3_quick_report
+```
+
 Üçüncü komut yaklaşık 30 saniye sürer ve `results/n0_reproduction.md` dosyasını yeniden yazar. Dördüncüsü dört çekirdekte yaklaşık 1,5–2,5 dakika sürer ve `results/m2_baseline.md` dosyasını yeniden yazar; bir satır kalırsa hata koduyla çıkar. Her push'ta CI aynı adımları çalıştırır.
 
 ## Dil
 
-Denetim belgeleri İngilizce, plan ve issue'lar Türkçedir. Belge içi kimlikler (PD-n, OI-n, F-n, R-n, G-n) her iki yerde aynıdır.
+Denetim belgeleri ve C3 teknik belgeleri (makale İngilizce yazılacağı için) İngilizce; plan, issue'lar, C3 okuma rehberi ve soru listesi Türkçedir. Belge içi kimlikler (PD-n, OI-n, F-n, R-n, G-n) her iki yerde aynıdır.

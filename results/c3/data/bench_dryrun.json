@@ -1,0 +1,2043 @@
+{
+ "quick": false,
+ "seed": 20261222,
+ "A": {
+  "n_symbols": 16384,
+  "papr_db": {
+   "gaussian": 10.766735208287677,
+   "ce": 4.8916258675910225,
+   "clip-6": 2.072844149262048,
+   "clip-3": 2.385570906897652,
+   "clip+0": 3.03607351627066,
+   "clip+3": 4.2820143089361205
+  },
+  "rows": [
+   {
+    "amp": "Rapp s = 1",
+    "limit_db": 24.0,
+    "gaussian": {
+     "drive_db": -1.8250178718844836,
+     "p_out_db": -4.899176014779975,
+     "sdr_db": 16.552142224899175,
+     "censored": false
+    },
+    "ce": {
+     "drive_db": 1.1646154300688067,
+     "p_out_db": -2.7725509486143447,
+     "sdr_db": 24.46709334243762,
+     "censored": false
+    },
+    "clips": {
+     "clip-6": {
+      "drive_db": 2.4977362574973085,
+      "p_out_db": -2.237645861909826,
+      "sdr_db": 7.624422334700246,
+      "censored": false
+     },
+     "clip-3": {
+      "drive_db": 1.7725370993066463,
+      "p_out_db": -2.5959812303649206,
+      "sdr_db": 8.527164075880599,
+      "censored": false
+     },
+     "clip+0": {
+      "drive_db": 0.7416342212309246,
+      "p_out_db": -3.1709261889363347,
+      "sdr_db": 10.154347416373358,
+      "censored": false
+     },
+     "clip+3": {
+      "drive_db": -0.47193225953378715,
+      "p_out_db": -3.9468062076848898,
+      "sdr_db": 12.766651516634543,
+      "censored": false
+     }
+    },
+    "best_clip": "clip-6"
+   },
+   {
+    "amp": "Rapp s = 1",
+    "limit_db": 30.0,
+    "gaussian": {
+     "drive_db": -7.006367295402015,
+     "p_out_db": -8.326086663593246,
+     "sdr_db": 22.42521908072296,
+     "censored": false
+    },
+    "ce": {
+     "drive_db": -3.8626843805614044,
+     "p_out_db": -5.5754044084556265,
+     "sdr_db": 29.863832428764425,
+     "censored": false
+    },
+    "clips": {
+     "clip-6": {
+      "drive_db": -2.7062921638498665,
+      "p_out_db": -4.794593253716154,
+      "sdr_db": 8.007408650360162,
+      "censored": false
+     },
+     "clip-3": {
+      "drive_db": -3.2434973155977787,
+      "p_out_db": -5.200702504484594,
+      "sdr_db": 9.052298353094605,
+      "censored": false
+     },
+     "clip+0": {
+      "drive_db": -4.1197802373390005,
+      "p_out_db": -5.889912998257206,
+      "sdr_db": 11.019888288145765,
+      "censored": false
+     },
+     "clip+3": {
+      "drive_db": -5.298268956783431,
+      "p_out_db": -6.867038931989191,
+      "sdr_db": 14.52431063441609,
+      "censored": false
+     }
+    },
+    "best_clip": "clip-6"
+   },
+   {
+    "amp": "Rapp s = 1",
+    "limit_db": 36.0,
+    "gaussian": {
+     "drive_db": -11.068473500705295,
+     "p_out_db": -11.671222678715981,
+     "sdr_db": 28.461315105470053,
+     "censored": false
+    },
+    "ce": {
+     "drive_db": -7.761111850970337,
+     "p_out_db": -8.557476608258822,
+     "sdr_db": 35.62274037978965,
+     "censored": false
+    },
+    "clips": {
+     "clip-6": {
+      "drive_db": -6.595841860464134,
+      "p_out_db": -7.586774830604251,
+      "sdr_db": 8.186728306100346,
+      "censored": false
+     },
+     "clip-3": {
+      "drive_db": -7.079739248354599,
+      "p_out_db": -8.013562606529968,
+      "sdr_db": 9.299523483870198,
+      "censored": false
+     },
+     "clip+0": {
+      "drive_db": -7.906672730558057,
+      "p_out_db": -8.754656176065566,
+      "sdr_db": 11.434963486001259,
+      "censored": false
+     },
+     "clip+3": {
+      "drive_db": -9.085536199043418,
+      "p_out_db": -9.835416974089458,
+      "sdr_db": 15.414720998306176,
+      "censored": false
+     }
+    },
+    "best_clip": "clip-6"
+   },
+   {
+    "amp": "Rapp s = 2",
+    "limit_db": 24.0,
+    "gaussian": {
+     "drive_db": -1.5258677006750077,
+     "p_out_db": -3.473222176786097,
+     "sdr_db": 16.40275264938583,
+     "censored": false
+    },
+    "ce": {
+     "drive_db": 0.9996885339533037,
+     "p_out_db": -1.468006407168005,
+     "sdr_db": 23.884340828136548,
+     "censored": false
+    },
+    "clips": {
+     "clip-6": {
+      "drive_db": 1.9393628694379004,
+      "p_out_db": -1.1405649758048388,
+      "sdr_db": 7.614164163078464,
+      "censored": false
+     },
+     "clip-3": {
+      "drive_db": 1.4592263239210297,
+      "p_out_db": -1.401360497079419,
+      "sdr_db": 8.51410445914546,
+      "censored": false
+     },
+     "clip+0": {
+      "drive_db": 0.6969536632932432,
+      "p_out_db": -1.8627136070045394,
+      "sdr_db": 10.130255323225564,
+      "censored": false
+     },
+     "clip+3": {
+      "drive_db": -0.30227581716462737,
+      "p_out_db": -2.5541935822374935,
+      "sdr_db": 12.71455676596384,
+      "censored": false
+     }
+    },
+    "best_clip": "clip-6"
+   },
+   {
+    "amp": "Rapp s = 2",
+    "limit_db": 30.0,
+    "gaussian": {
+     "drive_db": -5.043812255644298,
+     "p_out_db": -5.795683685842004,
+     "sdr_db": 22.423075458423043,
+     "censored": false
+    },
+    "ce": {
+     "drive_db": -1.9955630207041395,
+     "p_out_db": -3.0121049231984633,
+     "sdr_db": 29.022653441460754,
+     "censored": false
+    },
+    "clips": {
+     "clip-6": {
+      "drive_db": -1.132853872011765,
+      "p_out_db": -2.4457646797168096,
+      "sdr_db": 8.007049655226314,
+      "censored": false
+     },
+     "clip-3": {
+      "drive_db": -1.5118535369292658,
+      "p_out_db": -2.751751602983241,
+      "sdr_db": 9.052229943657704,
+      "censored": false
+     },
+     "clip+0": {
+      "drive_db": -2.1986042094613367,
+      "p_out_db": -3.31956503734631,
+      "sdr_db": 11.015736816264434,
+      "censored": false
+     },
+     "clip+3": {
+      "drive_db": -3.2533325165568385,
+      "p_out_db": -4.227669190163046,
+      "sdr_db": 14.51093384574391,
+      "censored": false
+     }
+    },
+    "best_clip": "clip-6"
+   },
+   {
+    "amp": "Rapp s = 2",
+    "limit_db": 36.0,
+    "gaussian": {
+     "drive_db": -7.600931297096395,
+     "p_out_db": -7.913896525268026,
+     "sdr_db": 28.630456067584,
+     "censored": false
+    },
+    "ce": {
+     "drive_db": -4.162905532633886,
+     "p_out_db": -4.619366321277063,
+     "sdr_db": 34.67035155135333,
+     "censored": false
+    },
+    "clips": {
+     "clip-6": {
+      "drive_db": -3.247247478906502,
+      "p_out_db": -3.86063739794315,
+      "sdr_db": 8.187620463414387,
+      "censored": false
+     },
+     "clip-3": {
+      "drive_db": -3.6026313431502786,
+      "p_out_db": -4.185167804893489,
+      "sdr_db": 9.30096730251871,
+      "censored": false
+     },
+     "clip+0": {
+      "drive_db": -4.273401595903124,
+      "p_out_db": -4.80188516095148,
+      "sdr_db": 11.434843002204623,
+      "censored": false
+     },
+     "clip+3": {
+      "drive_db": -5.362934379281796,
+      "p_out_db": -5.818944935690663,
+      "sdr_db": 15.409278497806591,
+      "censored": false
+     }
+    },
+    "best_clip": "clip-6"
+   },
+   {
+    "amp": "Rapp s = 3",
+    "limit_db": 24.0,
+    "gaussian": {
+     "drive_db": -1.5784574293102196,
+     "p_out_db": -3.154682136774789,
+     "sdr_db": 16.41741688652423,
+     "censored": false
+    },
+    "ce": {
+     "drive_db": 0.8472559090187133,
+     "p_out_db": -1.1191487397653253,
+     "sdr_db": 23.52540327754192,
+     "censored": false
+    },
+    "clips": {
+     "clip-6": {
+      "drive_db": 1.6514653964404715,
+      "p_out_db": -0.8651059077534967,
+      "sdr_db": 7.614341888516697,
+      "censored": false
+     },
+     "clip-3": {
+      "drive_db": 1.242745431878575,
+      "p_out_db": -1.1046141868210482,
+      "sdr_db": 8.515503896018751,
+      "censored": false
+     },
+     "clip+0": {
+      "drive_db": 0.5577620022522751,
+      "p_out_db": -1.5430067383255168,
+      "sdr_db": 10.131911056699058,
+      "censored": false
+     },
+     "clip+3": {
+      "drive_db": -0.3902036129620683,
+      "p_out_db": -2.2283721608721185,
+      "sdr_db": 12.721092967435654,
+      "censored": false
+     }
+    },
+    "best_clip": "clip-6"
+   },
+   {
+    "amp": "Rapp s = 3",
+    "limit_db": 30.0,
+    "gaussian": {
+     "drive_db": -4.641032722778618,
+     "p_out_db": -5.198396548134804,
+     "sdr_db": 22.569517242692704,
+     "censored": false
+    },
+    "ce": {
+     "drive_db": -1.5148660678678425,
+     "p_out_db": -2.28319703347059,
+     "sdr_db": 28.488963214065507,
+     "censored": false
+    },
+    "clips": {
+     "clip-6": {
+      "drive_db": -0.7401556085969787,
+      "p_out_db": -1.7779249769652243,
+      "sdr_db": 8.011560368300163,
+      "censored": false
+     },
+     "clip-3": {
+      "drive_db": -1.0778209403943038,
+      "p_out_db": -2.062828736115348,
+      "sdr_db": 9.059469879017353,
+      "censored": false
+     },
+     "clip+0": {
+      "drive_db": -1.7187039116106462,
+      "p_out_db": -2.6094111053596256,
+      "sdr_db": 11.026815734263993,
+      "censored": false
+     },
+     "clip+3": {
+      "drive_db": -2.763538113791583,
+      "p_out_db": -3.5274763927557924,
+      "sdr_db": 14.537083338183663,
+      "censored": false
+     }
+    },
+    "best_clip": "clip-6"
+   },
+   {
+    "amp": "Rapp s = 3",
+    "limit_db": 36.0,
+    "gaussian": {
+     "drive_db": -6.782717602913181,
+     "p_out_db": -6.994196522925959,
+     "sdr_db": 28.943402065145328,
+     "censored": false
+    },
+    "ce": {
+     "drive_db": -3.1452315915630606,
+     "p_out_db": -3.475516694857828,
+     "sdr_db": 34.10624374129419,
+     "censored": false
+    },
+    "clips": {
+     "clip-6": {
+      "drive_db": -2.267400048353011,
+      "p_out_db": -2.7449813263434497,
+      "sdr_db": 8.190823046641126,
+      "censored": false
+     },
+     "clip-3": {
+      "drive_db": -2.59259113677399,
+      "p_out_db": -3.048302811582432,
+      "sdr_db": 9.30611702644206,
+      "censored": false
+     },
+     "clip+0": {
+      "drive_db": -3.230197440512711,
+      "p_out_db": -3.643522654227893,
+      "sdr_db": 11.442973032136107,
+      "censored": false
+     },
+     "clip+3": {
+      "drive_db": -4.324982058722526,
+      "p_out_db": -4.675456628508352,
+      "sdr_db": 15.42732821183651,
+      "censored": false
+     }
+    },
+    "best_clip": "clip-6"
+   },
+   {
+    "amp": "Rapp s = 5",
+    "limit_db": 24.0,
+    "gaussian": {
+     "drive_db": -1.7051050422414846,
+     "p_out_db": -3.0053867290251555,
+     "sdr_db": 16.5040707342913,
+     "censored": false
+    },
+    "ce": {
+     "drive_db": 0.6657657667346939,
+     "p_out_db": -0.9063464595954529,
+     "sdr_db": 23.129670932428887,
+     "censored": false
+    },
+    "clips": {
+     "clip-6": {
+      "drive_db": 1.3552018698756,
+      "p_out_db": -0.7152173813289403,
+      "sdr_db": 7.6198445751621495,
+      "censored": false
+     },
+     "clip-3": {
+      "drive_db": 0.9954849410205497,
+      "p_out_db": -0.9455553928667614,
+      "sdr_db": 8.524749385527732,
+      "censored": false
+     },
+     "clip+0": {
+      "drive_db": 0.36303745112672914,
+      "p_out_db": -1.3761644605701684,
+      "sdr_db": 10.14772334622577,
+      "censored": false
+     },
+     "clip+3": {
+      "drive_db": -0.5520752922420797,
+      "p_out_db": -2.0686771928705743,
+      "sdr_db": 12.758656917700705,
+      "censored": false
+     }
+    },
+    "best_clip": "clip-6"
+   },
+   {
+    "amp": "Rapp s = 5",
+    "limit_db": 30.0,
+    "gaussian": {
+     "drive_db": -4.4837409841420595,
+     "p_out_db": -4.894694070499488,
+     "sdr_db": 22.826459865536734,
+     "censored": false
+    },
+    "ce": {
+     "drive_db": -1.2507365802703134,
+     "p_out_db": -1.8116624954217482,
+     "sdr_db": 27.931428033137117,
+     "censored": false
+    },
+    "clips": {
+     "clip-6": {
+      "drive_db": -0.5388042748418229,
+      "p_out_db": -1.343602052939695,
+      "sdr_db": 8.021848631449917,
+      "censored": false
+     },
+     "clip-3": {
+      "drive_db": -0.8519102134923742,
+      "p_out_db": -1.6208318438428104,
+      "sdr_db": 9.075720880110298,
+      "censored": false
+     },
+     "clip+0": {
+      "drive_db": -1.467482098058099,
+      "p_out_db": -2.164522878147076,
+      "sdr_db": 11.053660918846873,
+      "censored": false
+     },
+     "clip+3": {
+      "drive_db": -2.522722488265572,
+      "p_out_db": -3.1128212767085444,
+      "sdr_db": 14.599029341554644,
+      "censored": false
+     }
+    },
+    "best_clip": "clip-6"
+   },
+   {
+    "amp": "Rapp s = 5",
+    "limit_db": 36.0,
+    "gaussian": {
+     "drive_db": -6.364375027082133,
+     "p_out_db": -6.500739840482572,
+     "sdr_db": 29.425951877295642,
+     "censored": false
+    },
+    "ce": {
+     "drive_db": -2.505578586489719,
+     "p_out_db": -2.725808839398665,
+     "sdr_db": 33.61422954412559,
+     "censored": false
+    },
+    "clips": {
+     "clip-6": {
+      "drive_db": -1.6048213259600743,
+      "p_out_db": -1.9651640569378155,
+      "sdr_db": 8.197497311592318,
+      "censored": false
+     },
+     "clip-3": {
+      "drive_db": -1.9148784272256307,
+      "p_out_db": -2.260767140301586,
+      "sdr_db": 9.316829942896689,
+      "censored": false
+     },
+     "clip+0": {
+      "drive_db": -2.5394641227685497,
+      "p_out_db": -2.8537138088735574,
+      "sdr_db": 11.461364962219328,
+      "censored": false
+     },
+     "clip+3": {
+      "drive_db": -3.660747947906202,
+      "p_out_db": -3.9223643964274335,
+      "sdr_db": 15.469279446156783,
+      "censored": false
+     }
+    },
+    "best_clip": "clip-6"
+   },
+   {
+    "amp": "soft limiter",
+    "limit_db": 24.0,
+    "gaussian": {
+     "drive_db": -1.921630904846097,
+     "p_out_db": -2.97689214929998,
+     "sdr_db": 16.718129164568317,
+     "censored": false
+    },
+    "ce": {
+     "drive_db": 0.3911334278927825,
+     "p_out_db": -0.7824005528639376,
+     "sdr_db": 22.594279486708125,
+     "censored": false
+    },
+    "clips": {
+     "clip-6": {
+      "drive_db": 0.9731191789396689,
+      "p_out_db": -0.6577876044429147,
+      "sdr_db": 7.636558437225098,
+      "censored": false
+     },
+     "clip-3": {
+      "drive_db": 0.6544276532658841,
+      "p_out_db": -0.887412099091653,
+      "sdr_db": 8.549836114881124,
+      "censored": false
+     },
+     "clip+0": {
+      "drive_db": 0.0662776585049869,
+      "p_out_db": -1.3206278079967064,
+      "sdr_db": 10.191696029320024,
+      "censored": false
+     },
+     "clip+3": {
+      "drive_db": -0.8139337724569486,
+      "p_out_db": -2.0274083445605937,
+      "sdr_db": 12.855564089385581,
+      "censored": false
+     }
+    },
+    "best_clip": "clip-6"
+   },
+   {
+    "amp": "soft limiter",
+    "limit_db": 30.0,
+    "gaussian": {
+     "drive_db": -4.5305162008116895,
+     "p_out_db": -4.809811658005813,
+     "sdr_db": 23.335946573233457,
+     "censored": false
+    },
+    "ce": {
+     "drive_db": -1.1874785397485539,
+     "p_out_db": -1.5106398911593264,
+     "sdr_db": 27.403648415093876,
+     "censored": false
+    },
+    "clips": {
+     "clip-6": {
+      "drive_db": -0.5795496474820538,
+      "p_out_db": -1.0776899776146438,
+      "sdr_db": 8.058173254594168,
+      "censored": false
+     },
+     "clip-3": {
+      "drive_db": -0.8754624708381016,
+      "p_out_db": -1.3608148223347807,
+      "sdr_db": 9.13058055916377,
+      "censored": false
+     },
+     "clip+0": {
+      "drive_db": -1.470378260990401,
+      "p_out_db": -1.922523555299567,
+      "sdr_db": 11.14112118298096,
+      "censored": false
+     },
+     "clip+3": {
+      "drive_db": -2.5384151408179605,
+      "p_out_db": -2.9264474877952287,
+      "sdr_db": 14.77309618960929,
+      "censored": false
+     }
+    },
+    "best_clip": "clip-6"
+   },
+   {
+    "amp": "soft limiter",
+    "limit_db": 36.0,
+    "gaussian": {
+     "drive_db": -6.245673376008199,
+     "p_out_db": -6.319109160725221,
+     "sdr_db": 30.329293246349216,
+     "censored": false
+    },
+    "ce": {
+     "drive_db": -2.1688546883488016,
+     "p_out_db": -2.2613557134278555,
+     "sdr_db": 33.6498043153569,
+     "censored": false
+    },
+    "clips": {
+     "clip-6": {
+      "drive_db": -1.1671035114668484,
+      "p_out_db": -1.3489551634105807,
+      "sdr_db": 8.225571858051064,
+      "censored": false
+     },
+     "clip-3": {
+      "drive_db": -1.4744249215218588,
+      "p_out_db": -1.6524006866003595,
+      "sdr_db": 9.359758671806032,
+      "censored": false
+     },
+     "clip+0": {
+      "drive_db": -2.106352466289536,
+      "p_out_db": -2.2730655981845076,
+      "sdr_db": 11.536675198763373,
+      "censored": false
+     },
+     "clip+3": {
+      "drive_db": -3.281628237280529,
+      "p_out_db": -3.4246140181761966,
+      "sdr_db": 15.618304551547249,
+      "censored": false
+     }
+    },
+    "best_clip": "clip-6"
+   },
+   {
+    "amp": "Rapp s = 2, phase 10\u00b0",
+    "limit_db": 24.0,
+    "gaussian": {
+     "drive_db": -1.6259900690238283,
+     "p_out_db": -3.528637824258464,
+     "sdr_db": 16.421737324267724,
+     "censored": false
+    },
+    "ce": {
+     "drive_db": 0.930403986494639,
+     "p_out_db": -1.4945008800140185,
+     "sdr_db": 23.893416046426708,
+     "censored": false
+    },
+    "clips": {
+     "clip-6": {
+      "drive_db": 1.8771941887353023,
+      "p_out_db": -1.1589790362964483,
+      "sdr_db": 7.620741126128126,
+      "censored": false
+     },
+     "clip-3": {
+      "drive_db": 1.3927493537557893,
+      "p_out_db": -1.4233919107968531,
+      "sdr_db": 8.523495469098686,
+      "censored": false
+     },
+     "clip+0": {
+      "drive_db": 0.624016493326053,
+      "p_out_db": -1.8910115880348124,
+      "sdr_db": 10.144990331310279,
+      "censored": false
+     },
+     "clip+3": {
+      "drive_db": -0.3854794964536268,
+      "p_out_db": -2.592566529337051,
+      "sdr_db": 12.736188419897736,
+      "censored": false
+     }
+    },
+    "best_clip": "clip-6"
+   },
+   {
+    "amp": "Rapp s = 2, phase 10\u00b0",
+    "limit_db": 30.0,
+    "gaussian": {
+     "drive_db": -5.226407455669687,
+     "p_out_db": -5.936324520868443,
+     "sdr_db": 22.456822848651154,
+     "censored": false
+    },
+    "ce": {
+     "drive_db": -2.1346266908803955,
+     "p_out_db": -3.1038629712412287,
+     "sdr_db": 29.09374815114454,
+     "censored": false
+    },
+    "clips": {
+     "clip-6": {
+      "drive_db": -1.2506594839323952,
+      "p_out_db": -2.5135469318626438,
+      "sdr_db": 8.017709442608556,
+      "censored": false
+     },
+     "clip-3": {
+      "drive_db": -1.6388127099453413,
+      "p_out_db": -2.8275524417681015,
+      "sdr_db": 9.067595031477264,
+      "censored": false
+     },
+     "clip+0": {
+      "drive_db": -2.338892752861284,
+      "p_out_db": -3.4085609405007715,
+      "sdr_db": 11.041888428836323,
+      "censored": false
+     },
+     "clip+3": {
+      "drive_db": -3.4099413016519975,
+      "p_out_db": -4.3349703903031696,
+      "sdr_db": 14.557053445482657,
+      "censored": false
+     }
+    },
+    "best_clip": "clip-6"
+   },
+   {
+    "amp": "Rapp s = 2, phase 10\u00b0",
+    "limit_db": 36.0,
+    "gaussian": {
+     "drive_db": -7.9591158248586,
+     "p_out_db": -8.232661107747134,
+     "sdr_db": 28.646054439002775,
+     "censored": false
+    },
+    "ce": {
+     "drive_db": -4.4800300636998145,
+     "p_out_db": -4.882287825716595,
+     "sdr_db": 34.9082113207029,
+     "censored": false
+    },
+    "clips": {
+     "clip-6": {
+      "drive_db": -3.5134774381549505,
+      "p_out_db": -4.066061587508512,
+      "sdr_db": 8.202567694270966,
+      "censored": false
+     },
+     "clip-3": {
+      "drive_db": -3.8892434834306187,
+      "p_out_db": -4.409704098905149,
+      "sdr_db": 9.32270062949331,
+      "censored": false
+     },
+     "clip+0": {
+      "drive_db": -4.588958984000783,
+      "p_out_db": -5.055661977121936,
+      "sdr_db": 11.473425342587284,
+      "censored": false
+     },
+     "clip+3": {
+      "drive_db": -5.705986060045689,
+      "p_out_db": -6.10461235261845,
+      "sdr_db": 15.485675184840314,
+      "censored": false
+     }
+    },
+    "best_clip": "clip-6"
+   },
+   {
+    "amp": "Rapp s = 2, phase 20\u00b0",
+    "limit_db": 24.0,
+    "gaussian": {
+     "drive_db": -1.9320312411255145,
+     "p_out_db": -3.7019595100372724,
+     "sdr_db": 16.47906144328685,
+     "censored": false
+    },
+    "ce": {
+     "drive_db": 0.7202578389478731,
+     "p_out_db": -1.5773880131799332,
+     "sdr_db": 23.91124563679923,
+     "censored": false
+    },
+    "clips": {
+     "clip-6": {
+      "drive_db": 1.6871204147464596,
+      "p_out_db": -1.2170592326537482,
+      "sdr_db": 7.6416791516824,
+      "censored": false
+     },
+     "clip-3": {
+      "drive_db": 1.1897638946938969,
+      "p_out_db": -1.4927246241907075,
+      "sdr_db": 8.553532808963663,
+      "censored": false
+     },
+     "clip+0": {
+      "drive_db": 0.3993452090944629,
+      "p_out_db": -1.980678677241706,
+      "sdr_db": 10.192813577514013,
+      "censored": false
+     },
+     "clip+3": {
+      "drive_db": -0.6411707268707687,
+      "p_out_db": -2.713525612383573,
+      "sdr_db": 12.806625903039867,
+      "censored": false
+     }
+    },
+    "best_clip": "clip-6"
+   },
+   {
+    "amp": "Rapp s = 2, phase 20\u00b0",
+    "limit_db": 30.0,
+    "gaussian": {
+     "drive_db": -5.785945109051681,
+     "p_out_db": -6.378328684811903,
+     "sdr_db": 22.53510158475766,
+     "censored": false
+    },
+    "ce": {
+     "drive_db": -2.571161528761877,
+     "p_out_db": -3.402796303105341,
+     "sdr_db": 29.285519720850512,
+     "censored": false
+    },
+    "clips": {
+     "clip-6": {
+      "drive_db": -1.6189748290780699,
+      "p_out_db": -2.7342264902486457,
+      "sdr_db": 8.050410313628548,
+      "censored": false
+     },
+     "clip-3": {
+      "drive_db": -2.0375383733444323,
+      "p_out_db": -3.0754749778189354,
+      "sdr_db": 9.115092883264488,
+      "censored": false
+     },
+     "clip+0": {
+      "drive_db": -2.781976292757463,
+      "p_out_db": -3.7008416680294887,
+      "sdr_db": 11.1232257729584,
+      "censored": false
+     },
+     "clip+3": {
+      "drive_db": -3.9019025952329685,
+      "p_out_db": -4.683896144799603,
+      "sdr_db": 14.700840129125435,
+      "censored": false
+     }
+    },
+    "best_clip": "clip-6"
+   },
+   {
+    "amp": "Rapp s = 2, phase 20\u00b0",
+    "limit_db": 36.0,
+    "gaussian": {
+     "drive_db": -9.058524266281893,
+     "p_out_db": -9.236609828974062,
+     "sdr_db": 28.625056297587996,
+     "censored": false
+    },
+    "ce": {
+     "drive_db": -5.527206270460738,
+     "p_out_db": -5.788711091865539,
+     "sdr_db": 35.41863994116848,
+     "censored": false
+    },
+    "clips": {
+     "clip-6": {
+      "drive_db": -4.400136567532172,
+      "p_out_db": -4.786169074038275,
+      "sdr_db": 8.244959030942935,
+      "censored": false
+     },
+     "clip-3": {
+      "drive_db": -4.8454772834302275,
+      "p_out_db": -5.198392785195822,
+      "sdr_db": 9.383865798078345,
+      "censored": false
+     },
+     "clip+0": {
+      "drive_db": -5.641446476594865,
+      "p_out_db": -5.945188980321094,
+      "sdr_db": 11.580748885972001,
+      "censored": false
+     },
+     "clip+3": {
+      "drive_db": -6.8359656192369584,
+      "p_out_db": -7.087556478015353,
+      "sdr_db": 15.69809010788723,
+      "censored": false
+     }
+    },
+    "best_clip": "clip-6"
+   }
+  ]
+ },
+ "B": {
+  "truth": {
+   "gaussian": -3.404035692359848,
+   "ce": -1.4659262407586537
+  },
+  "truth_symbols": 65536,
+  "n_seeds": 16,
+  "rows": [
+   {
+    "n_symbols": 1024,
+    "gaussian_bias_db": -0.09471214199826106,
+    "gaussian_std_db": 0.15050620018297514,
+    "ce_bias_db": -0.021967857367925614,
+    "ce_std_db": 0.0605252717099602,
+    "ratio_mean_db": 2.01085373623153,
+    "ratio_std_db": 0.16984520673236655
+   },
+   {
+    "n_symbols": 4096,
+    "gaussian_bias_db": -0.06872041468422552,
+    "gaussian_std_db": 0.05263528982586893,
+    "ce_bias_db": 0.008163163240085813,
+    "ce_std_db": 0.029558876031705764,
+    "ratio_mean_db": 2.014993029525505,
+    "ratio_std_db": 0.05445327792337681
+   },
+   {
+    "n_symbols": 16384,
+    "gaussian_bias_db": -0.0648957482722885,
+    "gaussian_std_db": 0.031534879109321505,
+    "ce_bias_db": 0.004064645971334713,
+    "ce_std_db": 0.015290430794529908,
+    "ratio_mean_db": 2.0070698458448173,
+    "ratio_std_db": 0.033236450976317965
+   }
+  ],
+  "steps": [
+   {
+    "kind": "gaussian",
+    "step_db": 2.0,
+    "error_db": 0.0014182251388197287
+   },
+   {
+    "kind": "gaussian",
+    "step_db": 1.0,
+    "error_db": 0.00033278945773940194
+   },
+   {
+    "kind": "gaussian",
+    "step_db": 0.5,
+    "error_db": 4.685801201365081e-05
+   },
+   {
+    "kind": "gaussian",
+    "step_db": 0.25,
+    "error_db": 1.8680142129134936e-05
+   },
+   {
+    "kind": "ce",
+    "step_db": 2.0,
+    "error_db": -0.005042675961038912
+   },
+   {
+    "kind": "ce",
+    "step_db": 1.0,
+    "error_db": -0.0020566765856335767
+   },
+   {
+    "kind": "ce",
+    "step_db": 0.5,
+    "error_db": -0.000432373940151054
+   },
+   {
+    "kind": "ce",
+    "step_db": 0.25,
+    "error_db": -0.00013928731640988623
+   }
+  ]
+ },
+ "C": {
+  "n_symbols": 4096,
+  "periods": 4,
+  "limits": {
+   "24": {
+    "reference": {
+     "gaussian": -3.5008433165678277,
+     "ce": -1.4817477111245445
+    },
+    "rows": [
+     {
+      "case": "receiver noise 20 dB below saturation output",
+      "gaussian_db": -0.4572055352832436,
+      "ce_db": -0.10183806228435799,
+      "ratio_db": 0.3553674729988856
+     },
+     {
+      "case": "receiver noise 20 dB below saturation output, floor subtracted",
+      "gaussian_db": 0.038593199457263694,
+      "ce_db": 0.021441255285854055,
+      "ratio_db": -0.01715194417140964
+     },
+     {
+      "case": "receiver noise 30 dB below saturation output",
+      "gaussian_db": -0.05069311694836287,
+      "ce_db": -0.027815393648602083,
+      "ratio_db": 0.022877723299760788
+     },
+     {
+      "case": "receiver noise 30 dB below saturation output, floor subtracted",
+      "gaussian_db": -0.039084999484138905,
+      "ce_db": 0.010441247487278815,
+      "ratio_db": 0.04952624697141772
+     },
+     {
+      "case": "receiver noise 40 dB below saturation output",
+      "gaussian_db": -0.009377338193214513,
+      "ce_db": -0.009243612458405437,
+      "ratio_db": 0.0001337257348090759
+     },
+     {
+      "case": "receiver noise 40 dB below saturation output, floor subtracted",
+      "gaussian_db": -7.089886934963374e-05,
+      "ce_db": -0.009491996643451017,
+      "ratio_db": -0.009421097774101383
+     },
+     {
+      "case": "receiver noise 50 dB below saturation output",
+      "gaussian_db": -0.002263554892511621,
+      "ce_db": 0.0024402577219575505,
+      "ratio_db": 0.004703812614469172
+     },
+     {
+      "case": "receiver noise 50 dB below saturation output, floor subtracted",
+      "gaussian_db": -0.0015175676007856964,
+      "ce_db": 0.000543280512474098,
+      "ratio_db": 0.0020608481132597944
+     },
+     {
+      "case": "radio alone leaks at 28 dB",
+      "gaussian_db": -0.5900060860111118,
+      "ce_db": -0.5855697160094451,
+      "ratio_db": 0.004436370001666745
+     },
+     {
+      "case": "radio alone leaks at 30 dB",
+      "gaussian_db": -0.3920558289249918,
+      "ce_db": -0.3917882909267796,
+      "ratio_db": 0.00026753799821221946
+     },
+     {
+      "case": "radio alone leaks at 34 dB",
+      "gaussian_db": -0.19323382672615708,
+      "ce_db": -0.19497673124184445,
+      "ratio_db": -0.0017429045156873713
+     },
+     {
+      "case": "radio alone leaks at 40 dB",
+      "gaussian_db": -0.0780713620831861,
+      "ce_db": -0.07946259478200801,
+      "ratio_db": -0.0013912326988219093
+     },
+     {
+      "case": "radio alone leaks at 50 dB",
+      "gaussian_db": -0.016285060840385057,
+      "ce_db": -0.016684331509846828,
+      "ratio_db": -0.0003992706694617709
+     },
+     {
+      "case": "direct leak transmitter to receiver, 30 dB below the path",
+      "gaussian_db": 0.11071332092025443,
+      "ce_db": 0.09852824570556962,
+      "ratio_db": -0.012185075214684815
+     },
+     {
+      "case": "direct leak transmitter to receiver, 40 dB below the path",
+      "gaussian_db": 0.03415489330791033,
+      "ce_db": 0.03019147974432812,
+      "ratio_db": -0.003963413563582208
+     },
+     {
+      "case": "direct leak transmitter to receiver, 50 dB below the path",
+      "gaussian_db": 0.01071414423645578,
+      "ce_db": 0.009450166619625833,
+      "ratio_db": -0.0012639776168299477
+     },
+     {
+      "case": "transmitter noise -40 dB",
+      "gaussian_db": -0.0016013682329685253,
+      "ce_db": 0.016671929080892767,
+      "ratio_db": 0.018273297313861292
+     },
+     {
+      "case": "transmitter noise -50 dB",
+      "gaussian_db": -0.0009280585273501174,
+      "ce_db": -0.0009589606125750549,
+      "ratio_db": -3.090208522493754e-05
+     },
+     {
+      "case": "transmitter noise -60 dB",
+      "gaussian_db": -0.0006920021084262373,
+      "ce_db": -0.0018248228100645747,
+      "ratio_db": -0.0011328207016383374
+     },
+     {
+      "case": "12-bit transmit converter",
+      "gaussian_db": -0.0010613059446953343,
+      "ce_db": -0.0004900658415962766,
+      "ratio_db": 0.0005712401030990577
+     },
+     {
+      "case": "10-bit transmit converter",
+      "gaussian_db": 0.005766756372004522,
+      "ce_db": 0.007929863928680447,
+      "ratio_db": 0.002163107556675925
+     },
+     {
+      "case": "8-bit transmit converter",
+      "gaussian_db": -0.022699105566676536,
+      "ce_db": 0.00688885092624858,
+      "ratio_db": 0.029587956492925116
+     },
+     {
+      "case": "12-bit receive converter, saturation output at -6 dB full scale",
+      "gaussian_db": -0.00044640345597812825,
+      "ce_db": -0.0004665932561174202,
+      "ratio_db": -2.0189800139291947e-05
+     },
+     {
+      "case": "12-bit receive converter, saturation output at -20 dB full scale",
+      "gaussian_db": -0.0010241044662890886,
+      "ce_db": -0.0005033925202759804,
+      "ratio_db": 0.0005207119460131082
+     },
+     {
+      "case": "12-bit receive converter, saturation output at -40 dB full scale",
+      "gaussian_db": -0.03901002254122332,
+      "ce_db": 0.0030394363150101356,
+      "ratio_db": 0.04204945885623346
+     },
+     {
+      "case": "phase noise 0.3\u00b0 rms",
+      "gaussian_db": -2.3125063830065073e-05,
+      "ce_db": 4.348678166365971e-05,
+      "ratio_db": 6.661184549372479e-05
+     },
+     {
+      "case": "phase noise 1.0\u00b0 rms",
+      "gaussian_db": 0.0001777278550108008,
+      "ce_db": 0.0009131255480525624,
+      "ratio_db": 0.0007353976930417616
+     },
+     {
+      "case": "phase noise 3.0\u00b0 rms",
+      "gaussian_db": 0.004823534103852722,
+      "ce_db": 0.001165067665024111,
+      "ratio_db": -0.0036584664388286114
+     },
+     {
+      "case": "image 40 dB below the signal",
+      "gaussian_db": -0.0008490670541121403,
+      "ce_db": -2.3750340805150927e-05,
+      "ratio_db": 0.0008253167133069894
+     },
+     {
+      "case": "image 30 dB below the signal",
+      "gaussian_db": 0.0003300031953088478,
+      "ce_db": 0.0028785298607587606,
+      "ratio_db": 0.002548526665449913
+     },
+     {
+      "case": "offset 40 dB below saturation output",
+      "gaussian_db": 0.026492951186913416,
+      "ce_db": 0.02479316229434758,
+      "ratio_db": -0.0016997888925658344
+     },
+     {
+      "case": "gain drift 0.5 dB rms between captures",
+      "gaussian_db": 7.680966973566683e-12,
+      "ce_db": -2.1813661987835076e-11,
+      "ratio_db": -2.949462896140176e-11
+     },
+     {
+      "case": "typical radio (all assumed imperfections together)",
+      "gaussian_db": -0.034825555476363235,
+      "ce_db": -0.02375085804118271,
+      "ratio_db": 0.011074697435180525
+     }
+    ]
+   },
+   "30": {
+    "reference": {
+     "gaussian": -5.7788505305805735,
+     "ce": -3.018955646801956
+    },
+    "rows": [
+     {
+      "case": "receiver noise 20 dB below saturation output",
+      "gaussian_db": null,
+      "ce_db": null,
+      "ratio_db": null
+     },
+     {
+      "case": "receiver noise 20 dB below saturation output, floor subtracted",
+      "gaussian_db": 0.01713058004409973,
+      "ce_db": 0.01464628004452706,
+      "ratio_db": -0.00248429999957267
+     },
+     {
+      "case": "receiver noise 30 dB below saturation output",
+      "gaussian_db": -0.27236827980745204,
+      "ce_db": -0.10675382109823417,
+      "ratio_db": 0.16561445870921787
+     },
+     {
+      "case": "receiver noise 30 dB below saturation output, floor subtracted",
+      "gaussian_db": -0.04766500123913886,
+      "ce_db": 0.008464102206726665,
+      "ratio_db": 0.056129103445865525
+     },
+     {
+      "case": "receiver noise 40 dB below saturation output",
+      "gaussian_db": -0.02920563106177454,
+      "ce_db": -0.017129105143979473,
+      "ratio_db": 0.012076525917795067
+     },
+     {
+      "case": "receiver noise 40 dB below saturation output, floor subtracted",
+      "gaussian_db": -0.0018866563884358811,
+      "ce_db": -0.011543674926606684,
+      "ratio_db": -0.009657018538170803
+     },
+     {
+      "case": "receiver noise 50 dB below saturation output",
+      "gaussian_db": -0.0043598751304365635,
+      "ce_db": 0.0021300298936566264,
+      "ratio_db": 0.00648990502409319
+     },
+     {
+      "case": "receiver noise 50 dB below saturation output, floor subtracted",
+      "gaussian_db": -0.0021715076341592976,
+      "ce_db": 0.0001756461115398622,
+      "ratio_db": 0.00234715374569916
+     },
+     {
+      "case": "radio alone leaks at 28 dB",
+      "gaussian_db": -0.8957983275255437,
+      "ce_db": -0.9380459589860521,
+      "ratio_db": -0.04224763146050847
+     },
+     {
+      "case": "radio alone leaks at 30 dB",
+      "gaussian_db": -0.6087803324780836,
+      "ce_db": -0.6433795779560114,
+      "ratio_db": -0.03459924547792781
+     },
+     {
+      "case": "radio alone leaks at 34 dB",
+      "gaussian_db": -0.30743469560401593,
+      "ce_db": -0.330024333241969,
+      "ratio_db": -0.022589637637953075
+     },
+     {
+      "case": "radio alone leaks at 40 dB",
+      "gaussian_db": -0.12622813853917592,
+      "ce_db": -0.1371066129819738,
+      "ratio_db": -0.01087847444279788
+     },
+     {
+      "case": "radio alone leaks at 50 dB",
+      "gaussian_db": -0.02658271226233211,
+      "ce_db": -0.029091186330951757,
+      "ratio_db": -0.0025084740686196483
+     },
+     {
+      "case": "direct leak transmitter to receiver, 30 dB below the path",
+      "gaussian_db": 0.0728834032456831,
+      "ce_db": 0.06344581409683059,
+      "ratio_db": -0.00943758914885251
+     },
+     {
+      "case": "direct leak transmitter to receiver, 40 dB below the path",
+      "gaussian_db": 0.022707166702375048,
+      "ce_db": 0.019707908360199866,
+      "ratio_db": -0.0029992583421751817
+     },
+     {
+      "case": "direct leak transmitter to receiver, 50 dB below the path",
+      "gaussian_db": 0.007145656278801482,
+      "ce_db": 0.0061957965594352515,
+      "ratio_db": -0.0009498597193662306
+     },
+     {
+      "case": "transmitter noise -40 dB",
+      "gaussian_db": -0.007135152753669161,
+      "ce_db": 0.008913269265544699,
+      "ratio_db": 0.01604842201921386
+     },
+     {
+      "case": "transmitter noise -50 dB",
+      "gaussian_db": -0.0010447957638355376,
+      "ce_db": -0.0014586522892159337,
+      "ratio_db": -0.0004138565253803961
+     },
+     {
+      "case": "transmitter noise -60 dB",
+      "gaussian_db": -0.00044227660736595453,
+      "ce_db": -0.0014740882434267633,
+      "ratio_db": -0.0010318116360608087
+     },
+     {
+      "case": "12-bit transmit converter",
+      "gaussian_db": -0.0015438709436246256,
+      "ce_db": -0.0012586331902717518,
+      "ratio_db": 0.0002852377533528738
+     },
+     {
+      "case": "10-bit transmit converter",
+      "gaussian_db": -0.01159463901624136,
+      "ce_db": 0.0033584290596664346,
+      "ratio_db": 0.014953068075907794
+     },
+     {
+      "case": "8-bit transmit converter",
+      "gaussian_db": -0.36509527145878096,
+      "ce_db": -0.08476408005929059,
+      "ratio_db": 0.28033119139949036
+     },
+     {
+      "case": "12-bit receive converter, saturation output at -6 dB full scale",
+      "gaussian_db": -0.00047929948943448153,
+      "ce_db": -0.00024775455178627226,
+      "ratio_db": 0.00023154493764820927
+     },
+     {
+      "case": "12-bit receive converter, saturation output at -20 dB full scale",
+      "gaussian_db": -0.0023751988110376487,
+      "ce_db": -0.0023833098124832475,
+      "ratio_db": -8.111001445598731e-06
+     },
+     {
+      "case": "12-bit receive converter, saturation output at -40 dB full scale",
+      "gaussian_db": -0.43179572978818115,
+      "ce_db": -0.14318676278557163,
+      "ratio_db": 0.2886089670026095
+     },
+     {
+      "case": "phase noise 0.3\u00b0 rms",
+      "gaussian_db": -8.893444615409862e-06,
+      "ce_db": -6.094766996156409e-05,
+      "ratio_db": -5.2054225346154226e-05
+     },
+     {
+      "case": "phase noise 1.0\u00b0 rms",
+      "gaussian_db": -0.0005362606754424348,
+      "ce_db": -0.0003583960123023644,
+      "ratio_db": 0.00017786466314007043
+     },
+     {
+      "case": "phase noise 3.0\u00b0 rms",
+      "gaussian_db": 0.004224911760580596,
+      "ce_db": -0.003359635044102305,
+      "ratio_db": -0.007584546804682901
+     },
+     {
+      "case": "image 40 dB below the signal",
+      "gaussian_db": -0.0012187679048523137,
+      "ce_db": 9.064991832019587e-05,
+      "ratio_db": 0.0013094178231725095
+     },
+     {
+      "case": "image 30 dB below the signal",
+      "gaussian_db": -0.000828662796479307,
+      "ce_db": 0.0032407836628642883,
+      "ratio_db": 0.004069446459343595
+     },
+     {
+      "case": "offset 40 dB below saturation output",
+      "gaussian_db": 0.028269055208390625,
+      "ce_db": 0.025256448902226225,
+      "ratio_db": -0.0030126063061644004
+     },
+     {
+      "case": "gain drift 0.5 dB rms between captures",
+      "gaussian_db": 5.9188209888816345e-12,
+      "ce_db": -1.4662049352409667e-11,
+      "ratio_db": -2.0580870341291302e-11
+     },
+     {
+      "case": "typical radio (all assumed imperfections together)",
+      "gaussian_db": -0.05980853886409676,
+      "ce_db": -0.05425444889482378,
+      "ratio_db": 0.0055540899692729795
+     }
+    ]
+   }
+  }
+ },
+ "D": {
+  "n_symbols": 8192,
+  "periods": 4,
+  "rows": [
+   {
+    "truth": "Rapp s = 2",
+    "kind": "rapp",
+    "p": 1.950257006816018,
+    "x_sat": 0.16002197171973825,
+    "am_pm_deg": 0.055512990337167514,
+    "max_drive_db": 7.939797093291747,
+    "rms_db": 0.0024121380946209954,
+    "rms_deg": 0.02049695402514501,
+    "p1db_in_db": -1.2583464139214382,
+    "p_true": 2.0,
+    "compare": {
+     "gaussian@24": {
+      "fit_minus_measured_db": 0.02530979712913961,
+      "table_minus_measured_db": 0.027327536374539108,
+      "table_beyond": 0.0001678466796875
+     },
+     "ce@24": {
+      "fit_minus_measured_db": 0.016418939332265126,
+      "table_minus_measured_db": 0.018433995366486045,
+      "table_beyond": 0.0
+     },
+     "gaussian@30": {
+      "fit_minus_measured_db": 0.02686282956467423,
+      "table_minus_measured_db": 0.029223710247723744,
+      "table_beyond": 0.0
+     },
+     "ce@30": {
+      "fit_minus_measured_db": 0.00865253719798531,
+      "table_minus_measured_db": 0.01305556521366924,
+      "table_beyond": 0.0
+     }
+    }
+   },
+   {
+    "truth": "Rapp s = 1.2, phase 10\u00b0",
+    "kind": "rapp",
+    "p": 1.1897149312708692,
+    "x_sat": 0.15890471189358768,
+    "am_pm_deg": 9.708283384297301,
+    "max_drive_db": 8.000653934342568,
+    "rms_db": 0.0023427268092520736,
+    "rms_deg": 0.020404563630945536,
+    "p1db_in_db": -3.9368868527238683,
+    "p_true": 1.2,
+    "compare": {
+     "gaussian@24": {
+      "fit_minus_measured_db": -0.005574441894481197,
+      "table_minus_measured_db": 0.08686448599429042,
+      "table_beyond": 7.62939453125e-05
+     },
+     "ce@24": {
+      "fit_minus_measured_db": -0.010264883672380876,
+      "table_minus_measured_db": 0.08114637370039901,
+      "table_beyond": 0.0
+     },
+     "gaussian@30": {
+      "fit_minus_measured_db": -0.013311501904432532,
+      "table_minus_measured_db": 0.08358687720264868,
+      "table_beyond": 0.0
+     },
+     "ce@30": {
+      "fit_minus_measured_db": -0.024135909899221986,
+      "table_minus_measured_db": 0.07298473561293761,
+      "table_beyond": 0.0
+     }
+    }
+   },
+   {
+    "truth": "Rapp s = 3, phase -5\u00b0",
+    "kind": "rapp",
+    "p": 2.898632774204727,
+    "x_sat": 0.16033784436785264,
+    "am_pm_deg": -4.873828878205948,
+    "max_drive_db": 7.922668628905562,
+    "rms_db": 0.002868734608946955,
+    "rms_deg": 0.017842208111566654,
+    "p1db_in_db": -0.09536555661932256,
+    "p_true": 3.0,
+    "compare": {
+     "gaussian@24": {
+      "fit_minus_measured_db": 0.02651202584166512,
+      "table_minus_measured_db": 0.013087672201287148,
+      "table_beyond": 0.0001373291015625
+     },
+     "ce@24": {
+      "fit_minus_measured_db": 0.0266611744555334,
+      "table_minus_measured_db": 0.013806100124330811,
+      "table_beyond": 0.0
+     },
+     "gaussian@30": {
+      "fit_minus_measured_db": 0.01931506366162239,
+      "table_minus_measured_db": 0.005428946634630449,
+      "table_beyond": 0.0
+     },
+     "ce@30": {
+      "fit_minus_measured_db": 0.006813785942679118,
+      "table_minus_measured_db": -0.007145001882108204,
+      "table_beyond": 0.0
+     }
+    }
+   },
+   {
+    "truth": "soft limiter (not a Rapp law)",
+    "kind": "memoryless",
+    "p": 46.08467166668198,
+    "x_sat": 0.16108110425316785,
+    "am_pm_deg": 0.054504955186887125,
+    "max_drive_db": 7.882497476139054,
+    "rms_db": 0.010021122420044158,
+    "rms_deg": 0.02036877496742394,
+    "p1db_in_db": 1.0052034259163394,
+    "p_true": null,
+    "compare": {
+     "gaussian@24": {
+      "fit_minus_measured_db": 0.06759403938961839,
+      "table_minus_measured_db": 0.022959917003777974,
+      "table_beyond": 6.103515625e-05
+     },
+     "ce@24": {
+      "fit_minus_measured_db": 0.055381012418003195,
+      "table_minus_measured_db": 0.0036657087621208007,
+      "table_beyond": 0.0
+     },
+     "gaussian@30": {
+      "fit_minus_measured_db": 0.0319493611151529,
+      "table_minus_measured_db": -0.0038166588628456566,
+      "table_beyond": 0.0
+     },
+     "ce@30": {
+      "fit_minus_measured_db": 0.06200874584313709,
+      "table_minus_measured_db": 0.008060887520549898,
+      "table_beyond": 0.0
+     }
+    }
+   },
+   {
+    "truth": "Rapp s = 2, echo 0.1 one sample after the amplifier",
+    "kind": "other",
+    "p": 1.93611412302577,
+    "x_sat": 0.16061298716544845,
+    "am_pm_deg": 0.05992465897729914,
+    "max_drive_db": 7.907776250850896,
+    "rms_db": 0.0022814480056994606,
+    "rms_deg": 0.019746831362454094,
+    "p1db_in_db": -1.280166079110593,
+    "p_true": 2.0,
+    "compare": {
+     "gaussian@24": {
+      "fit_minus_measured_db": -0.028230674363332042,
+      "table_minus_measured_db": -0.03233423025305271,
+      "table_beyond": 0.0001678466796875
+     },
+     "ce@24": {
+      "fit_minus_measured_db": -0.011704064312652918,
+      "table_minus_measured_db": -0.015190234284535364,
+      "table_beyond": 0.0
+     },
+     "gaussian@30": {
+      "fit_minus_measured_db": -0.027512795326725126,
+      "table_minus_measured_db": -0.032898648235537564,
+      "table_beyond": 0.0
+     },
+     "ce@30": {
+      "fit_minus_measured_db": -0.023331548674580205,
+      "table_minus_measured_db": -0.026593493637605548,
+      "table_beyond": 0.0
+     }
+    }
+   },
+   {
+    "truth": "Rapp s = 2, echo 0.1 one sample before the amplifier",
+    "kind": "other",
+    "p": 1.9578569959237053,
+    "x_sat": 0.14580669790762382,
+    "am_pm_deg": 0.06386873898954656,
+    "max_drive_db": 8.747839947456946,
+    "rms_db": 0.0024068104164425195,
+    "rms_deg": 0.017924897540954374,
+    "p1db_in_db": -2.040759530537111,
+    "p_true": 2.0,
+    "compare": {
+     "gaussian@24": {
+      "fit_minus_measured_db": -0.011159294974760314,
+      "table_minus_measured_db": -0.005581872019270406,
+      "table_beyond": 0.0
+     },
+     "ce@24": {
+      "fit_minus_measured_db": -0.009445541269695212,
+      "table_minus_measured_db": -0.0036198311837090102,
+      "table_beyond": 0.0
+     },
+     "gaussian@30": {
+      "fit_minus_measured_db": -0.015639584804553408,
+      "table_minus_measured_db": -0.009426461503110772,
+      "table_beyond": 0.0
+     },
+     "ce@30": {
+      "fit_minus_measured_db": 0.012137292777971709,
+      "table_minus_measured_db": 0.020468206247088006,
+      "table_beyond": 0.0
+     }
+    }
+   },
+   {
+    "truth": "Rapp s = 2, echo 0.2 one symbol after the amplifier",
+    "kind": "other",
+    "p": 1.916026541579858,
+    "x_sat": 0.16391257726489342,
+    "am_pm_deg": 0.7667071703829759,
+    "max_drive_db": 7.731143860408391,
+    "rms_db": 0.04318414926472579,
+    "rms_deg": 0.2466759979391737,
+    "p1db_in_db": -0.8712451372504999,
+    "p_true": 2.0,
+    "compare": {
+     "gaussian@24": {
+      "fit_minus_measured_db": 0.09005190813918063,
+      "table_minus_measured_db": 0.15313125154038687,
+      "table_beyond": 0.0002288818359375
+     },
+     "ce@24": {
+      "fit_minus_measured_db": -0.01663241333971044,
+      "table_minus_measured_db": 0.04610699327968959,
+      "table_beyond": 0.0
+     },
+     "gaussian@30": {
+      "fit_minus_measured_db": 0.07966733980965301,
+      "table_minus_measured_db": 0.1540619636373428,
+      "table_beyond": 0.0
+     },
+     "ce@30": {
+      "fit_minus_measured_db": 0.004424284385017074,
+      "table_minus_measured_db": 0.09101056431708443,
+      "table_beyond": 0.0
+     }
+    }
+   },
+   {
+    "truth": "Rapp s = 2, echo 0.2 one symbol before the amplifier",
+    "kind": "other",
+    "p": 1.8942303952808424,
+    "x_sat": 0.1606781216542993,
+    "am_pm_deg": 0.7231139156543741,
+    "max_drive_db": 7.904254516361454,
+    "rms_db": 0.01718951695376447,
+    "rms_deg": 0.2421290666770592,
+    "p1db_in_db": -1.1401380186527952,
+    "p_true": 2.0,
+    "compare": {
+     "gaussian@24": {
+      "fit_minus_measured_db": -0.5832692719369028,
+      "table_minus_measured_db": -0.5976060970072616,
+      "table_beyond": 0.0001678466796875
+     },
+     "ce@24": {
+      "fit_minus_measured_db": -0.2627458594242036,
+      "table_minus_measured_db": -0.27943485990323325,
+      "table_beyond": 0.0
+     },
+     "gaussian@30": {
+      "fit_minus_measured_db": -0.6175013774207976,
+      "table_minus_measured_db": -0.640203916597823,
+      "table_beyond": 0.0
+     },
+     "ce@30": {
+      "fit_minus_measured_db": -0.3358366974603406,
+      "table_minus_measured_db": -0.34272238314125403,
+      "table_beyond": 0.0
+     }
+    }
+   },
+   {
+    "truth": "Rapp s = 2, direct leak 30 dB below the path",
+    "kind": "other",
+    "p": 1.8292347910519713,
+    "x_sat": 0.1625319074966467,
+    "am_pm_deg": 2.801961017580011,
+    "max_drive_db": 7.804616792563166,
+    "rms_db": 0.01288208948088251,
+    "rms_deg": 0.2035789792269133,
+    "p1db_in_db": -1.2252349688833093,
+    "p_true": 2.0,
+    "compare": {
+     "gaussian@24": {
+      "fit_minus_measured_db": -0.05727207429921677,
+      "table_minus_measured_db": -0.007571989222238784,
+      "table_beyond": 0.000213623046875
+     },
+     "ce@24": {
+      "fit_minus_measured_db": -0.033462371237583,
+      "table_minus_measured_db": 0.00425780715334767,
+      "table_beyond": 0.0
+     },
+     "gaussian@30": {
+      "fit_minus_measured_db": -0.0919821927121589,
+      "table_minus_measured_db": -0.006673025971380753,
+      "table_beyond": 0.0
+     },
+     "ce@30": {
+      "fit_minus_measured_db": -0.07951347799860287,
+      "table_minus_measured_db": 0.014063936173311475,
+      "table_beyond": 0.0
+     }
+    }
+   },
+   {
+    "truth": "Rapp s = 2, direct leak 40 dB below the path",
+    "kind": "other",
+    "p": 1.9102154573417671,
+    "x_sat": 0.16078333412682158,
+    "am_pm_deg": 0.9032452631768598,
+    "max_drive_db": 7.898568833421411,
+    "rms_db": 0.0054614386272828,
+    "rms_deg": 0.06875087722297538,
+    "p1db_in_db": -1.2700250058704567,
+    "p_true": 2.0,
+    "compare": {
+     "gaussian@24": {
+      "fit_minus_measured_db": -0.00420283541591715,
+      "table_minus_measured_db": 0.005957587139981513,
+      "table_beyond": 0.0001678466796875
+     },
+     "ce@24": {
+      "fit_minus_measured_db": 0.009516831888277011,
+      "table_minus_measured_db": 0.016997298635061497,
+      "table_beyond": 0.0
+     },
+     "gaussian@30": {
+      "fit_minus_measured_db": -0.008034726321923813,
+      "table_minus_measured_db": 0.01187948957175422,
+      "table_beyond": 0.0
+     },
+     "ce@30": {
+      "fit_minus_measured_db": -0.014086493097089203,
+      "table_minus_measured_db": 0.009278748910226398,
+      "table_beyond": 0.0
+     }
+    }
+   }
+  ]
+ },
+ "E": {
+  "gamma_db": 3.0,
+  "n": 64,
+  "k": 4,
+  "n_symbols": 1024,
+  "design_seconds": 18.960095879000164,
+  "captures_per_family": 64,
+  "rows": [
+   {
+    "chain": "ideal chain",
+    "family": "linear",
+    "checked": true,
+    "direct": {
+     "min_sindr_db": 2.734177574723227,
+     "gs_db": -5.595486957397226,
+     "aclr_db": 24.0325520926012,
+     "obo_db": 3.424014180009252
+    },
+    "emulated": {
+     "min_sindr_db": 2.734541769419476,
+     "gs_db": -5.595108101550192,
+     "aclr_db": 24.032552092584485,
+     "obo_db": 3.423635328342825
+    },
+    "waveform_error_db": -87.20484102793522
+   },
+   {
+    "chain": "ideal chain",
+    "family": "clipped",
+    "checked": true,
+    "direct": {
+     "min_sindr_db": 3.176790611082521,
+     "gs_db": -3.726183701271818,
+     "aclr_db": 24.000000003496496,
+     "obo_db": 1.1245845786564477
+    },
+    "emulated": {
+     "min_sindr_db": 3.1770518420492384,
+     "gs_db": -3.7258240248038526,
+     "aclr_db": 24.000000003499594,
+     "obo_db": 1.1242249001625941
+    },
+    "waveform_error_db": -87.65738769926158
+   },
+   {
+    "chain": "ideal chain",
+    "family": "ce",
+    "checked": true,
+    "direct": {
+     "min_sindr_db": 2.5118903005800846,
+     "gs_db": -3.3445077675647377,
+     "aclr_db": 24.02546498251585,
+     "obo_db": 1.4821056873896166
+    },
+    "emulated": {
+     "min_sindr_db": 2.5122504223084334,
+     "gs_db": -3.344138748631006,
+     "aclr_db": 24.025464982508282,
+     "obo_db": 1.4817366614690328
+    },
+    "waveform_error_db": -87.43467081843414
+   },
+   {
+    "chain": "typical radio",
+    "family": "linear",
+    "checked": true,
+    "direct": {
+     "min_sindr_db": 2.734177574723227,
+     "gs_db": -5.595486957397226,
+     "aclr_db": 24.0325520926012,
+     "obo_db": 3.424014180009252
+    },
+    "emulated": {
+     "min_sindr_db": 2.6954423954958253,
+     "gs_db": -5.636715395794178,
+     "aclr_db": 24.026912193423783,
+     "obo_db": 3.463230908249532
+    },
+    "waveform_error_db": -36.91451585975503
+   },
+   {
+    "chain": "typical radio",
+    "family": "clipped",
+    "checked": true,
+    "direct": {
+     "min_sindr_db": 3.176790611082521,
+     "gs_db": -3.726183701271818,
+     "aclr_db": 24.000000003496496,
+     "obo_db": 1.1245845786564477
+    },
+    "emulated": {
+     "min_sindr_db": 3.1473386433549635,
+     "gs_db": -3.762806082470318,
+     "aclr_db": 24.021829322858824,
+     "obo_db": 1.1614908881536072
+    },
+    "waveform_error_db": -37.456120907825685
+   },
+   {
+    "chain": "typical radio",
+    "family": "ce",
+    "checked": true,
+    "direct": {
+     "min_sindr_db": 2.5118903005800846,
+     "gs_db": -3.3445077675647377,
+     "aclr_db": 24.02546498251585,
+     "obo_db": 1.4821056873896166
+    },
+    "emulated": {
+     "min_sindr_db": 2.4666617541547784,
+     "gs_db": -3.38707598926383,
+     "aclr_db": 24.031957775559924,
+     "obo_db": 1.5245318226234135
+    },
+    "waveform_error_db": -37.94585012448976
+   },
+   {
+    "chain": "typical radio, phase noise 2\u00b0 rms",
+    "family": "linear",
+    "checked": false,
+    "direct": {
+     "min_sindr_db": 2.734177574723227,
+     "gs_db": -5.595486957397226,
+     "aclr_db": 24.0325520926012,
+     "obo_db": 3.424014180009252
+    },
+    "emulated": {
+     "min_sindr_db": 2.700423686548773,
+     "gs_db": -5.62956962725015,
+     "aclr_db": 24.02657329262874,
+     "obo_db": 3.456544818293648
+    },
+    "waveform_error_db": -30.58039375903399
+   },
+   {
+    "chain": "typical radio, phase noise 2\u00b0 rms",
+    "family": "clipped",
+    "checked": false,
+    "direct": {
+     "min_sindr_db": 3.176790611082521,
+     "gs_db": -3.726183701271818,
+     "aclr_db": 24.000000003496496,
+     "obo_db": 1.1245845786564477
+    },
+    "emulated": {
+     "min_sindr_db": 3.1473430800825435,
+     "gs_db": -3.7614972290934263,
+     "aclr_db": 24.018187837224175,
+     "obo_db": 1.1563212442862854
+    },
+    "waveform_error_db": -30.6302585383635
+   },
+   {
+    "chain": "typical radio, phase noise 2\u00b0 rms",
+    "family": "ce",
+    "checked": false,
+    "direct": {
+     "min_sindr_db": 2.5118903005800846,
+     "gs_db": -3.3445077675647377,
+     "aclr_db": 24.02546498251585,
+     "obo_db": 1.4821056873896166
+    },
+    "emulated": {
+     "min_sindr_db": 2.475261470101992,
+     "gs_db": -3.383725465649052,
+     "aclr_db": 24.028657179429246,
+     "obo_db": 1.5175881878464672
+    },
+    "waveform_error_db": -30.767669321463643
+   },
+   {
+    "chain": "typical radio, receiver noise 30 dB below saturation",
+    "family": "linear",
+    "checked": false,
+    "direct": {
+     "min_sindr_db": 2.734177574723227,
+     "gs_db": -5.595486957397226,
+     "aclr_db": 24.0325520926012,
+     "obo_db": 3.424014180009252
+    },
+    "emulated": {
+     "min_sindr_db": 2.707883276289106,
+     "gs_db": -5.620976053944707,
+     "aclr_db": 23.84083297363398,
+     "obo_db": 3.444047255580873
+    },
+    "waveform_error_db": -28.801292756433163
+   },
+   {
+    "chain": "typical radio, receiver noise 30 dB below saturation",
+    "family": "clipped",
+    "checked": false,
+    "direct": {
+     "min_sindr_db": 3.176790611082521,
+     "gs_db": -3.726183701271818,
+     "aclr_db": 24.000000003496496,
+     "obo_db": 1.1245845786564477
+    },
+    "emulated": {
+     "min_sindr_db": 3.1589174831275386,
+     "gs_db": -3.757674630242292,
+     "aclr_db": 23.917128055196976,
+     "obo_db": 1.1510076133166844
+    },
+    "waveform_error_db": -30.753550513266568
+   },
+   {
+    "chain": "typical radio, receiver noise 30 dB below saturation",
+    "family": "ce",
+    "checked": false,
+    "direct": {
+     "min_sindr_db": 2.5118903005800846,
+     "gs_db": -3.3445077675647377,
+     "aclr_db": 24.02546498251585,
+     "obo_db": 1.4821056873896166
+    },
+    "emulated": {
+     "min_sindr_db": 2.479732062459982,
+     "gs_db": -3.377908812354139,
+     "aclr_db": 23.916109613776108,
+     "obo_db": 1.5117850292376134
+    },
+    "waveform_error_db": -30.550907371432295
+   },
+   {
+    "chain": "typical radio, other amplifier (Rapp s = 1.2, phase 10\u00b0)",
+    "family": "linear",
+    "checked": true,
+    "direct": {
+     "min_sindr_db": 1.9304668118618484,
+     "gs_db": -6.423073657540134,
+     "aclr_db": 23.75453289919228,
+     "obo_db": 4.245877279765712
+    },
+    "emulated": {
+     "min_sindr_db": 1.898222805978288,
+     "gs_db": -6.45230071688625,
+     "aclr_db": 23.68926952999315,
+     "obo_db": 4.2731874456674745
+    },
+    "waveform_error_db": -36.64226401987361
+   },
+   {
+    "chain": "typical radio, other amplifier (Rapp s = 1.2, phase 10\u00b0)",
+    "family": "clipped",
+    "checked": true,
+    "direct": {
+     "min_sindr_db": 2.563267098475379,
+     "gs_db": -4.565348751264357,
+     "aclr_db": 24.34813788794074,
+     "obo_db": 1.969922536295666
+    },
+    "emulated": {
+     "min_sindr_db": 2.536825835276773,
+     "gs_db": -4.599966044412885,
+     "aclr_db": 24.289492043347046,
+     "obo_db": 2.0023996075962582
+    },
+    "waveform_error_db": -37.340928587679684
+   },
+   {
+    "chain": "typical radio, other amplifier (Rapp s = 1.2, phase 10\u00b0)",
+    "family": "ce",
+    "checked": true,
+    "direct": {
+     "min_sindr_db": 1.6335541823307502,
+     "gs_db": -4.247761722311879,
+     "aclr_db": 24.042354856360376,
+     "obo_db": 2.386043376431095
+    },
+    "emulated": {
+     "min_sindr_db": 1.6043802202436308,
+     "gs_db": -4.276820678366697,
+     "aclr_db": 23.97719292710469,
+     "obo_db": 2.413826279345603
+    },
+    "waveform_error_db": -37.78352763789416
+   }
+  ]
+ }
+}

@@ -1,10 +1,20 @@
 """Shared scenario: geometry of the earlier simulation (Walker 72x22, 550 km, 53 deg; Ankara)."""
 
-import numpy as np
-import pytest
+import os
 
-from leoloc.frames import enu_basis, geodetic_to_ecef
-from leoloc.orbits import WalkerDelta
+# One thread per numerical library: the problems are small, and thread pools oversubscribe the
+# CPUs of a shared runner. Must be set before numpy and jax are imported.
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault(
+    "XLA_FLAGS", "--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1"
+)
+
+import numpy as np  # noqa: E402
+import pytest  # noqa: E402
+
+from leoloc.frames import enu_basis, geodetic_to_ecef  # noqa: E402
+from leoloc.orbits import WalkerDelta  # noqa: E402
 
 LAT_DEG, LON_DEG, H_M = 39.93, 32.85, 900.0
 CARRIER_HZ = 11.325e9

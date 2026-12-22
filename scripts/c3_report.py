@@ -1,0 +1,2301 @@
+"""Tables and figures of candidate C3 from the files written by scripts/c3_experiments.py.
+
+    uv run python scripts/c3_report.py [--data results/c3/data] [--out results/c3]
+
+Writes results/c3/RESULTS.md, results/c3/summary.json (the numbers quoted in the paper and the
+notes) and results/c3/fig_*.png. Only files that exist are reported, so the report can be
+produced from a partial run; missing parts are listed at the top. Every statement that depends on
+the numbers is computed from them.
+"""
+
+import argparse
+import json
+import math
+import sys
+from pathlib import Path
+
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+from matplotlib import patheffects  # noqa: E402
+
+# Fixed assignment of colours and markers to designs (never by rank). D0 is a reference line.
+INK, MUTED, GRID = "#191919", "#666666", "#e3e3e3"
+STYLE = {
+    "D0": {"color": MUTED, "marker": None, "ls": "--", "label": "D0 total power, ideal"},
+    "D1": {"color": "#257de0", "marker": None, "ls": "--", "label": "D1 bound, saturation power"},
+    "D1c": {
+        "color": "#257de0",
+        "marker": "o",
+        "ls": "-",
+        "label": "D1c bound, largest permitted power",
+    },
+    "D1g": {"color": "#257de0", "marker": None, "ls": ":", "label": "D1g bound for D2 and D3"},
+    "D2": {"color": "#f47230", "marker": "s", "ls": "-", "label": "D2 unaware, best back-off"},
+    "D2c": {"color": "#8e63ce", "marker": "v", "ls": "-", "label": "D2c linear, clip and filter"},
+    "D3": {"color": "#00b894", "marker": "^", "ls": "-", "label": "D3 amplifier-aware"},
+    "D4": {"color": "#f2a600", "marker": "D", "ls": "-", "label": "D4 constant envelope"},
+}
+ORDINAL = ["#84b9f3", "#257de0", "#0e3d7e"]  # one hue, light to dark, for ordered parameters
+plt.rcParams.update(
+    {
+        "font.size": 9,
+        "axes.edgecolor": MUTED,
+        "axes.labelcolor": INK,
+        "axes.titlesize": 9.5,
+        "axes.titleweight": "bold",
+        "axes.spines.top": False,
+        "axes.spines.right": False,
+        "axes.grid": True,
+        "grid.color": GRID,
+        "grid.linewidth": 0.6,
+        "xtick.color": MUTED,
+        "ytick.color": MUTED,
+        "text.color": INK,
+        "legend.frameon": False,
+        "lines.linewidth": 2.0,
+        "lines.markersize": 5.5,
+        "figure.dpi": 150,
+        "savefig.bbox": "tight",
+    }
+)
+
+
+def _db(x):
+    return 10.0 * np.log10(x)
+
+
+def _load(path: Path):
+    """Content of a result file without its cache key; None if the file does not exist."""
+    if not path.exists():
+        return None
+    data = json.loads(path.read_text())
+    data.pop("cache_key", None)
+    return data
+
+
+ACLR_TOL_DB = 0.3  # a shaped point further below the limit than this is drawn hollow
+SINDR_SLACK = 2e-3  # relative shortfall of a SINDR that still counts as meeting its target
+SLACK_DB = -10.0 * float(np.log10(1.0 - SINDR_SLACK))
+CERT_FLOOR_DB = -1e-4  # a dual bound further below its primal value than this is an error
+SAME_RATE = 5e-3  # bit/s/Hz; stored rates closer than this belong to the same target
+MIN_HULL_POINTS = 6  # fronts with fewer points say nothing about concavity between them
+# outer values of the D2c grids of files that do not carry the field "at_edge"
+OLD_MARGIN_EDGE_DB, OLD_CLIP_EDGE_DB = 3.0, -6.0
+# the smallest margins searched are 0 dB (0.5 dB with --quick), the largest 2 dB or more
+LOW_MARGIN_EDGE_DB = 1.0
+
+BOUNDS = ("D0", "D1", "D1c", "D1g")
+BOUND_OF = {"D2": "D1g", "D3": "D1g", "D4": "D1c", "D2c": "D1"}
+# every bound that holds for a design, the tightest one first
+ALL_BOUNDS_OF = {
+    "D2": ("D1g", "D1c", "D1", "D0"),
+    "D3": ("D1g", "D1c", "D1", "D0"),
+    "D4": ("D1c", "D1", "D0"),
+    "D2c": ("D1", "D0"),
+}
+NOT_FOUND = "n.f."
+
+
+def _bound_gain(rec: dict) -> float:
+    """Illumination of a record; for a bound the larger of the primal and the dual value.
+
+    The primal value of a convex problem is at most its optimum, so only the dual value (or
+    anything above it) is an upper bound for other designs.
+    """
+    return max(rec["gs"], rec.get("gs_dual_bound", rec["gs"]))
+
+
+def _series(front: dict, name: str, shaped: bool = False, per_dc: bool = False):
+    """(min rate, sensing gain in dB, target, record) of the feasible points of one design.
+
+    With ``shaped`` the rate and the in-band illumination of the pulse-shaped evaluation are
+    used (the point then sits where the shaped signal really operates, not at its target);
+    the bounds keep their symbol-rate values, which bound the shaped metrics as well. With
+    ``per_dc`` the illumination is divided by the DC load (illumination per unit DC power).
+    """
+    pts = []
+    for p in front["points"]:
+        r = p["designs"].get(name)
+        if not (r and r.get("feasible")):
+            continue
+        if shaped and name.split("@")[0] not in BOUNDS:
+            sh = r.get("shaped")
+            if not sh or sh["gs_matched"] <= 0:
+                continue
+            y = _db(sh["gs_matched"]) - (_db(sh["dc_load"]) if per_dc else 0.0)
+            pts.append((sh["min_rate"], y, p["gamma_db"], r))
+        elif r.get("gs", 0) > 0 and not r.get("waveform_only"):
+            y = _db(_bound_gain(r)) - (_db(r["dc_load"]) if per_dc else 0.0)
+            pts.append((r["min_rate"], y, p["gamma_db"], r))
+    pts.sort(key=lambda t: t[0])
+    return pts
+
+
+def _common_range(pa_, pb):
+    """Rates (lowest, highest) at which two fronts are compared, or None.
+
+    The upper end is the last rate that both fronts reach with stored points at or before it. It
+    is not simply the smaller of the two last rates: the longer front would then be read on
+    the chord from its last common point to the next one, which lies below a front that bends
+    down, and the difference would be wrong by that sag.
+    """
+    if len(pa_) < 2 or len(pb) < 2:
+        return None
+    lo, last = max(pa_[0][0], pb[0][0]), min(pa_[-1][0], pb[-1][0])
+    longer = pa_ if pa_[-1][0] > pb[-1][0] else pb
+    ends = [p[0] for p in longer if p[0] <= last]
+    ra, rb = {p[2]: p[0] for p in pa_}, {p[2]: p[0] for p in pb}
+    both = set(ra) & set(rb)
+    if both:
+        ends.append(min(ra[max(both)], rb[max(both)]))
+    hi = max(ends, default=lo)
+    return (lo, hi) if hi > lo else None
+
+
+def _summary_of(rates, diff) -> dict:
+    """Low, middle, high, largest and smallest value of a difference sampled at ``rates``.
+
+    Values that do not exist (NaN) are None; ``to_rate`` is the end of the compared range and
+    ``reached_rate`` the last rate with a value.
+    """
+    ok = np.isfinite(diff)
+    if not ok.any():
+        return {}
+    r_ok, d_ok = rates[ok], diff[ok]
+    mid = int(np.argmin(np.abs(rates - 0.5 * (rates[0] + rates[-1]))))
+    pick = {"low": diff[0], "middle": diff[mid], "high": diff[-1]}
+    out = {k: float(v) if np.isfinite(v) else None for k, v in pick.items()}
+    i, j = int(np.argmax(d_ok)), int(np.argmin(d_ok))
+    return out | {
+        "from_rate": float(rates[0]),
+        "to_rate": float(rates[-1]),
+        "reached_rate": float(r_ok[-1]),
+        "max": float(d_ok[i]),
+        "max_at": float(r_ok[i]),
+        "min": float(d_ok[j]),
+        "min_at": float(r_ok[j]),
+    }
+
+
+def _rate_grid(lo: float, hi: float, *fronts) -> np.ndarray:
+    """2001 equally spaced rates (so that the middle one is included) and all stored rates."""
+    knots = [p[0] for pts in fronts for p in pts if lo < p[0] < hi]
+    return np.union1d(np.linspace(lo, hi, 2001), knots)
+
+
+def _gap(front, a: str, b: str, shaped: bool = False, per_dc: bool = False):
+    """Illumination of design ``a`` minus design ``b`` (dB) at equal minimum rate, or None.
+
+    Both fronts are interpolated linearly in (rate, dB). ``low``, ``middle`` and ``high`` are at
+    the ends and the middle of the common range of :func:`_common_range`; ``max`` and ``min``
+    are taken over the whole range. ``last`` describes the last point of the shorter front, which
+    can lie beyond that range (:func:`_at_last_point`).
+    """
+    pa_, pb = _series(front, a, shaped, per_dc), _series(front, b, shaped, per_dc)
+    ends = _common_range(pa_, pb)
+    if ends is None:
+        return None
+    rates = _rate_grid(*ends, pa_, pb)
+    ya = np.interp(rates, [p[0] for p in pa_], [p[1] for p in pa_])
+    yb = np.interp(rates, [p[0] for p in pb], [p[1] for p in pb])
+    return _summary_of(rates, ya - yb) | {"last": _at_last_point(pa_, pb)}
+
+
+def _at_last_point(pa_, pb) -> dict:
+    """Difference of two fronts (dB) at the last stored point of the shorter one.
+
+    The longer front is read between two of its points there. If it bends down it lies above that
+    chord, so the value is a lower limit if the first front is the longer one (``side``: "at least")
+    and an upper limit if the second one is ("at most"); "" if both have a point at this rate
+    (within ``SAME_RATE``: designs of the same target differ in rate by the accepted slack).
+    """
+    rate = min(pa_[-1][0], pb[-1][0])
+    ya, yb = (float(np.interp(rate, [p[0] for p in q], [p[1] for p in q])) for q in (pa_, pb))
+    longer = pa_ if pa_[-1][0] > pb[-1][0] else pb
+    if any(abs(p[0] - rate) < SAME_RATE for p in longer):
+        side = ""
+    else:
+        side = "at least" if longer is pa_ else "at most"
+    return {"rate": float(rate), "value": ya - yb, "side": side}
+
+
+def _resized_gap(front, a: str, b: str):
+    """Noise-limited estimate of ``a`` minus ``b`` when ``a`` is resized to the DC power of ``b``.
+
+    Values after pulse shaping. At every common rate the saturation power of design ``a`` is
+    multiplied by the ratio ``rho`` of the DC loads (``b`` over ``a``) that makes the DC powers
+    equal. Its illumination is multiplied by ``rho``; so is the SINDR of its users, which is
+    right if receiver noise dominates interference and distortion. The rates are computed again
+    and the comparison is at equal rate. If interference dominated, the SINDR would not change
+    and the result would be the difference of the illumination per unit DC power. Rates that no
+    stored point of the resized design reaches have no value.
+    """
+    pa_, pb = _series(front, a, True), _series(front, b, True)
+    ends = _common_range(pa_, pb)
+    if ends is None:
+        return None
+    sindr = np.array([2.0 ** p[0] - 1.0 for p in pa_])
+    gain = np.array([p[1] for p in pa_])
+    load = np.array([p[3]["shaped"]["dc_load"] for p in pa_])
+    xb = [p[0] for p in pb]
+    load_b = [p[3]["shaped"]["dc_load"] for p in pb]
+    rates = _rate_grid(*ends, pa_, pb)
+    diff = np.full(len(rates), np.nan)
+    for i, rate in enumerate(rates):
+        rho = np.interp(rate, xb, load_b) / load
+        x = np.log2(1.0 + rho * sindr)
+        order = np.argsort(x)
+        if rate <= x[order[-1]]:
+            y = np.interp(rate, x[order], (gain + _db(rho))[order])
+            diff[i] = y - np.interp(rate, xb, [p[1] for p in pb])
+    return _summary_of(rates, diff) or None
+
+
+def _table(header, rows) -> str:
+    out = ["| " + " | ".join(header) + " |", "|" + "|".join("---" for _ in header) + "|"]
+    out += ["| " + " | ".join(str(c) for c in row) + " |" for row in rows]
+    return "\n".join(out)
+
+
+def _f(x, nd=2):
+    if x is None:
+        return "–"
+    s = f"{x:.{nd}f}"
+    return s.lstrip("-") if float(s) == 0.0 else s
+
+
+def _up(x, nd=2):
+    """``x`` rounded up: for sentences of the form "at most" and "within"."""
+    return f"{math.ceil(x * 10**nd - 1e-9) / 10**nd:.{nd}f}"
+
+
+def _mark(designs: dict, name: str) -> str:
+    """Text of a table cell without a value.
+
+    A dash if the design was not run or if an upper bound that holds for it has no design at this
+    target either (the family bound, or D1c, D1 or D0 above it); "n.f." (not found) if the stored
+    bounds leave the point open. The bounds ignore a DC cap, so for a capped design "n.f." does not
+    say that a point within the cap exists.
+    """
+    rec = designs.get(name)
+    base = name.split("@")[0]
+    if rec is None or base in BOUNDS or rec.get("reason") == "upper bound infeasible":
+        return "–"
+    bounds = [designs[b] for b in ALL_BOUNDS_OF[base] if b in designs]
+    return "–" if any(not b.get("feasible") for b in bounds) else NOT_FOUND
+
+
+# --------------------------------------------------------------------------- search health
+
+
+def _at_edge(rec: dict) -> dict:
+    """Which parameters of a D2c point sit at an end of their search range."""
+    if "at_edge" in rec:
+        return {k: bool(v) for k, v in rec["at_edge"].items()}
+    clip = rec.get("clip_db")
+    return {
+        "margin": rec.get("design_margin_db", 0.0) >= OLD_MARGIN_EDGE_DB,
+        "clip": clip is not None and clip <= OLD_CLIP_EDGE_DB,
+    }
+
+
+def _margin_edge(rec: dict) -> str | None:
+    """Which end of the searched range the design margin of a D2c point is: low, high or None."""
+    if not _at_edge(rec).get("margin"):
+        return None
+    return "low" if rec.get("design_margin_db", 0.0) < LOW_MARGIN_EDGE_DB else "high"
+
+
+def _edge_names(rec: dict) -> list[str]:
+    """The parameters of a D2c point at an end of their search range, as text."""
+    margin = {"low": "smallest margin", "high": "largest margin"}.get(_margin_edge(rec))
+    return ([margin] if margin else []) + [
+        k for k, v in _at_edge(rec).items() if v and k != "margin"
+    ]
+
+
+def d2c_validation(records) -> dict:
+    """How D2c points were accepted: ``n``, ``two_block`` (accepted on a second block), ``passed``.
+
+    Records of the present search carry ``validated``: the reported block took part in the choice.
+    Records without the field were chosen on one block and reported from an independent one.
+    """
+    known = [r["validated"] for r in records if r.get("validated") is not None]
+    return {"n": len(records), "two_block": len(known), "passed": sum(map(bool, known))}
+
+
+def d2c_protocol(v: dict) -> str:
+    """Sentences on how the stored D2c points were chosen and which block they are reported from."""
+    new, old = v["two_block"], v["n"] - v["two_block"]
+    text = []
+    if new:
+        text.append(
+            "D2c is searched on one block of symbols, accepted on a second block and reported from that "
+            f"second block, which therefore takes part in the choice; {v['passed']} of {new} points "
+            "passed on it"
+            + (
+                f" and {new - v['passed']} did not. A point that did not pass is the best one of the "
+                "search block and is marked as not validated."
+                if v["passed"] < new
+                else "."
+            )
+        )
+    if old:
+        text.append(
+            (f"The other {old} D2c points were" if new else "D2c is")
+            + " searched on one block of symbols and reported from an independent one that took no "
+            "part in the choice."
+        )
+    return " ".join(text)
+
+
+def _d2c_misses(rec: dict, gamma_db: float, aclr) -> list[str]:
+    """What the chosen D2c point misses on the block it is reported from."""
+    sh, out = rec["shaped"], []
+    if sh["min_sindr_db"] < gamma_db - SLACK_DB - 1e-9:
+        out.append(f"SINDR {gamma_db - sh['min_sindr_db']:.2f} dB short")
+    if aclr is not None and sh["aclr_db"] < aclr - ACLR_TOL_DB:
+        out.append(f"leakage ratio {aclr - sh['aclr_db']:.2f} dB short")
+    if rec.get("validated") is False:
+        out.append("marked as not validated by the search")
+    return out
+
+
+KIND_SHORT = {
+    "max-min": "missing below its own max-min",
+    "d2-d3": "D2 missing, D3 found",
+    "d3-d2": "D3 missing, D2 found",
+    "d2c-plain": "D2c missing, unclipped D2 admissible",
+    "d2c-miss": "D2c misses on the reporting block",
+    "edge": "D2c at an end of a search range",
+    "bound": "bound infeasible, no certificate",
+}
+KIND_TEXT = {
+    "max-min": "design marked infeasible although its own max-min SINDR is above the target",
+    "d2-d3": "D2 without a point where D3 has one (same cap); can be a real limit of D2, above "
+    "all at targets above its own max-min",
+    "d3-d2": "D3 without a point where D2 has one (same cap)",
+    "d2c-plain": "D2c without a point although the unclipped D2 signal meets target, leakage "
+    "limit and cap as measured",
+    "d2c-miss": "D2c point that misses its target or its leakage limit on the reporting block, or "
+    "is marked as not validated",
+    "edge": "D2c point with a parameter at an end of its search range",
+    "bound": "bound marked infeasible by the solver without a certificate",
+}
+
+
+def _stored_points(fronts: dict, limits):
+    """(case, group, leakage limit, point, max-min values) of every stored operating point."""
+    for name, fr in fronts.items():
+        aclr = fr["spec"].get("aclr", 24.0)
+        group = "no emission limit" if aclr is None else "emission limit"
+        for p in fr["points"]:
+            yield name, group, aclr, p, fr.get("max_min_db", {})
+    if limits:
+        for key, p in limits["points"].items():
+            aclr = None if key.startswith("none") else float(key.split("_")[0])
+            yield f"limits {key}", "limit sweep", aclr, p, {}
+
+
+def search_health(fronts: dict, limits=None) -> list[dict]:
+    """Points at which a search, and not the design, decided or may have decided the result."""
+    found = []
+
+    def add(kind, case, design, gamma_db, detail):
+        entry = {"kind": kind, "case": case, "design": design}
+        found.append(entry | {"gamma_db": gamma_db, "detail": detail})
+
+    for case, _, aclr, p, mm in _stored_points(fronts, limits):
+        d, g = p["designs"], p["gamma_db"]
+        for name, rec in d.items():
+            base, _, cap = name.partition("@dc")
+            if base in BOUNDS:
+                if not rec.get("feasible") and rec.get("infeasible_certified") is False:
+                    add("bound", case, name, g, "no certificate")
+                continue
+            if not rec.get("feasible"):
+                own = mm.get(base)
+                tag = f"@dc{cap}" if cap else ""
+                if not cap and own is not None and own >= g:
+                    add("max-min", case, name, g, f"own max-min {own:.2f} dB")
+                elif base == "D2" and d.get("D3" + tag, {}).get("feasible"):
+                    detail = "D3 has a point"
+                    if not cap and own is not None:
+                        detail += f"; above the own max-min of {own:.2f} dB"
+                    add("d2-d3", case, name, g, detail)
+                elif base == "D3" and d.get("D2" + tag, {}).get("feasible"):
+                    add("d3-d2", case, name, g, "D2 has a point")
+                sh = d.get("D2" + tag, {}).get("shaped") or {}
+                if (
+                    base == "D2c"
+                    and sh
+                    and sh["min_sindr_db"] >= g - SLACK_DB
+                    and (aclr is None or sh["aclr_db"] >= aclr)
+                    and (not cap or sh["dc_load"] <= float(cap))
+                ):
+                    add("d2c-plain", case, name, g, rec.get("reason", "no reason stored"))
+                continue
+            if base == "D2c":
+                misses = _d2c_misses(rec, g, aclr)
+                if misses:
+                    add("d2c-miss", case, name, g, "; ".join(misses))
+                edges = _edge_names(rec)
+                if edges:
+                    add("edge", case, name, g, ", ".join(edges))
+    return found
+
+
+def report_health(fronts: dict, limits, md: list, summary: dict) -> None:
+    entries = search_health(fronts, limits)
+    counts = {k: sum(e["kind"] == k for e in entries) for k in KIND_TEXT}
+    found = [
+        rec
+        for _, _, _, p, _ in _stored_points(fronts, limits)
+        for name, rec in p["designs"].items()
+        if name.split("@")[0] == "D2c" and rec.get("feasible")
+    ]
+    n_d2c = len(found)
+    summary["d2c_validation"] = d2c_validation(found)
+    summary["search_health"] = {"entries": len(entries), "counts": counts, "list": entries}
+    summary["search_health"]["d2c_points"] = n_d2c
+    md.append("## Search health\n")
+    md.append(
+        "Points at which the search decided, or may have decided, the stored result. A missing point "
+        "of this list must not be read as a target that the design cannot meet. The exception is the "
+        f"kind `{KIND_SHORT['d2-d3']}`: D2 is a more restricted design than D3, so these points can be a "
+        "real limit of D2; the stored data do not decide it. A value at an end of a search range "
+        "could improve with a wider range; the upper end of the drive range is not such a case, "
+        "because it is the overdrive cap of all designs. In the "
+        f"tables of this report `{NOT_FOUND}` (not found) marks a missing point that the upper bounds of "
+        "the design do not exclude, and a dash a point that a bound excludes or that was "
+        f"not run. {n_d2c} D2c points were found in all.\n"
+    )
+    md.append(
+        _table(
+            ["kind", "meaning", "entries"],
+            [[KIND_SHORT[k], KIND_TEXT[k], n] for k, n in counts.items()],
+        )
+    )
+    md.append("")
+    grouped = {}
+    for e in entries:
+        detail = e["detail"] if e["kind"] in ("edge", "bound", "d2c-plain") else ""
+        key = (e["kind"], e["case"], e["design"], detail)
+        text = f"{e['gamma_db']:.2f}" + ("" if detail else f" ({e['detail']})")
+        grouped.setdefault(key, []).append(text)
+    if grouped:
+        rows = [
+            [KIND_SHORT[k], case, design, detail or "–"] + [", ".join(v)]
+            for (k, case, design, detail), v in grouped.items()
+        ]
+        md.append(_table(["kind", "case", "design", "detail", "targets [dB]"], rows))
+        md.append("")
+
+
+def leakage_misses(fronts: dict) -> dict:
+    """Points of the uncapped fronts with a leakage limit, by design: how many miss it."""
+    out = {}
+    for name, fr in fronts.items():
+        limit = fr["spec"].get("aclr", 24.0)
+        if limit is None:
+            continue
+        for p in fr["points"]:
+            for design in ("D2", "D3", "D2c", "D4"):
+                sh = _shaped_of(p["designs"], design)
+                if sh is None:
+                    continue
+                e = out.setdefault(
+                    design,
+                    {"points": 0, "below": 0, "missed": 0, "worst_shortfall_db": 0.0, "cases": []},
+                )
+                short = limit - sh["aclr_db"]
+                e["points"] += 1
+                e["below"] += short > 0
+                e["worst_shortfall_db"] = max(e["worst_shortfall_db"], short)
+                if short > ACLR_TOL_DB:
+                    e["missed"] += 1
+                    e["cases"] = sorted({*e["cases"], name})
+    return out
+
+
+def leakage_worth(robust, limit: float = 24.0) -> float | None:
+    """Illumination (dB) per dB of leakage ratio when the drive of a constant envelope changes.
+
+    Slope of the measured drive sweep between the two drives around the limit; the largest value
+    over the operating points examined.
+    """
+    slopes = []
+    for rec in (robust or {}).values():
+        rows = sorted(rec["constant_envelope"]["shaped"], key=lambda r: r["drive_db"])
+        for a, b in zip(rows, rows[1:], strict=False):
+            if a["aclr_db"] >= limit > b["aclr_db"]:
+                gain = float(_db(b["gs_matched"]) - _db(a["gs_matched"]))
+                slopes.append(gain / (a["aclr_db"] - b["aclr_db"]))
+    return max(slopes, default=None)
+
+
+def report_leakage(fronts: dict, robust, md: list, summary: dict) -> None:
+    misses = leakage_misses(fronts)
+    worth = leakage_worth(robust)
+    summary["leakage"] = {"designs": misses, "gain_db_per_db": worth}
+    if not misses:
+        return
+    md.append("## Leakage ratio of the pulse-shaped points\n")
+    text = (
+        "Points of the fronts with a leakage limit and without a DC cap. The limit acts on D2, D3 and "
+        "D4 through a drive cap derived from single-element signals, so the array signal can miss it. "
+    )
+    v = summary.get("d2c_validation") or {"n": 0, "two_block": 0, "passed": 0}
+    if v["two_block"]:
+        text += (
+            f"On D2c it acts on the block of the search and on the reported block; {v['passed']} of "
+            f"{v['two_block']} points passed on both, the others can miss it. "
+        )
+    if v["n"] > v["two_block"]:
+        text += (
+            "For the other D2c points" if v["two_block"] else "On D2c"
+        ) + " it acts on the block of the search only, so the reported block can miss it. "
+    head = ["design", "points", "below the limit", f"more than {ACLR_TOL_DB:g} dB below"]
+    head += ["largest shortfall [dB]", "cases more than that below"]
+    if worth is not None:
+        text += (
+            f"In the measured drive sweep of the constant envelope, 1 dB of leakage ratio at the limit is "
+            f"worth {worth:.2f} dB of in-band illumination. The last column applies this slope to the "
+            "largest shortfall; for the other designs that is an estimate."
+        )
+        head.append("worth in illumination [dB]")
+    md.append(text.strip() + "\n")
+    rows = []
+    for design, e in misses.items():
+        row = [design, e["points"], e["below"], e["missed"], _f(e["worst_shortfall_db"])]
+        row.append(", ".join(e["cases"]) or "none")
+        if worth is not None:
+            row.append(_f(worth * e["worst_shortfall_db"]))
+        rows.append(row)
+    md.append(_table(head, rows))
+    md.append("")
+
+
+# --------------------------------------------------------------------------- B1
+
+
+def b1_counts(data: dict) -> dict:
+    """Cases of the per-element comparison by outcome; those only D0 can serve are listed."""
+    cases = data["cases"]
+    both = [c for c in cases if "loss_db" in c]
+    only_d0 = [c for c in cases if c["D0"]["feasible"] and not c["D1"]["feasible"]]
+    neither = [c for c in cases if not c["D0"]["feasible"] and not c["D1"]["feasible"]]
+    worst = max(both, key=lambda c: c["loss_db"])
+    names = ("sweep", "key", "gamma_db", "sep_bw")
+    return {
+        "stored": len(cases),
+        "cases": len(both),
+        "both_infeasible": len(neither),
+        "only_per_element_infeasible": len(only_d0),
+        "only_per_element_infeasible_list": [
+            {k: c[k] for k in names}
+            | {k: c["D1"].get(k) for k in ("max_min_db", "infeasible_certified")}
+            for c in only_d0
+        ],
+        "largest_loss_db": worst["loss_db"],
+        "largest_loss_case": {k: worst[k] for k in names},
+    }
+
+
+def _array(key: str) -> str:
+    n = key.split("_")[0][1:]
+    return f"{n} × {n}"
+
+
+def report_b1(data, out: Path, md: list, summary: dict) -> None:
+    counts = summary["b1"] = b1_counts(data)
+    cases = [c for c in data["cases"] if "loss_db" in c]
+    keys = sorted({c["key"] for c in cases}, key=lambda k: (k != "s8_nadir", k))
+    only_d0 = counts["only_per_element_infeasible_list"]
+    top = 1.12 * counts["largest_loss_db"]
+    fig, axes = plt.subplots(1, 2, figsize=(7.6, 3.0), sharey=True)
+    for ax, sweep in zip(axes, ("user-user", "user-target"), strict=True):
+        for key in keys:
+            gammas = sorted({c["gamma_db"] for c in cases if c["key"] == key})
+            for g, col in zip(gammas, ORDINAL[-len(gammas) :], strict=False):
+                sel = sorted(
+                    (c for c in cases if (c["sweep"], c["key"], c["gamma_db"]) == (sweep, key, g)),
+                    key=lambda c: c["sep_bw"],
+                )
+                if not sel:
+                    continue
+                main = key == keys[0]
+                ax.plot(
+                    [c["sep_bw"] for c in sel],
+                    [c["loss_db"] for c in sel],
+                    color=col,
+                    marker="o" if main else "x",
+                    ls="-" if main else ":",
+                    lw=2.0 if main else 1.2,
+                    label=f"{g:g} dB, {_array(key)}",
+                )
+                for c in only_d0:
+                    if (c["sweep"], c["key"], c["gamma_db"]) == (sweep, key, g):
+                        ax.plot(c["sep_bw"], top, marker=r"$\uparrow$", ms=11, color=col, ls="none")
+                        ax.annotate(
+                            "D1 has no design",
+                            (c["sep_bw"], top),
+                            xytext=(7, 0),
+                            textcoords="offset points",
+                            fontsize=7.5,
+                            va="center",
+                        )
+        ax.set_title(f"{sweep} separation")
+        ax.set_xlabel("separation [half-power beamwidths]")
+    axes[0].set_ylabel("loss of D1 against D0 [dB]")
+    axes[1].legend(title="SINR target, array", fontsize=7.5, title_fontsize=7.5)
+    fig.savefig(out / "fig_b1_loss.png")
+    plt.close(fig)
+
+    md.append("## B1 — per-element limit against total power (ideal amplifiers)\n")
+    md.append("![loss](fig_b1_loss.png)\n")
+    above = [c for c in cases if c["sep_bw"] >= 1.0]
+    width = max(c["loss_db_max"] - c["loss_db_min"] for c in cases)
+    w = counts["largest_loss_case"]
+    md.append(
+        f"- {counts['stored']} geometries and targets were solved. Both designs meet the target in "
+        f"{counts['cases']}; neither does in {counts['both_infeasible']}; D0 meets it and D1 does "
+        f"not in {counts['only_per_element_infeasible']}."
+    )
+    for c in only_d0:
+        text = (
+            f"- D0 only: {c['sweep']}, {c['key']}, {c['gamma_db']:g} dB, {c['sep_bw']:g} beamwidths"
+        )
+        if c.get("max_min_db") is not None:
+            text += f" (largest common SINR of D1 found: {c['max_min_db']:.2f} dB)"
+        if c.get("infeasible_certified"):
+            text += " (infeasibility certified)"
+        proven = c.get("infeasible_certified") or (
+            c.get("max_min_db") is not None and c["max_min_db"] < c["gamma_db"]
+        )
+        text += ". The loss has no finite value there (arrow in the figure)"
+        md.append(text + ("." if proven else ", unless the solver missed a design of D1."))
+    md.append(
+        f"- Among the {counts['cases']} cases that both designs can serve, the largest loss is "
+        f"{counts['largest_loss_db']:.2f} dB ({w['sweep']}, {w['key']}, {w['gamma_db']:g} dB, "
+        f"{w['sep_bw']:g} beamwidths)."
+    )
+    if above:
+        m = max(above, key=lambda c: c["loss_db"])
+        md.append(
+            f"- At one beamwidth or more the largest loss among them is {m['loss_db']:.3f} dB."
+        )
+    md.append(
+        f"- Every one of these losses is certified: the interval from the dual bounds is at most "
+        f"{width:.1e} dB wide.\n"
+    )
+    outcome = {}
+    for c in data["cases"]:
+        outcome[(c["key"], c["sweep"], c["gamma_db"], c["sep_bw"])] = (
+            _f(c["loss_db"], 3)
+            if "loss_db" in c
+            else "D0 only"
+            if c["D0"]["feasible"]
+            else "neither"
+        )
+    rows = []
+    for key in keys:
+        for sweep in ("user-user", "user-target"):
+            for g in sorted({c["gamma_db"] for c in cases if c["key"] == key}):
+                pick = [
+                    outcome.get((key, sweep, g, s), "–") for s in (0.2, 0.4, 0.5, 0.6, 1.0, 1.6)
+                ]
+                rows.append([key, sweep, f"{g:g}"] + pick)
+    head = ["scenario", "sweep", "target [dB]"]
+    md.append(_table(head + ["0.2 bw", "0.4 bw", "0.5 bw", "0.6 bw", "1.0 bw", "1.6 bw"], rows))
+    md.append(
+        "\nLoss in dB. `D0 only`: the total-power design meets the target and the per-element design "
+        "does not; `neither`: no design found; a dash: not computed.\n"
+    )
+
+
+# --------------------------------------------------------------------------- fronts
+
+FRONT_DESIGNS = ("D1", "D1c", "D1g", "D2", "D3", "D4")
+
+
+def _place_labels(fig, panels, min_gap_pt: float = 8.5) -> None:
+    """Name each curve at its last point; labels that would overlap are pushed apart vertically.
+
+    ``panels`` is a list of (axes, [(name, x, y), ...]). The figure is drawn before the positions
+    are computed, so that shared axes and the layout have their final state.
+    """
+    fig.canvas.draw()
+    to_pt = 72.0 / fig.dpi
+    for ax, ends in panels:
+        items = sorted(
+            ((ax.transData.transform((x, y)), name, x, y) for name, x, y in ends),
+            key=lambda it: it[0][1],
+        )
+        placed = []  # (x in points, y in points) of labels already set
+        for xy_px, name, x, y in items:
+            px, py = xy_px[0] * to_pt, xy_px[1] * to_pt
+            target = py
+            moved = True
+            while moved:  # labels are visited bottom-up, so a conflict is resolved by moving up
+                moved = False
+                for qx, qy in placed:
+                    if abs(qx - px) < 30.0 and abs(target - qy) < min_gap_pt - 1e-6:
+                        target, moved = qy + min_gap_pt, True
+            placed.append((px, target))
+            ax.annotate(
+                name,
+                (x, y),
+                xytext=(5, target - py),
+                textcoords="offset points",
+                fontsize=7.5,
+                va="center",
+                path_effects=[patheffects.withStroke(linewidth=2.5, foreground="white")],
+            )
+
+
+def _front_axes(ax, front, designs=FRONT_DESIGNS, suffix="", shaped=False):
+    """Draw one front; returns the curve ends for :func:`_place_labels`."""
+    limit = front["spec"].get("aclr", 24.0)
+    ends = []
+    for name in designs:
+        st = STYLE[name]
+        bound = name in BOUNDS
+        if shaped and name in ("D1c", "D1g"):
+            continue
+        pts = _series(front, name if bound else name + suffix, shaped)
+        if not pts:
+            continue
+        x, y = [p[0] for p in pts], [p[1] for p in pts]
+        ax.plot(x, y, color=st["color"], ls=st["ls"])
+        # an empty line carries the legend entry: line and marker together
+        ax.plot([], [], color=st["color"], ls=st["ls"], marker=st["marker"], label=st["label"])
+        if st["marker"]:
+            hollow = [
+                shaped
+                and not bound
+                and limit is not None
+                and p[3]["shaped"]["aclr_db"] < limit - ACLR_TOL_DB
+                for p in pts
+            ]
+            for xi, yi, h in zip(x, y, hollow, strict=True):
+                ax.plot(
+                    xi,
+                    yi,
+                    marker=st["marker"],
+                    color=st["color"],
+                    mfc="white" if h else st["color"],
+                    mew=1.2,
+                    ls="none",
+                )
+        ends.append((name, x[-1], y[-1]))
+    ax.set_xlabel("minimum user rate [bit/s/Hz]")
+    return ends
+
+
+def _case_text(spec: dict) -> str:
+    """Plain description of a case from its spec."""
+    key = spec["key"]
+    parts = [_array(key), "45° cell" if "mid" in key else "nadir cell"]
+    if "fixed" in key:
+        parts.append("fixed terminals")
+    parts.append("soft limiter" if spec.get("amp") == "soft" else f"Rapp s = {spec['p']:g}")
+    parts.append(f"K = {spec.get('n_users', 4)}")
+    if spec.get("aclr", 24.0) is None:
+        parts.append("no emission limit")
+    return ", ".join(parts)
+
+
+def _title(fr) -> str:
+    return f"{_case_text(fr['spec'])}\nfull-beam SNR {fr['meta']['full_beam_snr_db']:.1f} dB"
+
+
+def _time_sharing(front: dict, name: str, shaped: bool = False):
+    """Largest gain of time sharing over a front, as a dict; None without any point.
+
+    Sharing time between two operating points gives the average of their rates and of their
+    illuminations (in linear units), so the reachable region is the upper concave hull of the
+    front. Two end points are added: rate zero with the illumination of the lowest-rate point
+    (a sensing-only slot radiates at least that), and, for the symbol-rate designs, the largest
+    common rate of the design with zero illumination (both conservative). The hull is compared
+    with the front at the stored points only; ``gain_db`` is None if there are too few of them.
+    """
+    pts = _series(front, name, shaped)
+    if not pts:
+        return None
+    if len(pts) < MIN_HULL_POINTS:
+        return {"points": len(pts), "gain_db": None, "rate": None}
+    xs = [0.0] + [q[0] for q in pts]
+    ys = [10.0 ** (pts[0][1] / 10.0)] + [10.0 ** (q[1] / 10.0) for q in pts]
+    top = front.get("max_min_db", {}).get(name.split("@")[0])
+    if top is not None and not shaped and "@" not in name:
+        r_top = float(np.log2(1.0 + 10.0 ** (top / 10.0)))
+        if r_top > xs[-1]:
+            xs.append(r_top)
+            ys.append(0.0)
+    hull = []  # upper concave hull, left to right
+    for x, y in zip(xs, ys, strict=True):
+        while len(hull) >= 2:
+            (x1, y1), (x2, y2) = hull[-2], hull[-1]
+            if (x2 - x1) * (y - y1) - (y2 - y1) * (x - x1) >= 0:
+                hull.pop()
+            else:
+                break
+        hull.append((x, y))
+    hx, hy = [h[0] for h in hull], [h[1] for h in hull]
+    best = (0.0, xs[1])
+    for x, y in zip(xs[1 : len(pts) + 1], ys[1 : len(pts) + 1], strict=True):
+        gain = float(_db(float(np.interp(x, hx, hy)) / y))
+        if gain > best[0]:
+            best = (gain, x)
+    return {"points": len(pts), "gain_db": best[0], "rate": best[1]}
+
+
+HOLLOW = (
+    f"A hollow marker is a point whose measured leakage ratio is more than {ACLR_TOL_DB:g} dB below "
+    "the limit; a filled one meets the limit or misses it by less."
+)
+
+
+def _front_figure(fronts, names, path: Path, md: list, tag: str, **kwargs) -> None:
+    names = [n for n in names if n in fronts]
+    if not names:
+        return
+    fig, axes = plt.subplots(
+        1, len(names), figsize=(4.2 * len(names), 3.6), squeeze=False, layout="constrained"
+    )
+    panels = []
+    for ax, name in zip(axes[0], names, strict=True):
+        panels.append((ax, _front_axes(ax, fronts[name], **kwargs)))
+        ax.set_title(_title(fronts[name]), fontsize=8)
+    axes[0][0].set_ylabel("illumination $G_s$ [dB rel. $N^2 P_{sat}$]")
+    axes[0][-1].legend(fontsize=7, loc="lower left")
+    _place_labels(fig, panels)
+    fig.savefig(path)
+    plt.close(fig)
+    md.append(f"![{tag}]({path.name})\n")
+
+
+def _gs(rec, key="gs"):
+    if not rec or not rec.get("feasible") or rec.get(key, 0) <= 0:
+        return None
+    return _db(_bound_gain(rec) if key == "gs" else rec[key])
+
+
+def _cell(designs: dict, name: str) -> str:
+    y = _gs(designs.get(name))
+    return _mark(designs, name) if y is None else _f(y)
+
+
+def _field(designs: dict, name: str, key: str, nd: int = 2) -> str:
+    """A field of a feasible record as text; a dash otherwise."""
+    rec = designs.get(name) or {}
+    return _f(rec.get(key), nd) if rec.get("feasible") else "–"
+
+
+def d2c_facts(front: dict) -> dict:
+    """What the D2c search chose along one uncapped front and how the points came out."""
+    aclr = front["spec"].get("aclr", 24.0)
+    rows = [
+        (p["gamma_db"], p["designs"]["D2c"])
+        for p in front["points"]
+        if p["designs"].get("D2c", {}).get("feasible")
+    ]
+    if not rows:
+        return {"n": 0}
+    hard = [r for _, r in rows if _at_edge(r).get("clip") and (r["clip_db"] or 0.0) <= 0.0]
+    papr = [r["shaped"]["input_papr_db"] for r in hard]
+    miss = [aclr is not None and r["shaped"]["aclr_db"] < aclr - ACLR_TOL_DB for _, r in rows]
+    diff = [r["shaped"]["min_sindr_db"] - g for g, r in rows]
+    change = [
+        abs(_db(r["shaped"]["gs_matched"]) - _db(r["selection"]["gs_matched"]))
+        for _, r in rows
+        if r.get("selection")
+    ]
+    return {
+        "n": len(rows),
+        "n_hardest": len(hard),
+        "hardest_clip_db": min((r["clip_db"] for r in hard), default=None),
+        "papr_hardest": [min(papr), max(papr)] if papr else None,
+        "n_unclipped": sum(r["clip_db"] is None for _, r in rows),
+        "n_margin_high": sum(_margin_edge(r) == "high" for _, r in rows),
+        "n_margin_low": sum(_margin_edge(r) == "low" for _, r in rows),
+        "n_drive_edge": sum(bool(_at_edge(r).get("drive")) for _, r in rows),
+        "validation": d2c_validation([r for _, r in rows]),
+        "n_leaky": sum(miss),
+        "leaky_at_low_end": not any(miss[2:]),
+        "worst_aclr": min(r["shaped"]["aclr_db"] for _, r in rows),
+        "n_sindr_missed": sum(v < -SLACK_DB - 1e-9 for v in diff),
+        "worst_sindr_shortfall_db": max(0.0, -min(diff)),
+        "largest_sindr_excess_db": max(0.0, max(diff)),
+        "block_change_db": [min(change), max(change)] if change else None,
+        "n_symbols": rows[0][1].get("n_symbols"),
+    }
+
+
+def permitted_power(front: dict) -> dict | None:
+    """Output powers per element (dB rel. saturation) that the leakage limit permits.
+
+    ``symbol``: the design values, which assume that the envelope between the symbols is the one at
+    the symbols. ``shaped``: mean output powers of the pulse-shaped signals at the same drives,
+    from the stored drive limits if they carry them, otherwise from the points at which every
+    element of D3 is at its drive limit and D4 has a point as well (D4 always is). Both ratios
+    describe the same two signals at the same drives; the second is what a power meter shows.
+    """
+    if front["spec"].get("aclr", 24.0) is None:
+        return None
+    lim = front.get("limits", {})
+    rows = [
+        (d["D3"], d["D4"])
+        for d in (p["designs"] for p in front["points"])
+        if d.get("D3", {}).get("feasible")
+        and d.get("D4", {}).get("feasible")
+        and d["D3"].get("at_drive_limit", 0.0) >= 0.999
+    ]
+    if not rows or "ce_obo_db" not in lim:
+        return None
+    gauss = _db(lim["p_out_gauss"]) if "p_out_gauss" in lim else -rows[0][0]["obo_db"]
+    ce = -lim["ce_obo_db"]
+    if lim.get("p_out_gauss_shaped") and lim.get("p_out_ce_shaped"):
+        g, c = _db(lim["p_out_gauss_shaped"]), _db(lim["p_out_ce_shaped"])
+        shaped = {"gauss_db": [g, g], "ce_db": [c, c], "ratio_db": [c - g, c - g]}
+        source = "drive limits"
+    else:
+        g = [-a["shaped"]["obo_db"] for a, _ in rows]
+        c = [-b["shaped"]["obo_db"] for _, b in rows]
+        ratio = [y - x for x, y in zip(g, c, strict=True)]
+        shaped = {k: [min(v), max(v)] for k, v in zip(("gauss_db", "ce_db"), (g, c), strict=True)}
+        shaped["ratio_db"] = [min(ratio), max(ratio)]
+        source = f"D3 and D4 at {len(rows)} points"
+    return {
+        "symbol": {"gauss_db": float(gauss), "ce_db": ce, "ratio_db": float(ce - gauss)},
+        "shaped": {k: [float(x) for x in v] for k, v in shaped.items()},
+        "source": source,
+    }
+
+
+def _span(pair, nd=2) -> str:
+    lo, hi = (_f(v, nd) for v in pair)
+    return lo if lo == hi else f"{lo} to {hi}"
+
+
+def coverage(front: dict, design: str) -> dict | None:
+    """SINDR range above the last point of ``design`` in which its bound still has a design.
+
+    The comparison of a design with its bound at equal rate says nothing about this range. The
+    top of the range is the max-min SINDR of the bound if it is stored, otherwise the
+    largest stored target at which the bound is feasible (the range is then at least that long).
+    """
+    bound = BOUND_OF[design]
+    last = [
+        max(
+            (p["gamma_db"] for p in front["points"] if p["designs"].get(n, {}).get("feasible")),
+            default=None,
+        )
+        for n in (design, bound)
+    ]
+    mm = front.get("max_min_db", {})
+    if last[0] is None or last[1] is None:
+        return None
+    top = mm.get(bound)
+    return {
+        "bound": bound,
+        "last_point_db": last[0],
+        "own_max_min_db": mm.get(design),
+        "bound_last_point_db": last[1],
+        "bound_max_min_db": top,
+        "uncovered_from_db": last[0],
+        "uncovered_to_db": max(last[1], top if top is not None else last[1]),
+        "to_is_max_min": top is not None,
+    }
+
+
+def _shaped_of(designs: dict, name: str):
+    rec = designs.get(name, {})
+    return rec.get("shaped") if rec.get("feasible") else None
+
+
+def _front_tables(name: str, fr: dict, md: list) -> None:
+    lim = fr.get("limits", {})
+    aclr = fr["spec"].get("aclr", 24.0)
+    md.append(f"### {name}: {_case_text(fr['spec'])}\n")
+    mm = fr["max_min_db"]
+    md.append(
+        f"{fr['meta']['payload']}, {fr['meta']['terminal']}, elevation "
+        f"{fr['meta']['elevation_deg']:g} degrees, K = {fr['meta']['k']}, full-beam SNR "
+        f"{fr['meta']['full_beam_snr_db']:.1f} dB. Limits: {lim.get('label', '?')} "
+        f"(Gaussian drive at most {lim.get('gauss_drive_db', float('nan')):.2f} dB, constant "
+        f"envelope at {lim.get('ce_obo_db', float('nan')):.2f} dB output back-off, symbol-rate "
+        "design value). Largest common SINDR without sensing [dB]: "
+        + ", ".join(f"{k} {v:.2f}" for k, v in mm.items() if isinstance(v, (int, float)))
+        + ".\n"
+    )
+    rows = []
+    for p in fr["points"]:
+        d = p["designs"]
+        row = [f"{p['gamma_db']:.2f}"]
+        row += [_cell(d, n) for n in ("D0", "D1", "D1c", "D1g", "D2", "D3", "D4")]
+        row += [_field(d, "D2", "mean_drive_db"), _field(d, "D3", "mean_drive_db")]
+        row += [_field(d, n, "dc_load") for n in ("D2", "D3", "D4")]
+        rows.append(row)
+    md.append("Symbol-rate model (the one the designs are made with); G_s in dB:\n")
+    head = ["target [dB]", "D0", "D1", "D1c", "D1g", "D2", "D3", "D4"]
+    head += ["D2 drive [dB]", "D3 drive [dB]", "D2 DC", "D3 DC", "D4 DC"]
+    md.append(_table(head, rows))
+    md.append("")
+    rows = []
+    for p in fr["points"]:
+        d, row = p["designs"], [f"{p['gamma_db']:.2f}"]
+        for n in ("D2", "D3", "D2c", "D4"):
+            s = _shaped_of(d, n)
+            if s is None:
+                row += [_mark(d, n), "–", "–", "–"]
+                continue
+            missed = n == "D2c" and _d2c_misses(d[n], p["gamma_db"], aclr)
+            row += [
+                _f(s["min_sindr_db"]) + (" \\*" if missed else ""),
+                _f(_db(s["gs_matched"])),
+                _f(s["aclr_db"], 1),
+                _f(s["dc_load"]),
+            ]
+        rows.append(row)
+    head = ["target [dB]"]
+    for n in ("D2", "D3", "D2c", "D4"):
+        head += [f"{n} SINDR [dB]", f"{n} G_s in-band [dB]", f"{n} ACLR [dB]", f"{n} DC"]
+    md.append(
+        "After pulse shaping (D2, D3, D4: the same transmit signals; D2c: its own; `*`: the D2c point "
+        "misses its target or the leakage limit on the reporting block, see Search health):\n"
+    )
+    md.append(_table(head, rows))
+    md.append("")
+    _sensing_and_dc_table(fr, md)
+    if any("D2c" in p["designs"] for p in fr["points"]):
+        rows = []
+        for p in fr["points"]:
+            r = p["designs"].get("D2c", {})
+            if r.get("feasible"):
+                clip = "none" if r["clip_db"] is None else f"{r['clip_db']:g}"
+                edges = _edge_names(r)
+                rows.append(
+                    [
+                        f"{p['gamma_db']:.2f}",
+                        f"{r['design_margin_db']:g}",
+                        clip,
+                        _f(r["mean_drive_db"], 3),
+                        ", ".join(edges) or "none",
+                        _f(r["shaped"]["input_papr_db"]),
+                        _f(r["shaped"]["obo_db"]),
+                        "; ".join(_d2c_misses(r, p["gamma_db"], aclr)) or "nothing",
+                    ]
+                )
+        md.append("Operating points chosen for D2c:\n")
+        head = ["target [dB]", "design margin [dB]", "clip level [dB rel. rms]", "mean drive [dB]"]
+        head += ["at an end of its range", "input PAPR [dB]", "output back-off [dB]"]
+        head += ["missed on the reporting block"]
+        md.append(_table(head, rows))
+        md.append("")
+    for cap in fr["spec"].get("caps") or ():
+        _cap_table(fr, cap, aclr, md)
+
+
+def _sensing_and_dc_table(fr: dict, md: list) -> None:
+    """Sensing streams, illumination without the distortion part, and the two DC laws."""
+    rows, shares, parts = [], {}, []
+    for p in fr["points"]:
+        d, row = p["designs"], [f"{p['gamma_db']:.2f}"]
+        for n in ("D1c", "D1g", "D2", "D3"):
+            rec = d.get(n) or {}
+            share = rec.get("sensing_power_share") if rec.get("feasible") else None
+            if share is not None:
+                shares.setdefault(n, []).append(100.0 * share)
+            row.append("–" if share is None else _f(100.0 * share, 1))
+        for n in ("D2", "D3"):
+            total, linear = _gs(d.get(n)), _gs(d.get(n), "gs_linear_part")
+            if total is not None and linear is not None:
+                parts.append(total - linear)
+            row += [_f(total), _f(linear)]
+        for n in ("D2", "D3", "D4"):
+            row.append(f"{_field(d, n, 'dc_load', 3)} / {_field(d, n, 'dc_load_rms', 3)}")
+        s = _shaped_of(d, "D2c")
+        row.append("–" if s is None else f"{s['dc_load']:.3f} / {_f(s.get('dc_load_rms'), 3)}")
+        rows.append(row)
+    text = (
+        "Sensing streams (share of the transmit power in %), illumination with and without the "
+        "distortion part (D2 and D3 only: D4 is not split into a linear part and distortion), and the "
+        "DC load under the envelope law / under the mean-power law (symbol rate; D2c after shaping). "
+    )
+    if shares:
+        text += "Largest share of the sensing streams: "
+        text += ", ".join(f"{n} {_f(max(v), 1)} %" for n, v in shares.items()) + ". "
+    absent = [n for n in ("D2", "D3") if n not in shares]
+    if absent:
+        text += f"The share is not stored for {' and '.join(absent)}. "
+    if parts:
+        text += (
+            f"The distortion part adds {_span((min(parts), max(parts)))} dB to the illumination."
+        )
+    md.append(text.strip() + "\n")
+    head = ["target [dB]"] + [f"{n} sensing [%]" for n in ("D1c", "D1g", "D2", "D3")]
+    for n in ("D2", "D3"):
+        head += [f"{n} G_s total [dB]", f"{n} G_s linear part [dB]"]
+    head += [f"{n} DC envelope / rms" for n in ("D2", "D3", "D4", "D2c")]
+    md.append(_table(head, rows))
+    md.append("")
+
+
+def _cap_table(fr: dict, cap: float, aclr, md: list) -> None:
+    tag = f"@dc{cap:.2f}"
+    rows, n_missing, n_plain, reasons = [], 0, 0, set()
+    for p in fr["points"]:
+        d, g = p["designs"], p["gamma_db"]
+        names = [n + tag for n in ("D2", "D3", "D4")]
+        row = [f"{g:.2f}"] + [_cell(d, n) for n in names]
+        row += [_field(d, n, "dc_load") for n in names]
+        for n in (*names, "D2c" + tag):
+            s = _shaped_of(d, n)
+            row += (
+                [_mark(d, n) if n.startswith("D2c") else "–", "–", "–"]
+                if s is None
+                else [_f(s["min_sindr_db"]), _f(_db(s["gs_matched"])), _f(s["dc_load"], 3)]
+            )
+        rows.append(row)
+        c = d.get("D2c" + tag)
+        if c is not None and not c.get("feasible"):
+            n_missing += 1
+            reasons.add(c.get("reason", "no reason stored"))
+            s = _shaped_of(d, "D2" + tag)
+            n_plain += bool(
+                s
+                and s["min_sindr_db"] >= g - SLACK_DB
+                and (aclr is None or s["aclr_db"] >= aclr)
+                and s["dc_load"] <= cap
+            )
+    md.append(
+        f"DC load at most {cap:g} of all elements at saturation; G_s in dB. The columns up to `D4 DC` are "
+        "symbol-rate values, the columns marked `shaped` are measured after pulse shaping. The cap "
+        "is applied at symbol rate for D2, D3 and D4, so the loads after shaping are not equal; "
+        f"for D2c it is applied to the measured load. The upper bounds ignore the cap: `{NOT_FOUND}` says "
+        "here that the bound without a cap leaves the point open, and the cap itself may exclude it:\n"
+    )
+    head = ["target [dB]", "D2", "D3", "D4", "D2 DC", "D3 DC", "D4 DC"]
+    for n in ("D2", "D3", "D4", "D2c"):
+        head += [f"{n} shaped SINDR [dB]", f"{n} shaped in-band [dB]", f"{n} shaped DC"]
+    md.append(_table(head, rows))
+    md.append("")
+    if n_missing:
+        text = (
+            f"The D2c search found no point at {n_missing} of {len(rows)} targets under this cap "
+            f"(stored reason: {'; '.join(sorted(reasons))}). This is a statement about the search."
+        )
+        if n_plain:
+            text += (
+                f" At {n_plain} of these targets the unclipped D2 signal under the same cap meets the "
+                "target, the leakage limit and the cap as measured, so a D2c point exists there."
+            )
+        md.append(text + "\n")
+
+
+GAP_ROWS = (  # (label and key, a, b, after shaping, kind)
+    ("D3 - D2", "D3", "D2", False, "gap"),
+    ("D4 - D3", "D4", "D3", False, "gap"),
+    ("D1g - D2", "D1g", "D2", False, "gap"),
+    ("D1g - D3", "D1g", "D3", False, "gap"),
+    ("D1c - D3", "D1c", "D3", False, "gap"),
+    ("D1c - D4", "D1c", "D4", False, "gap"),
+    ("D4 - D3, shaped", "D4", "D3", True, "gap"),
+    ("D2c - D3, shaped", "D2c", "D3", True, "gap"),
+    ("D4 - D2c, shaped", "D4", "D2c", True, "gap"),
+    ("D1 - D4, shaped", "D1", "D4", True, "gap"),
+    ("D4 - D3 per unit DC power, shaped", "D4", "D3", True, "per_dc"),
+    ("D4 - D3 resized, noise-limited, shaped", "D4", "D3", True, "resized"),
+    ("D4 - D2c per unit DC power, shaped", "D4", "D2c", True, "per_dc"),
+    ("D4 - D2c resized, noise-limited, shaped", "D4", "D2c", True, "resized"),
+)
+CAP_PAIRS = (("D4", "D3"), ("D3", "D2"), ("D2c", "D3"), ("D4", "D2c"))
+
+
+def front_gaps(fr: dict) -> dict:
+    """All differences of one front by label (None where a design is missing)."""
+    out = {}
+    for label, a, b, shaped, kind in GAP_ROWS:
+        if kind == "resized":
+            out[label] = _resized_gap(fr, a, b)
+        else:
+            out[label] = _gap(fr, a, b, shaped, kind == "per_dc")
+    for cap in fr["spec"].get("caps") or ():
+        tag = f"@dc{cap:.2f}"
+        for a, b in CAP_PAIRS:
+            label = f"{a} - {b} at DC {cap:g}"
+            if "D2c" not in (a, b):
+                out[label] = _gap(fr, a + tag, b + tag)
+            out[label + ", shaped"] = _gap(fr, a + tag, b + tag, True)
+    return out
+
+
+def _last_text(last: dict | None) -> str:
+    if last is None:
+        return "–"
+    side = last["side"] + " " if last["side"] else ""
+    return f"{side}{_f(last['value'])} (at {last['rate']:.2f})"
+
+
+def _report_gaps(fronts: dict, md: list, summary: dict) -> None:
+    md.append("### Differences in illumination at equal minimum rate\n")
+    md.append(
+        "Linear interpolation of each front in (rate, dB). `low`, `middle` and `end` are at the lowest "
+        "rate, the middle and the end of the common range. The end is the last rate at which both designs "
+        "have a stored point at or before it; it follows from the sampled targets, not from what the "
+        "designs can reach at best, so `end` values of different cases are not comparable. `largest` and "
+        "`smallest` are taken over the whole common range (2001 rates and all stored rates), with "
+        "the rate where they occur; a statement that two fronts lie within some distance refers to "
+        "these. Between the samples a front that bends down lies above its chord. The last column is the "
+        "difference at the last stored point of the shorter front, which can lie beyond the common "
+        "range and is not part of `largest` and `smallest`. The longer front is on a chord there: `at least` "
+        "and `at most` hold if it bends down between its two points.\n"
+    )
+    md.append(
+        "Level: `symbol rate` rows compare the design values at the target rates; `shaped` rows use the "
+        "achieved rate and the in-band illumination after pulse shaping. Rows `at DC x` compare designs "
+        "whose DC load is capped at `x` on amplifiers of fixed size (at symbol rate for D2, D3 and D4, on "
+        "the measured signal for D2c).\n"
+    )
+    md.append(
+        "`per unit DC power` rows divide the illumination by the DC load at equal rate. This is not a "
+        "comparison of designs with resized amplifiers: a smaller amplifier also lowers the SINDR of the "
+        "users, which this quotient ignores. `resized, noise-limited` rows estimate that comparison: the "
+        "saturation power of the first design is scaled so that both draw the same DC power, its SINDR "
+        "is scaled by the same factor (right if receiver noise dominates), the rate is computed again "
+        "and the fronts are compared at equal rate. A dash means that no stored point of the resized design "
+        "reaches the rate; the last rate it does reach follows in brackets. For links limited neither by noise nor by interference the true value lies "
+        "between the two rows; it was not computed.\n"
+    )
+    rows = []
+    summary["gaps"] = {}
+    for name, fr in fronts.items():
+        gaps = front_gaps(fr)
+        summary["gaps"][name] = {"max_min_db": fr["max_min_db"]} | gaps
+        for label, g in gaps.items():
+            if g:
+                text = label.removesuffix(", shaped")
+                level = "shaped" if label.endswith(", shaped") else "symbol rate"
+                rows.append(
+                    [name, text, level, _f(g["from_rate"]), _f(g["to_rate"])]
+                    + [_f(g["low"]), _f(g["middle"])]
+                    + [
+                        _f(g["high"])
+                        if g["high"] is not None
+                        else f"– (to {g['reached_rate']:.2f})"
+                    ]
+                    + [f"{_f(g['max'])} (at {g['max_at']:.2f})"]
+                    + [f"{_f(g['min'])} (at {g['min_at']:.2f})", _last_text(g.get("last"))]
+                )
+    head = ["case", "difference", "level", "from rate", "to rate", "low [dB]", "middle [dB]"]
+    md.append(_table([*head, "end [dB]", "largest [dB]", "smallest [dB]", "last point [dB]"], rows))
+    md.append("")
+    block = [
+        (n, f["block_change_db"], f["n_symbols"])
+        for n, f in summary["d2c"].items()
+        if f.get("block_change_db")
+    ]
+    if block:
+        largest = max(b[1][1] for b in block)
+        summary["d2c_block_change_db_max"] = largest
+        md.append(
+            "Resolution of the D2c rows: between the block a D2c point was chosen on and the block it is "
+            f"reported from, its in-band illumination changes by {_span([min(b[1][0] for b in block), largest])} "
+            f"dB over all fronts (part of this is the selection). Differences to D2c smaller than about "
+            f"{_up(largest, 1)} dB are not resolved by these data.\n"
+        )
+
+
+def _report_coverage(fronts: dict, md: list, summary: dict) -> None:
+    summary["coverage"] = {n: {} for n in fronts}
+    rows = []
+    for name, fr in fronts.items():
+        for design in ("D2", "D3", "D4"):
+            c = summary["coverage"][name][design] = coverage(fr, design)
+            if c is None or c["uncovered_to_db"] <= c["uncovered_from_db"]:
+                continue
+            top = f"{c['uncovered_to_db']:.2f}"
+            rows.append(
+                [name, design, c["bound"], _f(c["last_point_db"]), _f(c["own_max_min_db"])]
+                + [_f(c["bound_last_point_db"]), _f(c["bound_max_min_db"])]
+                + [
+                    f"{c['uncovered_from_db']:.2f} to "
+                    + ("" if c["to_is_max_min"] else "at least ")
+                    + top
+                ]
+            )
+    if not rows:
+        return
+    md.append("### Targets above the last point of a design\n")
+    md.append(
+        "The differences between a design and its bound cover the common rates only. Above the last stored "
+        "point of a design its bound may still have designs, so the bound does not exclude that a better "
+        "design of the same signal family extends the rate range. The last column is the SINDR range the "
+        "comparison does not cover; it ends at the largest common SINDR of the bound without sensing "
+        "if that is stored and otherwise at the last stored target at which the bound is feasible.\n"
+    )
+    head = ["case", "design", "bound", "last point [dB]", "own max-min [dB]"]
+    head += ["last target of the bound [dB]", "max-min of the bound [dB]", "not covered [dB]"]
+    md.append(_table(head, rows))
+    md.append("")
+
+
+def _report_power(fronts: dict, md: list, summary: dict) -> None:
+    summary["permitted_power"] = {}
+    rows = []
+    for name, fr in fronts.items():
+        pp = permitted_power(fr)
+        if pp is None:
+            continue
+        summary["permitted_power"][name] = pp
+        a, b = pp["symbol"], pp["shaped"]
+        rows.append(
+            [name, _f(a["gauss_db"]), _f(a["ce_db"]), _f(a["ratio_db"])]
+            + [_span(b["gauss_db"]), _span(b["ce_db"]), _span(b["ratio_db"]), pp["source"]]
+        )
+    if not rows:
+        return
+    md.append("### Output power that the leakage limit permits\n")
+    md.append(
+        "Mean output power per element in dB relative to saturation, for a Gaussian signal and for a "
+        "signal of constant envelope at the symbol instants, both at the largest drive that meets the "
+        "limit. The symbol-rate columns are design values: they take the envelope of the second signal as "
+        "constant at all times, and the bounds D1c and D1g use them. The pulse-shaped columns are the mean "
+        "output powers of the signals whose leakage was measured; their ratio is what a power meter "
+        "would show. The two ratios belong to the same signals at the same drives, so their difference is "
+        "a difference in accounting.\n"
+    )
+    head = [
+        "case",
+        "Gaussian, symbol rate",
+        "constant envelope, symbol rate",
+        "ratio, design value",
+    ]
+    head += [
+        "Gaussian, pulse shaped",
+        "constant envelope, pulse shaped",
+        "ratio, pulse shaped",
+        "from",
+    ]
+    md.append(_table(head, rows))
+    md.append("")
+
+
+def _report_settings(fronts: dict, md: list) -> None:
+    v = d2c_validation(
+        [
+            r
+            for fr in fronts.values()
+            for p in fr["points"]
+            for n, r in p["designs"].items()
+            if n.split("@")[0] == "D2c" and r.get("feasible")
+        ]
+    )
+    md.append("### Seeds and block sizes\n")
+    rows, seeds, codes = [], set(), set()
+    for name, fr in fronts.items():
+        run, spec = fr.get("run", {}), fr["spec"]
+        d4 = next(
+            (p["designs"]["D4"] for p in fr["points"] if "blocks" in p["designs"].get("D4", {})), {}
+        )
+        d2c = next((p["designs"]["D2c"] for p in fr["points"] if "D2c" in p["designs"]), {})
+        seeds.add(run.get("seed"))
+        codes |= {(r.get("code"), r.get("code_of_the_others")) for r in fr.get("redone", [])}
+        rows.append(
+            [name, run.get("linear_shaped_symbols", spec.get("shaped_symbols", 2048))]
+            + [f"{d4.get('blocks', '–')} × {d4.get('n_symbols', '–')}"]
+            + [f"2 × {d2c['n_symbols']}" if d2c.get("n_symbols") else "–"]
+        )
+    known = ", ".join(str(s) for s in sorted(s for s in seeds if s is not None))
+    md.append(
+        "Every value after pulse shaping comes from one fixed seed "
+        + (f"({known})" if known else "(`SEED` in `scripts/c3_experiments.py`)")
+        + "; the designs are measured on blocks of different length. "
+        + (d2c_protocol(v) + " " if v["n"] else "")
+        + "The seed-to-seed spread of the other designs was not measured.\n"
+    )
+    md.append(
+        _table(
+            ["case", "D2, D3 [symbols]", "D4 [blocks × symbols]", "D2c [blocks × symbols]"], rows
+        )
+    )
+    md.append("")
+    if codes:
+        md.append(
+            "Some records were replaced later (`redo`): "
+            + "; ".join(
+                f"code {a}, the other designs by code {b or 'unknown'}"
+                for a, b in sorted(codes, key=str)
+            )
+            + ".\n"
+        )
+
+
+def report_fronts(fronts: dict, out: Path, md: list, summary: dict) -> None:
+    summary["d2c"] = {n: d2c_facts(fr) for n, fr in fronts.items()}
+    md.append("## Fronts — minimum user rate against illumination\n")
+    md.append(
+        "Illumination `G_s` is relative to one coherent beam with every element at saturation "
+        "(0 dB = `N² P_sat`). Each point is a design that meets its SINDR target in the evaluator. "
+        "`D1` is the upper bound with every element allowed its saturation power; `D1c` is the "
+        "same bound at the largest output power the drive limits allow to any of the designs "
+        "(that of a constant envelope); `D1g` is the same at the largest output power of a "
+        "Gaussian signal at its drive cap, and bounds `D2` and `D3` only. At a given rate, the "
+        "distance of a design from its bound is the most any further optimisation of that kind "
+        "could gain there. Bounds are the dual values where these are above the primal ones.\n"
+    )
+    main = ("s8_mid_p2_k4", "s8_nadir_p2_k4", "s8_fixed_p2_k4", "quick")
+    md.append("Drive limited by the leakage limit, symbol-rate model:\n")
+    _front_figure(fronts, main, out / "fig_fronts.png", md, "fronts")
+    md.append(
+        f"The same designs after pulse shaping (achieved rate and in-band illumination). {HOLLOW} "
+        "`D2c` exists at this level only: the linear design is clipped and filtered before the "
+        "amplifiers, and its drive is limited by its own measured leakage ratio.\n"
+    )
+    _front_figure(
+        fronts,
+        main,
+        out / "fig_fronts_shaped.png",
+        md,
+        "fronts shaped",
+        shaped=True,
+        designs=("D1", "D2", "D2c", "D3", "D4"),
+    )
+    free = ("s8_nadir_p2_k4_free", "s8_fixed_p2_k4_free")
+    if any(n in fronts for n in free):
+        md.append("No emission limit (drive up to 10 dB above saturation), symbol-rate model:\n")
+        _front_figure(fronts, free, out / "fig_fronts_free.png", md, "fronts free")
+    variants = [n for n in fronts if n not in main and n not in free]
+    if variants:
+        cols = min(3, len(variants))
+        rows_n = int(np.ceil(len(variants) / cols))
+        fig, axes = plt.subplots(
+            rows_n,
+            cols,
+            figsize=(4.2 * cols, 3.4 * rows_n),
+            squeeze=False,
+            sharey=True,
+            layout="constrained",
+        )
+        panels = []
+        for ax, name in zip(axes.ravel(), variants, strict=False):
+            panels.append((ax, _front_axes(ax, fronts[name])))
+            ax.set_title(_title(fronts[name]), fontsize=8)
+        for ax in axes.ravel()[len(variants) :]:
+            ax.set_axis_off()
+        for row in axes:
+            row[0].set_ylabel("illumination $G_s$ [dB]")
+        axes.ravel()[0].legend(fontsize=7, loc="lower left")
+        _place_labels(fig, panels)
+        fig.savefig(out / "fig_variants.png")
+        plt.close(fig)
+        md.append("Variants of the main case (amplifier model, number of users, array size):\n")
+        md.append("![variants](fig_variants.png)\n")
+
+    # equal DC power
+    with_caps = [n for n in fronts if fronts[n]["spec"].get("caps")]
+    if with_caps:
+        caps = fronts[with_caps[0]]["spec"]["caps"]
+        fig, axes = plt.subplots(
+            len(with_caps),
+            len(caps),
+            figsize=(4.2 * len(caps), 3.4 * len(with_caps)),
+            squeeze=False,
+            layout="constrained",
+        )
+        panels = []
+        for i, name in enumerate(with_caps):
+            for j, cap in enumerate(caps):
+                ax = axes[i][j]
+                ax.axhline(_db(cap), color=MUTED, ls="--", lw=1.2, label="bound from the DC cap")
+                ends = _front_axes(ax, fronts[name], ("D2", "D3", "D4"), suffix=f"@dc{cap:.2f}")
+                panels.append((ax, ends))
+                ax.set_title(
+                    f"{_case_text(fronts[name]['spec'])}\nDC load at most {cap:g}", fontsize=8
+                )
+                if j == 0:
+                    ax.set_ylabel("illumination $G_s$ [dB]")
+        axes[0][0].legend(fontsize=7, loc="lower left")
+        _place_labels(fig, panels)
+        fig.savefig(out / "fig_dc.png")
+        plt.close(fig)
+        md.append(
+            "DC load capped on amplifiers of fixed size, symbol-rate model (class-B law, mean output "
+            "envelope; the cap is a fraction of the DC power of all elements at saturation). The dashed "
+            "line is the largest illumination any signal can have under the cap, `10 log10(cap)`: "
+            "no output exceeds saturation, so `E|y|^2 <= E|y|` for every element:\n"
+        )
+        md.append("![dc](fig_dc.png)\n")
+
+    _report_power(fronts, md, summary)
+
+    ts_rows = []
+    summary["time_sharing"] = {}
+    for name, fr in fronts.items():
+        row, entry = [name], {}
+        for design, shaped in (("D2", False), ("D3", False), ("D4", False), ("D2c", True)):
+            g = entry[design] = _time_sharing(fr, design, shaped)
+            if g is None:
+                row.append("–")
+            elif g["gain_db"] is None:
+                row.append(f"not judged ({g['points']} points)")
+            elif g["gain_db"] < 0.005:
+                row.append(f"0.00 ({g['points']} points)")
+            else:
+                row.append(f"{g['gain_db']:.2f} (at {g['rate']:.2f}; {g['points']} points)")
+        summary["time_sharing"][name] = entry
+        ts_rows.append(row)
+    md.append("### Would time sharing beat the fronts?\n")
+    md.append(
+        "Largest gain in illumination of sharing time between two operating points of the same "
+        "design over the design's own front, in dB, and the minimum rate at which it occurs; designs "
+        "without a DC cap only. The test is made at the stored points: 0.00 means no gain at these "
+        "points and does not exclude a convex part between them, and fronts with fewer than "
+        f"{MIN_HULL_POINTS} points are not judged. No design here uses time sharing; where the number is "
+        "large, that part of the front should be read as replaceable by a mixture of two other points "
+        "and is not a strength of the designs above it.\n"
+    )
+    md.append(_table(["case", "D2", "D3", "D4", "D2c (shaped)"], ts_rows))
+    md.append("")
+    _report_gaps(fronts, md, summary)
+    _report_coverage(fronts, md, summary)
+    _report_settings(fronts, md)
+    for name, fr in fronts.items():
+        _front_tables(name, fr, md)
+
+
+# --------------------------------------------------------------------------- consistency
+
+
+def _bound_state(bound, rec: dict, gamma_db: float, tol: float) -> str | None:
+    """Outcome of comparing one feasible record with its bound at the same target.
+
+    None if the bound was not computed; "ok"; "above"; "bound infeasible" (a design exists where
+    the bound has none, so one of the two is wrong); "tolerance" (the infeasibility of the bound is
+    certified and the design falls short of the target within the accepted slack).
+    """
+    if bound is None:
+        return None
+    if not bound.get("feasible"):
+        short = rec.get("min_sindr_db", gamma_db) < gamma_db
+        return "tolerance" if bound.get("infeasible_certified") and short else "bound infeasible"
+    return "ok" if rec["gs"] <= _bound_gain(bound) * (1 + tol) else "above"
+
+
+def _d1_at(front: dict | None, designs: dict, gamma_db: float, sh: dict) -> float:
+    """Upper bound (linear) on the illumination of any signal that achieves the rate of ``sh``."""
+    pts = _series(front, "D1") if front else []
+    rate = sh["min_rate"]
+    if len(pts) >= 2 and pts[0][0] <= rate <= pts[-1][0]:
+        return 10.0 ** (float(np.interp(rate, [p[0] for p in pts], [p[1] for p in pts])) / 10.0)
+    if sh["min_sindr_db"] >= gamma_db and designs.get("D1", {}).get("feasible"):
+        return _bound_gain(designs["D1"])
+    return 1.0
+
+
+def check_points(fronts: dict, limits=None, tol: float = 1e-3) -> dict:
+    """Counts of the conditions that every stored operating point must meet (tol: 0.004 dB)."""
+    out = {
+        "points": 0,
+        "certificates": 0,
+        "certificate_gap_db_max": None,
+        "certificate_gap_db_min": None,
+        "certificate_failures": 0,
+        "order_checked": 0,
+        "order_violations": 0,
+        "d3_records": 0,
+        "d3_evaluator_rejections": 0,
+        "within_tolerance_above_certified_bound": 0,
+        "d3_by_group": {},
+        "violations": [],
+    }
+    for name in (
+        "gauss_bound",
+        "bound",
+        "gauss_bound_loose",
+        "bound_loose",
+        "dc_bound",
+        "d2c_bound",
+    ):
+        out[f"{name}_checked"] = out[f"{name}_violations"] = 0
+    gaps = []
+
+    def count(name, state, where):
+        if state is None:
+            return
+        out[f"{name}_checked"] += 1
+        if state == "tolerance":
+            out["within_tolerance_above_certified_bound"] += 1
+        elif state != "ok":
+            out[f"{name}_violations"] += 1
+            out["violations"].append([*where, f"{name}: {state}"])
+
+    for case, group, _, p, _ in _stored_points(fronts, limits):
+        d, g = p["designs"], p["gamma_db"]
+        out["points"] += 1
+        for key in BOUNDS:
+            rec = d.get(key, {})
+            if rec.get("feasible") and "certificate_gap_db" in rec:
+                gaps.append(rec["certificate_gap_db"])
+                if rec["certificate_gap_db"] < CERT_FLOOR_DB:
+                    out["violations"].append([case, g, key, "dual bound below the primal value"])
+        # D0 >= D1 >= D1c >= D1g: also a bound without a design above one that has a design is wrong
+        chain = [d[k] for k in BOUNDS if k in d]
+        if len(chain) > 1:
+            out["order_checked"] += 1
+            bad = any(
+                lower.get("feasible") and _bound_state(upper, lower, -np.inf, tol) != "ok"
+                for upper, lower in zip(chain, chain[1:], strict=False)
+            )
+            if bad:
+                out["order_violations"] += 1
+                out["violations"].append([case, g, "bounds", "order D0 >= D1 >= D1c >= D1g"])
+        for key, rec in d.items():
+            base, _, cap = key.partition("@dc")
+            if base in BOUNDS or not rec.get("feasible"):
+                continue
+            where = (case, g, key)
+            if base == "D2c":
+                sh = rec["shaped"]
+                top = _d1_at(fronts.get(case), d, g, sh)
+                count("d2c_bound", "ok" if sh["gs_matched"] <= top * (1 + tol) else "above", where)
+                continue
+            loose = "_loose" if cap else ""
+            count("bound" + loose, _bound_state(d.get("D1c"), rec, g, tol), where)
+            if base in ("D2", "D3"):
+                count("gauss_bound" + loose, _bound_state(d.get("D1g"), rec, g, tol), where)
+            if cap:
+                count(
+                    "dc_bound", "ok" if rec["gs"] <= rec["dc_load"] * (1 + tol) else "above", where
+                )
+        for tag in sorted({k[2:] for k in d if k.startswith("D3")}):
+            d2, d3 = d.get("D2" + tag, {}), d["D3" + tag]
+            out["d3_records"] += 1
+            if d2.get("feasible"):
+                counts = out["d3_by_group"].setdefault("DC cap" if tag else group, [0, 0])
+                counts[0] += 1
+                if not d3.get("feasible") or d3["gs"] < d2["gs"] * (1 - tol):
+                    counts[1] += 1
+                    out["violations"].append([case, g, "D3" + tag, "below D2"])
+            if not d3.get("feasible") and any(
+                s_.get("solver_feasible") for s_ in d3.get("starts", [])
+            ):
+                out["d3_evaluator_rejections"] += 1
+    if gaps:
+        out |= {"certificate_gap_db_max": max(gaps), "certificate_gap_db_min": min(gaps)}
+    out["certificates"] = len(gaps)
+    out["certificate_failures"] = sum(v < CERT_FLOOR_DB for v in gaps)
+    out["d3_checked"] = sum(v[0] for v in out["d3_by_group"].values())
+    out["d3_below_d2"] = sum(v[1] for v in out["d3_by_group"].values())
+    names = ("gauss_bound", "bound", "gauss_bound_loose", "bound_loose", "dc_bound", "d2c_bound")
+    out["failures"] = (
+        sum(out[f"{n}_violations"] for n in names)
+        + out["certificate_failures"]
+        + out["order_violations"]
+        + out["d3_below_d2"]
+    )
+    return out
+
+
+def report_checks(fronts: dict, limits, md: list, summary: dict) -> None:
+    """Checks that must hold at every operating point, counted over all stored points."""
+    c = summary["checks"] = check_points(fronts, limits)
+    md.append("## Consistency checks over all stored operating points\n")
+    gap = "–"
+    if c["certificates"]:
+        gap = f"{c['certificate_gap_db_min']:.1e} to {c['certificate_gap_db_max']:.1e} dB"
+    groups = ", ".join(f"{k} {v[0]}" for k, v in c["d3_by_group"].items())
+    rows = [
+        [
+            f"Dual bounds of D0, D1, D1c, D1g more than {-CERT_FLOOR_DB:g} dB below the primal value; "
+            f"gap (dual minus primal): {gap}",
+            c["certificates"],
+            c["certificate_failures"],
+        ],
+        [
+            "Targets at which D0 >= D1 >= D1c >= D1g is violated",
+            c["order_checked"],
+            c["order_violations"],
+        ],
+        [
+            "D2 or D3 points without DC cap above D1g, or feasible where D1g is not",
+            c["gauss_bound_checked"],
+            c["gauss_bound_violations"],
+        ],
+        [
+            "D2, D3 or D4 points without DC cap above D1c, or feasible where D1c is not",
+            c["bound_checked"],
+            c["bound_violations"],
+        ],
+        [
+            "D2 or D3 points under a DC cap against D1g (loose bound: it ignores the cap)",
+            c["gauss_bound_loose_checked"],
+            c["gauss_bound_loose_violations"],
+        ],
+        [
+            "D2, D3 or D4 points under a DC cap against D1c (loose bound: it ignores the cap)",
+            c["bound_loose_checked"],
+            c["bound_loose_violations"],
+        ],
+        [
+            "Points under a DC cap whose illumination exceeds their DC load (bound from `E|y|^2 <= E|y|`)",
+            c["dc_bound_checked"],
+            c["dc_bound_violations"],
+        ],
+        [
+            "D2c points, in-band illumination above D1 at the achieved rate",
+            c["d2c_bound_checked"],
+            c["d2c_bound_violations"],
+        ],
+        [
+            f"Points where D3 is below D2 although D2 is feasible ({groups})",
+            c["d3_checked"],
+            c["d3_below_d2"],
+        ],
+        [
+            "D3 records without a point although the solver reached one (the evaluator rejected it)",
+            c["d3_records"],
+            c["d3_evaluator_rejections"],
+        ],
+    ]
+    md.append(
+        f"{c['points']} operating points (one target of one case each). A bound is the larger of its "
+        "primal and its dual value. The last column counts violations.\n"
+    )
+    md.append(_table(["check", "checked", "violations"], rows))
+    md.append("")
+    if c["within_tolerance_above_certified_bound"]:
+        md.append(
+            f"{c['within_tolerance_above_certified_bound']} points lie at targets whose bound is certified "
+            "infeasible; they fall short of the target within the accepted SINDR tolerance and are "
+            "not counted as violations.\n"
+        )
+    if c["violations"]:
+        md.append("**Violations:**\n")
+        md.append(_table(["case", "target [dB]", "design", "what"], c["violations"]))
+        md.append("")
+
+
+# --------------------------------------------------------------------------- emission limit
+
+
+def _sweep_name(aclr, gamma_db) -> str:
+    """Key of one point of the limit sweep."""
+    return f"{'none' if aclr is None else f'{aclr:g}'}_{gamma_db:g}"
+
+
+def report_limits(data: dict, out: Path, md: list, summary: dict) -> None:
+    md.append("## Sweep of the emission limit\n")
+    md.append(
+        "Main case at fixed SINDR targets while the leakage limit that sets the drive limits is "
+        "varied (`none`: drive up to 10 dB above saturation). In the tables a dash means that the upper "
+        "bound of the signal family has no design at this target either; "
+        f"`{NOT_FOUND}` means that the search found no point although the bound leaves it open.\n"
+    )
+    sweep, gammas = data["aclr_db"], data["gamma_db"]
+    finite = [a for a in sweep if a is not None]
+    x_none = (min(finite) - 4.0) if finite else 0.0
+    xs = [x_none if a is None else a for a in sweep]
+    fig, axes = plt.subplots(
+        1, len(gammas), figsize=(4.2 * len(gammas), 3.5), squeeze=False, layout="constrained"
+    )
+    summary["limits"], summary["limits_cells"] = {}, {}
+    panels = []
+    for ax, g in zip(axes[0], gammas, strict=True):
+        rows, ends = [], []
+        for name in ("D1c", "D1g", "D2", "D3", "D4"):
+            st = STYLE[name]
+            recs = [data["points"][_sweep_name(a, g)]["designs"] for a in sweep]
+            ys = [_gs(rec.get(name)) for rec in recs]
+            cells = [_cell(rec, name) for rec in recs]
+            pts = [(x, y) for x, y in zip(xs, ys, strict=True) if y is not None]
+            if pts:
+                ax.plot(
+                    *zip(*pts, strict=True),
+                    color=st["color"],
+                    marker=st["marker"],
+                    ls=st["ls"],
+                    label=st["label"],
+                )
+                ends.append((name, *pts[-1]))
+            rows.append([name] + cells)
+            summary["limits"][f"{name}@{g:g}"] = ys
+            summary["limits_cells"][f"{name}@{g:g}"] = cells
+        panels.append((ax, ends))
+        ax.set_xticks(xs)
+        ax.set_xticklabels(["none" if a is None else f"{a:g}" for a in sweep])
+        ax.set_xlabel("leakage-ratio limit [dB]")
+        ax.set_title(f"SINDR target {g:g} dB")
+        md.append(f"Target {g:g} dB; G_s in dB:\n")
+        md.append(_table(["design"] + ["none" if a is None else f"{a:g} dB" for a in sweep], rows))
+        md.append("")
+    axes[0][0].set_ylabel("illumination $G_s$ [dB rel. $N^2 P_{sat}$]")
+    axes[0][-1].legend(fontsize=7, loc="lower left")
+    _place_labels(fig, panels)
+    fig.savefig(out / "fig_limits.png")
+    plt.close(fig)
+    md.append("![limits](fig_limits.png)\n")
+    rows = []
+    for a in sweep:
+        lim = data["points"][_sweep_name(a, gammas[0])]["limits"]
+        shaped = [lim.get(k) for k in ("p_out_gauss_shaped", "p_out_ce_shaped")]
+        rows.append(
+            ["none" if a is None else f"{a:g}", _f(lim["gauss_drive_db"]), _f(lim["ce_obo_db"])]
+            + [_f(_db(lim["p_out_max"]))]
+            + ["not stored" if not v else _f(_db(v)) for v in shaped]
+        )
+    md.append(
+        "Drive limits that follow from each leakage limit (Rapp, s = 2). The back-off and the largest "
+        "output power of the constant envelope are symbol-rate design values; the last two columns are "
+        "the mean output powers of the pulse-shaped signals at the same drives:\n"
+    )
+    head = [
+        "limit [dB]",
+        "Gaussian mean drive [dB]",
+        "constant-envelope back-off, design value [dB]",
+    ]
+    head += ["largest output power, design value [dB]", "Gaussian output, pulse shaped [dB]"]
+    md.append(_table([*head, "constant-envelope output, pulse shaped [dB]"], rows))
+    md.append("")
+
+    # the same sweep at waveform level, with the clip-and-filter baseline
+    if not any("D2c" in p["designs"] for p in data["points"].values()):
+        return
+    names = ("D2", "D2c", "D4")
+    fig, axes = plt.subplots(
+        1, len(gammas), figsize=(4.2 * len(gammas), 3.5), squeeze=False, layout="constrained"
+    )
+    summary["limits_shaped"] = {}
+    panels, d2c_diff, d2c_recs = [], [], []
+    for ax, g in zip(axes[0], gammas, strict=True):
+        rows, ends = [], []
+        for name in names:
+            st = STYLE[name]
+            ys, sindr, cells = [], [], []
+            for a in sweep:
+                rec = data["points"][_sweep_name(a, g)]["designs"]
+                sh = _shaped_of(rec, name)
+                cells.append(_mark(rec, name) if sh is None else _f(_db(sh["gs_matched"])))
+                if name == "D2c" and sh is not None:
+                    d2c_diff.append(sh["min_sindr_db"] - g)
+                    d2c_recs.append(rec[name])
+                ys.append(None if sh is None else _db(sh["gs_matched"]))
+                sindr.append(None if sh is None else sh["min_sindr_db"])
+            pts = [(x, y) for x, y in zip(xs, ys, strict=True) if y is not None]
+            if pts:
+                ax.plot(
+                    *zip(*pts, strict=True),
+                    color=st["color"],
+                    marker=st["marker"],
+                    label=st["label"],
+                )
+                ends.append((name, *pts[-1]))
+            rows.append([name, "G_s in-band [dB]"] + cells)
+            rows.append([name, "achieved SINDR [dB]"] + [_f(v) for v in sindr])
+            summary["limits_shaped"][f"{name}@{g:g}"] = {"gs_db": ys, "sindr_db": sindr}
+        panels.append((ax, ends))
+        ax.set_xticks(xs)
+        ax.set_xticklabels(["none" if a is None else f"{a:g}" for a in sweep])
+        ax.set_xlabel("leakage-ratio limit [dB]")
+        ax.set_title(f"SINDR target {g:g} dB, after pulse shaping")
+        md.append(f"After pulse shaping, target {g:g} dB:\n")
+        md.append(
+            _table(
+                ["design", "quantity"] + ["none" if a is None else f"{a:g} dB" for a in sweep], rows
+            )
+        )
+        md.append("")
+    axes[0][0].set_ylabel("in-band illumination [dB rel. $N^2 P_{sat}$]")
+    axes[0][-1].legend(fontsize=7, loc="lower left")
+    _place_labels(fig, panels)
+    fig.savefig(out / "fig_limits_shaped.png")
+    plt.close(fig)
+    md.append("![limits shaped](fig_limits_shaped.png)\n")
+    text = (
+        "In this figure the designs are not at exactly the same rate: D2 and D4 were designed at "
+        "symbol rate and land where the shaped signal takes them (see the achieved SINDR rows). "
+    )
+    if d2c_diff:
+        short = [-v for v in d2c_diff if v < -SLACK_DB - 1e-9]
+        text += d2c_protocol(d2c_validation(d2c_recs)) + " On the reported block it "
+        if short:
+            text += (
+                f"falls short of the target at {len(short)} of {len(d2c_diff)} points, by up to "
+                f"{_up(max(short))} dB, "
+            )
+        else:
+            text += f"meets the target at all {len(d2c_diff)} points "
+        text += f"and exceeds it by up to {_up(max(0.0, max(d2c_diff)))} dB. "
+        summary["limits_d2c"] = {
+            "points": len(d2c_diff),
+            "missed": len(short),
+            "worst_shortfall_db": max(short, default=0.0),
+            "largest_excess_db": max(0.0, max(d2c_diff)),
+        }
+    text += (
+        "The table of differences at equal achieved rate in the fronts section is the like-for-like "
+        "comparison.\n"
+    )
+    md.append(text)
+
+
+# --------------------------------------------------------------------------- pattern
+
+
+def _pattern_choice(data: dict) -> tuple[str, str]:
+    """(case, design) of the pattern figure: the largest distortion share, on-direction cases first.
+
+    The case without emission limit is preferred, because the distortion is largest there.
+    """
+    cases = [c for c in data if c.startswith("on_free")] or [c for c in data if c.startswith("on")]
+    options = [(c, n) for c in cases or data for n in data[c]["designs"]]
+    return max(options, key=lambda o: data[o[0]]["designs"][o[1]]["distortion_share_of_radiated"])
+
+
+def report_pattern(data: dict, out: Path, md: list) -> None:
+    md.append("## Where the distortion goes\n")
+    rows = []
+    for case, rec in data.items():
+        for name, d in rec["designs"].items():
+            rows.append(
+                [
+                    case,
+                    name,
+                    _f(d["min_sindr_db"]),
+                    _f(d["obo_db"]),
+                    _f(_db(d["gs"])),
+                    _f(_db(d["gs_linear_part"])),
+                    _f(_db(max(d["gs_distortion_part"], 1e-12))),
+                    _f(100 * d["distortion_share_of_radiated"], 1),
+                    _f(max(d["distortion_to_noise_at_users_db"]), 1),
+                    _f(d["distortion_peak_over_linear_peak_db"], 1),
+                ]
+            )
+    case, name = _pattern_choice(data)
+    share = data[case]["designs"][name]["distortion_share_of_radiated"]
+    md.append(
+        "Two users at ±0.9 beamwidths on the x axis; the sensing direction is on the third-order "
+        "product of the two user beams (`on`, 2.7 beamwidths on the x axis) or away from it (`off`, "
+        "2.7 beamwidths on the y axis). `aclr`: drive limited by the leakage limit; `free`: 10 dB "
+        "overdrive allowed. The number after the name is the SINDR target in dB. `D2 naive` is the "
+        "ideal-amplifier design fed to the inputs with its per-element limit at saturation. The "
+        f"figure shows {name} in case `{case}`, the entry with the largest distortion share "
+        f"({100 * share:.1f} % of the radiated power) among the cases of that kind.\n"
+    )
+    md.append(
+        _table(
+            [
+                "case",
+                "design",
+                "min SINDR [dB]",
+                "OBO [dB]",
+                "G_s total [dB]",
+                "G_s linear part [dB]",
+                "G_s distortion part [dB]",
+                "distortion share of radiated power [%]",
+                "distortion over noise at worst user [dB]",
+                "distortion peak over linear peak [dB]",
+            ],
+            rows,
+        )
+    )
+    md.append("")
+    rec = data[case]
+    d = rec["designs"][name]
+    axis = np.asarray(rec["axis_bw"])
+    lin, dis = np.asarray(d["pattern_linear"]), np.asarray(d["pattern_distortion"])
+    peak = lin.max()
+    fig, axes = plt.subplots(1, 2, figsize=(7.6, 3.4), sharey=True)
+    for ax, pat, title in zip(axes, (lin, dis), ("linear part", "distortion"), strict=True):
+        z = np.clip(_db(np.maximum(pat, 1e-12) / peak), -50, 0).T
+        im = ax.pcolormesh(axis, axis, z, cmap="Blues", vmin=-50, vmax=0, shading="auto")
+        ax.grid(False)
+        u = np.asarray(rec["users_bw"])
+        t = np.asarray(rec["target_bw"])
+        ax.plot(u[:, 0], u[:, 1], "o", mfc="none", mec=INK, ms=8, label="users")
+        ax.plot(
+            t[0], t[1], "s", mfc="none", mec="#f47230", ms=9, mew=1.6, label="sensing direction"
+        )
+        ax.set_title(f"{title} ({name.split(' (')[0]}, target {rec['gamma_db']:g} dB)")
+        ax.set_xlabel("$u_x$ offset [beamwidths]")
+    axes[0].set_ylabel("$u_y$ offset [beamwidths]")
+    axes[0].legend(fontsize=7, loc="upper left")
+    fig.colorbar(im, ax=axes, label="dB relative to the peak of the linear part", shrink=0.9)
+    fig.savefig(out / "fig_pattern.png")
+    plt.close(fig)
+    md.append("![pattern](fig_pattern.png)\n")
+
+
+# --------------------------------------------------------------------------- robustness
+
+
+def report_robustness(data: dict, out: Path, md: list, summary: dict) -> None:
+    md.append("## Checks of the modelling assumptions\n")
+    summary["robustness"] = {}
+    for key, rec in data.items():
+        md.append(
+            f"### Operating point: SINDR target {rec['gamma_db']:g} dB ({rec.get('limits', '')})\n"
+        )
+        rows = [
+            [r["qmax"], r["order"], f"{_db(r['gs']):.4f}", f"{r['min_sindr_db']:.4f}"]
+            for r in rec["truncation"]
+        ]
+        md.append("Series truncation (D3 point):\n")
+        md.append(_table(["q_max", "quadrature order", "G_s [dB]", "min SINDR [dB]"], rows))
+        md.append("")
+        rows = []
+        worst = 0.0
+        for name, kinds in rec["time_domain"].items():
+            for kind, v in kinds.items():
+                rows.append([name, kind, f"{_db(v['gs']):.3f}", f"{v['min_sindr_db']:.3f}"])
+                if kind == "gaussian":
+                    worst = max(worst, abs(v["min_sindr_db"] - kinds["model"]["min_sindr_db"]))
+        summary["robustness"][key] = {"model_vs_time_domain_sindr_db": worst}
+        md.append("Analytical model against time-domain simulation at one sample per symbol:\n")
+        md.append(_table(["design", "symbols", "G_s [dB]", "min SINDR [dB]"], rows))
+        md.append("")
+        rows = []
+        for name, v in rec["pulse_shaped"].items():
+            s, w = v["symbol_rate"], v["shaped"]
+            rows.append(
+                [
+                    name,
+                    f"{_db(s['gs']):.2f}",
+                    f"{_db(w['gs']):.2f}",
+                    f"{_db(w['gs_matched']):.2f}",
+                    f"{s['min_sindr_db']:.2f}",
+                    f"{w['min_sindr_db']:.2f}",
+                    f"{w['aclr_db']:.1f}",
+                    f"{s['dc_load']:.3f}",
+                    f"{w['dc_load']:.3f}",
+                ]
+            )
+        md.append(
+            "Pulse shaping (root-raised cosine, roll-off 0.25, 8 samples per symbol), linear designs:\n"
+        )
+        md.append(
+            _table(
+                [
+                    "design",
+                    "G_s symbol rate [dB]",
+                    "G_s shaped, total [dB]",
+                    "G_s shaped, in-band [dB]",
+                    "SINDR symbol rate [dB]",
+                    "SINDR shaped [dB]",
+                    "ACLR [dB]",
+                    "DC symbol rate",
+                    "DC shaped",
+                ],
+                rows,
+            )
+        )
+        md.append("")
+        rows = []
+        for ref, v in rec.get("d2_reference", {}).items():
+            if not v.get("feasible"):
+                rows.append([ref, "no feasible point", "–", "–", "–", "–"])
+                continue
+            rows.append(
+                [
+                    ref,
+                    f"{_db(v['gs']):.2f}",
+                    f"{v['min_sindr_db']:.2f}",
+                    f"{v['mean_drive_db']:.2f}",
+                    f"{v['max_drive_db']:.2f}",
+                    f"{v['shaped']['aclr_db']:.1f}",
+                ]
+            )
+        if rows:
+            md.append(
+                "The two ways of driving a distortion-unaware design (`output`: drive compensates "
+                "the gain compression and respects the drive limit; `input`: design fed to the "
+                "inputs, any back-off down to 6 dB of overdrive):\n"
+            )
+            md.append(
+                _table(
+                    [
+                        "reference",
+                        "G_s [dB]",
+                        "min SINDR [dB]",
+                        "mean drive [dB]",
+                        "largest drive [dB]",
+                        "ACLR shaped [dB]",
+                    ],
+                    rows,
+                )
+            )
+            md.append("")
+        ce = rec["constant_envelope"]
+        rows = [
+            [
+                r["n_symbols"],
+                r["feasible"],
+                f"{_db(r['gs']):.3f}",
+                f"{r['min_sindr_db']:.3f}",
+                f"{r['seconds']:.0f}",
+            ]
+            for r in ce["block_length"]
+        ]
+        md.append("Constant envelope, block length (one block, best real scaling of the block):\n")
+        md.append(_table(["symbols", "feasible", "G_s [dB]", "min SINDR [dB]", "seconds"], rows))
+        md.append("")
+        rows = [
+            [
+                r["blocks"],
+                r["feasible"],
+                f"{_db(r['gs']):.3f}",
+                f"{r['min_sindr_db']:.3f}",
+                ", ".join(f"{v:.2f}" for v in r["block_sindr_db"]),
+                f"{r['shaped']['min_sindr_db']:.2f}",
+                f"{r['shaped']['aclr_db']:.1f}",
+            ]
+            for r in ce.get("pooled", [])
+        ]
+        if rows:
+            md.append(
+                "Constant envelope, blocks of 256 symbols that share one receiver scaling per user:\n"
+            )
+            md.append(
+                _table(
+                    [
+                        "blocks",
+                        "feasible",
+                        "G_s [dB]",
+                        "pooled SINDR [dB]",
+                        "block SINDR [dB]",
+                        "SINDR shaped [dB]",
+                        "ACLR shaped [dB]",
+                    ],
+                    rows,
+                )
+            )
+            md.append("")
+        rows = [
+            [r["kind"], r["feasible"], f"{_db(r['gs']):.3f}", f"{r['min_sindr_db']:.3f}"]
+            for r in ce["alphabet"]
+        ]
+        md.append("Constant envelope, finite alphabets (256 symbols, not orthogonalised):\n")
+        md.append(_table(["symbols", "feasible", "G_s [dB]", "min SINDR [dB]"], rows))
+        md.append("")
+        s = ce["symbol_rate"]
+        rows = [
+            [
+                "symbol rate (design)",
+                f"{s['symbol_rate_drive_db']:.2f}",
+                f"{_db(s['gs']):.2f}",
+                "–",
+                f"{s['min_sindr_db']:.2f}",
+                "–",
+                f"{s['dc_load']:.3f}",
+            ]
+        ]
+        for r in ce["shaped"]:
+            rows.append(
+                [
+                    "pulse shaped",
+                    f"{r['drive_db']:g}",
+                    f"{_db(r['gs']):.2f}",
+                    f"{_db(r['gs_matched']):.2f}",
+                    f"{r['min_sindr_db']:.2f}",
+                    f"{r['aclr_db']:.1f}",
+                    f"{r['dc_load']:.3f}",
+                ]
+            )
+        md.append("Constant envelope after pulse shaping, against the mean input drive:\n")
+        md.append(
+            _table(
+                [
+                    "case",
+                    "drive [dB rel. saturation]",
+                    "G_s total [dB]",
+                    "G_s in-band [dB]",
+                    "min SINDR [dB]",
+                    "ACLR [dB]",
+                    "DC load",
+                ],
+                rows,
+            )
+        )
+        md.append("")
+    # figure for the last operating point: three measures, three panels, one series
+    ce = rec["constant_envelope"]
+    x = [r["drive_db"] for r in ce["shaped"]]
+    st = STYLE["D4"]
+    panels = (
+        ("min_sindr_db", "minimum SINDR [dB]", ce["symbol_rate"]["min_sindr_db"]),
+        ("gs_matched", "in-band illumination $G_s$ [dB]", _db(ce["symbol_rate"]["gs"])),
+        ("aclr_db", "leakage ratio [dB]", None),
+    )
+    fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.0))
+    for ax, (field, label, ref) in zip(axes, panels, strict=True):
+        y = [r[field] if field != "gs_matched" else _db(r[field]) for r in ce["shaped"]]
+        ax.plot(x, y, color=st["color"], marker=st["marker"], label="D4 after pulse shaping")
+        if ref is not None:
+            ax.axhline(ref, color=MUTED, ls="--", lw=1.2, label="symbol-rate design value")
+        else:
+            ax.axhline(24.0, color=MUTED, ls="--", lw=1.2, label="reference limit, 24 dB")
+            ax.set_ylim(top=60)
+        ax.set_xlabel("mean input drive [dB rel. saturation]")
+        ax.set_ylabel(label)
+        ax.legend(fontsize=7)
+    fig.suptitle(
+        f"Constant envelope and pulse shaping, SINDR target {rec['gamma_db']:g} dB",
+        fontsize=9.5,
+        fontweight="bold",
+    )
+    fig.savefig(out / "fig_shaped.png")
+    plt.close(fig)
+    md.append("![shaped](fig_shaped.png)\n")
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    parser.add_argument("--data", type=Path, default=Path("results/c3/data"))
+    parser.add_argument("--out", type=Path, default=Path("results/c3"))
+    args = parser.parse_args(argv)
+    args.out.mkdir(parents=True, exist_ok=True)
+    md = [
+        "# C3 results\n",
+        "Generated by `scripts/c3_report.py` from the files in `" + str(args.data) + "`. "
+        "The model, the designs D0–D4 and the experiments are defined in "
+        "`docs/c3/FORMULATION.md`.\n",
+    ]
+    summary = {}
+    missing = []
+    b1 = _load(args.data / "b1_per_element.json")
+    fronts = {p.stem[len("front_") :]: _load(p) for p in sorted(args.data.glob("front_*.json"))}
+    limits = _load(args.data / "limits.json")
+    pattern = _load(args.data / "pattern.json")
+    robust = _load(args.data / "robustness.json")
+    parts = (("b1", b1), ("fronts", fronts), ("limits", limits), ("pattern", pattern))
+    for name, obj in (*parts, ("robustness", robust)):
+        if not obj:
+            missing.append(name)
+    if missing:
+        md.append("**Not available in this run:** " + ", ".join(missing) + ".\n")
+    if b1:
+        report_b1(b1, args.out, md, summary)
+    if fronts:
+        report_checks(fronts, limits, md, summary)
+        report_health(fronts, limits, md, summary)
+        report_leakage(fronts, robust, md, summary)
+        report_fronts(fronts, args.out, md, summary)
+    if limits:
+        report_limits(limits, args.out, md, summary)
+    if pattern:
+        report_pattern(pattern, args.out, md)
+    if robust:
+        report_robustness(robust, args.out, md, summary)
+    (args.out / "RESULTS.md").write_text("\n".join(md) + "\n")
+    (args.out / "summary.json").write_text(json.dumps(summary, indent=1) + "\n")
+    print(f"wrote {args.out / 'RESULTS.md'} ({len(missing)} parts missing)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

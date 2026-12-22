@@ -31,3 +31,9 @@ jobs:
         run: uv run python scripts/repro_audit_n0.py
       - name: Baseline report (M2)
         run: uv run python scripts/baseline_m2.py
+      - name: C3 experiments, smoke run
+        run: |
+          uv run python scripts/c3_experiments.py all --quick --workers 2 --out "$RUNNER_TEMP/c3quick"
+          uv run python scripts/c3_report.py --data "$RUNNER_TEMP/c3quick" --out "$RUNNER_TEMP/c3quick/report"
+      - name: C3 bench measurement, dry run on simulated captures
+        run: uv run python scripts/c3_bench_dryrun.py --quick --out "$RUNNER_TEMP/c3bench"

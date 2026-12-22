@@ -1,0 +1,9 @@
+# chukkapalli2025: check of the reading record (abstract level only)
+- Access: no arXiv version (exact-title phrase 0; author Chukkapalli 11 hits, all unrelated; author pair Sankar/Chepuri 0; topic queries give other works). OpenAlex: closed, one location (DOI), no repository full text. Not reachable on the allowed hosts.
+- Citation: confirmed in Crossref and OpenAlex (title, 3 authors, 14(5), 1336-1340, May 2025).
+- Quotes: abstract compared with a fresh OpenAlex copy, identical; both claim quotes (A, C) found. Three of the 12 references named in section 10 confirmed. Keyword counts agree with the abstract.
+- Unverifiable: the words "with a slight degradation in sensing performance" (record section 2) are a search summary's, not the thesis's. My own search summary says "only a marginal decrease in the radar system performance" at the same transmit power. Do not quote either as the thesis.
+- Correction (minor): section 1 says topic queries returned only 2512.02153. arXiv title search (distortion, aware, sensing) also gives 2507.14018 and 2608.16420; both are other works.
+- Overlap: A partial, C partial (same comparison, opposite reported result, conditions unknown), B D E F G H none visible in the abstract; body unread, so "none" is not a finding about the paper.
+- Missed: the thesis lead bears on C. By the search summary, at equal transmit power the aware design gains in communication and loses slightly in radar performance, i.e. the gain is not in illumination. Unread; obtain letter and thesis before stating C.
+- Missed: one citing work in OpenAlex, "Distortion-Aware Power Allocation for 6G MIMO Transmitters" (W7166278219, Lund student thesis, 2026); its abstract names back-off, EVM and spectral emission constraints with distortion-aware power allocation. Relevant to A and C; not read.
