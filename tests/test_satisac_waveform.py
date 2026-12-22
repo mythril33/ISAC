@@ -1,0 +1,116 @@
+"""Symbol alphabets and the pulse-shaped waveform chain."""
+
+import numpy as np
+import pytest
+
+from satisac import pa, symbols, waveform
+from satisac.array import UPA
+from satisac.evaluate import evaluate, evaluate_monte_carlo
+from satisac.scenario import Scenario
+
+
+def _scenario(amp):
+    arr = UPA(4, 4)
+    users = np.array([[0.0, 0.0], [0.3, 0.1]])
+    return Scenario(arr, users, np.full(2, 0.2), np.array([[-0.2, 0.25]]), amp, n_sense=1)
+
+
+@pytest.mark.parametrize("kind", symbols.KINDS)
+def test_symbols_have_unit_power_and_zero_mean(kind):
+    s = symbols.draw(kind, (2, 200_000), np.random.default_rng(0))
+    assert s.shape == (2, 200_000)
+    assert np.mean(np.abs(s) ** 2) == pytest.approx(1.0, abs=0.01)
+    assert abs(np.mean(s)) < 0.01
+    assert abs(np.mean(s**2)) < 0.01  # circular second moment
+
+
+def test_apsk_alphabet_structure():
+    s = symbols.draw("16apsk", 50_000, np.random.default_rng(1))
+    radii = np.unique(np.round(np.abs(s), 9))
+    assert len(radii) == 2
+    assert radii[1] / radii[0] == pytest.approx(2.85)
+    assert len(np.unique(np.round(s, 9))) == 16
+    with pytest.raises(ValueError):
+        symbols.draw("8psk", 4, np.random.default_rng(0))
+
+
+def test_rrc_pulse_is_a_unit_energy_nyquist_root():
+    sps, span = 8, 16
+    g = waveform.rrc_taps(sps, span, 0.25)
+    assert np.sum(g**2) == pytest.approx(1.0)
+    np.testing.assert_allclose(g, g[::-1], atol=1e-15)
+    rc = np.convolve(g, g)[len(g) - 1 :: sps]  # raised cosine at the symbol instants
+    assert rc[0] == pytest.approx(1.0)
+    assert np.max(np.abs(rc[1:])) < 2e-4
+    # the singular point t = 1 / (4 rolloff) continues the general formula
+    g2 = waveform.rrc_taps(1000, 2, 0.25)
+    i = len(g2) // 2 + 1000
+    assert g2[i] == pytest.approx(0.5 * (g2[i - 1] + g2[i + 1]), rel=1e-4)
+
+
+def test_shaping_keeps_power_and_an_ideal_chain_returns_the_symbols():
+    rng = np.random.default_rng(2)
+    block = symbols.draw("gaussian", (3, 512), rng) * np.array([[1.0], [0.5], [2.0]])
+    taps = waveform.rrc_taps(8, 16, 0.25)
+    wave = waveform.shape(block, 8, taps)
+    np.testing.assert_allclose(
+        np.mean(np.abs(wave) ** 2, axis=1), np.mean(np.abs(block) ** 2, axis=1), rtol=1e-3
+    )
+    np.testing.assert_allclose(waveform.matched_samples(wave, 8, taps), block, atol=2e-3)
+
+
+def test_linear_amplifier_waveform_metrics_equal_the_symbol_rate_model():
+    scn = _scenario(pa.Linear())
+    rng = np.random.default_rng(3)
+    w = (rng.standard_normal((16, 3)) + 1j * rng.standard_normal((16, 3))) * 0.3
+    s = symbols.draw("gaussian", (3, 4096), rng)
+    wf = waveform.evaluate_block(scn, w @ s, s[:2], sps=8, span=16)
+    # reference: the same block at one sample per symbol
+    r = scn.hh @ (w @ s)
+    for k in range(2):
+        c = np.vdot(s[k], r[k]) / np.vdot(s[k], s[k]).real
+        ref = abs(c) ** 2 * np.mean(abs(s[k]) ** 2) / (np.mean(abs(r[k] - c * s[k]) ** 2) + 1.0)
+        assert wf.sindr[k] == pytest.approx(ref, rel=2e-3)
+    illum = np.mean(np.abs(scn.a_target.conj() @ (w @ s)) ** 2, axis=1)
+    np.testing.assert_allclose(wf.illum_total, illum, rtol=2e-3)
+    np.testing.assert_allclose(wf.illum_matched, illum, rtol=2e-3)
+    assert wf.dc_load == pytest.approx(np.mean(np.sqrt(wf.p_out)))
+
+
+def test_pulse_shaping_breaks_the_constant_envelope():
+    """A constant-envelope symbol block is distorted once it is shaped; unshaped it is not."""
+    scn = _scenario(pa.Rapp(2.0))
+    rng = np.random.default_rng(4)
+    phases = np.exp(1j * rng.uniform(0, 2 * np.pi, (16, 1024)))
+    s = symbols.draw("qpsk", (2, 1024), rng)
+    wf = waveform.evaluate_block(scn, phases, s)
+    assert wf.input_papr_db > 2.0
+    # at one sample per symbol the amplifier only scales the block
+    y = pa.amplify(scn.amp, phases)
+    np.testing.assert_allclose(np.abs(y), np.abs(y[0, 0]), rtol=1e-12)
+    with pytest.raises(ValueError):
+        waveform.evaluate_block(scn, phases, s, sps=1)
+
+
+def test_out_of_band_distortion_makes_the_symbol_rate_model_conservative():
+    """Gaussian streams at saturation: the matched filter removes part of the distortion."""
+    scn = _scenario(pa.Rapp(2.0))
+    rng = np.random.default_rng(5)
+    w = scn.array.steering(scn.user_u).T * 0.7  # two beams, per-element drive about 1
+    s = symbols.draw("gaussian", (2, 8192), rng)
+    wf = waveform.evaluate_block(scn, w @ s, s)
+    ev = evaluate(scn, w)
+    assert np.all(wf.sindr >= ev.sindr * 0.98)
+    assert np.all(wf.illum_matched <= wf.illum_total * (1 + 1e-9))
+    np.testing.assert_allclose(wf.p_in, ev.p_in, rtol=0.1)
+
+
+def test_finite_alphabet_streams_stay_close_to_the_gaussian_model():
+    scn = _scenario(pa.Rapp(2.0))
+    w = scn.array.steering(scn.user_u).T * 0.7
+    ev = evaluate(scn, w)
+    mc = evaluate_monte_carlo(scn, w, 200_000, np.random.default_rng(6), kind="gaussian")
+    np.testing.assert_allclose(mc.sindr, ev.sindr, rtol=0.03)
+    qpsk = evaluate_monte_carlo(scn, w, 200_000, np.random.default_rng(6), kind="qpsk")
+    # two QPSK streams are far from Gaussian at the elements: the model is only approximate
+    assert np.all(np.abs(10 * np.log10(qpsk.sindr / ev.sindr)) < 6.0)

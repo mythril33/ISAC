@@ -4,7 +4,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import metrics, pa
+from . import metrics, pa, symbols
 from .scenario import Scenario
 
 
@@ -110,8 +110,9 @@ def evaluate_monte_carlo(
     n_symbols: int,
     rng: np.random.Generator,
     chunk: int = 20000,
+    kind: str = "gaussian",
 ) -> MonteCarloEvaluation:
-    """Send Gaussian symbols through the precoder, the amplifiers and the channel.
+    """Send symbols of the given ``kind`` through the precoder, the amplifiers and the channel.
 
     The effective gain of user ``k`` is estimated by correlating its noise-free received signal
     with its own symbols; everything else in the received signal (interference and distortion)
@@ -127,8 +128,7 @@ def evaluate_monte_carlo(
     done = 0
     while done < n_symbols:
         m = min(chunk, n_symbols - done)
-        s = rng.standard_normal((w.shape[1], m)) + 1j * rng.standard_normal((w.shape[1], m))
-        s /= np.sqrt(2.0)
+        s = symbols.draw(kind, (w.shape[1], m), rng)
         y = pa.amplify(scn.amp, w @ s)
         r = scn.hh @ y
         cross += np.sum(r * s[:k_users].conj(), axis=1)

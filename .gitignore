@@ -6,3 +6,6 @@ __pycache__/
 *.egg-info/
 build/
 dist/
+results/c3/data/quick/
+results/c3/data/points/
+*.tmp

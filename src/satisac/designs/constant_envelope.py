@@ -37,6 +37,7 @@ import numpy as np
 from scipy.optimize import minimize
 
 from .. import pa
+from .. import symbols as symbol_streams
 from ..scenario import Scenario
 
 jax.config.update("jax_enable_x64", True)
@@ -125,6 +126,7 @@ def solve_constant_envelope(
     a_out: float | None = None,
     w_init: np.ndarray | None = None,
     orthogonal: bool = True,
+    kind: str = "gaussian",
     sensing_min: float = 0.0,
     tol: float = 1e-5,
     value_tol: float = 1e-5,
@@ -141,7 +143,8 @@ def solve_constant_envelope(
     With ``orthogonal`` the Gaussian symbol streams of the block are orthogonalised, so that
     the streams are exactly uncorrelated over the block; the block identities (equivalent linear
     model, upper bound by the per-element design) then hold exactly instead of up to a term of
-    order streams / n_symbols.
+    order streams / n_symbols. ``kind`` selects the symbol alphabet (see ``satisac.symbols``);
+    orthogonalisation changes the alphabet, so switch it off for finite alphabets.
     """
     rng = np.random.default_rng(0) if rng is None else rng
     if a_out is None:
@@ -150,10 +153,7 @@ def solve_constant_envelope(
     if w_init is None:
         w_init = scn.array.steering(scn.user_u).T
     n_streams = w_init.shape[1]
-    s_all = rng.standard_normal((n_streams, n_symbols)) + 1j * rng.standard_normal(
-        (n_streams, n_symbols)
-    )
-    s_all /= np.sqrt(2.0)
+    s_all = symbol_streams.draw(kind, (n_streams, n_symbols), rng)
     if (
         orthogonal
     ):  # rows exactly orthogonal with energy n_symbols each (needs n_symbols >= streams)
