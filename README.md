@@ -31,7 +31,7 @@ Yedek yön: LEO aşağı bağlantı aydınlatıcılarıyla, senkronizasyon ve y�
 1. [`EXECUTIVE_SUMMARY.md`](docs/thesis-audit/EXECUTIVE_SUMMARY.md)
 2. [`THESIS_TOPIC_SELECTION.md`](docs/thesis-audit/THESIS_TOPIC_SELECTION.md)
 3. [`THESIS_PROPOSAL.md`](docs/thesis-audit/THESIS_PROPOSAL.md)
-4. [`DECISION_LOG.md`](docs/thesis-audit/DECISION_LOG.md), Bölüm 3 (bekleyen kararlar) ve Bölüm 4 (denetim sonrası kararlar, DEC-01 … DEC-24)
+4. [`DECISION_LOG.md`](docs/thesis-audit/DECISION_LOG.md), Bölüm 3 (bekleyen kararlar) ve Bölüm 4 (denetim sonrası kararlar, DEC-01 … DEC-25)
 5. Kanıt için [`PROJECT_AUDIT.md`](docs/thesis-audit/PROJECT_AUDIT.md) ve [`MATHEMATICAL_MODEL_REVIEW.md`](docs/thesis-audit/MATHEMATICAL_MODEL_REVIEW.md)
 
 Diğer belgeler: `RESEARCH_HISTORY`, `CURRENT_ARCHITECTURE`, `LITERATURE_REVIEW`, `RESEARCH_GAP_ANALYSIS`, `RISK_REGISTER`, `OPEN_ISSUES`.
