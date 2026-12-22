@@ -170,7 +170,9 @@ def notes(r: cp.Results, lim: dict) -> str:
             "eniyilemesi de, sert kırpma ve süzmenin verdiğinin üstüne az şey ekliyor. Belirleyici olan "
             "zarfın biçimi ve onun izin verdiği çıkış gücü.",
             "- Üç uyarı. (1) En sert kırpma düzeyi arama ızgarasının kenarıdır; D2c kırpmanın "
-            "yapabileceğinin alt kestirimidir. (2) D2c üç parametreli bir ızgara aramasıdır; bir simge "
+            "yapabileceğinin alt kestirimidir. Ana durumun beş hedefinde ızgarayı −12 dB'ye kadar "
+            "genişleten ayrı bir deneme aydınlatmayı 0,10–0,24 dB artırdı (şekillere girmedi; "
+            "`VALIDATION.md` Bölüm 3). (2) D2c üç parametreli bir ızgara aramasıdır; bir simge "
             "bloğunda kabul edilir, başka bir blokta ölçülüp raporlanır. Raporlama bloğunda "
             f"{total} D2c noktasından {leaky} tanesi sızıntı sınırını {t(cp.ACLR_TOL_DB, 1)} dB'den fazla "
             f"kaçırıyor (en kötü değer {t(worst, 1)} dB); hepsi düşük hız ucunda. Bu yüzden düşük hız "

@@ -321,7 +321,9 @@ def results_section(r: Results, lim: dict) -> str:
             "leaves room for the clipping noise.",
             "",
             "Three cautions. The hardest clip level is the edge of the search grid, so D2c is a lower "
-            "estimate of what clipping can do. D2c is a grid search over three parameters, admitted on "
+            "estimate of what clipping can do; a check at five targets of the main case with clip levels "
+            "down to 12 dB below the root-mean-square amplitude raised its illumination by 0.10–0.24 dB "
+            "(not included in the figures). D2c is a grid search over three parameters, admitted on "
             "one block of symbols and reported from another; "
             f"on the reporting block {leaky} of {total} D2c points miss the leakage limit by more than "
             f"{f(ACLR_TOL_DB, 1)} dB (worst value {f(worst, 1)} dB), all at the low-rate end, so the "

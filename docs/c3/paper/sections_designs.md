@@ -62,6 +62,7 @@ to a drive 10 dB above saturation; the analytical evaluator against a time-domai
 solver against a semidefinite program and against the dual certificate; Proposition 1 at every tested point;
 the waveform chain on signals of known spectrum. The continuous back-off search of D2 was compared with a
 dense grid on a small case and was nowhere below it. A mutation trial applies deliberate errors to the code
-and checks that a test fails. Every experiment run repeats a set of consistency checks over all stored operating
+and checks that a test fails; 32 of 32 were caught on the final code, after tests had been added for the
+five that survived a first run. Every experiment run repeats a set of consistency checks over all stored operating
 points: the dual gap of every bound, the ordering of designs and bounds, and that the amplifier-aware design
 is never below the baseline it is started from.

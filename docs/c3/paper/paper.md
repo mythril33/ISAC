@@ -223,7 +223,8 @@ to a drive 10 dB above saturation; the analytical evaluator against a time-domai
 solver against a semidefinite program and against the dual certificate; Proposition 1 at every tested point;
 the waveform chain on signals of known spectrum. The continuous back-off search of D2 was compared with a
 dense grid on a small case and was nowhere below it. A mutation trial applies deliberate errors to the code
-and checks that a test fails. Every experiment run repeats a set of consistency checks over all stored operating
+and checks that a test fails; 32 of 32 were caught on the final code, after tests had been added for the
+five that survived a first run. Every experiment run repeats a set of consistency checks over all stored operating
 points: the dual gap of every bound, the ordering of designs and bounds, and that the amplifier-aware design
 is never below the baseline it is started from.
 
@@ -279,7 +280,7 @@ A fair linear competitor of D4 is not D2 but a linear design with crest-factor r
 
 The reason is in what the search chooses. At 8 of the 11 points of the main case it picks the hardest clip level of its grid, 6 dB below the root-mean-square amplitude, which after filtering leaves a signal with a peak-to-average ratio of about 2.1 dB: in effect the phase of the linear precoder's signal at a nearly constant envelope, obtained without any optimisation. Low SINDR targets tolerate the clipping distortion; with fixed terminals the search clips this hard at 3 of 10 points and not at all at 2. Hard clipping followed by filtering thus gives a linear precoder most of what the block-optimised constant-envelope design obtains, wherever the SINDR target leaves room for the clipping noise.
 
-Three cautions. The hardest clip level is the edge of the search grid, so D2c is a lower estimate of what clipping can do. D2c is a grid search over three parameters, admitted on one block of symbols and reported from another; on the reporting block 5 of 31 D2c points miss the leakage limit by more than 0.3 dB (worst value 23.5 dB), all at the low-rate end, so the low-rate differences above are slightly optimistic for D2c. And the comparison is at achieved rate, not at target: a D2c point that misses its SINDR target on the reporting block is plotted at the rate it achieved.
+Three cautions. The hardest clip level is the edge of the search grid, so D2c is a lower estimate of what clipping can do; a check at five targets of the main case with clip levels down to 12 dB below the root-mean-square amplitude raised its illumination by 0.10–0.24 dB (not included in the figures). D2c is a grid search over three parameters, admitted on one block of symbols and reported from another; on the reporting block 5 of 31 D2c points miss the leakage limit by more than 0.3 dB (worst value 23.5 dB), all at the low-rate end, so the low-rate differences above are slightly optimistic for D2c. And the comparison is at achieved rate, not at target: a D2c point that misses its SINDR target on the reporting block is plotted at the rate it achieved.
 
 ## Sweep of the emission limit
 

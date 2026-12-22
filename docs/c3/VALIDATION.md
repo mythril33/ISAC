@@ -82,6 +82,12 @@ All tests are in `tests/test_satisac_*.py` and run in CI on Python 3.12 and 3.13
   level of its grid (−6 dB relative to the rms amplitude), i.e. a grid edge, and on the reporting block 5 of
   31 D2c points of the emission-limited cases miss the 24 dB limit by more than 0.3 dB (worst 23.5 dB), all
   at the low-rate end. Both facts are stated wherever D2c is interpreted.
+- Sensitivity of D2c to that grid edge: the search was repeated at five targets of the main case with clip
+  levels of −12, −9, −6 and −3 dB (same seed and blocks). It then picks −12 dB at four targets and −9 dB at
+  one, the peak-to-average ratio falls from about 2.1 to 1.9 dB, and the illumination rises by 0.10 to
+  0.24 dB at a minimum rate that is 0.005 to 0.03 bit/s/Hz lower. The stored D2c results therefore
+  understate clipping by about 0.1 to 0.2 dB in the main case; they were not replaced. The script is not in
+  the repository.
 - The 24 dB leakage-ratio limit was read in the text of TS 38.108 V20.0.0, Table 6.6.3.2-2.
 - The reviewers' two main objections were reproduced by measurement before the model was changed (leakage
   ratio against drive; DC law against Monte Carlo).
@@ -112,7 +118,7 @@ All tests are in `tests/test_satisac_*.py` and run in CI on Python 3.12 and 3.13
 
 ## 5. Mutation trial
 
-`scripts/c3_mutation_trial.py` applies 22 deliberate errors, one at a time, to a temporary copy of the
+`scripts/c3_mutation_trial.py` applies 32 deliberate errors, one at a time, to a temporary copy of the
 package and runs the tests named for each (the repository is never modified).
 
 - First run (22 Dec 2026, after the model revision): **17 of 22 caught, 5 survived.** The survivors were
@@ -127,6 +133,9 @@ package and runs the tests named for each (the repository is never modified).
   | DC cap in the solver on the mean-power law | the test only asked that the cap is not exceeded | `designs: test_dc_cap_is_respected_and_costs_illumination` now requires the cap to bind |
 
 - After these four tests: **22 of 22 caught** (each former survivor re-run against the new tests).
+- Ten mutations were added with the later code (drive limits and the bounds `D1c` and `D1g`, the continuous
+  back-off search and its DC-cap bisection, clipping and filtering, the quadrature guard of the amplifier
+  series). Complete run on the final code (22 Dec 2026, 32 mutations, about 30 minutes): **32 of 32 caught.**
 - What the trial does not cover: the experiment and report scripts, the scenario and link-budget modules
   (covered by a hand calculation and the 3GPP reproduction instead), and errors that change nothing the tests
-  measure. Twenty-two mutations are a sample, not a proof.
+  measure. Thirty-two mutations are a sample, not a proof.
