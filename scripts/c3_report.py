@@ -2,8 +2,9 @@
 
     uv run python scripts/c3_report.py [--data results/c3/data] [--out results/c3]
 
-Writes results/c3/RESULTS.md and results/c3/fig_*.png. Only files that exist are reported, so
-the report can be produced from a partial run; missing parts are listed at the top.
+Writes results/c3/RESULTS.md, results/c3/summary.json (the numbers quoted in the paper and the
+slides) and results/c3/fig_*.png. Only files that exist are reported, so the report can be
+produced from a partial run; missing parts are listed at the top.
 """
 
 import argparse
@@ -21,7 +22,8 @@ import numpy as np  # noqa: E402
 INK, MUTED, GRID = "#191919", "#666666", "#e3e3e3"
 STYLE = {
     "D0": {"color": MUTED, "marker": None, "ls": "--", "label": "D0 total power, ideal"},
-    "D1": {"color": "#257de0", "marker": "o", "ls": "-", "label": "D1 per-element, ideal (bound)"},
+    "D1": {"color": "#257de0", "marker": None, "ls": "--", "label": "D1 bound, saturation power"},
+    "D1c": {"color": "#257de0", "marker": "o", "ls": "-", "label": "D1c bound, compliant power"},
     "D2": {"color": "#f47230", "marker": "s", "ls": "-", "label": "D2 unaware, best back-off"},
     "D3": {"color": "#00b894", "marker": "^", "ls": "-", "label": "D3 amplifier-aware"},
     "D4": {"color": "#f2a600", "marker": "D", "ls": "-", "label": "D4 constant envelope"},
@@ -59,15 +61,47 @@ def _load(path: Path):
     return json.loads(path.read_text()) if path.exists() else None
 
 
-def _series(front: dict, name: str):
-    """(min rate, sensing gain in dB) of the feasible points of one design, sorted by rate."""
+ACLR_TOL_DB = 0.3  # a shaped point this far below the limit is drawn hollow
+
+
+def _series(front: dict, name: str, shaped: bool = False):
+    """(min rate, sensing gain in dB, target, record) of the feasible points of one design.
+
+    With ``shaped`` the rate and the in-band illumination of the pulse-shaped evaluation are
+    used (the point then sits where the shaped signal really operates, not at its target).
+    """
     pts = []
     for p in front["points"]:
         r = p["designs"].get(name)
-        if r and r.get("feasible") and r.get("gs", 0) > 0:
+        if not (r and r.get("feasible") and r.get("gs", 0) > 0):
+            continue
+        if shaped:
+            if "shaped" not in r:
+                continue
+            pts.append((r["shaped"]["min_rate"], _db(r["shaped"]["gs_matched"]), p["gamma_db"], r))
+        else:
             pts.append((r["min_rate"], _db(r["gs"]), p["gamma_db"], r))
     pts.sort(key=lambda t: t[0])
     return pts
+
+
+def _at_rate(pts, rate: float):
+    """Illumination (dB) of a front at a given rate by linear interpolation; None outside it."""
+    x, y = [p[0] for p in pts], [p[1] for p in pts]
+    if len(x) < 2 or not (x[0] <= rate <= x[-1]):
+        return None
+    return float(np.interp(rate, x, y))
+
+
+def _gap(front, a: str, b: str, shaped: bool = False):
+    """Illumination of design ``a`` minus design ``b`` (dB) at common rates: (low, mid, high)."""
+    pa_, pb = _series(front, a, shaped), _series(front, b, shaped)
+    if len(pa_) < 2 or len(pb) < 2:
+        return None
+    lo, hi = max(pa_[0][0], pb[0][0]), min(pa_[-1][0], pb[-1][0])
+    if hi <= lo:
+        return None
+    return [_at_rate(pa_, r) - _at_rate(pb, r) for r in (lo, 0.5 * (lo + hi), hi)] + [lo, hi]
 
 
 def _table(header, rows) -> str:
@@ -154,15 +188,41 @@ def report_b1(data, out: Path, md: list) -> None:
 # --------------------------------------------------------------------------- fronts
 
 
-def _front_axes(ax, front, designs=("D0", "D1", "D2", "D3", "D4"), suffix="", labels=True):
+# --------------------------------------------------------------------------- fronts
+
+FRONT_DESIGNS = ("D1", "D1c", "D2", "D3", "D4")
+
+
+def _front_axes(ax, front, designs=FRONT_DESIGNS, suffix="", shaped=False, labels=True):
+    limit = front["spec"].get("aclr", 24.0)
     for name in designs:
         st = STYLE[name]
-        key = name if name in ("D0", "D1") else name + suffix
-        pts = _series(front, key)
+        bound = name in ("D0", "D1", "D1c")
+        if shaped and name == "D1c":
+            continue
+        pts = _series(front, name if bound else name + suffix, shaped and not bound)
         if not pts:
             continue
         x, y = [p[0] for p in pts], [p[1] for p in pts]
-        ax.plot(x, y, color=st["color"], marker=st["marker"], ls=st["ls"], label=st["label"])
+        ax.plot(x, y, color=st["color"], marker=None, ls=st["ls"], label=st["label"])
+        if st["marker"]:
+            ok = [
+                not shaped
+                or bound
+                or limit is None
+                or p[3]["shaped"]["aclr_db"] >= limit - ACLR_TOL_DB
+                for p in pts
+            ]
+            for xi, yi, good in zip(x, y, ok, strict=True):
+                ax.plot(
+                    xi,
+                    yi,
+                    marker=st["marker"],
+                    color=st["color"],
+                    mfc=st["color"] if good else "white",
+                    mew=1.2,
+                    ls="none",
+                )
         if labels:
             ax.annotate(
                 name,
@@ -175,193 +235,301 @@ def _front_axes(ax, front, designs=("D0", "D1", "D2", "D3", "D4"), suffix="", la
     ax.set_xlabel("minimum user rate [bit/s/Hz]")
 
 
-def report_fronts(fronts: dict, out: Path, md: list) -> None:
+def _title(fr) -> str:
+    return f"{fr['spec']['key']}: full-beam SNR {fr['meta']['full_beam_snr_db']:.1f} dB"
+
+
+def _front_figure(fronts, names, path: Path, md: list, tag: str, **kwargs) -> None:
+    names = [n for n in names if n in fronts]
+    if not names:
+        return
+    fig, axes = plt.subplots(1, len(names), figsize=(3.9 * len(names), 3.3), squeeze=False)
+    for ax, name in zip(axes[0], names, strict=True):
+        _front_axes(ax, fronts[name], **kwargs)
+        ax.set_title(_title(fronts[name]))
+    axes[0][0].set_ylabel("illumination $G_s$ [dB rel. $N^2 P_{sat}$]")
+    axes[0][-1].legend(fontsize=7, loc="lower left")
+    fig.savefig(path)
+    plt.close(fig)
+    md.append(f"![{tag}]({path.name})\n")
+
+
+def _gs(rec, key="gs"):
+    if not rec or not rec.get("feasible") or rec.get(key, 0) <= 0:
+        return None
+    return _db(rec[key])
+
+
+def _front_tables(name: str, fr: dict, md: list) -> None:
+    lim = fr.get("limits", {})
+    md.append(f"### {name}\n")
+    mm = fr["max_min_db"]
+    md.append(
+        f"{fr['meta']['payload']}, {fr['meta']['terminal']}, elevation "
+        f"{fr['meta']['elevation_deg']:g} degrees, K = {fr['meta']['k']}, full-beam SNR "
+        f"{fr['meta']['full_beam_snr_db']:.1f} dB. Limits: {lim.get('label', '?')} "
+        f"(Gaussian drive at most {lim.get('gauss_drive_db', float('nan')):.2f} dB, constant "
+        f"envelope at {lim.get('ce_obo_db', float('nan')):.2f} dB output back-off). Largest common "
+        "SINDR without sensing [dB]: " + ", ".join(f"{k} {v:.2f}" for k, v in mm.items()) + ".\n"
+    )
+    rows = []
+    for p in fr["points"]:
+        d = p["designs"]
+        row = [f"{p['gamma_db']:.2f}"]
+        row += [_f(_gs(d.get(n))) for n in ("D0", "D1", "D1c", "D2", "D3", "D4")]
+        row += [
+            _f(d.get("D2", {}).get("mean_drive_db")),
+            _f(d.get("D3", {}).get("mean_drive_db")),
+            _f(d.get("D2", {}).get("dc_load")),
+            _f(d.get("D3", {}).get("dc_load")),
+            _f(d.get("D4", {}).get("dc_load")),
+        ]
+        rows.append(row)
+    md.append("Symbol-rate model (the one the designs are made with); G_s in dB:\n")
+    md.append(
+        _table(
+            [
+                "target [dB]",
+                "D0",
+                "D1",
+                "D1c",
+                "D2",
+                "D3",
+                "D4",
+                "D2 drive [dB]",
+                "D3 drive [dB]",
+                "D2 DC",
+                "D3 DC",
+                "D4 DC",
+            ],
+            rows,
+        )
+    )
+    md.append("")
+    rows = []
+    for p in fr["points"]:
+        row = [f"{p['gamma_db']:.2f}"]
+        for n in ("D2", "D3", "D4"):
+            r = p["designs"].get(n, {})
+            s = r.get("shaped") if r.get("feasible") else None
+            row += (
+                ["–", "–", "–", "–"]
+                if s is None
+                else [
+                    _f(s["min_sindr_db"]),
+                    _f(_db(s["gs_matched"])),
+                    _f(s["aclr_db"], 1),
+                    _f(s["dc_load"]),
+                ]
+            )
+        rows.append(row)
+    head = ["target [dB]"]
+    for n in ("D2", "D3", "D4"):
+        head += [f"{n} SINDR [dB]", f"{n} G_s in-band [dB]", f"{n} ACLR [dB]", f"{n} DC"]
+    md.append("Same transmit signals after pulse shaping:\n")
+    md.append(_table(head, rows))
+    md.append("")
+    caps = fr["spec"].get("caps") or ()
+    for cap in caps:
+        tag = f"@dc{cap:.2f}"
+        rows = []
+        for p in fr["points"]:
+            d = p["designs"]
+            row = [f"{p['gamma_db']:.2f}"] + [_f(_gs(d.get(n + tag))) for n in ("D2", "D3", "D4")]
+            row += [_f(d.get(n + tag, {}).get("dc_load")) for n in ("D2", "D3", "D4")]
+            rows.append(row)
+        md.append(f"DC load at most {cap:g} of all elements at saturation; G_s in dB:\n")
+        md.append(_table(["target [dB]", "D2", "D3", "D4", "D2 DC", "D3 DC", "D4 DC"], rows))
+        md.append("")
+
+
+def report_fronts(fronts: dict, out: Path, md: list, summary: dict) -> None:
     md.append("## Fronts — minimum user rate against illumination\n")
     md.append(
         "Illumination `G_s` is relative to one coherent beam with every element at saturation "
-        "(0 dB = `N² P_sat`). Each point is a design that meets its SINDR target in the evaluator.\n"
+        "(0 dB = `N² P_sat`). Each point is a design that meets its SINDR target in the evaluator. "
+        "`D1` is the upper bound with every element allowed its saturation power; `D1c` is the "
+        "same bound at the largest output power the drive limits allow.\n"
     )
-    main = [n for n in ("s8_mid_p2_k4", "s8_nadir_p2_k4", "s8_fixed_p2_k4", "quick") if n in fronts]
-    if main:
-        fig, axes = plt.subplots(1, len(main), figsize=(3.9 * len(main), 3.3), squeeze=False)
-        for ax, name in zip(axes[0], main, strict=True):
-            fr = fronts[name]
-            _front_axes(ax, fr)
-            ax.set_title(
-                f"{fr['spec']['key']}: full-beam SNR {fr['meta']['full_beam_snr_db']:.1f} dB"
-            )
-        axes[0][0].set_ylabel("illumination $G_s$ [dB rel. $N^2 P_{sat}$]")
-        axes[0][-1].legend(fontsize=7, loc="lower left")
-        fig.savefig(out / "fig_fronts.png")
-        plt.close(fig)
-        md.append("![fronts](fig_fronts.png)\n")
-
-    for name, fr in fronts.items():
-        md.append(f"### {name}\n")
-        meta, mm = fr["meta"], fr["max_min_db"]
-        md.append(
-            f"{meta['payload']}; {meta['terminal']}; {meta['k']} users; cell centre at "
-            f"{meta['elevation_deg']:g}° elevation; full-beam SNR at saturation "
-            f"{meta['full_beam_snr_db']:.1f} dB; Rapp p = {fr['spec']['p']:g}.\n"
-        )
-        md.append(
-            "Largest common SINDR without sensing [dB]: "
-            + ", ".join(f"{k} {v:.2f}" for k, v in mm.items())
-            + ".\n"
-        )
-        rows = []
-        for p in sorted(fr["points"], key=lambda q: q["gamma_db"]):
-            d = p["designs"]
-
-            def gs(n, d=d):
-                r = d.get(n)
-                return _f(_db(r["gs"])) if r and r.get("feasible") else "–"
-
-            def extra(n, key, d=d):
-                r = d.get(n)
-                return _f(r[key]) if r and r.get("feasible") and key in r else "–"
-
-            gap = d["D1"].get("certificate_gap_db")
-            rows.append(
-                [
-                    f"{p['gamma_db']:.2f}",
-                    gs("D0"),
-                    gs("D1"),
-                    gs("D2"),
-                    gs("D3"),
-                    gs("D4"),
-                    extra("D2", "obo_db"),
-                    extra("D3", "obo_db"),
-                    extra(
-                        "D3",
-                        "distortion_share",
-                    ),
-                    "–" if gap is None else f"{gap:.0e}",
-                ]
-            )
-        md.append(
-            _table(
-                [
-                    "target [dB]",
-                    "D0",
-                    "D1",
-                    "D2",
-                    "D3",
-                    "D4",
-                    "OBO D2 [dB]",
-                    "OBO D3 [dB]",
-                    "distortion share D3",
-                    "D1 certificate gap [dB]",
-                ],
-                rows,
-            )
-        )
-        md.append("")
-        caps = sorted(
-            {k.split("@dc")[1] for p in fr["points"] for k in p["designs"] if "@dc" in k},
-            reverse=True,
-        )
-        if caps:
-            rows = []
-            for p in sorted(fr["points"], key=lambda q: q["gamma_db"]):
-                row = [f"{p['gamma_db']:.2f}"]
-                for cap in caps:
-                    for n in ("D2", "D3", "D4"):
-                        r = p["designs"].get(f"{n}@dc{cap}")
-                        row.append(_f(_db(r["gs"])) if r and r.get("feasible") else "–")
-                rows.append(row)
-            head = ["target [dB]"] + [f"{n} dc≤{cap}" for cap in caps for n in ("D2", "D3", "D4")]
-            md.append(
-                "Under a DC-power cap (fraction of all elements at saturation), `G_s` in dB:\n"
-            )
-            md.append(_table(head, rows))
-            md.append("")
-
-    # back-off chosen by D2 and D3
-    if main:
+    main = ("s8_mid_p2_k4", "s8_nadir_p2_k4", "s8_fixed_p2_k4", "quick")
+    md.append("Drive limited by the leakage limit, symbol-rate model:\n")
+    _front_figure(fronts, main, out / "fig_fronts.png", md, "fronts")
+    md.append(
+        "The same designs after pulse shaping (achieved rate and in-band illumination; a hollow "
+        "marker is a point whose measured leakage ratio is below the limit):\n"
+    )
+    _front_figure(fronts, main, out / "fig_fronts_shaped.png", md, "fronts shaped", shaped=True)
+    free = ("s8_nadir_p2_k4_free", "s8_fixed_p2_k4_free")
+    if any(n in fronts for n in free):
+        md.append("No emission limit (drive up to 10 dB above saturation), symbol-rate model:\n")
+        _front_figure(fronts, free, out / "fig_fronts_free.png", md, "fronts free")
+    variants = [n for n in fronts if n not in main and n not in free]
+    if variants:
+        cols = min(3, len(variants))
+        rows_n = int(np.ceil(len(variants) / cols))
         fig, axes = plt.subplots(
-            1, len(main), figsize=(3.9 * len(main), 2.9), squeeze=False, sharey=True
+            rows_n, cols, figsize=(3.9 * cols, 3.1 * rows_n), squeeze=False, sharey=True
         )
-        for ax, name in zip(axes[0], main, strict=True):
-            for d in ("D2", "D3"):
-                pts = _series(fronts[name], d)
-                if pts:
-                    st = STYLE[d]
-                    ax.plot(
-                        [p[0] for p in pts],
-                        [p[3]["obo_db"] for p in pts],
-                        color=st["color"],
-                        marker=st["marker"],
-                        label=st["label"],
-                    )
-            ax.set_title(fronts[name]["spec"]["key"])
-            ax.set_xlabel("minimum user rate [bit/s/Hz]")
-        axes[0][0].set_ylabel("mean output back-off [dB]")
-        axes[0][-1].legend(fontsize=7)
-        fig.savefig(out / "fig_backoff.png")
+        for ax, name in zip(axes.ravel(), variants, strict=False):
+            _front_axes(ax, fronts[name])
+            ax.set_title(name)
+        for ax in axes.ravel()[len(variants) :]:
+            ax.set_axis_off()
+        for row in axes:
+            row[0].set_ylabel("illumination $G_s$ [dB]")
+        axes.ravel()[0].legend(fontsize=7, loc="lower left")
+        fig.savefig(out / "fig_variants.png")
         plt.close(fig)
-        md.append("### Back-off chosen by the designs\n\n![back-off](fig_backoff.png)\n")
+        md.append("Variants of the main case (amplifier model, number of users, array size):\n")
+        md.append("![variants](fig_variants.png)\n")
 
     # equal DC power
-    name = "s8_nadir_p2_k4"
-    if name in fronts:
-        fr = fronts[name]
-        caps = sorted(
-            {k.split("@dc")[1] for p in fr["points"] for k in p["designs"] if "@dc" in k},
-            reverse=True,
-        )
-        panels = [("", "no DC cap")] + [(f"@dc{c}", f"DC load ≤ {c}") for c in caps]
+    with_caps = [n for n in fronts if fronts[n]["spec"].get("caps")]
+    if with_caps:
+        caps = fronts[with_caps[0]]["spec"]["caps"]
         fig, axes = plt.subplots(
-            1, len(panels), figsize=(3.6 * len(panels), 3.1), squeeze=False, sharey=True
+            len(with_caps),
+            len(caps),
+            figsize=(3.9 * len(caps), 3.1 * len(with_caps)),
+            squeeze=False,
         )
-        for ax, (suffix, title) in zip(axes[0], panels, strict=True):
-            _front_axes(ax, fr, designs=("D1", "D2", "D3", "D4"), suffix=suffix)
-            ax.set_title(title)
-        axes[0][0].set_ylabel("illumination $G_s$ [dB rel. $N^2 P_{sat}$]")
+        for i, name in enumerate(with_caps):
+            for j, cap in enumerate(caps):
+                ax = axes[i][j]
+                _front_axes(ax, fronts[name], ("D1", "D2", "D3", "D4"), suffix=f"@dc{cap:.2f}")
+                ax.set_title(f"{fronts[name]['spec']['key']}: DC load at most {cap:g}")
+                if j == 0:
+                    ax.set_ylabel("illumination $G_s$ [dB]")
         axes[0][0].legend(fontsize=7, loc="lower left")
         fig.savefig(out / "fig_dc.png")
         plt.close(fig)
-        md.append("### Equal DC power (s8_nadir)\n\n![dc](fig_dc.png)\n")
+        md.append(
+            "Equal DC power (class-B law, mean output envelope; the cap is a fraction of the DC "
+            "power of all elements at saturation):\n"
+        )
+        md.append("![dc](fig_dc.png)\n")
 
-    # D4 against D3 by number of users and spacing
-    groups = {
-        "number of users": [
-            ("s8_nadir_p2_k2", "K = 2"),
-            ("s8_nadir_p2_k4", "K = 4"),
-            ("s8_nadir_p2_k7", "K = 7"),
-        ],
-        "user spacing": [
-            ("s8_nadir_p2_k4_sp1.0", "1.0 bw"),
-            ("s8_nadir_p2_k4", "1.5 bw"),
-            ("s8_nadir_p2_k4_sp2.0", "2.0 bw"),
-        ],
-    }
-    if any(n in fronts for g in groups.values() for n, _ in g if n != "s8_nadir_p2_k4"):
-        fig, axes = plt.subplots(1, 2, figsize=(7.6, 3.0), sharey=True)
+    # gaps at common rates
+    rows = []
+    summary["gaps"] = {}
+    for name, fr in fronts.items():
+        entry = {"max_min_db": fr["max_min_db"]}
+        for label, a, b, shaped in (
+            ("D3 - D2", "D3", "D2", False),
+            ("D4 - D3", "D4", "D3", False),
+            ("D4 - D3, shaped", "D4", "D3", True),
+            ("D1c - D3", "D1c", "D3", False),
+        ):
+            g = _gap(fr, a, b, shaped)
+            entry[label] = g
+            if g:
+                rows.append([name, label, _f(g[3]), _f(g[4])] + [_f(v) for v in g[:3]])
+        for cap in fr["spec"].get("caps") or ():
+            tag = f"@dc{cap:.2f}"
+            for label, a, b in (
+                (f"D4 - D3 at DC {cap:g}", "D4" + tag, "D3" + tag),
+                (f"D3 - D2 at DC {cap:g}", "D3" + tag, "D2" + tag),
+            ):
+                g = _gap(fr, a, b)
+                entry[label] = g
+                if g:
+                    rows.append([name, label, _f(g[3]), _f(g[4])] + [_f(v) for v in g[:3]])
+        summary["gaps"][name] = entry
+    md.append("### Differences in illumination at equal minimum rate\n")
+    md.append(
+        "Linear interpolation of each front in (rate, dB); the three values are at the lowest, "
+        "the middle and the highest rate both designs reach.\n"
+    )
+    md.append(
+        _table(
+            ["case", "difference", "from rate", "to rate", "low [dB]", "middle [dB]", "high [dB]"],
+            rows,
+        )
+    )
+    md.append("")
+    for name, fr in fronts.items():
+        _front_tables(name, fr, md)
+
+
+# --------------------------------------------------------------------------- emission limit
+
+
+def report_limits(data: dict, out: Path, md: list, summary: dict) -> None:
+    md.append("## Sweep of the emission limit\n")
+    md.append(
+        "Main case at fixed SINDR targets while the leakage limit that sets the drive limits is "
+        "varied (`none`: drive up to 10 dB above saturation).\n"
+    )
+    sweep, gammas = data["aclr_db"], data["gamma_db"]
+    finite = [a for a in sweep if a is not None]
+    x_none = (min(finite) - 4.0) if finite else 0.0
+    xs = [x_none if a is None else a for a in sweep]
+    fig, axes = plt.subplots(1, len(gammas), figsize=(3.9 * len(gammas), 3.2), squeeze=False)
+    summary["limits"] = {}
+    for ax, g in zip(axes[0], gammas, strict=True):
         rows = []
-        for ax, (title, members) in zip(axes, groups.items(), strict=True):
-            for (n, label), col in zip(members, ORDINAL, strict=True):
-                if n not in fronts:
-                    continue
-                xs, ys = [], []
-                for p in sorted(fronts[n]["points"], key=lambda q: q["gamma_db"]):
-                    d3, d4 = p["designs"].get("D3"), p["designs"].get("D4")
-                    if d3 and d4 and d3.get("feasible") and d4.get("feasible"):
-                        xs.append(d3["min_rate"])
-                        ys.append(_db(d4["gs"] / d3["gs"]))
-                        rows.append([title, label, f"{p['gamma_db']:.2f}", _f(ys[-1])])
-                ax.plot(xs, ys, color=col, marker="o", label=label)
-            ax.axhline(0.0, color=MUTED, lw=0.8)
-            ax.set_title(f"by {title}")
-            ax.set_xlabel("minimum user rate [bit/s/Hz]")
-            ax.legend(fontsize=7.5)
-        axes[0].set_ylabel("$G_s$ of D4 over D3 [dB]")
-        fig.savefig(out / "fig_crossover.png")
-        plt.close(fig)
-        md.append("### Constant envelope against amplifier-aware linear precoding\n")
-        md.append("![crossover](fig_crossover.png)\n")
-        md.append(_table(["sweep", "case", "target [dB]", "D4 over D3 [dB]"], rows))
+        for name in ("D1c", "D2", "D3", "D4"):
+            st = STYLE[name]
+            ys = []
+            for a in sweep:
+                key = f"{'none' if a is None else f'{a:g}'}_{g:g}"
+                ys.append(_gs(data["points"][key]["designs"].get(name)))
+            pts = [(x, y) for x, y in zip(xs, ys, strict=True) if y is not None]
+            if pts:
+                ax.plot(
+                    *zip(*pts, strict=True),
+                    color=st["color"],
+                    marker=st["marker"],
+                    ls=st["ls"],
+                    label=st["label"],
+                )
+                ax.annotate(
+                    name,
+                    pts[-1],
+                    xytext=(4, 0),
+                    textcoords="offset points",
+                    fontsize=7.5,
+                    va="center",
+                )
+            rows.append([name] + [_f(y) for y in ys])
+            summary["limits"][f"{name}@{g:g}"] = ys
+        ax.set_xticks(xs)
+        ax.set_xticklabels(["none" if a is None else f"{a:g}" for a in sweep])
+        ax.set_xlabel("leakage-ratio limit [dB]")
+        ax.set_title(f"SINDR target {g:g} dB")
+        md.append(f"Target {g:g} dB; G_s in dB:\n")
+        md.append(_table(["design"] + ["none" if a is None else f"{a:g} dB" for a in sweep], rows))
         md.append("")
+    axes[0][0].set_ylabel("illumination $G_s$ [dB rel. $N^2 P_{sat}$]")
+    axes[0][-1].legend(fontsize=7, loc="lower left")
+    fig.savefig(out / "fig_limits.png")
+    plt.close(fig)
+    md.append("![limits](fig_limits.png)\n")
+    rows = []
+    for a in sweep:
+        key = f"{'none' if a is None else f'{a:g}'}_{gammas[0]:g}"
+        lim = data["points"][key]["limits"]
+        rows.append(
+            [
+                "none" if a is None else f"{a:g}",
+                _f(lim["gauss_drive_db"]),
+                _f(lim["ce_obo_db"]),
+                _f(_db(lim["p_out_max"])),
+            ]
+        )
+    md.append("Drive limits that follow from each leakage limit (Rapp, p = 2):\n")
+    md.append(
+        _table(
+            [
+                "limit [dB]",
+                "Gaussian mean drive [dB]",
+                "constant-envelope OBO [dB]",
+                "largest output power [dB]",
+            ],
+            rows,
+        )
+    )
+    md.append("")
 
 
 # --------------------------------------------------------------------------- pattern
@@ -389,7 +557,10 @@ def report_pattern(data: dict, out: Path, md: list) -> None:
     md.append(
         "Two users at ±0.9 beamwidths on the x axis; the sensing direction is on the third-order "
         "product of the two user beams (`on`, 2.7 beamwidths on the x axis) or away from it (`off`, "
-        "2.7 beamwidths on the y axis). The number after the name is the SINDR target in dB.\n"
+        "2.7 beamwidths on the y axis). `aclr`: drive limited by the leakage limit; `free`: 10 dB "
+        "overdrive allowed. The number after the name is the SINDR target in dB. The figure shows "
+        "the naive design (ideal-amplifier design fed to the inputs at saturation), where the "
+        "distortion is largest.\n"
     )
     md.append(
         _table(
@@ -413,7 +584,9 @@ def report_pattern(data: dict, out: Path, md: list) -> None:
     if case is None:
         return
     rec = data[case]
-    name = "D2 at 0 dB IBO" if "D2 at 0 dB IBO" in rec["designs"] else next(iter(rec["designs"]))
+    case = next((c for c in data if c.startswith("on_free")), case)
+    rec = data[case]
+    name = next((n for n in rec["designs"] if n.startswith("D2 naive")), next(iter(rec["designs"])))
     d = rec["designs"][name]
     axis = np.asarray(rec["axis_bw"])
     lin, dis = np.asarray(d["pattern_linear"]), np.asarray(d["pattern_distortion"])
@@ -429,7 +602,7 @@ def report_pattern(data: dict, out: Path, md: list) -> None:
         ax.plot(
             t[0], t[1], "s", mfc="none", mec="#f47230", ms=9, mew=1.6, label="sensing direction"
         )
-        ax.set_title(f"{title} ({name}, target {rec['gamma_db']:g} dB)")
+        ax.set_title(f"{title} (D2 naive, target {rec['gamma_db']:g} dB)")
         ax.set_xlabel("$u_x$ offset [beamwidths]")
     axes[0].set_ylabel("$u_y$ offset [beamwidths]")
     axes[0].legend(fontsize=7, loc="upper left")
@@ -442,10 +615,16 @@ def report_pattern(data: dict, out: Path, md: list) -> None:
 # --------------------------------------------------------------------------- robustness
 
 
-def report_robustness(data: dict, out: Path, md: list) -> None:
+# --------------------------------------------------------------------------- robustness
+
+
+def report_robustness(data: dict, out: Path, md: list, summary: dict) -> None:
     md.append("## Checks of the modelling assumptions\n")
-    for off, rec in data.items():
-        md.append(f"### Operating point {rec['gamma_db']:.2f} dB ({off} dB below the D1 maximum)\n")
+    summary["robustness"] = {}
+    for key, rec in data.items():
+        md.append(
+            f"### Operating point: SINDR target {rec['gamma_db']:g} dB ({rec.get('limits', '')})\n"
+        )
         rows = [
             [r["qmax"], r["order"], f"{_db(r['gs']):.4f}", f"{r['min_sindr_db']:.4f}"]
             for r in rec["truncation"]
@@ -454,9 +633,13 @@ def report_robustness(data: dict, out: Path, md: list) -> None:
         md.append(_table(["q_max", "quadrature order", "G_s [dB]", "min SINDR [dB]"], rows))
         md.append("")
         rows = []
+        worst = 0.0
         for name, kinds in rec["time_domain"].items():
             for kind, v in kinds.items():
                 rows.append([name, kind, f"{_db(v['gs']):.3f}", f"{v['min_sindr_db']:.3f}"])
+                if kind == "gaussian":
+                    worst = max(worst, abs(v["min_sindr_db"] - kinds["model"]["min_sindr_db"]))
+        summary["robustness"][key] = {"model_vs_time_domain_sindr_db": worst}
         md.append("Analytical model against time-domain simulation at one sample per symbol:\n")
         md.append(_table(["design", "symbols", "G_s [dB]", "min SINDR [dB]"], rows))
         md.append("")
@@ -471,7 +654,9 @@ def report_robustness(data: dict, out: Path, md: list) -> None:
                     f"{_db(w['gs_matched']):.2f}",
                     f"{s['min_sindr_db']:.2f}",
                     f"{w['min_sindr_db']:.2f}",
-                    f"{w['input_papr_db']:.1f}",
+                    f"{w['aclr_db']:.1f}",
+                    f"{s['dc_load']:.3f}",
+                    f"{w['dc_load']:.3f}",
                 ]
             )
         md.append(
@@ -483,15 +668,52 @@ def report_robustness(data: dict, out: Path, md: list) -> None:
                     "design",
                     "G_s symbol rate [dB]",
                     "G_s shaped, total [dB]",
-                    "G_s shaped, matched [dB]",
+                    "G_s shaped, in-band [dB]",
                     "SINDR symbol rate [dB]",
                     "SINDR shaped [dB]",
-                    "input PAPR [dB]",
+                    "ACLR [dB]",
+                    "DC symbol rate",
+                    "DC shaped",
                 ],
                 rows,
             )
         )
         md.append("")
+        rows = []
+        for ref, v in rec.get("d2_reference", {}).items():
+            if not v.get("feasible"):
+                rows.append([ref, "no feasible point", "–", "–", "–", "–"])
+                continue
+            rows.append(
+                [
+                    ref,
+                    f"{_db(v['gs']):.2f}",
+                    f"{v['min_sindr_db']:.2f}",
+                    f"{v['mean_drive_db']:.2f}",
+                    f"{v['max_drive_db']:.2f}",
+                    f"{v['shaped']['aclr_db']:.1f}",
+                ]
+            )
+        if rows:
+            md.append(
+                "The two ways of driving a distortion-unaware design (`output`: drive compensates "
+                "the gain compression and respects the drive limit; `input`: design fed to the "
+                "inputs, any back-off down to 6 dB of overdrive):\n"
+            )
+            md.append(
+                _table(
+                    [
+                        "reference",
+                        "G_s [dB]",
+                        "min SINDR [dB]",
+                        "mean drive [dB]",
+                        "largest drive [dB]",
+                        "ACLR shaped [dB]",
+                    ],
+                    rows,
+                )
+            )
+            md.append("")
         ce = rec["constant_envelope"]
         rows = [
             [
@@ -503,9 +725,40 @@ def report_robustness(data: dict, out: Path, md: list) -> None:
             ]
             for r in ce["block_length"]
         ]
-        md.append("Constant envelope, block length:\n")
+        md.append("Constant envelope, block length (one block, best real scaling of the block):\n")
         md.append(_table(["symbols", "feasible", "G_s [dB]", "min SINDR [dB]", "seconds"], rows))
         md.append("")
+        rows = [
+            [
+                r["blocks"],
+                r["feasible"],
+                f"{_db(r['gs']):.3f}",
+                f"{r['min_sindr_db']:.3f}",
+                ", ".join(f"{v:.2f}" for v in r["block_sindr_db"]),
+                f"{r['shaped']['min_sindr_db']:.2f}",
+                f"{r['shaped']['aclr_db']:.1f}",
+            ]
+            for r in ce.get("pooled", [])
+        ]
+        if rows:
+            md.append(
+                "Constant envelope, blocks of 256 symbols that share one receiver scaling per user:\n"
+            )
+            md.append(
+                _table(
+                    [
+                        "blocks",
+                        "feasible",
+                        "G_s [dB]",
+                        "pooled SINDR [dB]",
+                        "block SINDR [dB]",
+                        "SINDR shaped [dB]",
+                        "ACLR shaped [dB]",
+                    ],
+                    rows,
+                )
+            )
+            md.append("")
         rows = [
             [r["kind"], r["feasible"], f"{_db(r['gs']):.3f}", f"{r['min_sindr_db']:.3f}"]
             for r in ce["alphabet"]
@@ -517,12 +770,12 @@ def report_robustness(data: dict, out: Path, md: list) -> None:
         rows = [
             [
                 "symbol rate (design)",
-                "–",
+                f"{s['symbol_rate_drive_db']:.2f}",
                 f"{_db(s['gs']):.2f}",
                 "–",
                 f"{s['min_sindr_db']:.2f}",
-                f"{s['dc_load']:.2f}",
-                "0.0",
+                "–",
+                f"{s['dc_load']:.3f}",
             ]
         ]
         for r in ce["shaped"]:
@@ -533,8 +786,8 @@ def report_robustness(data: dict, out: Path, md: list) -> None:
                     f"{_db(r['gs']):.2f}",
                     f"{_db(r['gs_matched']):.2f}",
                     f"{r['min_sindr_db']:.2f}",
-                    f"{r['dc_load']:.2f}",
-                    f"{r['input_papr_db']:.1f}",
+                    f"{r['aclr_db']:.1f}",
+                    f"{r['dc_load']:.3f}",
                 ]
             )
         md.append("Constant envelope after pulse shaping, against the mean input drive:\n")
@@ -544,59 +797,41 @@ def report_robustness(data: dict, out: Path, md: list) -> None:
                     "case",
                     "drive [dB rel. saturation]",
                     "G_s total [dB]",
-                    "G_s matched [dB]",
+                    "G_s in-band [dB]",
                     "min SINDR [dB]",
+                    "ACLR [dB]",
                     "DC load",
-                    "input PAPR [dB]",
                 ],
                 rows,
             )
         )
         md.append("")
-    # figure for the last operating point: two measures, two panels
-    rec = data[list(data)[-1]]
+    # figure for the last operating point: three measures, three panels, one series
     ce = rec["constant_envelope"]
     x = [r["drive_db"] for r in ce["shaped"]]
-    fig, axes = plt.subplots(1, 2, figsize=(7.6, 2.9))
-    axes[0].plot(
-        x,
-        [r["min_sindr_db"] for r in ce["shaped"]],
-        color=STYLE["D4"]["color"],
-        marker="D",
-        label="D4 pulse shaped",
+    st = STYLE["D4"]
+    panels = (
+        ("min_sindr_db", "minimum SINDR [dB]", ce["symbol_rate"]["min_sindr_db"]),
+        ("gs_matched", "in-band illumination $G_s$ [dB]", _db(ce["symbol_rate"]["gs"])),
+        ("aclr_db", "leakage ratio [dB]", None),
     )
-    axes[0].axhline(
-        ce["symbol_rate"]["min_sindr_db"],
-        color=STYLE["D4"]["color"],
-        ls=":",
-        label="D4 symbol-rate model",
-    )
-    axes[0].axhline(rec["gamma_db"], color=MUTED, lw=0.8, label="target")
-    axes[0].set_ylabel("minimum SINDR [dB]")
-    axes[1].plot(
-        x,
-        [_db(r["gs_matched"]) for r in ce["shaped"]],
-        color=STYLE["D4"]["color"],
-        marker="D",
-        label="D4 pulse shaped",
-    )
-    axes[1].axhline(
-        _db(ce["symbol_rate"]["gs"]),
-        color=STYLE["D4"]["color"],
-        ls=":",
-        label="D4 symbol-rate model",
-    )
-    if "D3" in rec["pulse_shaped"]:
-        axes[1].axhline(
-            _db(rec["pulse_shaped"]["D3"]["shaped"]["gs_matched"]),
-            color=STYLE["D3"]["color"],
-            ls="--",
-            label="D3 pulse shaped",
-        )
-    axes[1].set_ylabel("illumination $G_s$, matched [dB]")
-    for ax in axes:
+    fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.0))
+    for ax, (field, label, ref) in zip(axes, panels, strict=True):
+        y = [r[field] if field != "gs_matched" else _db(r[field]) for r in ce["shaped"]]
+        ax.plot(x, y, color=st["color"], marker=st["marker"], label="D4 after pulse shaping")
+        if ref is not None:
+            ax.axhline(ref, color=MUTED, ls="--", lw=1.2, label="symbol-rate design value")
+        else:
+            ax.axhline(24.0, color=MUTED, ls="--", lw=1.2, label="reference limit, 24 dB")
+            ax.set_ylim(top=60)
         ax.set_xlabel("mean input drive [dB rel. saturation]")
+        ax.set_ylabel(label)
         ax.legend(fontsize=7)
+    fig.suptitle(
+        f"Constant envelope and pulse shaping, SINDR target {rec['gamma_db']:g} dB",
+        fontsize=9.5,
+        fontweight="bold",
+    )
     fig.savefig(out / "fig_shaped.png")
     plt.close(fig)
     md.append("![shaped](fig_shaped.png)\n")
@@ -610,30 +845,40 @@ def main(argv=None) -> int:
     args.out.mkdir(parents=True, exist_ok=True)
     md = [
         "# C3 results\n",
-        "Generated by `scripts/c3_report.py` from the files in `" + str(args.data) + "`.\n",
+        "Generated by `scripts/c3_report.py` from the files in `" + str(args.data) + "`. "
+        "The model, the designs D0–D4 and the experiments are defined in "
+        "`docs/c3/FORMULATION.md`.\n",
     ]
+    summary = {}
     missing = []
     b1 = _load(args.data / "b1_per_element.json")
     fronts = {
         p.stem[len("front_") :]: json.loads(p.read_text())
         for p in sorted(args.data.glob("front_*.json"))
     }
+    limits = _load(args.data / "limits.json")
     pattern = _load(args.data / "pattern.json")
     robust = _load(args.data / "robustness.json")
-    for name, obj in (("b1", b1), ("fronts", fronts), ("pattern", pattern), ("robustness", robust)):
+    parts = (("b1", b1), ("fronts", fronts), ("limits", limits), ("pattern", pattern))
+    for name, obj in (*parts, ("robustness", robust)):
         if not obj:
             missing.append(name)
     if missing:
         md.append("**Not available in this run:** " + ", ".join(missing) + ".\n")
     if b1:
         report_b1(b1, args.out, md)
+        losses = [c["loss_db"] for c in b1["cases"] if "loss_db" in c]
+        summary["b1"] = {"cases": len(losses), "largest_loss_db": max(losses)}
     if fronts:
-        report_fronts(fronts, args.out, md)
+        report_fronts(fronts, args.out, md, summary)
+    if limits:
+        report_limits(limits, args.out, md, summary)
     if pattern:
         report_pattern(pattern, args.out, md)
     if robust:
-        report_robustness(robust, args.out, md)
+        report_robustness(robust, args.out, md, summary)
     (args.out / "RESULTS.md").write_text("\n".join(md) + "\n")
+    (args.out / "summary.json").write_text(json.dumps(summary, indent=1) + "\n")
     print(f"wrote {args.out / 'RESULTS.md'} ({len(missing)} parts missing)")
     return 0
 

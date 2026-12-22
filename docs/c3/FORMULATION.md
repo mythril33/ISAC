@@ -1,227 +1,260 @@
-# C3 — Payload-aware ISAC transmit design for LEO satellites: formulation (v0.2)
+# C3 — Payload-aware ISAC transmit design for LEO satellites: formulation (v1.0)
 
-Status: v0.2, 22 Dec 2026. Written after the literature deep-read (`docs/c3/literature/`, eight clusters)
-and after the core code existed (`src/satisac`); not yet through the specification review. Every novelty
-statement is provisional: the literature notes rest on two search interfaces, most works were read in part or
-at abstract level only, and the candidate has not read the nearest works in full (DEC-25).
+Status: v1.0, 22 Dec 2026. Written after the literature deep-read (`docs/c3/literature/`), after three
+reviewers attacked v0.1/v0.2 (`docs/c3/review/`, answers in `docs/c3/REVIEW_RESPONSE.md`) and with the code in
+`src/satisac` implementing every item below unless marked *not implemented*. Decision record: DEC-25, DEC-26.
 
-Changes against v0.1 are listed in Section 10.
+Every novelty statement is provisional: the literature notes rest on two search interfaces, most works were
+read in part or at abstract level, and the candidate has not yet read the nearest works in full.
 
 ## 1. Problem in one paragraph
 
 A LEO direct-radiating array has one solid-state amplifier per element. Each amplifier saturates at its own
-power `P_sat`, and it must work close to saturation to be power efficient. Satellite ISAC precoder designs
-almost always assume one total-power budget and ideal amplifiers; the exceptions found are an equal per-feed
-power constraint (Yin and Clerckx 2022), converter quantisation (Liu et al. 2024) and a scalar amplifier term
-on inter-satellite THz links (Dong and Akan 2026). For communication alone the per-element non-linear
-amplifier is already modelled and designed for (You et al. 2022; Qureshi et al. 2026). What was not found is
-the ISAC case: how the amplifiers change the sensing–communication trade-off of a LEO downlink array, how hard
-they should be driven, where the distortion is radiated relative to the sensing direction, and whether
-constant-envelope transmission at saturation beats backed-off linear precoding.
+power `P_sat`, must work close to saturation to be power efficient, and may not be driven harder than the
+out-of-band emission limit allows. Satellite ISAC precoder designs almost always assume one total-power budget
+and ideal amplifiers. For communication alone, per-element non-linear amplifiers are already modelled and
+designed for (Section 9). What was not found is the ISAC case for a LEO downlink array: how the amplifiers and
+the emission limit change the trade-off between user rate and illumination of a sensing direction, whether a
+design that knows the amplifier model gains anything over a well-driven design that does not, and whether
+constant-envelope transmission near saturation beats backed-off linear precoding at equal hardware and at
+equal DC power.
 
 ## 2. Questions
 
-- **B1 (baseline, formerly RQ1) — per-element power.** Where does a per-element power limit cost anything
-  against a total-power budget? Expectation from the structure: nothing for superposed steered beams
-  (`|a_n(u)| = 1`), something only when interference suppression tapers the amplitudes, i.e. below about one
-  beamwidth of separation. Reported as a map, not claimed as a contribution.
+- **B1 (baseline) — per-element power.** Where does a per-element power limit cost anything against a
+  total-power budget? Reported as a map; not claimed as a contribution (the loss is close to zero for
+  line-of-sight beams by structure).
 - **RQ2 — non-linearity and drive level.** With a saturating amplifier per element and Gaussian signalling:
-  (a) how much of the ideal region is lost by a distortion-unaware design with the best common back-off;
-  (b) how much a design that has the amplifier model in the loop recovers, and what drive level it chooses;
-  (c) where the distortion goes (users, sensing direction, outside the coverage) as a function of the geometry,
-  including the third-order intermodulation directions `u_i + u_j - u_k`.
-- **RQ3 — constant envelope against backed-off linear precoding.** At equal saturation power and at equal DC
-  power, for which rate targets, number of beams and separations does constant-envelope symbol-level
-  transmission give a larger sensing–communication region than Gaussian linear precoding through the same
-  amplifiers, and does the answer survive pulse shaping?
+  (a) how far is a distortion-unaware design with the best back-off from the upper bound;
+  (b) how much does a design with the amplifier model in the loop recover, and under which drive limit;
+  (c) where is the distortion radiated relative to users and sensing direction.
+- **RQ3 (headline) — constant envelope against backed-off linear precoding.** At equal saturation power and
+  at equal DC power, for which rate targets and emission limits does constant-envelope block transmission give
+  a larger rate–illumination region than Gaussian linear precoding through the same amplifiers, and does the
+  answer survive pulse shaping?
 
-Deliverables: the fronts (minimum user rate against illumination) of all designs under one hardware model with a
-certified upper bound; loss tables; the drive-level and crossover rules; tested open code.
+Deliverables: fronts (minimum user rate against illumination) of all designs under one hardware model, with a
+certified upper bound; the same after pulse shaping with the measured leakage ratio; tested open code.
 
 ## 3. System model
 
 ### 3.1 Array, users, sensing directions
 
-- Uniform planar array, `N = Nx Ny` elements, spacing `d` (default half a wavelength). Directions are direction
-  cosines `u = (ux, uy)` in the array frame (boresight = nadir). Steering vector `a(u)` with unit-modulus
-  entries, phase reference at the array centre. Element power gain `g_e(u) = pi cos(theta)` (assumption).
-- `K` single-antenna users in line of sight, delay and Doppler pre-compensated per user. User `k` receives
+- Uniform planar array, `N = Nx Ny` elements, half-wavelength spacing. Directions are direction cosines
+  `u = (ux, uy)` in the array frame (boresight = nadir). Steering vector `a(u)` with unit-modulus entries.
+  Element power gain `g_e(u) = pi cos(theta)` (assumption; valid for half-wavelength spacing only).
+- `K` single-antenna users in line of sight, delay and Doppler pre-compensated per user:
   `r_k = h_k^H y + n_k`, `h_k = sqrt(g_k) a(u_k)`.
-- Normalisation used everywhere: powers in units of `P_sat`; receiver noise power one. Then `g_k` is the
-  signal-to-noise ratio user `k` would see if one element alone radiated `P_sat`; a coherent beam of all elements
-  at saturation gives `N^2 g_k`. `g_k` comes from the link budget (Section 7).
-- `T` sensing directions `u_t`, assumed known (tracking or cell-centre mode). The field in direction `u` is
-  proportional to `a(u)^H y`.
+- Normalisation, enforced in code: powers in units of `P_sat`, drives in units of the saturation input power,
+  receiver noise power one. `g_k` is the signal-to-noise ratio user `k` would see if one element alone radiated
+  `P_sat`; a coherent beam of all elements at saturation gives `N^2 g_k` ("full-beam SNR").
+- `T` sensing directions `u_t`, assumed known. The field in direction `u` is proportional to `a(u)^H y`.
 - Sensing streams are not cancelled at the users (the conservative receiver).
 
-### 3.2 Amplifiers
+### 3.2 Amplifiers, drive limits, DC power
 
-Every element has the same memoryless amplifier `y = x G(|x|^2)`, complex gain `G` (AM/AM and AM/PM).
+Every element has the same memoryless amplifier `y = x G(|x|^2)`.
 
-- Rapp: `|y| = r / (1 + r^{2p})^{1/(2p)}` in normalised units (small-signal gain one, saturation amplitude one).
-  Main cases `p = 2` (unsourced) and `p = 3` (3GPP precedent for a terrestrial base station, R1-167297).
-- Input drive of element `n`: `p_n = E|x_n|^2`. Input back-off `IBO_n = -10 log10 p_n`; output back-off
-  `OBO_n = -10 log10 E|y_n|^2`. Results are indexed by OBO; IBO is the internal variable.
-- The output power never exceeds `P_sat`, so no output-power constraint is needed. The design variable is the
-  drive. It is capped at `p_n <= 10` (10 dB overdrive): beyond that the output no longer changes, real
-  amplifiers must not be overdriven, and the statistics below were checked against simulation only up to there.
-- DC power (class-B law, a model, not a measurement): `P_dc,n = sqrt(P_sat E|y_n|^2) / eta_max`.
+- Rapp model: `|y| = r / (1 + r^{2s})^{1/(2s)}` with smoothness `s` (`p` in the code). Main case `s = 2`
+  (unsourced), variant `s = 3` (a 3GPP precedent exists for a terrestrial base station with predistortion,
+  R1-167297; using it near saturation is an extrapolation), and the soft limiter (`s -> inf`, the ideally
+  predistorted amplifier).
+- Drive of element `n`: `p_n = E|x_n|^2`. Output back-off `OBO = -10 log10 (mean_n E|y_n|^2)`.
+- **Drive limits.** The reference limit comes from the out-of-band emission: a pulse-shaped signal
+  (root-raised cosine, roll-off 0.25) through the amplifier must keep an adjacent-channel leakage ratio of at
+  least 24 dB (TS 38.108 Table 6.6.3.2-2, LEO class, read in the specification text; our measurement uses the
+  occupied band and its two neighbours of equal width, an approximation of the 3GPP definition). If every
+  element meets the ratio, so does the total radiated power. This gives
+  - a cap on the mean drive of an element that carries a Gaussian signal (D2, D3): −1.52 dB for `s = 2`;
+  - the drive, hence the output amplitude `a_out`, of the constant-envelope design (D4): output back-off
+    1.08 dB for `s = 2`, because a low-peak signal may be driven harder.
+  The idealised alternative "no emission limit" allows 10 dB of overdrive and is reported separately.
+- **DC power** (class-B law, a model): the supply current follows the output envelope, so
+  `P_dc,n = sqrt(P_sat) E|y_n| / eta_max`. "DC load" is the mean over the elements of `E|y_n| / sqrt(P_sat)`
+  (1 = every element saturated). The mean-power law `sqrt(P_sat E|y_n|^2)` used in part of the literature is
+  reported alongside; it overstates the DC power of a Gaussian signal by 13 % at low drive and by 6 % at a
+  mean drive equal to the saturation input power.
 
 ### 3.3 Linear precoding with Gaussian streams: statistics after the amplifiers
 
 `x = W s`, `W` of size `N x (K + M)`, `s ~ CN(0, I)`; the first `K` columns carry the users, the other `M` are
-dedicated sensing streams. `R_x = W W^H`, `rho_mn = [R_x]_mn / sqrt(p_m p_n)`.
-
-Conditions: the pair `(x_m, x_n)` is jointly circular Gaussian (an assumption on the waveform; exact for
-Gaussian streams, approximate for a few finite-alphabet streams), the amplifier is memoryless and phase-covariant,
-the output power is finite. Then (Itô–Hermite / generalised-Laguerre expansion; Mollén et al. 2018)
+sensing streams. `R_x = W W^H`, `rho_mn = [R_x]_mn / sqrt(p_m p_n)`. For jointly circular Gaussian inputs and a
+memoryless phase-covariant amplifier (generalised-Laguerre expansion)
 
     E[y_m y_n^*] = sum_{q >= 0} alpha_q(p_m) alpha_q(p_n)^* rho_mn |rho_mn|^{2q},
     alpha_q(p)   = sqrt(p / (q+1)) * int_0^inf t e^{-t} G(p t) L_q^{(1)}(t) dt .
 
-The `q = 0` term is the Bussgang part: `y = B x + d`, `B = diag(b_n)`, `b_n = alpha_0(p_n) / sqrt(p_n)`,
-`E[d x^H] = 0`, and `R_y = B R_x B^H + C_d` with `C_d` the sum over `q >= 1`. Rows and columns with `p_n = 0`
-are zero. The series is truncated at `q_max`; the missing output power (known exactly per element) is added
-to the diagonal of `C_d`. Checks: third-order polynomial closed forms (`b = b1 + 2 b3 p`,
-`C_d = 2 |b3|^2 R_x o |R_x|^2`), soft-limiter closed forms, Monte Carlo of the actual amplifier.
-
-For line-of-sight beams the `q = 1` term radiates towards `u_i + u_j - u_k` over all stream triples (sensing
-streams included); for a single beam all distortion is beamformed along the beam.
+- `q = 0` is the Bussgang part: `y = B x + d`, `b_n = alpha_0(p_n) / sqrt(p_n)`, `R_y = B R_x B^H + C_d`.
+- The series is truncated at `q_max = 16` (96-point Gauss–Laguerre quadrature), the same setting for design
+  and evaluation. The missing output power, known exactly per element, is added to the diagonal of `C_d`,
+  i.e. treated as spatially white. This slightly understates beamformed distortion (optimistic for users,
+  pessimistic for illumination); the size is reported in the truncation check.
+- The `q = 1` term radiates towards `u_i + u_j - u_k` over all stream triples when the element powers are
+  equal, modulo the grating period of the array; for a single beam all distortion follows the beam.
+- At one sample per symbol all distortion is counted in band. After pulse shaping part of it falls outside
+  the channel; the pulse-shaped evaluation (Section 3.6) measures how much.
 
 ### 3.4 One communication metric for every design
 
-For any transmit scheme, regress the noise-free received signal of user `k` on its own symbols:
-`h_k^H y = c_k s_k + e_k` with `E[e_k s_k^*] = 0`. Then
+Regress the noise-free received signal of user `k` on its own symbols: `h_k^H y = c_k s_k + e_k`,
+`E[e_k s_k^*] = 0`. Then
 
-    SINDR_k = |c_k|^2 / (E|e_k|^2 + 1),        R_k = log2(1 + SINDR_k),
+    SINDR_k = |c_k|^2 / (E|e_k|^2 + 1),        R_k = log2(1 + SINDR_k) .
 
-which is an achievable rate for Gaussian `s_k` (uncorrelated-noise bound). For linear precoding through the
-amplifiers this is
+`R_k` is a lower bound on the mutual information when `s_k` is Gaussian and independent over time and the
+receiver knows `c_k` and treats the distortion as noise. It is loose when the distortion is a function of the
+wanted symbol (single beam near saturation), so the drive levels found are those that suit such a receiver.
+For linear precoding: `SINDR_k = |h_k^H B w_k|^2 / (h_k^H R_y h_k - |h_k^H B w_k|^2 + 1)`.
 
-    SINDR_k = |h_k^H B w_k|^2 / ( h_k^H R_y h_k - |h_k^H B w_k|^2 + 1 ),
-
-because interference plus distortion equals `h_k^H R_y h_k` minus the wanted power. For constant-envelope
-blocks the same expression holds with the block quantities `w^_k = Y s_k^H / L` and `R^ = Y Y^H / L`. A
-"multi-user interference energy" objective with free symbol energy would measure `1 + SINDR` and is not used.
+For a constant-envelope block (`N x L`) the symbols of the block are orthogonalised (`S S^H = L I`), and the
+receiver of user `k` scales its samples by a real, positive number `u_k` that is the same for every block of
+a design. The block rate is `-log2 MSE_k(u_k)`, `MSE_k` being the mean squared error of `u_k r_k` as an
+estimate of `s_k`; this is achievable for any fixed `u_k`. The first block of a design chooses `u_k`; all
+further blocks are designed with it fixed. Results are reported from one regression over all blocks, whose
+SINDR is at least the smallest block value.
 
 ### 3.5 Sensing metrics
 
-- **S1 (primary): illumination** `G_s = min_t a(u_t)^H R a(u_t)`. Monostatic echo power, bistatic echo power and
-  power flux density on the ground are all linear in it, and it assumes nothing about the receiver. Reported
-  normalised by `N^2 P_sat` and in physical units (EIRP towards the direction, power flux density).
-- Two variants are always reported: `R = R_y` (the sensing receiver can reconstruct the distortion: it knows the
-  symbols, the precoder and the amplifier model, or the outputs are monitored; an idea published for a single
-  antenna by Dong and Akan 2026) and `R = B R_x B^H` (it cannot). Designs optimise the first by default.
-- **S2 (secondary): Cramér–Rao bound** for `(ux, uy)` of a point target with unknown complex amplitude, same
-  array for transmit and receive, thermal noise only. For a rank-one `R` it is a monotone function of S1. It
-  presumes a co-located full-duplex receiver that an FDD payload does not have; it is a relative figure.
-- **S3: radiated distortion outside the coverage**, `a(u)^H C_d a(u)` over the visible region, in-band and
-  spatial only (one sample per symbol cannot give spectral regrowth).
-- The echo link budget is reported, not optimised (Section 7).
+- **S1 (primary): illumination** `G_s = min_t a(u_t)^H R a(u_t)`, reported relative to `N^2 P_sat` (0 dB = one
+  coherent beam with every element saturated). Echo power at any receiver and the power flux density on the
+  ground are linear in it. Two variants: `R = R_y` (the sensing receiver can reconstruct the distortion;
+  designs optimise this one) and `R = B R_x B^H` (it cannot, and the distortion echo is then a disturbance that
+  this variant neglects). The trade-off studied is therefore *illumination against rate*; no detection or
+  estimation performance is claimed.
+- **S2 (secondary, implemented as a metric only):** Cramér–Rao bound for the direction of a point target with
+  the same array on receive. It presumes a co-located receiver in the downlink band that an FDD payload does
+  not have. Not used in the experiments.
+- The pattern of the linear part and of the distortion over the visible region is reported (E3). A separate
+  "distortion outside the coverage" metric is *not implemented*: the 3GPP emission limit is on total radiated
+  power, which the leakage ratio covers.
+
+### 3.6 Pulse-shaped evaluation
+
+Every amplifier-limited operating point is evaluated a second time: the symbol block is upsampled by 8,
+shaped with a root-raised-cosine filter (roll-off 0.25, span 12 symbols), passed through the amplifiers,
+received through the matched filter. Reported: matched-filter SINDR, in-band illumination, leakage ratio of
+the total radiated power, mean envelope (DC load). The designs themselves are made at one sample per symbol;
+pulse shaping enters through the drive limits and through this evaluation, not through the optimisation.
 
 ## 4. Designs
 
-All designs are compared at equal hardware (`N`, `P_sat`), and additionally under a DC-power cap.
-
 | ID | Name | What is optimised | Status |
 |---|---|---|---|
-| D0 | Total power, ideal amplifiers | `max G_s` s.t. `SINR_k >= gamma_k`, `tr(R) <= N P_sat` | known problem (Hua et al. 2023); global optimum |
-| D1 | Per-element power, ideal amplifiers | same with `[R]_nn <= P_sat` (D1-ineq) or `= P_sat` (D1-eq) | known problem (X. Liu et al. 2020); global optimum |
-| D2 | Distortion-unaware with back-off | D1 at a reduced power limit, then evaluated through the real amplifiers | baseline practice |
-| D3 | Amplifier in the loop | `max G_s` s.t. `SINDR_k >= gamma_k`, drive cap; `G_s` and SINDR computed with Section 3.3 | method family known (Aghdam et al. 2020); stationary point |
-| D4 | Constant-envelope block | `max G_s` s.t. block `SINDR_k >= gamma_k` over the phases of an `N x L` block of amplitude `a_out` | method family known (R. Liu et al. 2021); stationary point |
+| D0 | Total power, ideal amplifiers | `max G_s` s.t. `SINR_k >= gamma`, `tr(R) <= N P_sat` | known problem; global optimum |
+| D1 | Per-element power, ideal amplifiers | same with `[R]_nn <= P_sat` | known problem; global optimum; **upper bound** |
+| D1c | D1 at the compliant output power | same with `[R]_nn <= P_out,max` | upper bound that respects the drive limits |
+| D2 | Distortion-unaware, best back-off | D1 at a reduced limit; drive compensates the gain compression | baseline practice |
+| D3 | Amplifier in the loop | `max G_s` s.t. `SINDR_k >= gamma`, `p_n <=` drive cap, through Section 3.3 | stationary point |
+| D4 | Constant-envelope blocks | `max G_s` s.t. block rate, over the phases of `N x L` blocks of amplitude `a_out` | stationary point |
 
-- **D0/D1** are convex in `(R, R_1..R_K)` with `R - sum_k R_k >= 0`, and tight: `w_k = R_k h_k / sqrt(h_k^H R_k h_k)`,
-  sensing streams from a factor of `R - sum_k w_k w_k^H` (X. Liu et al. 2020, Theorem 1; the argument only needs
-  the objective and the power constraint to depend on `R`). The number of sensing streams `M` is an output.
-  Under total power an optimum lies in `span{h_k, a_t}` and the program reduces to `(K+T) x (K+T)`; under
-  per-element power it does not.
-- **D2 selection rule.** For a target `gamma`, sweep the back-off and a design margin (the linear design aims
-  `margin` dB above the target); keep the points whose achieved SINDR meets the target; report the largest
-  achieved `G_s`. The back-off grid includes overdrive.
-- **D3**: augmented Lagrangian over `W` with a quasi-Newton inner solver, gradients by automatic
-  differentiation through Section 3.3; started from the best D2 point and from scaled D1 solutions; the best
-  feasible result is kept. It is a KKT point, bracketed from below by D2 and from above by Proposition 1.
-- **D4**: augmented Lagrangian over the `N L` phases, started from the phases of a D1 solution. `a_out` is the
-  amplifier output at the drive cap (`0.9975` for Rapp `p = 2`). Block length `L` is a swept parameter.
-- **Same solver, convex cases.** The D3 solver run with ideal amplifiers solves D0 and D1 in factorised form;
-  this is how it is validated (against the semidefinite program and against the dual certificate).
+- **D0/D1** are convex in `(R, R_1..R_K)` and tight (rank-one user covariances). Solved in factorised form by
+  the same first-order solver as D3, validated against a semidefinite program at `N = 16` and certified by a
+  dual bound at any `N`. Only the inequality form of the per-element limit is implemented.
+- **D2.** For a target `gamma`: sweep the output back-off and a design margin (the linear design aims
+  `margin` dB above the target). The design gives the wanted output of each element; each element is driven
+  so that the linear part of its output equals the design, within the drive cap. Keep the points whose achieved
+  SINDR meets the target; report the largest achieved `G_s`. A naive variant that feeds the design to the
+  inputs unchanged is kept for comparison only.
+- **D3.** Augmented Lagrangian over `W`, quasi-Newton inner solver, gradients by automatic differentiation
+  through Section 3.3. Started from the D2 point and from scaled D1c solutions; the best result the common
+  evaluator accepts is kept. A failed point records whether the solver or the evaluator rejected it.
+- **D4.** Augmented Lagrangian over the phases, started from the phases of a D1c solution; three blocks of
+  256 symbols per operating point (block length and number of blocks are checked in E5). It needs all user
+  symbols of a block in advance and one non-convex solve per block; it is an upper reference for
+  symbol-level transmission, not a real-time scheme.
+- **One acceptance rule.** Every design is accepted by the same evaluator: achieved SINDR at least the target
+  within a relative `2e-3`.
 
-**Proposition 1 (upper bound).** Take any scheme whose amplifier outputs satisfy `E|y_n|^2 <= P_sat` and write
-`h_k^H y = c_k s_k + e_k` as in Section 3.4. With `v_k = E[y s_k^*]`, `R~ = R_y` and `R~_k = v_k v_k^H`:
-`R~ - sum_k R~_k >= 0`, `[R~]_nn <= P_sat`, the SINR of the ideal-amplifier model at `(R~, R~_k)` equals
-`SINDR_k`, and its illumination equals `a_t^H R_y a_t`. Hence the optimum of D1-ineq at per-element limit
-`P_sat` bounds D2, D3 and D4 from above at the same targets, and D0 at `N P_sat` bounds D1. The gap between D2
-and D1 is what a better design could recover; RQ2 and RQ3 ask how much of it D3 and D4 do recover.
-(Proof: the residual `y - sum_k v_k s_k` is uncorrelated with every `s_k`, so `R_y = sum_k v_k v_k^H + C` with
-`C >= 0`; the rest is substitution. Assumes unit-power, mutually uncorrelated user symbols.)
+**Proposition 1 (upper bound).** Take any scheme whose outputs satisfy `E|y_n|^2 <= P` and write
+`h_k^H y = c_k s_k + e_k` as in Section 3.4, with unit-power, mutually uncorrelated user symbols. With
+`v_k = E[y s_k^*]`: `R_y - sum_k v_k v_k^H >= 0`, `[R_y]_nn <= P`, the SINR of the ideal-amplifier model at
+`(R_y, v_k v_k^H)` equals `SINDR_k`, and its illumination equals `a_t^H R_y a_t`. Hence D1 with per-element
+limit `P` bounds the scheme from above at the same targets. With `P = P_sat` this is D1; with
+`P = P_out,max`, the largest mean output power the drive limits allow (Gaussian drive at its cap, or `a_out^2`),
+it is D1c. The bound is not claimed to be achievable: it ignores the shape of the amplifier characteristic.
+The D4 metric with a fixed real scaling is never above the regression SINDR, so the bound covers it.
 
-**Dual certificate for D0/D1.** With multipliers `nu_t` (gain), `lambda_k` (SINR) and `mu_n` (power), the dual
-of D1 is `min p sum_n mu_n - sum_k lambda_k` s.t. `sum_t nu_t = 1` and
-`M_k = D(mu) - A(nu) - (lambda_k / gamma_k) h_k h_k^H + sum_{j != k} lambda_j h_j h_j^H >= 0`. Multipliers fitted
-to a factorised solution and shifted to feasibility give an upper bound without a semidefinite solver.
+**Dual certificate for D0/D1.** With multipliers `nu_t >= 0` (gain), `lambda_k >= 0` (SINR) and `mu_n >= 0`
+(power), the dual is `min P sum_n mu_n - sum_k lambda_k` subject to `sum_t nu_t = 1`,
+`M_s = D(mu) - A(nu) + sum_j lambda_j h_j h_j^H >= 0` and
+`M_k = M_s - (1 + 1/gamma_k) lambda_k h_k h_k^H >= 0`. Multipliers fitted to a factorised solution and shifted
+to feasibility give an upper bound without a semidefinite solver (weak duality holds for any precoder).
 
-## 5. Verification ladder
+## 5. Verification ladder (each step is a test in `tests/test_satisac_*.py`)
 
-1. Amplifier statistics: closed forms; Monte Carlo of the amplifier at several drives including overdrive.
-2. Evaluator: analytical SINDR and illumination against a time-domain simulation (symbols, precoder,
-   amplifiers, channel).
-3. Convex designs: factorised solver against the semidefinite program (N = 16, 36, one N = 64 case) and against
-   the dual certificate (any N); rank-one recovery reproduces constraints and objective.
-4. Proposition 1 holds numerically for every D2, D3, D4 point (equivalent linear model).
-5. Limiting cases: large back-off (D3 -> D1 at the reduced power); one sensing direction and no users
-   (D0 = D1 = D4 = conjugate beam); one user and one sensing direction in the same place.
-6. Robustness of the assumptions: finite-alphabet streams instead of Gaussian; oversampled pulse-shaped
-   transmission (root-raised-cosine) for D3 and D4; block length of D4; series truncation.
+1. Amplifier statistics: closed forms (third-order polynomial, soft limiter), Monte Carlo of the amplifier at
+   several drives including overdrive; mean envelope against closed form and Monte Carlo.
+2. Evaluator: analytical SINDR and illumination against a time-domain simulation.
+3. Convex designs: factorised solver against the semidefinite program and the dual certificate; a poor
+   precoder still yields a valid bound.
+4. Proposition 1 holds numerically (equivalent linear model of constant-envelope blocks; ordering
+   D2, D3, D4 <= D1c <= D1 <= D0 at every tested point).
+5. Limiting cases: one sensing direction and no interference; infeasible targets reported as such.
+6. Drive compensation: the linear part after the amplifiers equals the design.
+7. Waveform: Nyquist property of the filter pair; a linear amplifier reproduces the symbol-rate metrics;
+   leakage ratio falls with the drive; the compliant drive meets the limit.
+8. Constant envelope: blocks share the receiver scaling; pooled SINDR at least the worst block.
 
-## 6. Experiments
+## 6. Experiments (`scripts/c3_experiments.py`, report in `results/c3/RESULTS.md`)
 
-- E1 (B1): loss D0 -> D1 against user–user and user–target separation in beamwidths, and against the target.
-- E2 (RQ2): fronts of D0, D1, D2, D3 for the reference scenarios; chosen OBO; split of the loss into back-off and
-  distortion; isotropic-distortion model for comparison.
-- E3 (RQ2c): distortion pattern; sensing direction on and off the intermodulation directions.
-- E4 (RQ3): D4 against D3 at equal `P_sat` and under DC caps; crossover against rate target, number of users and
-  separation; single-beam sanity case.
-- E5 (RQ3 robustness): pulse-shaped check, finite-alphabet check, block length.
+- E1 (B1): loss D0 -> D1 against user–user and user–target separation, with certified intervals.
+- E2 (RQ2, RQ3): fronts of all designs for the reference scenarios under the leakage limit, symbol-rate and
+  pulse-shaped; the same without emission limit; variants (amplifier model, number of users, array size).
+- E2b: all designs at fixed targets while the leakage limit is swept.
+- E3 (RQ2c): pattern of linear part and distortion; sensing direction on and off an intermodulation direction.
+- E4 (RQ3): fronts under DC caps.
+- E5: series truncation; analytical model against time domain with Gaussian and finite alphabets; pulse
+  shaping; block length, number of blocks and alphabet for D4; the two ways of driving D2.
 
-## 7. Scenarios and parameters
+## 7. Scenarios and parameters (details and sources in `docs/c3/PARAMETERS.md`)
 
-3GPP defines no satellite array and no satellite amplifier model (TR 38.821 values are per beam and
-reflector-equivalent). The mapping below is ours and is labelled as an assumption.
+3GPP defines no satellite array geometry and no satellite amplifier model. The mapping from the 3GPP beam
+parameters to an array is ours and is labelled as an assumption.
 
 - LEO at 600 km, S-band downlink (2 GHz), 30 MHz. Array 8 x 8 anchored on TR 38.821 Set-2 (EIRP density
-  28 dBW/MHz, 24 dBi) and 16 x 16 anchored on Set-1 (34 dBW/MHz, 30 dBi).
+  28 dBW/MHz) and 16 x 16 anchored on Set-1 (34 dBW/MHz).
 - `P_sat` per element: the per-element power that reproduces the 3GPP EIRP with one beam, times a reference
-  back-off of 5 dB (NOTE 5 of TR 38.821 Table 6.1.1.1-1). About 4.65 W for the 8 x 8 case, 1.16 W for 16 x 16.
-- Users: handheld terminal of TR 38.821 (0 dBi, noise figure 7 dB, `T_sys` about 1453 K). The 3GPP link is
-  noise-limited: beam-centre carrier-to-noise ratio 0.6 to 6.6 dB at 30 degrees elevation with margins. A second,
-  high-SNR case (VSAT-class terminal or nadir without margins, about 14 to 17 dB) is defined so that distortion
-  can bind.
-- Rate targets are set relative to the single-user signal-to-noise ratio of the scenario, not on a fixed grid.
-- Ka-band (400 MHz) is where the memoryless-amplifier assumption is weakest and the monostatic echo is not
-  credible; it is not a main scenario.
-- Echo budget (reported only): targets of 10, 30, 50 dBsm (assumptions), coherent integration 10 ms to 1 s.
+  back-off of 5 dB. The 5 dB figure appears only in the Set-1 table of TR 38.821, bracketed, and does not say
+  whether it is input or output back-off; applying it to both arrays is our assumption. About 4.65 W (8 x 8)
+  and 1.16 W (16 x 16). The 3GPP EIRP is per beam; here `K` users and the sensing streams share the array.
+- Reference cases (`K = 4` users on a hexagonal grid 1.5 beamwidths apart, one sensing direction):
+  `s8_mid` (handheld, 50 degrees elevation, 3GPP margins; full-beam SNR 7.1 dB), `s8_nadir` (handheld,
+  85 degrees, no margins; 15.3 dB; the main case), `s8_fixed` (10 dBi terminal, an assumption; 25.3 dB; the
+  case where distortion can bind), `s16_nadir` (21.8 dB).
+- SINDR targets are set relative to what the amplifier-limited designs can reach in each case.
+- Echo budget: reported in `PARAMETERS.md`, not optimised. An FDD payload has no receiver in the downlink
+  band, so a monostatic echo is not assumed anywhere.
 
 ## 8. Limitations (to be stated with every result)
 
-One sample per symbol unless stated (no spectral regrowth, no adjacent-channel figure); memoryless amplifiers;
-identical amplifiers, no failures, no calibration errors; perfect channel knowledge and known sensing direction;
-line of sight only; no clutter, range or Doppler processing; Gaussian codebooks; a single satellite; DC law and
-`P_sat` mapping are assumptions.
+- The designs are made at one sample per symbol; the emission limit acts through a per-element drive cap
+  derived from a single-element signal, and is then measured, not constrained, on the array signal.
+- "Sensing" means illumination of a known direction. No receiver, clutter, range or Doppler processing.
+- Memoryless, identical amplifiers; no failures or calibration errors; no predistortion model beyond the
+  soft limiter; DC law and `P_sat` mapping are assumptions.
+- Gaussian codebooks and a distortion-as-noise receiver for the linear designs; the constant-envelope design
+  uses Gaussian symbols too, needs non-causal block knowledge and a per-block solve.
+- Perfect channel knowledge, line of sight, one satellite, single carrier.
+- D3 and D4 are stationary points of non-convex problems, bracketed from above by D1c.
 
-## 9. Nearest works (provisional, see the literature notes for read levels)
+## 9. Nearest works (provisional; read levels and verification status in `docs/c3/LITERATURE.md`)
 
-Communication-only, LEO, non-linear amplifiers: You et al. 2022 (third-order polynomial, hybrid precoding);
-Qureshi et al. 2026 (per-element modified Rapp, same covariance series, DC-power minimisation); Xiao et al. 2024
-(title only, unread). Terrestrial distortion-aware ISAC: Zhang et al. 2025, Xiu et al. 2025, Sharma et al. 2026.
-Per-antenna ISAC: X. Liu et al. 2020; satellite per-feed: Yin and Clerckx 2022. Constant-modulus symbol-level
-ISAC: R. Liu et al. 2021; satellite constant envelope: Tsinos et al. 2020 (abstract). Distortion as illumination:
-Dong and Akan 2026.
+Communication-only satellite precoding with non-linear amplifiers: You et al. 2022 (LEO, third-order
+polynomial), Qureshi et al. 2026 (LEO, per-element modified Rapp), Liu et al. 2020 (multibeam satellite,
+Saleh model in the loop), Xiao et al. 2024 (title only, unread). LEO array weights under constant-modulus
+constraints: arXiv 2403.07435 (abstract). Terrestrial distortion-aware ISAC: Zhang et al. 2025 (includes a
+sensing term with distortion), Xiu et al. 2025, Sharma et al. 2026. Per-antenna ISAC: X. Liu et al. 2020;
+satellite per-feed: Yin and Clerckx 2022. Constant-envelope precoding: Mohammed and Larsson 2013 (achievable
+rates), Mollén et al. 2016 (consumed power against linear precoding, terrestrial), R. Liu et al. 2021 and
+Wu 2025 (ISAC), Tsinos et al. 2020 and Spano et al. 2018 (satellite, abstracts only). Distortion as
+illumination: Dong and Akan 2026 (inter-satellite THz).
 
-## 10. Changes against v0.1
+## 10. Changes
 
-RQ1 demoted to baseline B1; RQ2 moved to the ISAC side (drive level, distortion direction, recovery against a
-bound); RQ3 made the headline and given an equal-DC-power form and a pulse-shaping check. One block-level
-communication metric for all designs. S1 primary with two variants, S2 secondary. Drive (not output power) is
-the variable, with a cap. D1 split into inequality and equality forms; `M` is an output. Upper bound
-(Proposition 1) and dual certificate added. D2 selection rule defined. Scenarios tied to the 3GPP link budget.
+- v1.0 against v0.2 (DEC-26): D2 output-referred; drive limits from the leakage limit; envelope DC law;
+  constant-envelope blocks with a shared real receiver scaling and pooled evaluation; D1c bound; pulse-shaped
+  evaluation of every point; one statistics setting and one acceptance rule; dual stated completely;
+  statements on the bound, the rate metric, the truncation and the intermodulation directions corrected;
+  scenarios as implemented; S3 dropped.
+- v0.2 against v0.1 (DEC-25): per-element question demoted to a baseline; RQ2 moved to the ISAC side; RQ3 made
+  the headline; one communication metric; upper bound and dual certificate added.

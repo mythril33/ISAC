@@ -90,6 +90,9 @@ def best_backoff(
     dc_cap: float | None = None,
     reference: str = "output",
     p_drive_max: float = 10.0,
+    refine: int = 5,
+    refine_top: int = 3,
+    refine_dc_caps=(),
     **kwargs,
 ) -> tuple[DesignResult | None, Evaluation | None, list[dict]]:
     """Best distortion-unaware operating point that really meets ``gamma_target``.
@@ -101,6 +104,12 @@ def best_backoff(
     whole table. The table rows keep the design and its evaluation so that :func:`pick` can
     re-select under another cap. ``backoff_grid_db`` defaults to :func:`backoff_grid` for the
     output reference; for the input reference it must be given (negative values overdrive).
+
+    The margin grid is coarse, and a margin larger than needed costs illumination. Therefore the
+    margin of the ``refine_top`` best back-off values (without a cap, under ``dc_cap`` and under
+    each of ``refine_dc_caps``) is refined by ``refine`` bisection steps between the largest
+    margin that misses the target and the smallest that meets it, so that the baseline is not
+    penalised by the grid.
     """
     if backoff_grid_db is None:
         if reference != "output":
@@ -109,40 +118,75 @@ def best_backoff(
     gamma_target = np.broadcast_to(np.asarray(gamma_target, dtype=float), (scn.k,))
     table = []
     warm = {}  # margin -> (back-off, design) of the last feasible design, as a starting point
+
+    def run(backoff_db, margin_db, w0=None):
+        start = {} if w0 is None or "w0" in kwargs else {"w0": w0}
+        res = design_with_backoff(
+            scn,
+            gamma_target * 10 ** (margin_db / 10),
+            backoff_db,
+            hardware,
+            reference,
+            p_drive_max,
+            **start,
+            **kwargs,
+        )
+        row = {
+            "backoff_db": float(backoff_db),
+            "margin_db": float(margin_db),
+            "designed": res.feasible,
+            "meets_target": False,
+            "w_design": res.info.get("w_design") if res.w is not None else None,
+        }
+        if res.feasible:
+            ev = evaluate(scn, res.w)
+            row |= {
+                "meets_target": bool(np.all(ev.sindr >= gamma_target * (1 - rel_tol))),
+                "sensing_gain": ev.sensing_gain,
+                "min_sindr": float(ev.sindr.min()),
+                "dc_load": ev.dc_load,
+                "result": res,
+                "evaluation": ev,
+            }
+        table.append(row)
+        return row
+
     for backoff_db in backoff_grid_db:
         for margin_db in margin_grid_db:
-            start = {}
-            if margin_db in warm and "w0" not in kwargs:
+            w0 = None
+            if margin_db in warm:
                 prev_db, prev_w = warm[margin_db]
-                start["w0"] = prev_w * 10.0 ** ((prev_db - backoff_db) / 20.0)
-            res = design_with_backoff(
-                scn,
-                gamma_target * 10 ** (margin_db / 10),
-                backoff_db,
-                hardware,
-                reference,
-                p_drive_max,
-                **start,
-                **kwargs,
-            )
-            row = {
-                "backoff_db": float(backoff_db),
-                "margin_db": float(margin_db),
-                "designed": res.feasible,
-            }
-            if res.info.get("w_design") is not None and res.w is not None:
-                warm[margin_db] = (backoff_db, res.info["w_design"])
-            if res.feasible:
-                ev = evaluate(scn, res.w)
-                row |= {
-                    "meets_target": bool(np.all(ev.sindr >= gamma_target * (1 - rel_tol))),
-                    "sensing_gain": ev.sensing_gain,
-                    "min_sindr": float(ev.sindr.min()),
-                    "dc_load": ev.dc_load,
-                    "result": res,
-                    "evaluation": ev,
-                }
-            table.append(row)
+                w0 = prev_w * 10.0 ** ((prev_db - backoff_db) / 20.0)
+            row = run(backoff_db, margin_db, w0)
+            if row["w_design"] is not None:
+                warm[margin_db] = (backoff_db, row["w_design"])
+
+    if refine > 0:
+        chosen = []
+        for cap in {None, dc_cap, *refine_dc_caps}:
+            best_of = {}
+            for r in table:
+                if r["meets_target"] and (cap is None or r["dc_load"] <= cap * (1 + 1e-9)):
+                    b = r["backoff_db"]
+                    if b not in best_of or r["sensing_gain"] > best_of[b]["sensing_gain"]:
+                        best_of[b] = r
+            ranked = sorted(best_of.values(), key=lambda r: -r["sensing_gain"])[:refine_top]
+            chosen += [r["backoff_db"] for r in ranked if r["backoff_db"] not in chosen]
+        for backoff_db in chosen:
+            rows = [r for r in table if r["backoff_db"] == backoff_db]
+            hi_row = min((r for r in rows if r["meets_target"]), key=lambda r: r["margin_db"])
+            below = [r["margin_db"] for r in rows if r["margin_db"] < hi_row["margin_db"]]
+            if not below:
+                continue  # the smallest margin of the grid already meets the target
+            lo, hi = max(below), hi_row["margin_db"]
+            for _ in range(refine):
+                mid = 0.5 * (lo + hi)
+                row = run(backoff_db, mid, hi_row["w_design"])
+                if row["meets_target"]:
+                    hi, hi_row = mid, row
+                else:
+                    lo = mid
+
     best = pick(table, dc_cap)
     if best is None:
         return None, None, table

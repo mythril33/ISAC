@@ -163,9 +163,15 @@ def test_drive_compensation_makes_the_linear_part_equal_the_design():
 
 def test_back_off_search_returns_an_operating_point_that_meets_the_target():
     scn = _scenario()
+    coarse, ev_c, table = best_backoff(scn, GAMMA, (1.5, 4.0), margin_grid_db=(0.0, 2.0), refine=0)
+    assert coarse is not None and len(table) == 4
     best, ev, table = best_backoff(scn, GAMMA, (1.5, 4.0), margin_grid_db=(0.0, 2.0))
-    assert best is not None and len(table) == 4
+    assert len(table) > 4  # bisection rows were added
     assert np.all(ev.sindr >= GAMMA * (1 - 1e-4))
+    # the refined margin is smaller, the target is met more tightly, the illumination is larger
+    assert ev.sensing_gain >= ev_c.sensing_gain * (1 - 1e-9)
+    assert ev.sindr.min() <= ev_c.sindr.min() * (1 + 1e-9)
+    assert ev.sindr.min() <= GAMMA * 10**0.01  # within 0.1 dB of the target
     # the radiated linear part is the ideal-amplifier design of the chosen back-off
     np.testing.assert_allclose(ev.b[:, None] * best.w, best.info["w_design"], rtol=1e-7, atol=1e-9)
     d1 = solve_first_order(scn, GAMMA, "per_element").value

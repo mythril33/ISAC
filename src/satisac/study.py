@@ -253,7 +253,9 @@ def point(
     if "D2" in designs or "D3" in designs:
         start = time.perf_counter()
         grid = backoff_grid(scn.amp, limits.p_gauss, backoff_points)
-        _, _, table = best_backoff(scn, gamma, grid, margin_grid_db, p_drive_max=limits.p_gauss)
+        _, _, table = best_backoff(
+            scn, gamma, grid, margin_grid_db, p_drive_max=limits.p_gauss, refine_dc_caps=dc_caps
+        )
         seconds = time.perf_counter() - start
     w3_free = None
     for cap in [None, *dc_caps]:
