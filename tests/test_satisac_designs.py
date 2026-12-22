@@ -189,27 +189,35 @@ def test_drive_compensation_makes_the_linear_part_equal_the_design():
 def test_back_off_search_returns_an_operating_point_that_meets_the_target():
     scn = _scenario()
     grid, margins = (1.5, 4.0), (0.0, 2.0)
-    coarse, ev_c, table = best_backoff(
-        scn, GAMMA, grid, margin_grid_db=margins, refine=0, backoff_refine=0
-    )
-    assert coarse is not None and len(table) == 4
-    _, ev_m, table_m = best_backoff(scn, GAMMA, grid, margin_grid_db=margins, backoff_refine=0)
-    assert len(table_m) > 4  # margin bisection rows were added
-    assert {r["backoff_db"] for r in table_m} == set(grid)
+    # at 1.5 dB the target of 5 dB needs a margin between the last grid value and the largest
+    # designable margin (8.6 dB); this is better than any back-off nearer to 4 dB
     best, ev, table = best_backoff(scn, GAMMA, grid, margin_grid_db=margins)
+    assert best.info["backoff_db"] == 1.5
+    assert 2.0 < pick(table)["margin_db"] < 8.6
+    assert np.all(ev.sindr >= GAMMA * (1 - 1e-4))
+    # at 9.5 dB the best back-off lies between the grid values
+    gamma = 10**0.95
+    coarse, ev_c, table = best_backoff(
+        scn, gamma, grid, margin_grid_db=margins, refine=0, backoff_refine=0
+    )
+    assert coarse is not None
+    assert {r["backoff_db"] for r in table} == set(grid)
+    _, ev_m, table_m = best_backoff(scn, gamma, grid, margin_grid_db=margins, backoff_refine=0)
+    assert len(table_m) > len(table)  # margins between the tried values were added
+    assert {r["backoff_db"] for r in table_m} == set(grid)
+    best, ev, table = best_backoff(scn, gamma, grid, margin_grid_db=margins)
     # the back-off between the grid values is searched too, and it pays here
     assert len({r["backoff_db"] for r in table}) > 2
     assert best.info["backoff_db"] not in grid
     assert ev.sensing_gain > ev_m.sensing_gain * 1.01 >= ev_c.sensing_gain * 1.01
-    assert np.all(ev.sindr >= GAMMA * (1 - 1e-4))
+    assert np.all(ev.sindr >= gamma * (1 - 1e-4))
     # the refined margin is smaller, the target is met more tightly, the illumination is larger
-    assert ev.sensing_gain >= ev_c.sensing_gain * (1 - 1e-9)
     assert ev.sindr.min() <= ev_c.sindr.min() * (1 + 1e-9)
-    assert ev.sindr.min() <= GAMMA * 10**0.01  # within 0.1 dB of the target
+    assert ev.sindr.min() <= gamma * 10**0.001  # within 0.01 dB of the target
     # the radiated linear part is the ideal-amplifier design of the chosen back-off
     np.testing.assert_allclose(ev.b[:, None] * best.w, best.info["w_design"], rtol=1e-7, atol=1e-9)
-    d1 = solve_first_order(scn, GAMMA, "per_element").value
-    d3 = solve_first_order(scn, GAMMA, "amplifier", w0=best.w)
+    d1 = solve_first_order(scn, gamma, "per_element").value
+    d3 = solve_first_order(scn, gamma, "amplifier", w0=best.w)
     assert ev.sensing_gain <= d1 * (1 + 1e-6)
     assert d3.value >= ev.sensing_gain * (1 - 1e-3)  # started from D2, D3 cannot do worse
     # default grid: starts where the drive limit puts the linear part, and finds a point too
@@ -293,7 +301,9 @@ def test_back_off_search_reaches_a_binding_dc_cap():
     kwargs = {"margin_grid_db": (0.0, 2.0), "p_drive_max": 1.0}
     _, ev_free, _ = best_backoff(scn, GAMMA, grid, **kwargs)
     cap = 0.85 * ev_free.dc_load
-    _, ev_grid, t_grid = best_backoff(scn, GAMMA, grid, dc_cap=cap, cap_refine=0, **kwargs)
+    _, ev_grid, _ = best_backoff(
+        scn, GAMMA, grid, dc_cap=cap, cap_refine=0, backoff_refine=0, **kwargs
+    )
     best, ev, table = best_backoff(scn, GAMMA, grid, dc_cap=cap, **kwargs)
     assert ev_grid.dc_load < cap * 0.97  # the grid alone stops well short of the cap
     assert cap * (1 - 5e-3) <= ev.dc_load <= cap * (1 + 1e-9)
