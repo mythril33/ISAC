@@ -193,8 +193,40 @@ def report_b1(data, out: Path, md: list) -> None:
 FRONT_DESIGNS = ("D1", "D1c", "D2", "D3", "D4")
 
 
+def _end_labels(ax, ends, min_gap_pt: float = 8.5) -> None:
+    """Name each curve at its last point; labels that would overlap are pushed apart vertically."""
+    if not ends:
+        return
+    ax.autoscale_view()
+    to_pt = 72.0 / ax.figure.dpi
+    items = sorted(
+        ((ax.transData.transform((x, y)), name, x, y) for name, x, y in ends),
+        key=lambda it: it[0][1],
+    )
+    placed = []  # (x in points, y in points) of labels already set
+    for xy_px, name, x, y in items:
+        px, py = xy_px[0] * to_pt, xy_px[1] * to_pt
+        target = py
+        moved = True
+        while moved:  # labels are visited bottom-up, so a conflict is resolved by moving up
+            moved = False
+            for qx, qy in placed:
+                if abs(qx - px) < 30.0 and abs(target - qy) < min_gap_pt:
+                    target, moved = qy + min_gap_pt, True
+        placed.append((px, target))
+        ax.annotate(
+            name,
+            (x, y),
+            xytext=(4, target - py),
+            textcoords="offset points",
+            fontsize=7.5,
+            va="center",
+        )
+
+
 def _front_axes(ax, front, designs=FRONT_DESIGNS, suffix="", shaped=False, labels=True):
     limit = front["spec"].get("aclr", 24.0)
+    ends = []
     for name in designs:
         st = STYLE[name]
         bound = name in ("D0", "D1", "D1c")
@@ -223,15 +255,9 @@ def _front_axes(ax, front, designs=FRONT_DESIGNS, suffix="", shaped=False, label
                     mew=1.2,
                     ls="none",
                 )
-        if labels:
-            ax.annotate(
-                name,
-                (x[-1], y[-1]),
-                xytext=(4, 0),
-                textcoords="offset points",
-                fontsize=7.5,
-                va="center",
-            )
+        ends.append((name, x[-1], y[-1]))
+    if labels:
+        _end_labels(ax, ends)
     ax.set_xlabel("minimum user rate [bit/s/Hz]")
 
 
@@ -534,7 +560,7 @@ def report_limits(data: dict, out: Path, md: list, summary: dict) -> None:
     fig, axes = plt.subplots(1, len(gammas), figsize=(3.9 * len(gammas), 3.2), squeeze=False)
     summary["limits"] = {}
     for ax, g in zip(axes[0], gammas, strict=True):
-        rows = []
+        rows, ends = [], []
         for name in ("D1c", "D2", "D3", "D4"):
             st = STYLE[name]
             ys = []
@@ -550,16 +576,10 @@ def report_limits(data: dict, out: Path, md: list, summary: dict) -> None:
                     ls=st["ls"],
                     label=st["label"],
                 )
-                ax.annotate(
-                    name,
-                    pts[-1],
-                    xytext=(4, 0),
-                    textcoords="offset points",
-                    fontsize=7.5,
-                    va="center",
-                )
+                ends.append((name, *pts[-1]))
             rows.append([name] + [_f(y) for y in ys])
             summary["limits"][f"{name}@{g:g}"] = ys
+        _end_labels(ax, ends)
         ax.set_xticks(xs)
         ax.set_xticklabels(["none" if a is None else f"{a:g}" for a in sweep])
         ax.set_xlabel("leakage-ratio limit [dB]")

@@ -1,0 +1,97 @@
+# C3 — What is verified, by what, and what is not
+
+Status: 22 Dec 2026. "Verified" here means: a test or a generated report line checks it on every run. It does
+not mean that the candidate or the supervisor has checked it. Numbers are not copied into this file; they are
+in `results/c3/RESULTS.md` (generated) so that they cannot drift.
+
+## 1. Verification ladder: claim → test
+
+All tests are in `tests/test_satisac_*.py` and run in CI on Python 3.12 and 3.13 (`uv run pytest`).
+
+| Step | Claim | Test (file: function) | Kind of evidence |
+|---|---|---|---|
+| 1 | Rapp is linear at small signal, saturates at one, tends to the soft limiter | `pa: test_rapp_is_linear_at_small_signal_and_saturates`, `test_rapp_tends_to_the_soft_limiter` | limits |
+| 1 | Quadrature and Laguerre functions are orthonormal | `pa: test_laguerre_functions_are_orthonormal_under_the_quadrature` | identity |
+| 1 | Series coefficients are right | `pa: test_third_order_polynomial_matches_its_closed_forms`, `test_soft_limiter_closed_forms` | closed forms |
+| 1 | Output covariance of a Rapp array is right, including overdrive | `pa: test_rapp_output_covariance_matches_monte_carlo` | Monte Carlo of the amplifier |
+| 1 | Truncation error falls with the order; the tail keeps the output power | `pa: test_series_truncation_error_decreases_and_tail_keeps_the_trace` | convergence |
+| 1 | Fully correlated inputs give a fully coherent output; unused elements are harmless | `pa: test_fully_correlated_inputs_give_a_fully_coherent_output`, `test_unused_elements_do_not_break_the_covariance` | limiting cases |
+| 1 | Mean output envelope (DC law) is right | `pa: test_mean_envelope_matches_closed_form_and_monte_carlo` | closed form, Monte Carlo |
+| 2 | With a linear amplifier the evaluator gives the textbook SINR | `evaluate: test_linear_amplifier_reduces_to_the_textbook_sinr` | reduction |
+| 2 | Analytical SINDR and illumination equal a time-domain simulation | `evaluate: test_analytical_evaluation_matches_time_domain_simulation` | independent computation |
+| 2 | Radiated power equals the integral of the pattern | `evaluate: test_radiation_pattern_integrates_to_the_radiated_power_for_half_wavelength_spacing` | conservation |
+| 2 | The normalisation cannot be bypassed | `evaluate: test_scenario_rejects_an_amplifier_that_is_not_normalised` | guard |
+| 3 | First-order solver finds the optimum of the convex problems | `designs: test_first_order_solver_agrees_with_the_semidefinite_program` | independent solver |
+| 3 | The dual certificate closes the gap, and is valid for any precoder | `designs: test_dual_certificate_closes_the_gap`, `test_dual_bound_is_valid_for_a_poor_precoder` | weak duality |
+| 4 | Proposition 1: construction from any feasible scheme, and ordering of the designs | `designs: test_upper_bound_construction_of_proposition_1`, `test_amplifier_aware_design_is_feasible_and_below_the_per_element_bound`, `test_constant_envelope_block_metrics_and_bound`; `study: test_point_orders_the_designs_and_is_serialisable`, `test_max_min_is_ordered_by_the_bounds` | numerical check of the proof steps |
+| 5 | One beam, no interference: the known answer | `designs: test_one_beam_limit` | limiting case |
+| 5 | Infeasible targets are reported, not silently relaxed | `designs: test_infeasible_target_is_reported`; `study: test_infeasible_target_skips_the_bounded_designs` | behaviour |
+| 5 | Per-element limit costs nothing for separated beams | `designs: test_per_element_limit_costs_nothing_for_separated_beams_and_little_for_close_ones` | structure |
+| 6 | Drive compensation makes the linear part equal the design; the naive variant does not | `designs: test_drive_compensation_makes_the_linear_part_equal_the_design`, `test_input_referred_variant_feeds_the_design_unchanged` | identity |
+| 6 | The back-off search returns a point that meets the target; margin refinement only helps | `designs: test_back_off_search_returns_an_operating_point_that_meets_the_target` | behaviour |
+| 6 | A DC cap is respected and costs illumination | `designs: test_dc_cap_is_respected_and_costs_illumination` | behaviour |
+| 7 | Filter pair is Nyquist; an ideal chain returns the symbols | `waveform: test_rrc_pulse_is_a_unit_energy_nyquist_root`, `test_shaping_keeps_power_and_an_ideal_chain_returns_the_symbols` | identity |
+| 7 | With a linear amplifier the waveform metrics equal the symbol-rate model | `waveform: test_linear_amplifier_waveform_metrics_equal_the_symbol_rate_model` | reduction |
+| 7 | Leakage ratio falls with the drive; the compliant drive meets the limit | `waveform: test_leakage_ratio_falls_with_the_drive_and_the_compliant_drive_meets_the_limit`; `study: test_drive_limits_follow_the_leakage_limit` | monotonicity, bisection |
+| 7 | Pulse shaping breaks the constant envelope; out-of-band distortion makes the symbol-rate model conservative | `waveform: test_pulse_shaping_breaks_the_constant_envelope`, `test_out_of_band_distortion_makes_the_symbol_rate_model_conservative` | behaviour |
+| 7 | Finite alphabets stay close to the Gaussian model | `waveform: test_finite_alphabet_streams_stay_close_to_the_gaussian_model` | Monte Carlo |
+| 8 | Constant-envelope blocks share the receiver scaling; the pooled value is at least the worst block | `designs: test_blocks_share_the_receiver_scaling_and_pool_to_the_target` | identity |
+| — | Geometry and link budget | `link: test_nadir_geometry`, `test_slant_range_matches_the_elevation_formula`, `test_ground_distance_round_trip_and_direction`, `test_link_budget_against_a_hand_calculation`, `test_echo_snr_scales_as_the_radar_equation` | hand calculation |
+| — | Array | `array:` seven tests (steering, derivatives, beamwidth, element gain) | identities |
+| — | 3GPP anchoring | `scenarios: test_payload_powers_follow_from_the_3gpp_eirp`, `test_handheld_noise_temperature`, `test_3gpp_beam_centre_cnr_is_reproduced` | reproduction of a published budget |
+
+## 2. Checks made on every experiment run (in `results/c3/RESULTS.md`)
+
+| Check | Where in the report |
+|---|---|
+| Dual certificate gap of every D0, D1, D1c point | "Consistency checks" table |
+| No amplifier-limited point above the D1c bound; D0 ≥ D1 ≥ D1c | "Consistency checks" table |
+| D3 never below D2 where D2 is feasible | "Consistency checks" table |
+| D3 points the solver reached but the common evaluator rejected | "Consistency checks" table |
+| Measured leakage ratio of every pulse-shaped point | front tables (hollow markers in the figures when below the limit) |
+| Series truncation: results at orders 4, 8, 16, 32 | "Robustness" section |
+| Analytical model against time domain, Gaussian and finite alphabets | "Robustness" section |
+| Block length, number of blocks and alphabet for the constant-envelope design | "Robustness" section |
+
+## 3. Checks made once by the assistant (not automated)
+
+- Mutation trial (deliberately wrong code, to see whether the tests notice): see Section 5.
+- The 24 dB leakage-ratio limit was read in the text of TS 38.108 V20.0.0, Table 6.6.3.2-2.
+- The reviewers' two main objections were reproduced by measurement before the model was changed (leakage
+  ratio against drive; DC law against Monte Carlo).
+- Figures were looked at after rendering.
+
+## 4. Not verified
+
+- **Sources.** The candidate has read none of the nearest works. Three of eight literature clusters were not
+  re-checked by a second agent. Novelty statements are provisional.
+- **Global optimality of D3 and D4.** They are stationary points from a few starts; only the distance to the
+  D1c bound is known.
+- **The leakage-ratio definition.** Ours is an approximation of the 3GPP measurement, and the table read
+  covers channel bandwidths up to 20 MHz while the scenario uses 30 MHz.
+- **Amplifier parameters.** Rapp smoothness values are not sourced for a satellite amplifier; the DC law is a
+  textbook model.
+- **Anything about a sensing receiver.** Illumination only.
+- **Hardware.** Nothing was measured; the SDR equipment of the group is not used by this study.
+- **Independent review of the revised code and of the results** — pending (task C3-6).
+
+## 5. Mutation trial
+
+`scripts/c3_mutation_trial.py` applies 22 deliberate errors, one at a time, to a temporary copy of the
+package and runs the tests named for each (the repository is never modified).
+
+- First run (22 Dec 2026, after the model revision): **17 of 22 caught, 5 survived.** The survivors were
+  gaps in the tests, not errors in the code:
+
+  | Survivor | Gap | Test added or tightened |
+  |---|---|---|
+  | wrong exponent of the correlation in the terms of order two and higher | no test reached those terms with enough weight | `pa: test_hard_limiter_cross_correlation_matches_its_closed_form` (closed form of the hard limiter) |
+  | leakage ratio takes the better side | the definition itself was never tested | `waveform: test_leakage_ratio_definition_on_a_signal_with_known_spectrum` |
+  | adjacent channel twice as wide | same | same test |
+  | DC load computed from the mean power | only its use was tested | `evaluate: test_dc_load_is_the_mean_output_envelope` |
+  | DC cap in the solver on the mean-power law | the test only asked that the cap is not exceeded | `designs: test_dc_cap_is_respected_and_costs_illumination` now requires the cap to bind |
+
+- After these four tests: **22 of 22 caught** (each former survivor re-run against the new tests).
+- What the trial does not cover: the experiment and report scripts, the scenario and link-budget modules
+  (covered by a hand calculation and the 3GPP reproduction instead), and errors that change nothing the tests
+  measure. Twenty-two mutations are a sample, not a proof.

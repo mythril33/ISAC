@@ -138,3 +138,20 @@ def test_scenario_rejects_an_amplifier_that_is_not_normalised():
     arr = UPA(2, 2)
     with pytest.raises(ValueError, match="normalised"):
         Scenario(arr, np.zeros((1, 2)), np.ones(1), np.array([[0.1, 0.0]]), pa.Rapp(2.0, gain=3.0))
+
+
+def test_dc_load_is_the_mean_output_envelope():
+    """Class-B law: the DC load follows E|y|, not the output power and not its square root."""
+    amp = pa.Rapp(p=2.0)
+    scn = _scenario(amp, n_sense=0)
+    w = np.full((16, 3), 1.0 / np.sqrt(3.0) + 0j)  # every element driven at the saturation power
+    ev = evaluate(scn, w)
+    np.testing.assert_allclose(ev.p_in, 1.0)
+    envelope = float(pa.mean_envelope(amp, np.asarray(1.0)))
+    assert ev.dc_load == pytest.approx(envelope, rel=1e-9)
+    assert ev.dc_load_rms == pytest.approx(float(np.sqrt(ev.p_out[0])), rel=1e-9)
+    # Monte Carlo of one element, and the ordering E|y|^2 < E|y| < sqrt(E|y|^2) below saturation
+    rng = np.random.default_rng(5)
+    x = (rng.standard_normal(400_000) + 1j * rng.standard_normal(400_000)) / np.sqrt(2)
+    assert ev.dc_load == pytest.approx(float(np.mean(np.abs(pa.amplify(amp, x)))), abs=2e-3)
+    assert ev.p_out[0] + 0.05 < ev.dc_load < ev.dc_load_rms - 0.02

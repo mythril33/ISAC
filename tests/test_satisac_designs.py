@@ -140,6 +140,10 @@ def test_dc_cap_is_respected_and_costs_illumination():
     assert capped.feasible
     ev = evaluate(scn, capped.w)
     assert ev.dc_load <= 0.6 * (1 + 1e-3)
+    # the cap binds, and it binds on the envelope law (a cap on the mean-power law, which is
+    # larger for a Gaussian signal, would stop about 6 % earlier)
+    assert ev.dc_load >= 0.6 * (1 - 5e-3)
+    assert ev.dc_load_rms > 0.6 * 1.03
     assert evaluate(scn, free.w).dc_load > 0.6
     assert capped.value < free.value
 

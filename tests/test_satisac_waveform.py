@@ -137,3 +137,26 @@ def test_leakage_ratio_falls_with_the_drive_and_the_compliant_drive_meets_the_li
         assert waveform.aclr_db(y, 8, 0.25) == pytest.approx(24.0, abs=0.01)
     # a limit that is never reached returns the upper end of the search
     assert waveform.compliant_drive(pa.Linear(), 24.0, hi_db=10.0) == pytest.approx(10.0)
+
+
+def test_leakage_ratio_definition_on_a_signal_with_known_spectrum():
+    """Tones of known power in the channel, in each adjacent channel and beyond them."""
+    sps, rolloff, n = 8, 0.25, 800  # bin spacing 0.01 symbol rates; channel edge at 0.625
+    t = np.arange(n) / sps
+
+    def tone(f, power):
+        return np.sqrt(power) * np.exp(2j * np.pi * f * t)
+
+    # 1 in the channel, 1e-2 in the upper and 1e-3 in the lower adjacent channel, 0.1 beyond both
+    wave = tone(0.1, 1.0) + tone(0.9, 1e-2) + tone(-1.2, 1e-3) + tone(2.5, 0.1) + tone(-3.0, 0.1)
+    assert waveform.aclr_db(wave, sps, rolloff) == pytest.approx(20.0, abs=1e-6)
+    # the worse side decides, whichever it is
+    assert waveform.aclr_db(np.conj(wave), sps, rolloff) == pytest.approx(20.0, abs=1e-6)
+    # rows add in power: a second element that radiates only in the channel raises the ratio
+    both = np.stack([wave, tone(-0.3, 1.0)])
+    assert waveform.aclr_db(both, sps, rolloff) == pytest.approx(20.0 + 10 * np.log10(2), abs=1e-6)
+    # edges: a tone just inside the channel counts as wanted, just outside as leakage
+    edge = tone(0.1, 1.0) + tone(0.62, 1.0) + tone(0.63, 1e-2) + tone(1.87, 1e-2) + tone(1.88, 1.0)
+    assert waveform.aclr_db(edge, sps, rolloff) == pytest.approx(10 * np.log10(2 / 2e-2), abs=1e-6)
+    with pytest.raises(ValueError):
+        waveform.aclr_db(wave[::4], 2, rolloff)

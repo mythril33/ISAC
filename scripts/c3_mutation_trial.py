@@ -1,0 +1,241 @@
+"""Mutation trial for ``src/satisac``: do the tests notice deliberate errors?
+
+One error at a time is applied to a temporary COPY of the package and the tests named for it
+are run against that copy. A mutation that no test notices ("SURVIVED") points to a gap in the
+tests, not to an error in the code. The repository itself is never modified.
+
+    uv run python scripts/c3_mutation_trial.py            # all mutations (about ten minutes)
+    uv run python scripts/c3_mutation_trial.py pa-05,wf-01  # selected ones
+"""
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+P = "src/satisac/pa.py"
+M = "src/satisac/metrics.py"
+B = "src/satisac/designs/backoff.py"
+C = "src/satisac/designs/constant_envelope.py"
+W = "src/satisac/waveform.py"
+S = "src/satisac/study.py"
+E = "src/satisac/evaluate.py"
+F = "src/satisac/designs/firstorder.py"
+
+
+def T(*names):
+    return [f"tests/test_satisac_{x}.py" for x in names]
+
+
+# (name, file, text to replace, replacement, tests to run)
+MUT = [
+    (
+        "pa-01 series normalisation",
+        P,
+        "/ np.sqrt(np.arange(qmax + 1) + 1.0)",
+        "/ np.sqrt(np.arange(qmax + 1) + 2.0)",
+        T("pa"),
+    ),
+    (
+        "pa-02 distortion term conjugated",
+        P,
+        "xp.conj(alpha[q])[None, :]) * rho * power",
+        "xp.conj(alpha[q])[None, :]) * xp.conj(rho) * power",
+        T("pa", "evaluate"),
+    ),
+    (
+        "pa-03 tail power dropped",
+        P,
+        "missing = xp.maximum(output_power(amp, p, order, xp) - captured, 0.0)",
+        "missing = 0.0 * captured",
+        T("pa"),
+    ),
+    (
+        "pa-04 envelope quadrature weight",
+        P,
+        "roots_genlaguerre(order, 0.5)",
+        "roots_genlaguerre(order, 0.0)",
+        T("pa"),
+    ),
+    (
+        "pa-05 wrong power of |rho|",
+        P,
+        "        power = power * abs2\n",
+        "        power = power * xp.sqrt(abs2)\n",
+        T("pa", "evaluate"),
+    ),
+    (
+        "me-01 sensing streams not counted as interference",
+        M,
+        "interference = xp.sum(power, axis=1) - signal",
+        "interference = xp.sum(power[:, :k], axis=1) - signal",
+        T("evaluate", "designs"),
+    ),
+    (
+        "me-02 distortion at the users halved",
+        M,
+        "distortion = xp.real(xp.sum((hh @ c_d) * xp.conj(hh), axis=1))",
+        "distortion = 0.5 * xp.real(xp.sum((hh @ c_d) * xp.conj(hh), axis=1))",
+        T("evaluate", "waveform"),
+    ),
+    (
+        "bo-01 drive bisection inverted",
+        B,
+        "linear_part_power(amp, np.maximum(mid, 1e-30), order) < target",
+        "linear_part_power(amp, np.maximum(mid, 1e-30), order) > target",
+        T("designs"),
+    ),
+    (
+        "bo-02 drive compensation uses total output power",
+        B,
+        "    return p * np.abs(pa.bussgang_gain(amp, p, order=order)) ** 2",
+        "    return pa.output_power(amp, p, order)",
+        T("designs"),
+    ),
+    (
+        "bo-03 target check loosened",
+        B,
+        "np.all(ev.sindr >= gamma_target * (1 - rel_tol))",
+        "np.all(ev.sindr >= gamma_target * 0.5)",
+        T("designs", "study"),
+    ),
+    (
+        "bo-04 unreachable rows reported as reachable",
+        B,
+        "bool(np.all(target <= top * (1 + 1e-9)))",
+        "True",
+        T("designs", "study"),
+    ),
+    (
+        "bo-05 refinement keeps the failing margin",
+        B,
+        '                if row["meets_target"]:\n                    hi, hi_row = mid, row',
+        '                if not row["meets_target"]:\n                    hi, hi_row = mid, row',
+        T("designs"),
+    ),
+    ("ce-01 noise left out of the block error", C, "axis=1) + n_sym\n", "axis=1)\n", T("designs")),
+    (
+        "ce-02 pooled residual without noise",
+        C,
+        "(np.mean(np.abs(resid) ** 2, axis=1) + 1.0)",
+        "(np.mean(np.abs(resid) ** 2, axis=1))",
+        T("designs", "study"),
+    ),
+    (
+        "ce-03 later blocks choose their own scaling",
+        C,
+        "solve_constant_envelope(scn, gamma, n_symbols, rng, gain=first.gain, **kwargs)",
+        "solve_constant_envelope(scn, gamma, n_symbols, rng, **kwargs)",
+        T("designs"),
+    ),
+    (
+        "ce-04 cross term sign in the block error",
+        C,
+        "sym_energy - 2.0 * scaling * cross",
+        "sym_energy + 2.0 * scaling * cross",
+        T("designs"),
+    ),
+    (
+        "wf-01 leakage ratio uses the better side",
+        W,
+        "inside / max(upper, lower, 1e-300)",
+        "inside / max(min(upper, lower), 1e-300)",
+        T("waveform", "study"),
+    ),
+    (
+        "wf-02 adjacent channel twice as wide",
+        W,
+        "(f > width / 2) & (f <= 1.5 * width)",
+        "(f > width / 2) & (f <= 2.5 * width)",
+        T("waveform", "study"),
+    ),
+    (
+        "wf-03 compliant drive returns the violating side",
+        W,
+        "    return float(10.0 ** (lo / 10.0))",
+        "    return float(10.0 ** ((hi + 1.0) / 10.0))",
+        T("waveform", "study"),
+    ),
+    (
+        "st-01 D1c bound uses the Gaussian power only",
+        S,
+        "max(p_out, a_out**2))",
+        "p_out)",
+        T("study"),
+    ),
+    (
+        "ev-01 DC load is the mean power",
+        E,
+        "return float(np.mean(self.envelope))",
+        "return float(np.mean(self.p_out))",
+        T("evaluate", "designs"),
+    ),
+    (
+        "fo-01 DC cap constraint uses the mean power law",
+        F,
+        "jnp.mean(pa.mean_envelope(amp, p_in + 1e-12, order, jnp))",
+        "jnp.mean(jnp.sqrt(pa.output_power(amp, p_in + 1e-12, order, jnp)))",
+        T("designs"),
+    ),
+]
+
+
+def main(argv=None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    only = argv[0].split(",") if argv else None
+    env = dict(
+        os.environ,
+        OMP_NUM_THREADS="1",
+        OPENBLAS_NUM_THREADS="1",
+        XLA_FLAGS="--xla_cpu_multi_thread_eigen=false intra_op_parallelism_threads=1",
+    )
+    caught = total = 0
+    for name, rel, old, new, tests in MUT:
+        if only and name.split()[0] not in only:
+            continue
+        total += 1
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            skip = shutil.ignore_patterns("__pycache__")
+            shutil.copytree(REPO / "src", work / "src", ignore=skip)
+            shutil.copytree(REPO / "tests", work / "tests", ignore=skip)
+            shutil.copy(REPO / "pyproject.toml", work / "pyproject.toml")
+            text = (work / rel).read_text()
+            if text.count(old) != 1:
+                print(f"NOT APPLIED  {name} ({text.count(old)} matches; update this script)")
+                continue
+            (work / rel).write_text(text.replace(old, new))
+            e = dict(env, PYTHONPATH=str(work / "src"))
+            where = subprocess.run(
+                [sys.executable, "-c", "import satisac; print(satisac.__file__)"],
+                cwd=work,
+                env=e,
+                capture_output=True,
+                text=True,
+                check=True,
+            )
+            if str(work) not in where.stdout:
+                raise RuntimeError("the tests would not import the mutated copy")
+            t0 = time.time()
+            run = subprocess.run(
+                [sys.executable, "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", *tests],
+                cwd=work,
+                env=e,
+                capture_output=True,
+                text=True,
+            )
+            failed = [ln for ln in run.stdout.splitlines() if ln.startswith(("FAILED", "ERROR"))]
+            status = "CAUGHT  " if run.returncode != 0 else "SURVIVED"
+            caught += run.returncode != 0
+            by = failed[0].split("::")[-1] if failed else ""
+            print(f"{status}  {name}  [{time.time() - t0:.0f} s]  {by}", flush=True)
+    print(f"caught {caught} of {total}")
+    return 0 if caught == total else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

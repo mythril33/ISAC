@@ -166,3 +166,23 @@ def test_mean_envelope_matches_closed_form_and_monte_carlo():
         assert float(pa.mean_envelope(amp, np.asarray(value))) == pytest.approx(mc, rel=3e-3)
     # Jensen: the mean envelope is below the root of the mean power
     assert np.all(pa.mean_envelope(amp, p) < np.sqrt(pa.output_power(amp, p)))
+
+
+def test_hard_limiter_cross_correlation_matches_its_closed_form():
+    """All orders of the series at once: a heavily overdriven limiter is a hard limiter, whose
+    output cross-correlation for circular Gaussian inputs is (pi/4) rho 2F1(1/2, 1/2; 2; |rho|^2).
+
+    The terms with q >= 2 carry |rho|^(2q); at |rho| = 0.9 they add 0.04 to a value of 0.82, so a
+    wrong exponent is far outside the tolerance (which is set by the quadrature at this drive).
+    """
+    from scipy.special import hyp2f1
+
+    amp = pa.SoftLimiter()
+    for rho in (0.3, 0.7 * np.exp(0.9j), 0.9 * np.exp(-2.0j)):
+        r_x = 300.0 * np.array([[1.0, rho], [np.conj(rho), 1.0]])
+        r_y, _, _ = pa.output_covariance(amp, r_x, qmax=40, order=96, tail="none")
+        exact = np.pi / 4 * rho * hyp2f1(0.5, 0.5, 2.0, abs(rho) ** 2)
+        assert abs(r_y[0, 1] - exact) < 2.5e-3
+        first_two = np.pi / 4 * rho * (1.0 + abs(rho) ** 2 / 8)
+        if abs(rho) > 0.8:
+            assert abs(exact - first_two) > 0.03  # the higher orders matter in this case
