@@ -1,0 +1,185 @@
+"""Designs D0-D4: agreement between independent solvers, bounds, and limiting cases."""
+
+import numpy as np
+import pytest
+
+from satisac import pa
+from satisac.array import UPA
+from satisac.designs.backoff import best_backoff
+from satisac.designs.certificate import dual_bound
+from satisac.designs.constant_envelope import (
+    check_through_amplifier,
+    saturated_amplitude,
+    solve_constant_envelope,
+)
+from satisac.designs.firstorder import solve_first_order
+from satisac.designs.sdr import solve_sdr
+from satisac.evaluate import evaluate, evaluate_monte_carlo
+from satisac.scenario import Scenario
+
+GAMMA = 10 ** (5 / 10)
+
+
+def _scenario(amp=None, close=False):
+    """4x4 array, three users (two 0.6 beamwidths apart if ``close``), one sensing direction."""
+    arr = UPA(4, 4)
+    bw = arr.beamwidth_u()[0]
+    sep = 0.6 if close else 1.3
+    users = np.array([[0.0, 0.0], [sep * bw, 0.0], [-0.9 * bw, 1.2 * bw]])
+    target = np.array([[0.5 * bw, -0.8 * bw]])
+    return Scenario(
+        arr, users, np.full(3, 100.0 / arr.n**2), target, amp or pa.Rapp(2.0), n_sense=2
+    )
+
+
+def _linear_sinr(scn, w):
+    """Textbook SINR of a linear precoder with ideal amplifiers, not using the package code."""
+    rx = np.abs(scn.hh @ w) ** 2
+    signal = np.array([rx[k, k] for k in range(scn.k)])
+    return signal / (rx.sum(axis=1) - signal + 1.0)
+
+
+@pytest.mark.parametrize("hardware", ["total", "per_element"])
+def test_first_order_solver_agrees_with_the_semidefinite_program(hardware):
+    scn = _scenario(close=True)
+    ref = solve_sdr(scn, GAMMA, hardware)
+    res = solve_first_order(scn, GAMMA, hardware)
+    assert ref.feasible and res.feasible
+    assert res.value == pytest.approx(ref.value, rel=2e-4)
+    # both precoders meet the constraints they were designed for
+    for w in (ref.w, res.w):
+        assert np.all(_linear_sinr(scn, w) >= GAMMA * (1 - 1e-3))
+        p = np.sum(np.abs(w) ** 2, axis=1)
+        limit = p.sum() / scn.n if hardware == "total" else p.max()
+        assert limit <= 1.0 + 1e-3
+        gain = np.sum(np.abs(scn.a_target.conj() @ w) ** 2, axis=1).min()
+        assert gain == pytest.approx(ref.value, rel=2e-3)
+
+
+@pytest.mark.parametrize("hardware", ["total", "per_element"])
+def test_dual_certificate_closes_the_gap(hardware):
+    scn = _scenario(close=True)
+    res = solve_first_order(scn, GAMMA, hardware)
+    bound, info = dual_bound(scn, res.w, GAMMA, hardware)
+    assert bound >= res.value * (1 - 1e-9)
+    assert bound == pytest.approx(res.value, rel=1e-5)
+    assert np.all(info["lambda"] >= 0) and np.all(info["mu"] >= 0)
+    assert info["nu"].sum() == pytest.approx(1.0)
+
+
+def test_dual_bound_is_valid_for_a_poor_precoder():
+    """Weak duality: the bound holds whatever precoder the multipliers are fitted to."""
+    scn = _scenario()
+    best = solve_first_order(scn, GAMMA, "per_element").value
+    w = np.random.default_rng(5).normal(size=(scn.n, scn.n_streams)) * 0.2 + 0j
+    bound, _ = dual_bound(scn, w, GAMMA, "per_element")
+    assert bound >= best * (1 - 1e-6)
+
+
+def test_per_element_limit_costs_nothing_for_separated_beams_and_little_for_close_ones():
+    for close, max_loss_db in ((False, 0.05), (True, 1.0)):
+        scn = _scenario(close=close)
+        d0 = solve_first_order(scn, GAMMA, "total").value
+        d1 = solve_first_order(scn, GAMMA, "per_element").value
+        assert d1 <= d0 * (1 + 1e-6)
+        assert 10 * np.log10(d0 / d1) <= max_loss_db
+
+
+def test_one_beam_limit():
+    """User and sensing direction coincide, slack target: every design is the full beam."""
+    arr = UPA(4, 4)
+    u = np.array([[0.1, -0.05]])
+    scn = Scenario(arr, u, np.array([1.0]), u, pa.Rapp(2.0), n_sense=1)
+    full = arr.n**2
+    for hardware in ("total", "per_element"):
+        assert solve_first_order(scn, 1.0, hardware).value == pytest.approx(full, rel=1e-5)
+    ce = solve_constant_envelope(scn, 1.0, 64, np.random.default_rng(0), a_out=1.0)
+    assert ce.sensing_gain == pytest.approx(full, rel=1e-4)
+
+
+def test_amplifier_aware_design_is_feasible_and_below_the_per_element_bound():
+    scn = _scenario(close=True)
+    d1 = solve_first_order(scn, GAMMA, "per_element")
+    d3 = solve_first_order(scn, GAMMA, "amplifier", w0=d1.w)
+    assert d3.feasible
+    ev = evaluate(scn, d3.w)
+    assert np.all(ev.sindr >= GAMMA * (1 - 1e-3))
+    assert ev.sensing_gain == pytest.approx(d3.value, rel=2e-3)
+    assert ev.sensing_gain <= d1.value * (1 + 1e-6)
+    assert np.all(ev.p_in <= 10.0 * (1 + 1e-3))
+    # the achieved numbers hold in a time-domain simulation of the amplifiers
+    mc = evaluate_monte_carlo(scn, d3.w, 200_000, np.random.default_rng(11))
+    np.testing.assert_allclose(mc.sindr, ev.sindr, rtol=0.03)
+    np.testing.assert_allclose(mc.illum_total, ev.illum_total, rtol=0.03)
+
+
+def test_upper_bound_construction_of_proposition_1():
+    """[B W, C_d^(1/2)] is per-element feasible with the same SINDR and illumination."""
+    scn = _scenario(close=True)
+    d3 = solve_first_order(scn, GAMMA, "amplifier")
+    ev = evaluate(scn, d3.w)
+    vals, vecs = np.linalg.eigh(ev.c_d)
+    root = vecs * np.sqrt(np.clip(vals, 0.0, None))
+    w_eq = np.concatenate([ev.b[:, None] * d3.w, root], axis=1)
+    assert np.sum(np.abs(w_eq) ** 2, axis=1).max() <= 1.0 + 1e-9
+    np.testing.assert_allclose(_linear_sinr(scn, w_eq), ev.sindr, rtol=1e-8)
+    gain = np.sum(np.abs(scn.a_target.conj() @ w_eq) ** 2, axis=1)
+    np.testing.assert_allclose(gain, ev.illum_total, rtol=1e-8)
+
+
+def test_dc_cap_is_respected_and_costs_illumination():
+    scn = _scenario()
+    free = solve_first_order(scn, GAMMA, "amplifier")
+    capped = solve_first_order(scn, GAMMA, "amplifier", dc_cap=0.6)
+    assert capped.feasible
+    ev = evaluate(scn, capped.w)
+    assert ev.dc_load <= 0.6 * (1 + 1e-3)
+    assert evaluate(scn, free.w).dc_load > 0.6
+    assert capped.value < free.value
+
+
+def test_back_off_search_returns_an_operating_point_that_meets_the_target():
+    scn = _scenario()
+    best, ev, table = best_backoff(scn, GAMMA, ibo_grid_db=(-6.0, 3.0), margin_grid_db=(0.0, 2.0))
+    assert best is not None and len(table) == 4
+    assert np.all(ev.sindr >= GAMMA * (1 - 1e-4))
+    d1 = solve_first_order(scn, GAMMA, "per_element").value
+    d3 = solve_first_order(scn, GAMMA, "amplifier", w0=best.w)
+    assert ev.sensing_gain <= d1 * (1 + 1e-6)
+    assert d3.value >= ev.sensing_gain * (1 - 1e-3)  # started from D2, D3 cannot do worse
+
+
+def test_constant_envelope_block_metrics_and_bound():
+    scn = _scenario()
+    d1 = solve_first_order(scn, GAMMA, "per_element")
+    a_out = saturated_amplitude(scn.amp)
+    ce = solve_constant_envelope(scn, GAMMA, 128, np.random.default_rng(2), w_init=d1.w)
+    assert ce.info["feasible"]
+    assert ce.a_out == pytest.approx(a_out)
+    np.testing.assert_allclose(np.abs(ce.y), a_out, rtol=1e-12)
+    assert check_through_amplifier(scn, ce) < 1e-9
+    # independent recomputation of the block SINDR by least squares on the received block
+    rx = scn.hh @ ce.y
+    for k in range(scn.k):
+        s = ce.symbols[k]
+        c = np.vdot(s, rx[k]) / np.vdot(s, s).real
+        noise = np.mean(np.abs(rx[k] - c * s) ** 2) + 1.0
+        assert ce.sindr[k] == pytest.approx(abs(c) ** 2 * np.mean(np.abs(s) ** 2) / noise, rel=1e-9)
+    assert np.all(ce.sindr >= GAMMA * (1 - 1e-3))
+    # bounded by the per-element design at the same per-element power
+    assert ce.sensing_gain <= d1.value * (1 + 1e-6)
+    # equivalent linear model: same per-element power, illumination and SINDR
+    g, c_e = ce.equivalent_linear()
+    r = g @ g.conj().T + c_e
+    np.testing.assert_allclose(np.real(np.diagonal(r)), a_out**2, rtol=1e-9)
+    illum = np.real(np.einsum("ti,ij,tj->t", scn.a_target.conj(), r, scn.a_target))
+    np.testing.assert_allclose(illum, ce.illum_total, rtol=1e-9)
+    signal = np.abs(np.einsum("ki,ik->k", scn.hh, g)) ** 2
+    total = np.real(np.einsum("ki,ij,kj->k", scn.hh, r, scn.hh.conj()))
+    np.testing.assert_allclose(signal / (total - signal + 1.0), ce.sindr, rtol=1e-8)
+
+
+def test_infeasible_target_is_reported():
+    scn = _scenario(close=True)
+    res = solve_first_order(scn, 1e4, "per_element", outer_iters=15)
+    assert not res.feasible

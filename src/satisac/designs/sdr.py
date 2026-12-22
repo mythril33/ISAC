@@ -24,7 +24,7 @@ from .common import DesignResult, sensing_factor
 
 
 def _reduction_basis(scn: Scenario) -> np.ndarray:
-    """Orthonormal basis of span{h_k, a_t}; with a total-power constraint an optimal R lies in it."""
+    """Orthonormal basis of span{h_k, a_t}; under total power an optimal R lies in it."""
     vecs = np.concatenate([scn.hh.conj(), scn.a_target], axis=0).T  # (N, K + T)
     u, s, _ = np.linalg.svd(vecs, full_matrices=False)
     return u[:, s > 1e-10 * s[0]]
@@ -105,7 +105,9 @@ def solve_sdr(
     w = np.concatenate([np.stack(cols, axis=1), basis @ f], axis=1)
     info["sensing_rank"] = f.shape[1]
     info["user_rank_ratio"] = [
-        float(np.linalg.eigvalsh(wk.value)[-2] / np.linalg.eigvalsh(wk.value)[-1]) if r_dim > 1 else 0.0
+        float(np.linalg.eigvalsh(wk.value)[-2] / np.linalg.eigvalsh(wk.value)[-1])
+        if r_dim > 1
+        else 0.0
         for wk in w_users
     ]
     return DesignResult(f"sdr-{power}", w, True, float(tau.value) * scale, info)

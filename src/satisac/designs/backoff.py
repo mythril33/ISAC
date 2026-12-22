@@ -18,7 +18,9 @@ def design_with_backoff(
 ) -> DesignResult:
     """Linear-amplifier design with the power limit ``ibo_db`` below saturation."""
     p_elem = 10.0 ** (-ibo_db / 10.0)
-    res = solve_first_order(scn, gamma_design, hardware, p_elem=p_elem, name=f"D2-{hardware}", **kwargs)
+    res = solve_first_order(
+        scn, gamma_design, hardware, p_elem=p_elem, name=f"D2-{hardware}", **kwargs
+    )
     res.info["ibo_db"] = ibo_db
     return res
 
@@ -43,12 +45,18 @@ def best_backoff(
     best, best_ev, table = None, None, []
     for ibo_db in ibo_grid_db:
         for margin_db in margin_grid_db:
-            res = design_with_backoff(scn, gamma_target * 10 ** (margin_db / 10), ibo_db, hardware, **kwargs)
+            res = design_with_backoff(
+                scn, gamma_target * 10 ** (margin_db / 10), ibo_db, hardware, **kwargs
+            )
             row = {"ibo_db": float(ibo_db), "margin_db": float(margin_db), "designed": res.feasible}
             if res.feasible:
                 ev = evaluate(scn, res.w)
                 ok = bool(np.all(ev.sindr >= gamma_target * (1 - rel_tol)))
-                row |= {"meets_target": ok, "sensing_gain": ev.sensing_gain, "min_sindr": float(ev.sindr.min())}
+                row |= {
+                    "meets_target": ok,
+                    "sensing_gain": ev.sensing_gain,
+                    "min_sindr": float(ev.sindr.min()),
+                }
                 if ok and (best_ev is None or ev.sensing_gain > best_ev.sensing_gain):
                     best, best_ev = res, ev
             table.append(row)

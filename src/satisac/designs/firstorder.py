@@ -1,4 +1,4 @@
-"""First-order designs: augmented Lagrangian over the precoder, gradients by automatic differentiation.
+"""First-order designs: augmented Lagrangian over the precoder with automatic differentiation.
 
 One solver covers three hardware models:
 
@@ -59,17 +59,27 @@ def _model(w, hh, a_t, amp, hardware: str, qmax: int, order: int):
     sindr = signal / (jnp.sum(power, axis=1) - signal + dist + 1.0)
     illum = jnp.real(jnp.sum(jnp.conj(a_t) * (a_t @ r_y.T), axis=1))
     illum_lin = jnp.real(jnp.sum(jnp.conj(a_t) * (a_t @ r_lin.T), axis=1))
-    return sindr, illum, illum_lin, p_in
+    return sindr, illum, illum_lin, p_in, jnp.real(jnp.diagonal(r_y))
 
 
 @lru_cache(maxsize=64)
-def _compiled(amp, hardware: str, form: str, sensing_part: str, qmax: int, order: int, n: int, s: int):
+def _compiled(
+    amp,
+    hardware: str,
+    form: str,
+    sensing_part: str,
+    dc: bool,
+    qmax: int,
+    order: int,
+    n: int,
+    s: int,
+):
     """Jitted augmented Lagrangian (value and gradient) and constraint function."""
 
-    def constraints(x, hh, a_t, log_gamma, sens_min, p_lim, scale):
+    def constraints(x, hh, a_t, log_gamma, sens_min, p_lim, scale, dc_cap):
         w = (x[: n * s] + 1j * x[n * s : 2 * n * s]).reshape(n, s)
         tau = x[-1]
-        sindr, illum, illum_lin, p_in = _model(w, hh, a_t, amp, hardware, qmax, order)
+        sindr, illum, illum_lin, p_in, p_out = _model(w, hh, a_t, amp, hardware, qmax, order)
         sens = (illum if sensing_part == "total" else illum_lin) / scale
         comm = jnp.log(sindr)
         if form == "sensing":
@@ -80,6 +90,8 @@ def _compiled(amp, hardware: str, form: str, sensing_part: str, qmax: int, order
             g.append(p_in / p_lim - 1.0)
         elif hardware == "total":
             g.append(jnp.atleast_1d(jnp.sum(p_in) / (n * p_lim) - 1.0))
+        if dc:  # class-B law: DC power of an element is proportional to sqrt(output power)
+            g.append(jnp.atleast_1d(jnp.mean(jnp.sqrt(p_out + 1e-12)) / dc_cap - 1.0))
         return jnp.concatenate(g)
 
     def lagrangian(x, lam, rho, *data):
@@ -98,9 +110,11 @@ def solve_first_order(
     sensing_min: float = 0.0,
     sensing_part: str = "total",
     p_drive_max: float = 10.0,
+    dc_cap: float | None = None,
     w0: np.ndarray | None = None,
     n_sense: int | None = None,
     tol: float = 1e-5,
+    value_tol: float = 1e-6,
     outer_iters: int = 40,
     inner_iters: int = 400,
     rho0: float = 10.0,
@@ -111,7 +125,9 @@ def solve_first_order(
     """Augmented-Lagrangian design; see the module docstring.
 
     ``tol`` is the largest constraint violation accepted: SINDR targets are met within a factor
-    ``exp(tol)`` and power limits within a relative ``tol``.
+    ``exp(tol)`` and power limits within a relative ``tol``. ``dc_cap`` (optional) limits the mean
+    over the elements of ``sqrt(output power / p_sat)``, which is the DC power of the array relative
+    to all elements at saturation under the class-B law.
     """
     if hardware not in ("amplifier", "per_element", "total"):
         raise ValueError("hardware must be 'amplifier', 'per_element' or 'total'")
@@ -137,8 +153,18 @@ def solve_first_order(
         else jnp.log(jnp.broadcast_to(jnp.asarray(gamma, dtype=float), (scn.k,)))
     )
     p_lim = float(p_drive_max if hardware == "amplifier" else p_elem)
-    data = (jnp.asarray(scn.hh), jnp.asarray(scn.a_target), log_gamma, float(sensing_min), p_lim, scale)
-    value_and_grad, constraints = _compiled(scn.amp, hardware, form, sensing_part, qmax, order, n, s)
+    data = (
+        jnp.asarray(scn.hh),
+        jnp.asarray(scn.a_target),
+        log_gamma,
+        float(sensing_min),
+        p_lim,
+        scale,
+        float(1.0 if dc_cap is None else dc_cap),
+    )
+    value_and_grad, constraints = _compiled(
+        scn.amp, hardware, form, sensing_part, dc_cap is not None, qmax, order, n, s
+    )
 
     def fun(x, lam, rho):
         v, g = value_and_grad(jnp.asarray(x), lam, rho, *data)
@@ -156,7 +182,9 @@ def solve_first_order(
     violation = np.inf
     history = []
     n_eval = 0
-    for outer in range(outer_iters):
+    n_outer = 0
+    for _ in range(outer_iters):
+        n_outer += 1
         res = minimize(
             fun,
             x,
@@ -171,8 +199,10 @@ def solve_first_order(
         new_violation = float(np.max(np.maximum(g, 0.0)))
         lam = jnp.maximum(0.0, lam + rho * jnp.asarray(g))
         history.append((float(x[-1]), new_violation, rho))
-        converged = new_violation <= tol and len(history) > 1 and abs(history[-1][0] - history[-2][0]) <= 1e-7 * (
-            1.0 + abs(history[-1][0])
+        converged = (
+            new_violation <= tol
+            and len(history) > 1
+            and abs(history[-1][0] - history[-2][0]) <= value_tol * (1.0 + abs(history[-1][0]))
         )
         if converged:
             violation = new_violation
@@ -189,12 +219,13 @@ def solve_first_order(
         "sensing_part": sensing_part,
         "violation": violation,
         "tolerance": tol,
-        "outer_iterations": outer + 1,
+        "outer_iterations": n_outer,
         "evaluations": n_eval,
         "seconds": time.perf_counter() - start,
         "rho": rho,
         "p_elem": p_elem,
         "p_drive_max": p_drive_max,
+        "dc_cap": dc_cap,
     }
     label = name or {"amplifier": "D3", "per_element": "D1-fo", "total": "D0-fo"}[hardware]
     return DesignResult(label, w, violation <= 10 * tol, value, info)

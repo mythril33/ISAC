@@ -50,6 +50,11 @@ class Evaluation:
         return float(np.min(self.illum_linear))
 
     @property
+    def dc_load(self) -> float:
+        """DC power relative to all elements at saturation (class-B law): mean of sqrt(p_out)."""
+        return float(np.mean(np.sqrt(self.p_out)))
+
+    @property
     def ibo_db(self) -> np.ndarray:
         """Input back-off per element in dB (relative to the saturation input power)."""
         return -10.0 * np.log10(self.p_in)

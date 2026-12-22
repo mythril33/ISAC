@@ -64,16 +64,21 @@ class ConstantEnvelopeResult:
         return float(np.min(self.illum_total))
 
     def equivalent_linear(self) -> tuple[np.ndarray, np.ndarray]:
-        """``(g, c_e)`` with ``y = g s + e``, ``g = E[y s^H]`` and ``c_e`` the covariance of ``e``.
+        """``(g, c_e)`` with block covariance ``y y^H / L = g g^H + c_e`` exactly.
 
-        The linear-amplifier precoder ``[g, c_e**0.5]`` has the same per-element powers, the same
-        illumination and at least the same SINDR as this block; it is how the upper bound by
-        the per-element design applies to constant-envelope transmission.
+        ``g`` is the least-squares regression of the block on the user symbols, times the
+        square root of their sample covariance, and ``c_e`` is the covariance of the residual.
+        The linear-amplifier precoder ``[g, c_e**0.5]`` has the same per-element powers and the
+        same illumination as this block, and the same SINDR when the user symbols are exactly
+        uncorrelated over the block; this is how the upper bound by the per-element design
+        applies to constant-envelope transmission.
         """
         n_sym = self.y.shape[1]
-        g = self.y @ self.symbols.conj().T / n_sym
-        e = self.y - g @ self.symbols
-        return g, e @ e.conj().T / n_sym
+        cov = self.symbols @ self.symbols.conj().T / n_sym
+        coef = np.linalg.solve(cov.T, (self.y @ self.symbols.conj().T / n_sym).T).T
+        e = self.y - coef @ self.symbols
+        vals, vecs = np.linalg.eigh(cov)
+        return coef @ (vecs * np.sqrt(vals)) @ vecs.conj().T, e @ e.conj().T / n_sym
 
 
 def _block_metrics(theta, hh, a_t, symbols, a_out):
@@ -119,10 +124,12 @@ def solve_constant_envelope(
     rng: np.random.Generator | None = None,
     a_out: float | None = None,
     w_init: np.ndarray | None = None,
+    orthogonal: bool = True,
     sensing_min: float = 0.0,
     tol: float = 1e-5,
+    value_tol: float = 1e-5,
     outer_iters: int = 30,
-    inner_iters: int = 300,
+    inner_iters: int = 200,
     rho0: float = 10.0,
 ) -> ConstantEnvelopeResult:
     """Design a constant-envelope block of ``n_symbols`` symbol vectors; see the module docstring.
@@ -130,6 +137,11 @@ def solve_constant_envelope(
     ``w_init`` (N x S, S >= K) is a linear precoder whose output phases start the search (the
     user symbols of the block are the first K of its input streams). Without it the search
     starts from the phases of the conjugate beams towards the users.
+
+    With ``orthogonal`` the Gaussian symbol streams of the block are orthogonalised, so that
+    the streams are exactly uncorrelated over the block; the block identities (equivalent linear
+    model, upper bound by the per-element design) then hold exactly instead of up to a term of
+    order streams / n_symbols.
     """
     rng = np.random.default_rng(0) if rng is None else rng
     if a_out is None:
@@ -138,8 +150,15 @@ def solve_constant_envelope(
     if w_init is None:
         w_init = scn.array.steering(scn.user_u).T
     n_streams = w_init.shape[1]
-    s_all = rng.standard_normal((n_streams, n_symbols)) + 1j * rng.standard_normal((n_streams, n_symbols))
+    s_all = rng.standard_normal((n_streams, n_symbols)) + 1j * rng.standard_normal(
+        (n_streams, n_symbols)
+    )
     s_all /= np.sqrt(2.0)
+    if (
+        orthogonal
+    ):  # rows exactly orthogonal with energy n_symbols each (needs n_symbols >= streams)
+        q, _ = np.linalg.qr(s_all.conj().T)
+        s_all = np.sqrt(n_symbols) * q.conj().T
     symbols = s_all[: scn.k]
     theta = np.angle(w_init @ s_all)
     shape = theta.shape
@@ -173,7 +192,9 @@ def solve_constant_envelope(
     previous_tau = np.inf
     n_eval = 0
     start = time.perf_counter()
-    for outer in range(outer_iters):
+    n_outer = 0
+    for _ in range(outer_iters):
+        n_outer += 1
         res = minimize(
             fun,
             z,
@@ -187,7 +208,7 @@ def solve_constant_envelope(
         g = np.asarray(constraints(jnp.asarray(z[:-1].reshape(shape)), z[-1], *data))
         new_violation = float(np.max(np.maximum(g, 0.0)))
         lam = jnp.maximum(0.0, lam + rho * jnp.asarray(g))
-        done = new_violation <= tol and abs(z[-1] - previous_tau) <= 1e-6 * (1.0 + abs(z[-1]))
+        done = new_violation <= tol and abs(z[-1] - previous_tau) <= value_tol * (1.0 + abs(z[-1]))
         previous_tau = z[-1]
         if done:
             violation = new_violation
@@ -209,11 +230,13 @@ def solve_constant_envelope(
         "violation": violation,
         "tolerance": tol,
         "feasible": violation <= 10 * tol,
-        "outer_iterations": outer + 1,
+        "outer_iterations": n_outer,
         "evaluations": n_eval,
         "seconds": time.perf_counter() - start,
     }
-    return ConstantEnvelopeResult(sindr, np.log2(1.0 + sindr), illum, float(a_out), gain, y, symbols, info)
+    return ConstantEnvelopeResult(
+        sindr, np.log2(1.0 + sindr), illum, float(a_out), gain, y, symbols, info
+    )
 
 
 def drive_for_amplitude(amp, a_out: float) -> float:
