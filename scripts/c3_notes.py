@@ -1,7 +1,8 @@
 """Write results/c3/RESULTS_NOTES.md: the Turkish interpretation of the C3 results.
 
-Every number is read from ``results/c3/summary.json`` and the result files next to it, through the
-same reader as the paper (``c3_paper.Results``); the sentences around the numbers are fixed text.
+The results are read from ``results/c3/summary.json`` and the result files next to it, through the
+same reader as the paper (``c3_paper.Results``). Sentences whose truth depends on the numbers are
+chosen from them; scenario values and values from the literature are typed by hand.
 Run after ``c3_report.py``.
 
     uv run python scripts/c3_notes.py [--results results/c3]
@@ -29,249 +30,573 @@ def sci(x: float) -> str:
     return f"{mant.replace('.', ',')} × 10^{int(exp)}".replace("-", "−")
 
 
-def rng(lo, hi, nd: int = 2, sign: bool = False) -> str:
-    return f"{t(lo, nd, sign)} ile {t(hi, nd, sign)}"
+def up(x: float, nd: int = 2) -> str:
+    """Rounded up, for "en çok" and "içinde"."""
+    return cp.at_most(x, nd).replace(".", ",")
 
 
-def three(g, sign: bool = False) -> str:
-    return f"{t(g[0], 2, sign)} / {t(g[1], 2, sign)} / {t(g[2], 2, sign)} dB"
+def rng(pair, nd: int = 2, sign: bool = False) -> str:
+    lo, hi = t(pair[0], nd, sign), t(pair[1], nd, sign)
+    return lo if lo == hi else f"{lo} ile {hi}"
 
 
-def notes(r: cp.Results, lim: dict) -> str:
-    s, m = r.summary, cp.MAIN
-    chk = s["checks"]
-    p2 = lim["p2"]
-    d3d2 = r.need(m, "D3 - D2")
-    d1gd2 = r.need(m, "D1g - D2")
-    d4d3 = r.need(m, "D4 - D3")
-    d4d3s = r.need(m, "D4 - D3, shaped")
-    d1cd4 = r.need(m, "D1c - D4")
-    perdc = r.need(m, "D4 - D3 per DC power, shaped")
-    lowmid = max(abs(v) for c in cp.LIMITED for v in r.need(c, "D3 - D2")[:2])
-    high = max(abs(v) for c in cp.LIMITED for v in r.need(c, "D3 - D2"))
-    g_mid = r.span(cp.LIMITED, "D1g - D2", 1)
-    g_high = r.span(cp.LIMITED, "D1g - D2", 2)
-    s_mid = r.span(cp.LIMITED, "D4 - D3, shaped", 1)
-    caps = r.front[m]["spec"].get("caps") or []
+def three(g: dict, sign: bool = False) -> str:
+    return " / ".join(t(g[k], 2, sign) for k in ("low", "middle", "high")) + " dB"
+
+
+def tr_case(case: str) -> str:
+    """Turkish name of a case."""
+    text = cp.CASE_TEXT.get(case, case).replace(" (main case)", "")
+    for a, b in (
+        ("no emission limit", "yayın sınırı yok"),
+        ("fixed terminals", "sabit terminaller"),
+        ("nadir cell", "nadir hücre"),
+        ("45° cell", "45° hücre"),
+        ("soft limiter", "yumuşak sınırlayıcı"),
+    ):
+        text = text.replace(a, b)
+    return text
+
+
+def _summary_text(r: cp.Results, lowmid: float, n: int) -> str:
+    m = cp.MAIN
+    d4s, d4c, s = r.need(m, "D4 - D3, shaped"), r.gap(m, "D4 - D2c, shaped"), cp.dc_signs(r, m)
+    text = (
+        "Yayın sınırı altında belirleyici olan, sinyal ailesinin yükselteçten çıkarmasına izin verilen "
+        "güçtür. Yükselteç modelini eniyilemeye katan doğrusal tasarım (D3), iyi ayarlanmış sıradan "
+        f"tasarıma (D2) göre düşük ve orta hızlarda en çok {up(lowmid)} dB kazandırıyor (hesaplanan {n} "
+        "yayın sınırlı durum). Sertifikalı bir üst sınır (D1g), iki tasarımın da ulaştığı hızlarda daha iyi "
+        "bir eniyileyicinin ne ekleyebileceğini gösteriyor; hız aralığının uzayıp uzamayacağı hakkında bir "
+        "şey söylemiyor. Sabit zarflı gönderim (D4) ana durumda darbe biçimlendirmeden sonra orta hızda "
+        f"yaklaşık {t(d4s['middle'], 1)} dB daha fazla aydınlatma veriyor. Darbe biçimlendirilmiş iki "
+        f"sinyalin izinli ortalama çıkış güçleri arasındaki oran da {rng(r.power(m)['shaped']['ratio_db'])} dB."
+    )
+    if d4c is not None:
+        text += (
+            " Kırpma ve süzme eklenmiş sıradan doğrusal tasarım (D2c) ana durumda ortak hız aralığının "
+            f"tamamında D4'e {up(cp.within(d4c))} dB içinde kalıyor"
+        )
+        others = [c for c in r.cases(cp.LIMITED, "D4 - D2c, shaped") if c != m]
+        if others:
+            v = r.span(others, "D4 - D2c, shaped", "middle")
+            text += f"; öbür {len(others)} durumda orta hızda D4 − D2c {rng(v, sign=True)} dB"
+        text += "."
+    if cp._opposite(s):
+        text += " Eşit DC güçte düşük ve orta hızlarda sonucun işareti, “eşit”in tanımına bağlı."
+    return text + " Sonuç başta umduğumuzdan zayıf."
+
+
+def _range_notes(r: cp.Results) -> list[str]:
+    """Definition of the common rate range, with what it leaves out."""
     out = [
-        "# C3 — Sonuçların yorumu",
-        "",
-        "> **Bu dosya nasıl üretildi.** Sayıların tamamı `scripts/c3_notes.py` tarafından "
-        "`results/c3/summary.json` dosyasından alınır; elle yazılmış sayı yoktur. Çevresindeki "
-        "cümleler asistanın yorumudur. Aday ve danışman bu yorumu henüz kontrol etmedi; bağımsız bir "
-        "inceleme de yapılamadı (`docs/c3/VALIDATION.md`, Bölüm 4).",
-        "",
-        "Tablolar ve şekiller: `RESULTS.md`. Tanımlar: `docs/c3/FORMULATION.md`. Sorular ve kontrol "
-        "listesi: `docs/c3/QUESTIONS.md`.",
-        "",
-        "Bütün farklar desibel cinsindendir ve **eşit en düşük kullanıcı hızında** algılama yönündeki "
-        "aydınlatma farkıdır. Üçlü değerler sırasıyla iki tasarımın birlikte ulaştığı en düşük, orta ve "
-        "en yüksek hız içindir. “Ana durum”: 8 × 8 dizi, dört elde taşınır kullanıcı, nadir hücre, Rapp "
-        "yükselteç (s = 2), 24 dB sızıntı sınırı.",
-        "",
-        "## 1. Tek paragrafta",
-        "",
-        "Yayın sınırı altında belirleyici olan ön kodlayıcının inceliği değil, sinyal ailesinin "
-        "yükselteçten çıkarmasına izin verilen güçtür. Yükselteç modelini eniyilemeye katan doğrusal "
-        f"tasarım (D3), iyi ayarlanmış sıradan tasarıma (D2) göre en çok {t(lowmid)} dB kazandırıyor "
-        "(düşük ve orta hız, sekiz durum) ve sertifikalı bir üst sınır (D1g) bunun eniyileyicinin değil "
-        "problemin özelliği olduğunu gösteriyor. Sabit zarflı gönderim (D4) darbe biçimlendirmeden "
-        f"sonra orta hızda yaklaşık {t(d4d3s[1], 1)} dB daha fazla aydınlatma veriyor; bu fark izinli "
-        f"çıkış gücü oranından ({t(p2['ratio_db'])} dB) geliyor ve sert kırpma ile süzme eklenmiş "
-        "sıradan bir doğrusal tasarım (D2c) düşük ve orta hızlarda aynı sonuca ulaşıyor. Eşit DC güçte "
-        "sonucun işareti, "
-        "“eşit”in tanımına bağlı. Sonuç başta umduğumuzdan zayıf, ama daha sağlam temelli.",
-        "",
-        "## 2. Bulgular",
-        "",
+        "Ortak hız aralığı: iki cephe, ikisinin de o hızda ya da altında saklanan bir noktasının bulunduğu "
+        "son hıza kadar karşılaştırılır. Oradan kısa cephenin son noktasına kadar uzun cephe yalnızca iki "
+        "nokta arasındaki kirişle bilinir; bu parça aralığa dahil değildir."
+    ]
+    side = {"at least": "en az ", "at most": "en çok ", "": ""}
+    beyond = cp.beyond_range(r)
+    if beyond:
+        items = []
+        for c, label, last in beyond:
+            value = cp.side_value(last).removeprefix(last["side"]).strip().replace(".", ",")
+            name = label.replace(" - ", " − ").replace(", shaped", ", darbe biçimlendirmeden sonra")
+            items.append(f"{name}, {tr_case(c)}: {side[last['side']]}{value}")
+        out.append(
+            "Uzun cephe bu kirişten okunursa, kısa cephenin son noktasındaki uzaklık şu karşılaştırmalarda "
+            "aralığın içindeki en büyük uzaklıktan fazla: "
+            + "; ".join(items)
+            + ". “En az” ve “en çok”, uzun cephe iki noktası arasında aşağı "
+            "büküldüğünde geçerlidir."
+        )
+    return out
+
+
+def _power_notes(r: cp.Results, lim: dict) -> list[str]:
+    p2, p3, shaped = lim["p2"], lim["p3"], r.power(cp.MAIN)["shaped"]
+    out = [
         "### B1. Aynı yayın sınırı iki sinyal ailesine farklı çıkış gücü bırakıyor",
         "",
         f"- Gauss benzeri sinyal (D2, D3): sürüş en çok {t(p2['drive_db'])} dB (doyma giriş gücüne göre); "
-        f"eleman başına çıkış gücü P_g = {t(p2['p_g'])} P_sat.",
-        f"- Sabit zarflı sinyal (D4): {t(p2['ce_obo_db'])} dB çıkış geri çekilmesi; P_c = {t(p2['p_c'])} "
-        "P_sat.",
-        f"- Oran: **{t(p2['ratio_db'])} dB**. Bu sayı yükseltecin, darbenin ve sınırın özelliğidir; ön "
-        "kodlayıcıya bağlı değildir.",
-        f"- Rapp s = 3 için: P_g = {t(lim['p3']['p_g'])}, P_c = {t(lim['p3']['p_c'])}, oran "
-        f"{t(lim['p3']['ratio_db'])} dB.",
-        "- Güven: bu sayılar zaman bölgesinde, darbe biçimlendirilmiş sinyalin sızıntı oranı ölçülerek "
-        "bulunur (`study.drive_limits`). Tek bir yükselteç ve bir spektrum ölçümüyle sınanabilecek "
-        "olan sayı budur (`QUESTIONS.md`, K7).",
+        f"eleman başına çıkış gücünün simge hızındaki tasarım değeri P_g = {t(p2['p_g'])} P_sat.",
+        f"- Sabit zarflı sinyal (D4): {t(p2['ce_obo_db'])} dB çıkış geri çekilmesi; simge hızındaki tasarım "
+        f"değeri P_c = {t(p2['p_c'])} P_sat.",
+        f"- Tasarım değerlerinin oranı {t(p2['ratio_db'])} dB. Bu değer zarfı her an sabit sayar; simge hızı "
+        "modelinin varsayımı budur.",
+        f"- Sızıntısı ölçülen darbe biçimlendirilmiş sinyallerin ortalama çıkış gücü doymaya göre "
+        f"{rng(shaped['gauss_db'])} dB (Gauss) ve {rng(shaped['ce_db'])} dB (simge anlarında sabit zarf). "
+        f"Oran: **{rng(shaped['ratio_db'])} dB**. Güç ölçerin göstereceği oran budur.",
+        "- İki oran aynı sinyallere ve aynı sürüşlere aittir. Yükseltecin, darbenin ve sınırın özelliğidir; "
+        "ön kodlayıcıya bağlı değildir.",
+        f"- Rapp s = 3 için tasarım değerleri: P_g = {t(p3['p_g'])}, P_c = {t(p3['p_c'])}, oran "
+        f"{t(p3['ratio_db'])} dB.",
+        "- Güven: sürüş sınırları zaman bölgesinde, darbe biçimlendirilmiş sinyalin sızıntı oranı ölçülerek "
+        "bulunur (`study.drive_limits`). Tek bir yükselteç ve bir spektrum ölçümüyle sınanabilecek olan, "
+        "darbe biçimlendirilmiş sinyallerin oranıdır (`QUESTIONS.md`, K7).",
         "",
-        "### B2. Yükselteç-farkında eniyileme kazandırmıyor; üst sınır da yer bırakmıyor (Soru 1)",
+    ]
+    return out
+
+
+def _linear_notes(r: cp.Results, cases: list, lowmid: float) -> list[str]:
+    m, chk = cp.MAIN, r.summary["checks"]
+    whole = max(cp.within(r.need(c, "D3 - D2")) for c in cases)
+    n_lim, bad = chk["d3_by_group"].get("emission limit", (0, 0))
+    n_all, bad_all = chk["d3_checked"], chk["d3_below_d2"]
+    bounds = r.cases(cp.LIMITED, "D1g - D2")
+    small = lowmid < 0.05
+    head = (
+        "Yükselteç-farkında eniyileme düşük ve orta hızlarda kazandırmıyor"
+        if small
+        else "Yükselteç-farkında eniyilemenin kazancı"
+    )
+    out = [
+        f"### B2. {head} (Soru 1)",
         "",
-        f"- Ana durumda D3 − D2: {three(d3d2)}.",
-        f"- Sekiz yayın sınırlı durumda: düşük ve orta hızda en çok {t(lowmid)} dB, en yüksek hızda en "
-        f"çok {t(high)} dB. {chk['d3_checked']} noktanın hiçbirinde D3, D2'nin altında değil.",
-        f"- D1g − D2 (herhangi bir Gauss sinyalli doğrusal tasarımın kazanabileceği en büyük pay): ana "
-        f"durumda {three(d1gd2)}; sekiz durumda orta hızda {rng(*g_mid)} dB, en yüksek hızda "
-        f"{rng(*g_high)} dB.",
-        "- Yorum: 24 dB sızıntı sınırını tutan sürüşte yükselteç Gauss sinyali o kadar az bozuyor ki, "
-        "bozulmayı yok sayıp geri çekilmesini ve payını iyi seçen tasarım neredeyse hiçbir şey "
-        "kaybetmiyor. Yüksek hız ucundaki büyük değerler bir cephenin bittiği yeri gösterir, tipik "
-        "kazancı değil.",
+        f"- Ana durumda D3 − D2: {three(r.need(m, 'D3 - D2'), True)}.",
+        f"- {len(cases)} yayın sınırlı durumda: düşük ve orta hızda en çok {up(lowmid)} dB, ortak hız "
+        f"aralığının tamamında en çok {up(whole)} dB.",
+        f"- D3'ün D2'nin altında kaldığı nokta sayısı: bu durumlarda {n_lim} noktada {bad}; saklanan bütün "
+        f"karşılaştırmalarda (DC sınırı, yayın sınırı olmayan durumlar ve sınır taraması dahil) {n_all} "
+        f"noktada {bad_all}.",
+        "- D1g − D2 (aynı sürüş sınırıyla, Gauss sinyalli bir doğrusal tasarımın iki tasarımın da ulaştığı "
+        f"hızlarda kazanabileceği en büyük pay): ana durumda {three(r.need(m, 'D1g - D2'))}; "
+        f"{len(bounds)} durumda orta hızda {rng(r.span(bounds, 'D1g - D2', 'middle'))} dB, farkın en büyük "
+        f"olduğu hızda {rng(r.span(bounds, 'D1g - D2', 'max'))} dB.",
+    ]
+    missing, proven = r.missing_d2(cases)
+    if missing:
+        out.append(
+            f"- Bu durumlarda {missing} hedefte D3 noktası var, D2 araması nokta bulamadı. Bunların {proven} "
+            "tanesinde hedef, D2'nin kendi ulaştığı en büyük ortak SINDR değerinin altında; yani eksik nokta "
+            "aramanın hatasıdır, D2'nin özelliği değil. Bu hedefler karşılaştırmanın dışındadır."
+        )
+    cov = r.summary.get("coverage", {}).get(m, {}).get("D2")
+    if cov and cov["uncovered_to_db"] > cov["uncovered_from_db"]:
+        end = t(cov["uncovered_to_db"], 1)
+        out.append(
+            f"- Karşılaştırmanın kapsamadığı aralık: ana durumda D1g, D2'nin son noktasından "
+            f"({t(cov['uncovered_from_db'], 1)} dB SINDR) sonra "
+            + (f"{end} dB'ye kadar" if cov["to_is_max_min"] else f"en az {end} dB'ye kadar")
+            + " tasarım veriyor. Daha uzun bir hız aralığı bu sınırla dışlanmıyor."
+        )
+    if small:
+        out.append(
+            "- Yorum: 24 dB sızıntı sınırını tutan sürüşte yükselteç Gauss sinyali o kadar az bozuyor ki, "
+            "bozulmayı yok sayıp geri çekilmesini ve payını iyi seçen tasarım düşük ve orta hızlarda neredeyse "
+            "hiçbir şey kaybetmiyor. Yüksek hız ucundaki değerler bir cephenin bittiği yeri gösterir, tipik "
+            "kazancı değil."
+        )
+    out += [
         "- Güven: D1g bir önermeye (Önerme 1) dayanır ve her noktada ikili sertifikayla denetlenir "
-        f"(en büyük ikili boşluk {sci(chk['certificate_gap_db_max'])} dB; {chk['gauss_bound_checked']} "
-        f"noktada {chk['gauss_bound_violations']} ihlal).",
+        f"(ikili boşluk {sci(chk['certificate_gap_db_min'])} ile {sci(chk['certificate_gap_db_max'])} dB "
+        f"arasında; DC sınırı olmayan {chk['gauss_bound_checked']} noktada {chk['gauss_bound_violations']} "
+        "ihlal).",
         "",
-        "### B3. Sabit zarf üstte; üstünlüğü izinli güç oranı kadar (Soru 2, simge hızı)",
+    ]
+    return out
+
+
+def _envelope_notes(r: cp.Results, lim: dict, cases: list) -> list[str]:
+    m = cp.MAIN
+    d4, d4s, design = r.need(m, "D4 - D3"), r.need(m, "D4 - D3, shaped"), lim["p2"]["ratio_db"]
+    ahead = min(r.need(c, "D4 - D3")["min"] for c in cases) > 0
+    line = f"- Ana durumda, simge hızında D4 − D3: {three(d4, True)}."
+    if abs(d4["low"] - design) < 0.05:
+        line += (
+            f" En düşük hızdaki değer, tasarım değerlerinin oranına ({t(design)} dB) "
+            f"{up(abs(d4['low'] - design))} dB içinde eşit."
+        )
+    return [
+        "### B3. "
+        + (
+            "Sabit zarf doğrusal tasarımın üstünde (Soru 2)"
+            if ahead
+            else "Sabit zarf her hızda üstte değil (Soru 2)"
+        ),
         "",
-        f"- Ana durumda D4 − D3: {three(d4d3, True)}. En düşük hızdaki değer izinli güç oranına "
-        f"({t(p2['ratio_db'])} dB) eşit.",
-        f"- D4'ün kendi üst sınırına uzaklığı (D1c − D4): {three(d1cd4)}.",
-        f"- Darbe biçimlendirmeden sonra D4 − D3: {three(d4d3s, True)}; sekiz durumda orta hızda "
-        f"{rng(*s_mid, sign=True)} dB. Biçimlendirme sabit zarflı simge dizisine zarf dalgalanması "
-        "kazandırdığı için üstünlüğün bir kısmı gidiyor.",
+        line,
+        f"- D4'ün kendi üst sınırına uzaklığı (D1c − D4): {three(r.need(m, 'D1c - D4'))}.",
+        f"- Darbe biçimlendirmeden sonra D4 − D3: {three(d4s, True)}; {len(cases)} durumda orta hızda "
+        f"{rng(r.span(cases, 'D4 - D3, shaped', 'middle'), sign=True)} dB. Karşılaştırılacak oran, darbe "
+        f"biçimlendirilmiş sinyallerin güç oranıdır ({rng(r.power(m)['shaped']['ratio_db'])} dB). Simge hızı "
+        "modeli sabit zarflı sinyalin gücünü yalnızca simge anlarındaki değeriyle sayar; ölçümde beklenecek "
+        "olan ikinci değerdir.",
         "- Bedeli: blok başına dışbükey olmayan eniyileme, bloğun bütün simgelerini önceden bilme, "
         "CP-OFDM ile uyumsuzluk, aynı donanımda daha yüksek DC tüketimi.",
         "",
     ]
 
-    d2c = r.gap(m, "D2c - D3, shaped")
-    out += ["### B4. Kırpma ve süzme eklenmiş doğrusal tasarım (D2c)", ""]
-    if d2c is None:
-        out += ["- D2c saklanan sonuçlarda yok.", ""]
-    else:
-        d4c = r.need(m, "D4 - D2c, shaped")
-        cases = [c for c in cp.LIMITED if r.gap(c, "D2c - D3, shaped") is not None]
-        up = r.span(cases, "D2c - D3, shaped", 1)
-        left = r.span(cases, "D4 - D2c, shaped", 1)
-        fx = r.need(cp.FIXED, "D4 - D2c, shaped")
-        fm = r.d2c_facts(m)
-        facts = [r.d2c_facts(c) for c in cases]
-        leaky, total = sum(x["n_leaky"] for x in facts), sum(x["n"] for x in facts)
-        worst = min(x["worst_aclr"] for x in facts)
-        lo, hi = (t(v, 1) for v in fm["papr_hardest"])
-        papr = f"yaklaşık {lo}" if lo == hi else f"{lo}–{hi}"
-        cp.claim(max(abs(v) for v in d4c) < 0.5, "D2c and D4 are close in the main case")
-        cp.claim(
-            fx[0] < 0.5 and fx[2] > 1.0, "with fixed terminals D2c follows D4 only at low rates"
-        )
-        cp.claim(2 * fm["n_hardest"] > fm["n"], "the search mostly picks the hardest clip level")
-        cp.claim(
-            all(x["leaky_at_low_end"] for x in facts), "non-compliant D2c points are at the low end"
-        )
-        out += [
-            f"- Ana durumda D2c − D3 (dalga biçimi düzeyinde): {three(d2c, True)}.",
-            f"- Ana durumda D4 − D2c: {three(d4c, True)}. **İki cephe birbirine "
-            f"{t(max(abs(v) for v in d4c))} dB içinde.**",
-            f"- D2c'nin hesaplandığı {len(cases)} yayın sınırlı durumda orta hızda: D2c − D3 "
-            f"{rng(*up, sign=True)} dB; D4 − D2c {rng(*left, sign=True)} dB.",
-            f"- Sabit terminallerle (cephe yüksek hızlara uzanıyor) D4 − D2c: {three(fx, True)}. D2c "
-            "düşük hızda D4'ü izliyor, yüksek hızda düz doğrusal tasarıma dönüyor.",
-            f"- Neden: arama ana durumun {fm['n']} noktasından {fm['n_hardest']} tanesinde ızgarasındaki en "
-            f"sert kırpma düzeyini seçiyor (etkin değerin {t(-cp.CLIP_GRID_MIN_DB, 0)} dB altı). "
-            f"Süzmeden sonra tepe-ortalama oranı {papr} dB olan bir sinyal kalıyor: doğrusal ön kodlayıcının "
-            "sinyalinin fazı, neredeyse sabit zarfla. Yani hiçbir eniyileme yapmadan elde edilmiş kaba "
-            "bir sabit zarflı gönderim. Düşük SINDR hedefleri kırpma bozulmasını kaldırıyor; yüksek "
-            "hedefler kaldırmıyor.",
-            "- Yorum: sabit zarfın adil rakibi D2 değil, tepe azaltması yapılmış doğrusal tasarımdır. Bu "
-            "bulgu B2'yi tamamlıyor: yalnızca D3'ün yükselteç farkındalığı değil, D4'ün blok düzeyindeki "
-            "eniyilemesi de, sert kırpma ve süzmenin verdiğinin üstüne az şey ekliyor. Belirleyici olan "
-            "zarfın biçimi ve onun izin verdiği çıkış gücü.",
-            "- Üç uyarı. (1) En sert kırpma düzeyi arama ızgarasının kenarıdır; D2c kırpmanın "
-            "yapabileceğinin alt kestirimidir. Ana durumun beş hedefinde ızgarayı −12 dB'ye kadar "
-            "genişleten ayrı bir deneme aydınlatmayı 0,10–0,24 dB artırdı (şekillere girmedi; "
-            "`VALIDATION.md` Bölüm 3). (2) D2c üç parametreli bir ızgara aramasıdır; bir simge "
-            "bloğunda kabul edilir, başka bir blokta ölçülüp raporlanır. Raporlama bloğunda "
-            f"{total} D2c noktasından {leaky} tanesi sızıntı sınırını {t(cp.ACLR_TOL_DB, 1)} dB'den fazla "
-            f"kaçırıyor (en kötü değer {t(worst, 1)} dB); hepsi düşük hız ucunda. Bu yüzden düşük hız "
-            "ucundaki farklar D2c lehine biraz iyimser. (3) Karşılaştırma hedefte değil, ulaşılan "
-            "hızdadır: raporlama bloğunda SINDR hedefini kaçıran nokta ulaştığı hızda çizilir.",
-            "- Bakılacak yer: `RESULTS.md`, “Operating points chosen for D2c” tabloları ve "
-            "`fig_fronts_shaped.png` (içi boş işaretler sınırı kaçıran noktalardır).",
-            "",
-        ]
 
-    out += ["### B5. Eşit DC güçte işaret tanıma bağlı", ""]
-    for cap in caps:
-        a = r.need(m, f"D4 - D3 at DC {cap:g}")
-        b = r.need(m, f"D3 - D2 at DC {cap:g}")
+def _clipping_notes(r: cp.Results) -> list[str]:
+    m = cp.MAIN
+    out = ["### B4. Kırpma ve süzme eklenmiş doğrusal tasarım (D2c)", ""]
+    d2c, d4c = r.gap(m, "D2c - D3, shaped"), r.gap(m, "D4 - D2c, shaped")
+    if d2c is None or d4c is None:
+        return [*out, "- D2c saklanan sonuçlarda yok.", ""]
+    cases = r.cases(cp.LIMITED, "D4 - D2c, shaped")
+    out += [
+        f"- Ana durumda D2c − D3 (dalga biçimi düzeyinde): {three(d2c, True)}.",
+        f"- Ana durumda D4 − D2c: {three(d4c, True)}. Ortak hız aralığının tamamında en küçük "
+        f"{t(d4c['min'], 2, True)}, en büyük {t(d4c['max'], 2, True)} dB. **İki cephe birbirine "
+        f"{up(cp.within(d4c))} dB içinde.**",
+        f"- D2c'nin hesaplandığı {len(cases)} yayın sınırlı durumda orta hızda: D2c − D3 "
+        f"{rng(r.span(cases, 'D2c - D3, shaped', 'middle'), sign=True)} dB; D4 − D2c "
+        f"{rng(r.span(cases, 'D4 - D2c, shaped', 'middle'), sign=True)} dB.",
+    ]
+    for c in cases:
+        if c != m:
+            g = r.need(c, "D4 - D2c, shaped")
+            out.append(
+                f"- {tr_case(c)}: D4 − D2c {three(g, True)}; ortak aralıkta en büyük {t(g['max'], 2, True)} dB."
+            )
+    fm, facts = r.d2c(m), [r.d2c(c) for c in cases]
+    if fm.get("n_hardest"):
+        text = (
+            f"- Aramanın seçimi: ana durumun {fm['n']} noktasından {fm['n_hardest']} tanesinde ızgaradaki en "
+            f"sert kırpma düzeyi (etkin değerin {t(-fm['hardest_clip_db'], 0)} dB altı). Süzmeden sonra "
+            f"tepe-ortalama oranı {rng(fm['papr_hardest'], 1)} dB olan bir sinyal kalıyor: doğrusal ön "
+            "kodlayıcının sinyalinin fazı, neredeyse sabit zarfla. Düşük SINDR hedefleri kırpma bozulmasını "
+            "kaldırıyor."
+        )
+        out.append(text)
+    if cp.within(d4c) < 0.5:
         out.append(
-            f"- Yükselteçler sabit, ortalama DC yükü en çok {t(cap, 2)}: D4 − D3 = {three(a, True)}; "
-            f"D3 − D2 orta hızda {t(b[1], 2, True)} dB."
+            "- Yorum: sabit zarfın adil rakibi D2 değil, tepe azaltması yapılmış doğrusal tasarımdır. Ana "
+            "durumda D4'ün blok düzeyindeki eniyilemesi, kırpma ve süzmenin verdiğinin üstüne az şey ekliyor. "
+            "Bu, ana durum için söylenebilir; öbür durumların farkı yukarıdadır."
+        )
+    else:
+        out.append(
+            "- Yorum: sabit zarfın adil rakibi D2 değil, tepe azaltması yapılmış doğrusal tasarımdır."
+        )
+    total, leaky = sum(x["n"] for x in facts), sum(x["n_leaky"] for x in facts)
+    hard, high, low, drive = (
+        sum(x.get(k, 0) for x in facts)
+        for k in ("n_hardest", "n_margin_high", "n_margin_low", "n_drive_edge")
+    )
+    missed = sum(x["n_sindr_missed"] for x in facts)
+    v = cp.d2c_validation(facts)
+    warn = []
+    if hard or high:
+        line = (
+            f"Bu durumların {total} D2c noktasından {hard} tanesi en sert kırpma düzeyinde, {high} tanesi en "
+            "büyük tasarım payında, yani arama aralığının ucunda; D2c kırpmanın yapabileceğinin alt "
+            "kestirimidir."
+        )
+        if not v["two_block"]:
+            line += " Izgarayı genişleten ayrı deneme: `VALIDATION.md`, Bölüm 3."
+        warn.append(line)
+    if low or drive:
+        warn.append(
+            f"{total} D2c noktasından {low} tanesi aramanın en küçük tasarım payında, {drive} tanesi sürüş "
+            "aralığının bir ucunda."
+        )
+    if v["two_block"]:
+        text = (
+            "D2c tasarım payı, kırpma düzeyi ve sürüş üzerinde bir aramadır. Arama bir simge bloğunda "
+            "yapılır; nokta ikinci bir blokta kabul edilir ve o ikinci bloktan raporlanır, yani raporlanan "
+            f"blok seçime katılır. {v['two_block']} noktadan {v['passed']} tanesi ikinci blokta geçti"
+        )
+        if v["passed"] < v["two_block"]:
+            text += f"; doğrulanmamış {v['two_block'] - v['passed']} nokta, arama bloğunun en iyi noktasıdır"
+        if v["n"] > v["two_block"]:
+            text += (
+                f"; {v['n'] - v['two_block']} nokta ise bir blokta seçildi ve bağımsız bir bloktan "
+                "raporlandı"
+            )
+        text += "."
+    else:
+        text = (
+            "D2c üç parametreli bir ızgara aramasıdır; bir simge bloğunda kabul edilir, başka bir blokta "
+            "ölçülüp raporlanır."
+        )
+    text += (
+        f" Raporlama bloğunda {total} noktadan {leaky} tanesi sızıntı sınırını "
+        f"{t(cp.ACLR_TOL_DB, 1)} dB'den fazla kaçırıyor, {missed} tanesi SINDR hedefini kaçırıyor."
+    )
+    d4 = r.summary.get("leakage", {}).get("designs", {}).get("D4")
+    if d4 and d4["missed"]:
+        text += f" D4'te de {d4['points']} noktadan {d4['missed']} tanesi sızıntı sınırını o kadar kaçırıyor."
+    warn.append(text)
+    warn.append(
+        "Karşılaştırma hedefte değil, ulaşılan hızdadır: SINDR hedefini kaçıran nokta ulaştığı hızda çizilir."
+    )
+    change = r.summary.get("d2c_block_change_db_max")
+    if change:
+        warn.append(
+            f"Bir D2c noktasının aydınlatması bloktan bloğa {up(change)} dB'ye kadar değişiyor; bu "
+            "büyüklükteki farklar ayırt edilemez."
         )
     out += [
-        f"- Birim DC güç başına aydınlatma (yükselteç tasarıma göre boyutlanır), darbe "
-        f"biçimlendirmeden sonra: D4 − D3 = {three(perdc, True)}.",
+        "- Uyarılar. " + " ".join(f"({i}) {w}" for i, w in enumerate(warn, 1)),
+        "- Bakılacak yer: `RESULTS.md`, D2c için seçilen çalışma noktaları ve arama sağlığı tabloları; "
+        f"`fig_fronts_shaped.png` (içi boş işaret: sızıntı oranı sınırın {t(cp.ACLR_TOL_DB, 1)} dB'den fazla "
+        "altında).",
+        "",
     ]
-    pd2c = r.gap(m, "D4 - D2c per DC power, shaped")
-    if pd2c is not None:
-        out.append(f"- Aynı ölçütte D4 − D2c = {three(pd2c, True)}.")
-    out += [
-        "- Yorum: B sınıfı yasada DC güç zarfın ortalamasını, yayılan güç karesinin ortalamasını "
-        "izler; aynı DC güçte dalgalı zarf daha çok güç yayar. Sabit donanımda DC sınırı sabit zarfı "
-        "geri çeker; yükselteç yeniden boyutlandırılabiliyorsa sabit zarf öne geçer. İkinci ölçüt "
-        "yalnızca kullanıcı bağlantıları alıcı gürültüsüyle sınırlı değilken tamdır.",
+    return out
+
+
+def _dc_notes(r: cp.Results) -> list[str]:
+    m = cp.MAIN
+    s = cp.dc_signs(r, m)
+    title = (
+        "Eşit DC güçte, düşük ve orta hızlarda, işaret tanıma bağlı"
+        if cp._opposite(s)
+        else "Eşit DC güç"
+    )
+    out = [f"### B5. {title}", ""]
+    for cap in r.front[m]["spec"].get("caps") or []:
+        for level, tail in (("simge hızı", ""), ("darbe biçimlendirmeden sonra", ", shaped")):
+            a, b = (
+                r.gap(m, f"D4 - D3 at DC {cap:g}{tail}"),
+                r.gap(m, f"D3 - D2 at DC {cap:g}{tail}"),
+            )
+            if a is None:
+                continue
+            line = f"- Yükselteçler sabit, ortalama DC yükü en çok {t(cap)}, {level}: D4 − D3 = {three(a, True)}"
+            if b is not None:
+                line += f"; D3 − D2 orta hızda {t(b['middle'], 2, True)} dB"
+            out.append(line + ".")
+        d = r.gap(m, f"D2c - D3 at DC {cap:g}, shaped")
+        out.append(
+            f"- Aynı DC sınırında D2c − D3 (dalga biçimi düzeyinde): {three(d, True)}."
+            if d
+            else f"- DC yükü {t(cap)} için D2c karşılaştırması yok: arama yeterli sayıda kabul edilebilir nokta "
+            "bulamadı. Bu, kırpma hakkında bir şey söylemez."
+        )
+    unit = r.gap(m, "D4 - D3 per unit DC power, shaped")
+    if unit and s["low"] and s["middle"]:
+        resized = r.need(m, "D4 - D3 resized, noise-limited, shaped")
+
+        def two(g):
+            return f"{t(g['low'], 2, True)} / {t(g['middle'], 2, True)} dB"
+
+        out += [
+            f"- Birim DC güç başına aydınlatma, darbe biçimlendirmeden sonra, düşük / orta hız: D4 − D3 = "
+            f"{two(unit)}.",
+            f"- Yükselteçler yeniden boyutlanırsa, gürültüyle sınırlı bağlantı için kestirim, düşük / orta "
+            f"hız: D4 − D3 = {two(resized)}.",
+            "- Birinci ölçüt yalnızca aydınlatmayı ölçekler; yeniden boyutlanmış yükselteç karşılaştırması "
+            "değildir. İkincisi kullanıcıların SINDR değerini de aynı oranda ölçekler. Buradaki bağlantılar ne "
+            "yalnız gürültüyle ne yalnız girişimle sınırlı; gerçek değer ikisinin arasındadır. Hız arttıkça "
+            "ikisi ayrışıyor; yüksek hız için ne değer ne işaret veriyoruz. Bunun için yeniden boyutlanmış "
+            "yükselteçlerle bir tasarım koşusu gerekir.",
+        ]
+    out.append(
+        "- Yorum: B sınıfı yasada DC güç zarfın ortalamasını, yayılan güç karesinin ortalamasını izler; aynı "
+        "DC güçte dalgalı zarf daha çok güç yayar."
+    )
+    if cp._opposite(s):
+        out.append(
+            "- Sabit donanımda DC sınırı sabit zarfı geri çekiyor; yükselteç yeniden boyutlandırılabiliyorsa "
+            "sabit zarf düşük ve orta hızlarda önde."
+        )
+    return [
+        *out,
         "- Hangi tanımın geçerli olduğu bir faydalı yük sorusudur: `QUESTIONS.md`, K3.",
         "",
     ]
 
-    lims = s.get("limits")
-    if lims:
-        sweep = json.loads((r.root / "data" / "limits.json").read_text())
-        labels = [None if a is None else float(a) for a in sweep["aclr_db"]]
-        g = max(sweep["gamma_db"])
-        d2, d3, d4 = (lims[f"{n}@{g:g}"] for n in ("D2", "D3", "D4"))
-        i0, i24 = labels.index(None), labels.index(24.0)
-        lost2 = [f"{a:g}" for a, y in zip(labels, d2, strict=True) if a is not None and y is None]
-        lost3 = [f"{a:g}" for a, y in zip(labels, d3, strict=True) if a is not None and y is None]
-        fn, ff = r.need(cp.FREE[0], "D3 - D2"), r.need(cp.FREE[1], "D3 - D2")
-        gn, gf = r.need(cp.FREE[0], "D1g - D2"), r.need(cp.FREE[1], "D1g - D2")
-        out += [
-            "### B6. Sınır sıkılaştıkça sabit zarfın üstünlüğü büyüyor; sınır yokken D3 biraz kazanıyor",
-            "",
-            f"- SINDR hedefi {g:g} dB, ana durum: D4 − D3 sınır yokken {t(d4[i0] - d3[i0])} dB, 24 dB "
-            f"sınırında {t(d4[i24] - d3[i24])} dB.",
-            f"- D2 hedefi tutamıyor: {', '.join(lost2) or 'hiçbir sınırda'} dB. D3 tutamıyor: "
-            f"{', '.join(lost3) or 'hiçbir sınırda'} dB.",
-            f"- Yayın sınırı yokken D3 − D2: ana durumda {three(fn)}; sabit terminallerle {three(ff)}.",
-            f"- Aynı durumlarda D1g − D2 orta hızda {t(gn[1])} ve {t(gf[1])} dB, en yüksek hızda "
-            f"{t(gn[2])} ve {t(gf[2])} dB: sınır yer bırakıyor, D3 bunun azını kapatıyor. Nedeni bu "
-            "deneylerle ayırt edilemiyor: sınır yükselteç sert sürüldüğünde gevşek olabilir (bozulmayı "
-            "yok sayar) ya da D3 zayıf bir durağan noktada kalıyor olabilir.",
-            "",
-        ]
 
-    ts = s.get("time_sharing", {})
-    ts_max = max((g[0] for e in ts.values() for g in e.values() if g is not None), default=None)
-    rob = s.get("robustness", {})
-    td = max((v["model_vs_time_domain_sindr_db"] for v in rob.values()), default=None)
-    out += [
+def _limit_notes(r: cp.Results) -> list[str]:
+    s = r.summary
+    cells = s.get("limits_cells")
+    if not cells:
+        return []
+    sweep = json.loads((r.root / "data" / "limits.json").read_text())
+    labels = ["sınır yokken" if a is None else f"{a:g} dB sınırında" for a in sweep["aclr_db"]]
+    g = max(sweep["gamma_db"])
+    d3, d4 = (s["limits"][f"{n}@{g:g}"] for n in ("D3", "D4"))
+    gain = [
+        (x, b - a)
+        for x, a, b in zip(labels, d3, d4, strict=True)
+        if a is not None and b is not None
+    ]
+    v = [x for _, x in gain]
+    rising = len(v) > 1 and all(b > a for a, b in zip(v, v[1:], strict=False))
+    out = [
+        "### B6. "
+        + (
+            "Sınır sıkılaştıkça sabit zarfın üstünlüğü büyüyor"
+            if rising
+            else "Yayın sınırının taranması"
+        ),
+        "",
+        f"- SINDR hedefi {g:g} dB, ana durum, simge hızı: D4 − D3 "
+        + ", ".join(f"{x} {t(y, 2, True)} dB" for x, y in gain)
+        + ".",
+    ]
+    for d in ("D2", "D3"):
+        row = cells[f"{d}@{g:g}"]
+        lost = [x for x, c in zip(labels, row, strict=True) if c == cp.NOT_FOUND]
+        none = [x for x, c in zip(labels, row, strict=True) if c == "–"]
+        if none:
+            out.append(
+                f"- {d}: {', '.join(none)} üst sınırın da tasarımı yok; bu hedef ulaşılamaz."
+            )
+        if lost:
+            out.append(
+                f"- {d}: {', '.join(lost)} arama nokta bulamadı, ama üst sınır noktaya izin veriyor. Bu, "
+                f"{d}'nin hedefi tutamadığını göstermez."
+            )
+    for c in r.cases(cp.FREE, "D1g - D2"):
+        a, b = r.need(c, "D3 - D2"), r.need(c, "D1g - D2")
+        out.append(
+            f"- {tr_case(c)}: D3 − D2 {three(a, True)}, ortak aralıkta en çok {up(a['max'])} dB; D1g − D2 orta "
+            f"hızda {t(b['middle'])}, en çok {up(b['max'])} dB."
+        )
+    if r.cases(cp.FREE, "D1g - D2"):
+        out.append(
+            "- Yayın sınırı yokken D1g ile D2 arasında kalan yerin ne kadarının gerçek olduğu bu deneylerle "
+            "ayırt edilemiyor: sınır yükselteç sert sürüldüğünde gevşek olabilir (bozulmayı yok sayar) ya da "
+            "D3 zayıf bir durağan noktada kalıyor olabilir."
+        )
+    return [*out, ""]
+
+
+def _answers(r: cp.Results, cases: list, lowmid: float) -> list[str]:
+    m = cp.MAIN
+    bounds = r.cases(cp.LIMITED, "D1g - D2")
+    mid = r.span(bounds, "D1g - D2", "middle")[1]
+    free = [r.need(c, "D3 - D2")["max"] for c in r.cases(cp.FREE, "D3 - D2")]
+    one = (
+        f"yayın sınırı altında, hesaplanan {len(cases)} durumda, düşük ve orta hızlarda en çok {up(lowmid)} "
+        f"dB; sertifikalı sınıra göre orta hızda en çok {up(mid)} dB kazanılabilir. Cephenin ucunda pay daha "
+        "büyük ve hız aralığının uzaması dışlanmıyor."
+    )
+    if free:
+        one += f" Yayın sınırı yokken D3 en çok {up(max(free))} dB kazandırıyor."
+    ahead = min(r.need(c, "D4 - D3")["min"] for c in cases) > 0
+    two = (
+        "aynı donanımda ve aynı yayın sınırında, hesaplanan durumlarda "
+        + ("evet" if ahead else "her hızda değil")
+        + f"; darbe biçimlendirmeden sonra ana durumda orta hızda "
+        f"{t(r.need(m, 'D4 - D3, shaped')['middle'], 2, True)} dB."
+    )
+    d4c = r.gap(m, "D4 - D2c, shaped")
+    if d4c is not None:
+        two += (
+            f" Kırpma ve süzme eklenmiş doğrusal tasarım ana durumda D4'e {up(cp.within(d4c))} dB içinde "
+            "kalıyor; öbür durumlarda fark hıza ve duruma bağlı (B4)."
+        )
+    if cp._opposite(cp.dc_signs(r, m)):
+        two += " Eşit DC güçte düşük ve orta hızlarda işaret tanıma bağlı; yüksek hızda işaret bilinmiyor (B5)."
+    return [
         "## 3. İki sorunun yanıtı",
         "",
-        "- **Soru 1** (yükselteç-farkında tasarım ne kazandırır?): yayın sınırı altında ölçülebilir "
-        "bir şey kazandırmıyor ve kazanabileceği pay sertifikalı bir sınırla küçük. Sınır yokken küçük "
-        "bir kazanç var.",
-        "- **Soru 2** (sabit zarf doğrusal tasarımdan iyi mi?): aynı donanımda ve aynı yayın sınırında "
-        "evet, izinli çıkış gücü oranı kadar; darbe biçimlendirmeden sonra biraz daha az. Ama sert "
-        "kırpma ve süzme eklenmiş doğrusal tasarım, SINDR hedefinin kırpma bozulmasına yer bıraktığı "
-        "her yerde aynı sonuca ulaşıyor (B4); eşit DC güçte ise işaret tanıma bağlı (B5).",
+        f"- **Soru 1** (yükselteç-farkında tasarım ne kazandırır?): {one}",
+        f"- **Soru 2** (sabit zarf doğrusal tasarımdan iyi mi?): {two}",
         "",
-        "## 4. Ne kadar güvenilir",
-        "",
-        f"- Saklanan {chk['points']} çalışma noktasının hepsi tutarlılık denetimlerinden geçiyor: "
-        f"{chk['bound_checked']} noktada D1c sınırının üstünde nokta yok; {chk['gauss_bound_checked']} "
-        f"noktada D1g sınırının üstünde nokta yok; çözücünün bulduğu D3 noktalarından ortak "
-        f"değerlendiricinin reddettiği {chk['d3_evaluator_rejections']}.",
     ]
-    if ts_max is not None:
-        out.append(
-            f"- Aynı tasarımın iki çalışma noktası arasında zaman paylaşımı hiçbir cephede "
-            f"{t(ts_max)} dB'den fazla kazandırmıyor."
+
+
+def _trust(r: cp.Results) -> list[str]:
+    s, chk = r.summary, r.summary["checks"]
+    health = s["search_health"]
+    n = health["counts"]
+    out = ["## 4. Ne kadar güvenilir", ""]
+    out.append(
+        f"- Saklanan çalışma noktası: {chk['points']}. Tutarsızlık sayısı: {chk['failures']}. DC sınırı olmayan "
+        f"{chk['bound_checked']} D2, D3 ve D4 noktası D1c ile, {chk['gauss_bound_checked']} D2 ve D3 noktası "
+        f"D1g ile karşılaştırıldı; sınırın üstünde kalan {chk['bound_violations'] + chk['gauss_bound_violations']}. "
+        f"DC sınırlı {chk['bound_loose_checked']} nokta ayrı sayıldı; orada sınır gevşektir, çünkü DC sınırını "
+        "bilmez."
+    )
+    out.append(
+        f"- Çözücünün bulduğu bütün noktaların ortak değerlendiricide reddedildiği D3 hedefi: "
+        f"{chk['d3_evaluator_rejections']} / {chk['d3_records']}."
+    )
+    missing = n["max-min"] + n["d3-d2"] + n["d2c-plain"]
+    out.append(
+        f"- Arama sağlığı (`RESULTS.md`): {health['entries']} kayıt. {missing} hedefte nokta eksik, oysa başka "
+        f"bir sonuç noktanın var olduğunu gösteriyor; {health['d2c_points']} D2c noktasından "
+        f"{n['d2c-miss']} tanesi raporlama bloğunda hedefi ya da sızıntı sınırını kaçırıyor; {n['edge']} tanesi "
+        "arama aralığının ucunda. Bunlar aramadan gelir, tasarımın özelliği sayılmaz."
+        + (
+            f" Ayrıca {n['d2-d3']} hedefte D3 noktası var, D2 noktası yok. Bu bir arama hatası olabilir, D2'nin "
+            "gerçek sınırı da olabilir; saklanan veriler ayırt etmiyor."
+            if n["d2-d3"]
+            else ""
         )
-    if td is not None:
+    )
+    judged = [
+        g
+        for e in s.get("time_sharing", {}).values()
+        for g in e.values()
+        if g is not None and g.get("gain_db") is not None
+    ]
+    if judged:
         out.append(
-            f"- Doğrusal tasarımların analitik SINDR değeri zaman bölgesi benzetimiyle {t(td)} dB "
-            "içinde örtüşüyor (iki çalışma noktası)."
+            f"- DC sınırı olmayan ve yeterince noktası bulunan {len(judged)} cephede, saklanan noktalarda, aynı "
+            f"tasarımın iki çalışma noktası arasında zaman paylaşımı en çok "
+            f"{up(max(g['gain_db'] for g in judged))} dB kazandırıyor."
         )
-    out += [
+    td = [v["model_vs_time_domain_sindr_db"] for v in s.get("robustness", {}).values()]
+    if td:
+        out.append(
+            f"- Doğrusal tasarımların analitik SINDR değeri zaman bölgesi benzetimiyle {up(max(td))} dB içinde "
+            f"örtüşüyor ({len(td)} çalışma noktası)."
+        )
+    return [
+        *out,
         "- Testler, kasıtlı hata denemesi ve D2 aramasının yoğun ızgarayla karşılaştırması: "
         "`docs/c3/VALIDATION.md`.",
         "- D3 ve D4 birkaç başlangıçtan bulunan durağan noktalardır; küresel en iyi oldukları "
-        "gösterilmedi. D3 için D1g, D4 için D1c daha iyi bir eniyileyicinin kazanabileceğini "
+        "gösterilmedi. D3 için D1g, D4 için D1c, aynı hızda daha iyi bir eniyileyicinin kazanabileceğini "
         "sınırlar.",
         "",
+    ]
+
+
+def notes(r: cp.Results, lim: dict) -> str:
+    m = cp.MAIN
+    cases = r.cases(cp.LIMITED, "D3 - D2")
+    lowmid = max(abs(r.need(c, "D3 - D2")[k]) for c in cases for k in ("low", "middle"))
+    s = cp.dc_signs(r, m)
+    relation = ""
+    if s["capped"] and s["low"] and s["middle"]:
+        a = s["capped"]
+        relation = (
+            f"Buradaki karşılaştırmalar düşük / orta hızda sabit donanım ve DC sınırıyla "
+            f"{t(a['low'], 2, True)} / {t(a['middle'], 2, True)} dB, yeniden boyutlanmış yükselteçler için iki "
+            f"kestirimle {rng(s['low'], sign=True)} / {rng(s['middle'], sign=True)} dB veriyor. "
+        )
+    out = [
+        "# C3 — Sonuçların yorumu",
+        "",
+        "> **Bu dosya nasıl üretildi.** Sonuç sayıları `scripts/c3_notes.py` tarafından "
+        "`results/c3/summary.json` ve yanındaki sonuç dosyalarından alınır. Senaryo değerleri (dizi, "
+        "kullanıcı sayısı, 24 dB, 30 MHz) ve kaynaklardan alınan değerler (−45 dB, 3–20 MHz) elle "
+        "yazılmıştır. Çevresindeki cümleler asistanın yorumudur; doğruluğu sayılara bağlı olanlar sayılara "
+        "göre seçilir. Aday ve danışman bu yorumu henüz kontrol etmedi. İncelemelerin durumu: "
+        "`docs/c3/VALIDATION.md`, Bölüm 4.",
+        "",
+        "Tablolar ve şekiller: `RESULTS.md`. Tanımlar: `docs/c3/FORMULATION.md`. Sorular ve kontrol "
+        "listesi: `docs/c3/QUESTIONS.md`.",
+        "",
+        "Bütün farklar desibel cinsindendir ve **eşit en düşük kullanıcı hızında** algılama yönündeki "
+        "aydınlatma farkıdır. Üçlü değerler sırasıyla iki tasarımın birlikte ulaştığı hız aralığının başı, "
+        "ortası ve sonu içindir. Sondaki değer cephelerden birinin bittiği yerdedir. “En çok” ve “içinde” "
+        "diyen değerler yukarı yuvarlanır. “Ana durum”: 8 × 8 dizi, dört elde taşınır kullanıcı, nadir "
+        "hücre, Rapp yükselteç (s = 2), 24 dB sızıntı sınırı.",
+        "",
+        " ".join(_range_notes(r)),
+        "",
+        "## 1. Tek paragrafta",
+        "",
+        _summary_text(r, lowmid, len(cases)),
+        "",
+        "## 2. Bulgular",
+        "",
+        *_power_notes(r, lim),
+        *_linear_notes(r, cases, lowmid),
+        *_envelope_notes(r, lim, r.cases(cp.LIMITED, "D4 - D3, shaped")),
+        *_clipping_notes(r),
+        *_dc_notes(r),
+        *_limit_notes(r),
+        *_answers(r, r.cases(cp.LIMITED, "D4 - D3"), lowmid),
+        *_trust(r),
         "## 5. Gösterilmeyenler",
         "",
         "- Algılama başarımı: yalnızca bir yöne gönderilen güç ölçüldü; alıcı, parazit yankı, tespit "
@@ -279,6 +604,7 @@ def notes(r: cp.Results, lim: dict) -> str:
         "- Bellekli ya da faz bozulmalı yükselteç; ön bozma; elemanlar arası farklar ve arızalı "
         "eleman.",
         "- CP-OFDM; sabit zarflı sinyalin dalga biçimi düzeyinde tasarımı.",
+        "- Yeniden boyutlanmış yükselteçlerle tasarım: eşit DC güçteki o karşılaştırma bir kestirimdir.",
         "- 3GPP bant dışı yayın maskesi; 24 dB değeri 3–20 MHz kanallar için tanımlı, senaryo 30 MHz.",
         "- Donanım ölçümü.",
         "- Literatürde aynı sorunun çalışılmadığı: tarama ön düzeydedir, özgünlük iddiası yoktur.",
@@ -287,18 +613,20 @@ def notes(r: cp.Results, lim: dict) -> str:
         "",
         "Mollén, Larsson ve Eriksson (2016), karasal büyük ölçekli MIMO'da, Rapp yükselteç, B sınıfı "
         "tüketim yasası ve çok daha sıkı bir yayın sınırıyla (−45 dB) sabit zarflı ve doğrusal ön "
-        "kodlamanın tükettiği gücü yaklaşık eşit bulur. Buradaki iki eşit DC karşılaştırması bu "
-        "sonucun iki yanında kalıyor (sabit donanımda kayıp, birim DC güç başına küçük kazanç). "
-        "Onların düzenini yeniden üretmedik; bu yalnızca nitelik olarak bir uyumdur. Makale asistan "
-        "tarafından kısmen okundu; aday tam metni okumadan atıf yapılmamalı.",
+        "kodlamanın tükettiği gücü yaklaşık eşit bulur. "
+        + relation
+        + "Onların düzenini yeniden üretmedik ve onların tüketilen güç tanımı bizimkinden farklı; bu yüzden "
+        "buradaki sonuç onların bulgusunu ne doğrular ne çürütür. Makale asistan tarafından kısmen okundu; "
+        "aday tam metni okumadan atıf yapılmamalı.",
         "",
         "## 7. Beklenenle fark",
         "",
         "Çalışmaya, yükselteç modelini eniyilemeye katmanın belirgin bir kazanç vereceği beklentisiyle "
         "başladık. Karşılaştırma adil kurulunca (temel çizgi geri çekilmesini ve payını seçebiliyor, "
-        "sürüş yayın sınırıyla sınırlı, üst sınır aynı çıkış gücünde) bu kazanç kayboldu. Elde kalan: "
-        "ortak bir model, sertifikalı bir üst sınır ve “hangi incelik işe yaramıyor, neden” sorusunun "
-        "sayısal yanıtı. Bunun tez için yeterli olup olmadığı `QUESTIONS.md` içindeki K1 kararıdır.",
+        "sürüş yayın sınırıyla sınırlı, üst sınır aynı çıkış gücünde) kazanç düşük ve orta hızlarda en çok "
+        f"{up(lowmid)} dB oldu. Elde kalan: ortak bir model, sertifikalı bir üst sınır ve hangi inceliğin ne "
+        "kadar kazandırdığının sayısal yanıtı. Bunun tez için yeterli olup olmadığı `QUESTIONS.md` içindeki "
+        "K1 kararıdır.",
         "",
     ]
     return "\n".join(out)

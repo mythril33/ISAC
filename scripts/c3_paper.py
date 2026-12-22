@@ -1,8 +1,10 @@
 """Assemble paper.md from the section files and the stored results.
 
-Every number in the abstract, the results, the discussion and the conclusion is read from
-``results/c3/summary.json`` or from the result files next to it; nothing is typed by hand.
-The script stops if a number it needs is missing.
+The results quoted in the abstract, the results, the discussion and the conclusion are read from
+``results/c3/summary.json`` or from the result files next to it. Sentences whose truth depends on
+the numbers are chosen or completed from them. "At most" and "within" round upwards. The
+parameters of the scenario and the numbers in the ``sections_*.md`` files are typed by hand. The
+script stops if a number it needs is missing.
 
     uv run python scripts/c3_paper.py [--results results/c3]
 
@@ -13,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import re
 from pathlib import Path
 
@@ -25,7 +28,7 @@ HERE = ROOT / "docs" / "c3" / "paper"
 MAIN = "s8_nadir_p2_k4"
 ACLR_DB = 24.0  # the leakage-ratio limit of the emission-limited cases
 ACLR_TOL_DB = 0.3  # shortfall on the hold-out block from which a point is called non-compliant
-CLIP_GRID_MIN_DB = -6.0  # hardest clip level of the D2c search grid, relative to the rms amplitude
+NOT_FOUND = "n.f."  # mark of the report for a missing point that the bound does not exclude
 FIXED = "s8_fixed_p2_k4"
 LIMITED = (
     "s8_mid_p2_k4",
@@ -47,6 +50,8 @@ CASE_TEXT = {
     "s8_nadir_p2_k2": "8 × 8, nadir cell, Rapp s = 2, K = 2",
     "s8_nadir_p2_k7": "8 × 8, nadir cell, Rapp s = 2, K = 7",
     "s16_nadir_p2_k4": "16 × 16, nadir cell, Rapp s = 2, K = 4",
+    "s8_nadir_p2_k4_free": "8 × 8, nadir cell, Rapp s = 2, K = 4, no emission limit",
+    "s8_fixed_p2_k4_free": "8 × 8, nadir cell, fixed terminals, Rapp s = 2, K = 4, no emission limit",
 }
 
 
@@ -64,10 +69,25 @@ def f(x, nd: int = 2, sign: bool = False) -> str:
     return s.replace("-", "−")
 
 
-def claim(holds: bool, sentence: str) -> None:
-    """Stop if a sentence that is fixed text is no longer supported by the stored numbers."""
-    if not holds:
-        raise ValueError(f"the results no longer support the sentence: {sentence}")
+def at_most(x: float, nd: int = 2) -> str:
+    """``x`` rounded up, for sentences of the form "at most" and "within"."""
+    return f(math.ceil(x * 10**nd - 1e-9) / 10**nd, nd)
+
+
+def values(pair, nd: int = 2, sign: bool = False) -> str:
+    """A range as "a to b", or one value when both ends print the same."""
+    lo, hi = f(pair[0], nd, sign), f(pair[1], nd, sign)
+    return lo if lo == hi else f"{lo} to {hi}"
+
+
+def span_signed(pair) -> str:
+    return values(pair, 2, True)
+
+
+def pair_text(pair) -> str:
+    """Two estimates, with signs."""
+    lo, hi = f(pair[0], 2, True), f(pair[1], 2, True)
+    return lo if lo == hi else f"{lo} and {hi}"
 
 
 def span_text(lo: float, hi: float, nd: int = 1) -> str:
@@ -91,41 +111,109 @@ class Results:
             for p in sorted((root / "data").glob("front_*.json"))
         }
 
-    def gap(self, case: str, label: str):
-        """(low, middle, high) difference in dB at common rates, or None if a design is absent."""
-        g = self.gaps[case].get(label)
-        return None if g is None else tuple(g[:3])
+    def gap(self, case: str, label: str) -> dict | None:
+        """Difference of two fronts as written by the report, or None if a design is absent.
 
-    def need(self, case: str, label: str):
+        Keys: low, middle, high (at the ends and the middle of the common range), max, min (over
+        the whole range), max_at, min_at, from_rate, to_rate, reached_rate.
+        """
+        return self.gaps.get(case, {}).get(label) or None
+
+    def need(self, case: str, label: str) -> dict:
         g = self.gap(case, label)
         if g is None:
             raise ValueError(f"missing in summary.json: {case} / {label}")
         return g
 
-    def d2c_facts(self, case: str) -> dict:
-        """What the D2c search chose along one front, and how its hold-out measurements came out."""
-        rows = []
-        for pt in self.front[case]["points"]:
-            rec = pt["designs"].get("D2c")
-            if rec and rec.get("feasible"):
-                rows.append(
-                    (rec["clip_db"], rec["shaped"]["aclr_db"], rec["shaped"]["input_papr_db"])
-                )
-        hard = [x for x in rows if x[0] is not None and x[0] <= CLIP_GRID_MIN_DB]
-        return {
-            "n": len(rows),
-            "n_hardest": len(hard),
-            "papr_hardest": (min(x[2] for x in hard), max(x[2] for x in hard)) if hard else None,
-            "n_unclipped": sum(x[0] is None for x in rows),
-            "n_leaky": sum(x[1] < ACLR_DB - ACLR_TOL_DB for x in rows),
-            "leaky_at_low_end": all(x[1] >= ACLR_DB - ACLR_TOL_DB for x in rows[2:]),
-            "worst_aclr": min(x[1] for x in rows) if rows else None,
-        }
+    def cases(self, group, label: str) -> list[str]:
+        """Cases of a group for which a difference is stored."""
+        return [c for c in group if self.gap(c, label) is not None]
 
-    def span(self, cases, label: str, pos: int):
-        """Smallest and largest value of one position (0 low, 1 middle, 2 high) over cases."""
-        v = [self.need(c, label)[pos] for c in cases]
+    def span(self, cases, label: str, key: str) -> tuple[float, float]:
+        """Smallest and largest value of one key over the cases that have it."""
+        v = [self.need(c, label)[key] for c in self.cases(cases, label)]
+        v = [x for x in v if x is not None]
         return min(v), max(v)
+
+    def d2c(self, case: str) -> dict:
+        """What the D2c search chose along one front and how its points came out."""
+        return self.summary.get("d2c", {}).get(case) or {"n": 0}
+
+    def missing_d2(self, cases) -> tuple[int, int]:
+        """Targets without a D2 point although D3 has one: (all, of these proven search failures)."""
+        rows = [
+            e
+            for e in self.summary["search_health"]["list"]
+            if e["design"] == "D2" and e["case"] in cases and e["kind"] in ("max-min", "d2-d3")
+        ]
+        return len(rows), sum(e["kind"] == "max-min" for e in rows)
+
+    def power(self, case: str) -> dict:
+        """Permitted output powers: ``symbol`` (design values) and ``shaped`` (measured signals)."""
+        p = self.summary.get("permitted_power", {}).get(case)
+        if p is None:
+            raise ValueError(f"missing in summary.json: permitted_power / {case}")
+        return p
+
+    def larger_d3_gains(self, floor_db: float) -> list[tuple[str, float]]:
+        """(description, largest D3 - D2 over the common range) wherever it exceeds ``floor_db``."""
+        out = []
+        for case, entry in self.gaps.items():
+            for label, g in entry.items():
+                if not label.startswith("D3 - D2") or label.endswith("shaped") or not g:
+                    continue
+                if g["max"] > floor_db:
+                    cap = label.partition(" at DC ")[2]
+                    out.append((case, cap, g["max"]))
+        return sorted(out, key=lambda t: -t[2])
+
+
+def within(g: dict) -> float:
+    """Largest distance between two fronts over their common range (dB)."""
+    return max(abs(g["max"]), abs(g["min"]))
+
+
+RANGE_LABELS = ("D3 - D2", "D4 - D3", "D4 - D3, shaped", "D4 - D2c, shaped")
+
+
+def beyond_range(r: Results) -> list[tuple[str, str, dict]]:
+    """(case, label, last) where the last point of the shorter front shows a larger distance.
+
+    ``last`` is the difference at the last point of the shorter front. It is listed if this
+    point lies beyond the common range and the value exceeds the largest one inside the range.
+    """
+    out = []
+    for label in RANGE_LABELS:
+        for c in r.cases(LIMITED, label):
+            g = r.need(c, label)
+            last = g.get("last")
+            if (
+                last
+                and last["rate"] > g["to_rate"] + 1e-9
+                and abs(last["value"]) > within(g) + 0.005
+            ):
+                out.append((c, label, last))
+    return out
+
+
+def side_value(last: dict) -> str:
+    """The value at the last point with "at least" or "at most" where it is a limit."""
+    if last["side"] == "at most":
+        return f"at most {at_most(last['value'])} dB"
+    value = f"{f(math.floor(last['value'] * 100 + 1e-9) / 100, 2)} dB"
+    return f"{last['side']} {value}".strip()
+
+
+def d2c_validation(facts: list[dict]) -> dict:
+    """Sums of the validation counts of several fronts (see ``d2c_validation`` of the report)."""
+    parts = [x.get("validation") or {"n": x["n"], "two_block": 0, "passed": 0} for x in facts]
+    return {k: sum(v[k] for v in parts) for k in ("n", "two_block", "passed")}
+
+
+def triple(g: dict, sign: bool = False) -> str:
+    """The values at the low end, the middle and the end of the common range."""
+    v = [f(g[k], 2, sign) for k in ("low", "middle", "high")]
+    return f"{v[0]}, {v[1]} and {v[2]}"
 
 
 def section_file(name: str) -> str:
@@ -135,9 +223,10 @@ def section_file(name: str) -> str:
 
 
 def drive_limit_values() -> dict:
+    """Symbol-rate design values of the drive limits at 24 dB."""
     out = {}
     for key, amp in (("p2", pa.Rapp(2.0)), ("p3", pa.Rapp(3.0))):
-        lim = study.drive_limits(amp, 24.0)
+        lim = study.drive_limits(amp, ACLR_DB)
         p_g = float(pa.output_power(amp, lim.p_gauss))
         out[key] = {
             "drive_db": db(lim.p_gauss),
@@ -149,29 +238,67 @@ def drive_limit_values() -> dict:
     return out
 
 
-def results_section(r: Results, lim: dict) -> str:
-    s = r.summary
-    chk = s["checks"]
-    m = MAIN
-    d3d2 = r.need(m, "D3 - D2")
-    d1gd2 = r.need(m, "D1g - D2")
-    d4d3 = r.need(m, "D4 - D3")
-    d4d3s = r.need(m, "D4 - D3, shaped")
-    d1cd4 = r.need(m, "D1c - D4")
-    perdc = r.need(m, "D4 - D3 per DC power, shaped")
-    d3d2_all = [abs(v) for c in LIMITED for v in r.need(c, "D3 - D2")]
-    d3d2_lowmid = [abs(v) for c in LIMITED for v in r.need(c, "D3 - D2")[:2]]
-    g_mid = r.span(LIMITED, "D1g - D2", 1)
-    g_high = r.span(LIMITED, "D1g - D2", 2)
-    g_low = r.span(LIMITED, "D1g - D2", 0)
-    p2 = lim["p2"]
-    claim(max(d3d2_lowmid) < 0.05, "D3 and D2 coincide under the emission limit")
-    claim(abs(d4d3[0] - p2["ratio_db"]) < 0.05, "D4 - D3 at low rate equals the power ratio")
-    claim(d4d3s[1] < d4d3[1], "pulse shaping costs D4 part of its advantage")
-    out = ["# Results", ""]
+def dc_signs(r: Results, case: str) -> dict:
+    """The comparisons at equal DC power of one case, reduced to what may be quoted.
 
-    # ------------------------------------------------------------------ 5.1
-    out += [
+    ``capped``: D4 - D3 under the largest DC cap, after shaping if stored. ``low`` and ``middle``:
+    the two estimates of the comparison with resized amplifiers, sorted; None if one is missing.
+    No value is given for the high-rate end, where the estimates do not agree.
+    """
+    caps = r.front[case]["spec"].get("caps") or []
+    capped = None
+    if caps:
+        label = f"D4 - D3 at DC {caps[0]:g}"
+        capped = r.gap(case, label + ", shaped") or r.gap(case, label)
+    a = r.gap(case, "D4 - D3 per unit DC power, shaped")
+    b = r.gap(case, "D4 - D3 resized, noise-limited, shaped")
+    pair = {}
+    for key in ("low", "middle"):
+        v = [g[key] for g in (a, b) if g is not None and g[key] is not None]
+        pair[key] = sorted(v) if len(v) == 2 else None
+    return {"cap": caps[0] if caps else None, "capped": capped, **pair}
+
+
+def results_section(r: Results, lim: dict) -> str:
+    out = ["# Results", ""]
+    out += _scenario_text(r, lim)
+    out += _linear_text(r)
+    out += _envelope_text(r)
+    out += _clipping_text(r)
+    out += _limit_text(r)
+    out += _dc_text(r)
+    out += _checks_text(r)
+    return "\n".join(out)
+
+
+def _range_text(r: Results) -> str:
+    """Definition of the common range, with what it leaves out."""
+    text = (
+        "Two fronts are compared at equal rate over their common range. It ends at the last rate at "
+        "which both designs have a stored point at or before it. From there to the last point of the "
+        "shorter front the longer front is known only by a chord between two points, so this last piece "
+        'is not part of the range; statements such as "over the common range" and "at any common rate" '
+        "refer to the range so defined."
+    )
+    beyond = beyond_range(r)
+    if beyond:
+        text += (
+            " If the longer front is read on that chord, the two fronts are further apart at the last point of "
+            "the shorter one than anywhere inside the range for "
+            + "; ".join(
+                f"{label.replace(' - ', ' − ').replace(', shaped', ' after pulse shaping')}, "
+                f"{CASE_TEXT[c]}: {side_value(last)}"
+                for c, label, last in beyond
+            )
+            + '. "At least" and "at most" hold if the longer front bends down between its two points.'
+        )
+    return text
+
+
+def _scenario_text(r: Results, lim: dict) -> list[str]:
+    p2, power = lim["p2"], r.power(MAIN)
+    shaped = power["shaped"]
+    return [
         "## Scenario and drive limits",
         "",
         "The main case is an 8 × 8 array at 600 km and 2 GHz with 30 MHz of bandwidth, a cell at nadir, "
@@ -180,303 +307,658 @@ def results_section(r: Results, lim: dict) -> str:
         "size. Powers are in units of the saturation power of one element and illumination is relative to "
         "one coherent beam with every element at saturation, $N^2 P_\\mathrm{sat}$.",
         "",
-        f"With the Rapp amplifier ($s = 2$) and a leakage ratio of at least 24 dB, a Gaussian signal may be "
-        f"driven up to {f(p2['drive_db'], 2)} dB relative to the saturation input power and then radiates "
-        f"$P_\\mathrm{{g}} = {f(p2['p_g'], 2)}\\,P_\\mathrm{{sat}}$ per element. A constant envelope may be "
-        f"driven to an output back-off of {f(p2['ce_obo_db'], 2)} dB, "
-        f"$P_\\mathrm{{c}} = {f(p2['p_c'], 2)}\\,P_\\mathrm{{sat}}$. The two permitted output powers differ "
-        f"by {f(p2['ratio_db'], 2)} dB. This ratio is a property of the amplifier, the pulse and the limit, "
-        "not of the precoder, and it turns out to decide most of what follows.",
+        f"With the Rapp amplifier ($s = 2$) and a leakage ratio of at least {ACLR_DB:g} dB, a Gaussian "
+        f"signal may be driven up to {f(p2['drive_db'], 2)} dB relative to the saturation input power; the "
+        f"design value of its output power is $P_\\mathrm{{g}} = {f(p2['p_g'], 2)}\\,P_\\mathrm{{sat}}$ per "
+        f"element. For the constant envelope the design value is an output back-off of "
+        f"{f(p2['ce_obo_db'], 2)} dB, $P_\\mathrm{{c}} = {f(p2['p_c'], 2)}\\,P_\\mathrm{{sat}}$. The ratio of "
+        f"the two design values is {f(p2['ratio_db'], 2)} dB. It takes the envelope as constant at all "
+        "times, as the symbol-rate model does. The pulse-shaped signals whose leakage was measured radiate "
+        f"{values(shaped['gauss_db'])} dB (Gaussian) and {values(shaped['ce_db'])} dB (constant envelope at the "
+        f"symbol instants) relative to saturation: their ratio is {values(shaped['ratio_db'])} dB, and this is "
+        "the permitted output power ratio that a power meter would show. Both ratios belong to the same "
+        "signals at the same drives. They are properties of the amplifier, the pulse and the limit, not of "
+        "the precoder.",
+        "",
+        _range_text(r),
         "",
     ]
 
-    # ------------------------------------------------------------------ 5.2
+
+def _linear_text(r: Results) -> list[str]:
+    chk, m = r.summary["checks"], MAIN
+    cases = r.cases(LIMITED, "D3 - D2")
+    d3d2, d1gd2 = r.need(m, "D3 - D2"), r.need(m, "D1g - D2")
+    lowmid = max(abs(r.need(c, "D3 - D2")[k]) for c in cases for k in ("low", "middle"))
+    whole = max(within(r.need(c, "D3 - D2")) for c in cases)
+    smallest = min(r.need(c, "D3 - D2")["min"] for c in cases)
+    bound_cases = r.cases(LIMITED, "D1g - D2")
+    g_low, g_mid, g_max = (r.span(bound_cases, "D1g - D2", k) for k in ("low", "middle", "max"))
+    n_lim, bad_lim = chk["d3_by_group"].get("emission limit", (0, 0))
+    others = ", ".join(
+        f"{v[0]} {t}"
+        for k, t in (
+            ("DC cap", "under a DC cap"),
+            ("no emission limit", "without a leakage limit"),
+            ("limit sweep", "in the sweep of the limit"),
+        )
+        if (v := chk["d3_by_group"].get(k))
+    )
+    missing, proven = r.missing_d2(cases)
+    text = (
+        (
+            "Under the emission limit the amplifier-aware design D3 and the distortion-unaware baseline D2 "
+            "coincide at low and middle rates. "
+            if lowmid < 0.05
+            else "Under the emission limit the amplifier-aware design D3 differs from the distortion-unaware "
+            "baseline D2 also at low and middle rates. "
+        )
+        + f"In the main case D3 − D2 is {triple(d3d2, True)} dB at the lowest common rate, the middle and the "
+        f"end of the common range. Over the {len(cases)} emission-limited cases the difference is at most "
+        f"{at_most(lowmid)} dB at the low and middle rates and at most {at_most(whole)} dB anywhere in the "
+        "common range. "
+        + (
+            f"D3 is below D2 at none of the {n_lim} operating points of these cases"
+            if bad_lim == 0
+            else f"D3 is below D2 at {bad_lim} of the {n_lim} operating points of these cases"
+        )
+        + (
+            f" (and at {chk['d3_below_d2'] - bad_lim or 'none'} of the others: {others})"
+            if others
+            else ""
+        )
+        + "."
+    )
+    if smallest < -0.005:
+        text += (
+            " Small negative differences come from the interpolation between points whose achieved SINDR "
+            "differs slightly."
+        )
+    if missing:
+        text += (
+            f" At {missing} further targets of these cases D3 has a point and the D2 search found none. At "
+            f"{proven} of them the target lies below the largest common SINDR that D2 reaches, so the missing "
+            "point is a failure of the search and not a property of D2. These targets lie outside the "
+            "comparison."
+        )
+    cov = r.summary.get("coverage", {}).get(m, {}).get("D2")
+    beyond = ""
+    if cov and cov["uncovered_to_db"] > cov["uncovered_from_db"]:
+        at_least = "" if cov["to_is_max_min"] else "at least "
+        beyond = (
+            f" Above the last point of D2 it says nothing: in the main case D1g still has designs at SINDR "
+            f"targets from {f(cov['uncovered_from_db'], 1)} dB up to {at_least}{f(cov['uncovered_to_db'], 1)} dB, "
+            "so a longer rate range of an amplifier-aware design is not excluded."
+        )
     rows = []
-    for c in LIMITED:
-        a, b = r.need(c, "D3 - D2"), r.need(c, "D1g - D2")
-        rows.append([CASE_TEXT[c]] + [f(v, 2, True) for v in a] + [f(v, 2) for v in b])
-    out += [
+    for c in cases:
+        a, b = r.need(c, "D3 - D2"), r.gap(c, "D1g - D2")
+        cells = [f(a[k], 2, True) for k in ("low", "middle", "max")]
+        cells += [f(b[k], 2) for k in ("low", "middle", "max")] if b else ["–"] * 3
+        rows.append([CASE_TEXT[c], *cells])
+    return [
         "## Linear precoding: baseline, amplifier-aware design and their bound (Q1)",
         "",
         "![Minimum user rate against illumination at symbol rate for three link budgets. Dashed and "
         "dotted lines are upper bounds; D1g bounds D2 and D3 only.](fig_fronts.png){width=100%}",
         "",
-        "Under the emission limit the amplifier-aware design D3 and the distortion-unaware baseline D2 "
-        f"coincide. In the main case D3 exceeds D2 by {f(d3d2[0], 2)}, {f(d3d2[1], 2)} and {f(d3d2[2], 2)} dB "
-        "at the lowest, the middle and the highest rate that both reach. Over the eight emission-limited "
-        f"cases the difference is at most {f(max(d3d2_lowmid), 2)} dB at the low and middle rates and at "
-        f"most {f(max(d3d2_all), 2)} dB at the highest; at none of the {chk['d3_checked']} operating points "
-        "is D3 below D2.",
+        text,
         "",
-        "The bound D1g shows that this is not a weakness of the D3 optimiser. D1g is the best that any "
+        "The bound D1g limits what a better optimiser could add. D1g is the best that any "
         "transmission with per-element output power $P_\\mathrm{g}$ can do, with ideal amplifiers. In the "
-        f"main case the baseline D2 is {f(d1gd2[0], 2)}, {f(d1gd2[1], 2)} and {f(d1gd2[2], 2)} dB below it "
-        f"(low, middle, high rate); over all emission-limited cases {f(g_low[0], 2)}–{f(g_low[1], 2)} dB at "
-        f"the low end, {f(g_mid[0], 2)}–{f(g_mid[1], 2)} dB in the middle and {f(g_high[0], 2)}–"
-        f"{f(g_high[1], 2)} dB at the high end. No amplifier-aware linear precoder with Gaussian signalling "
-        "and the same drive cap can gain more than that over the baseline, whatever the optimiser. The "
-        "reason is visible in the drive limit: at a drive that keeps the leakage ratio at 24 dB the "
-        "amplifier distorts a Gaussian signal so little that a design which ignores the distortion and "
-        "picks its back-off and margin well loses almost nothing.",
+        f"main case the baseline D2 is {triple(d1gd2)} dB below it (lowest, middle and end of the common "
+        f"range); over the {len(bound_cases)} emission-limited cases {values(g_low)} dB at the low end, "
+        f"{values(g_mid)} dB in the middle and {values(g_max)} dB at the rate where the distance is "
+        "largest. At the rates that both D2 and D1g reach, no amplifier-aware linear precoder with "
+        "Gaussian signalling and the same drive cap can gain more than this over the baseline, whatever the "
+        "optimiser." + beyond + " "
+        "The reason for the small distance at low and middle rates is visible in the drive limit: at a "
+        f"drive that keeps the leakage ratio at {ACLR_DB:g} dB the amplifier distorts a Gaussian signal "
+        "little.",
         "",
         table(
-            [
-                "Case",
-                "D3 − D2 low",
-                "middle",
-                "high",
-                "D1g − D2 low",
-                "middle",
-                "high",
-            ],
+            ["Case", "D3 − D2 low", "middle", "largest", "D1g − D2 low", "middle", "largest"],
             rows,
         ),
         "",
-        ": Illumination differences in dB at equal minimum rate (lowest, middle and highest rate both "
-        "designs reach), emission-limited cases, symbol rate.",
+        ": Illumination differences in dB at equal minimum rate, emission-limited cases, symbol rate: at the "
+        "lowest common rate, in the middle of the common range and the largest over the common range. The "
+        "last one is near the end of the range, where a front stops, and depends on the sampled "
+        "targets.",
         "",
     ]
 
-    # ------------------------------------------------------------------ 5.3
+
+def _envelope_text(r: Results) -> list[str]:
+    m = MAIN
+    d4d3, d4d3s = r.need(m, "D4 - D3"), r.need(m, "D4 - D3, shaped")
+    d1cd4, power = r.need(m, "D1c - D4"), r.power(m)
+    design, shaped = power["symbol"]["ratio_db"], power["shaped"]["ratio_db"]
+    cases = r.cases(LIMITED, "D4 - D3")
+    ahead = min(r.need(c, "D4 - D3")["min"] for c in cases) > 0
+    off = abs(d4d3["low"] - design)
+    text = (
+        f"The constant-envelope design D4 lies above D3 at every common rate of the {len(cases)} "
+        "emission-limited cases. "
+        if ahead
+        else "The constant-envelope design D4 does not lie above D3 everywhere. "
+    )
+    text += (
+        f"At symbol rate D4 − D3 is {triple(d4d3, True)} dB in the main case (lowest common rate, middle, end "
+        "of the common range)"
+    )
+    text += (
+        ", largest at the end, where the linear front bends down before the other. "
+        if d4d3["high"] > d4d3["middle"]
+        else ". "
+    )
+    if off < 0.05:
+        text += (
+            f"The value at the lowest rate is within {at_most(off)} dB of the {f(design, 2)} dB between the "
+            "design values of the two output powers; the bounds D1c and D1g have the same distance there, so "
+            "this value follows from the two power limits and not from the precoders. "
+        )
+    text += (
+        f"D4 is {triple(d1cd4)} dB below its own bound D1c. After pulse shaping, with the achieved rate and the "
+        f"in-band illumination measured on the waveform, D4 − D3 is {triple(d4d3s, True)} dB. "
+    )
+    if abs(d4d3s["low"] - np.mean(shaped)) < 0.1:
+        text += (
+            f"At low rates this equals the ratio of the mean output powers of the two pulse-shaped signals, "
+            f"{values(shaped)} dB, to within {at_most(max(abs(d4d3s['low'] - v) for v in shaped))} dB. "
+        )
+    text += (
+        "The larger symbol-rate value counts the constant-envelope signal at an output power that it has "
+        "only at the symbol instants; the shaped value is the one that a measurement should show."
+    )
     rows = []
-    for c in LIMITED:
-        a, b, e = r.need(c, "D4 - D3"), r.need(c, "D4 - D3, shaped"), r.need(c, "D1c - D4")
-        row = [CASE_TEXT[c], f(a[0], 2, True), f(a[1], 2, True)]
-        row += [f(b[0], 2, True), f(b[1], 2, True), f(e[1], 2)]
-        rows.append(row)
-    out += [
+    for c in r.cases(cases, "D4 - D3, shaped"):
+        a, b, e, p = (
+            r.need(c, "D4 - D3"),
+            r.need(c, "D4 - D3, shaped"),
+            r.need(c, "D1c - D4"),
+            r.power(c),
+        )
+        row = [CASE_TEXT[c], f(p["symbol"]["ratio_db"], 2)]
+        row += [f(a["low"], 2, True), f(a["middle"], 2, True), values(p["shaped"]["ratio_db"])]
+        rows.append([*row, f(b["low"], 2, True), f(b["middle"], 2, True), f(e["middle"], 2)])
+    return [
         "## Constant envelope against linear precoding (Q2)",
         "",
-        "The constant-envelope design D4 lies above D2 and D3 by the ratio of the permitted output "
-        f"powers and by more at high rates. In the main case D4 exceeds D3 by {f(d4d3[0], 2)} dB at the "
-        f"lowest common rate, which equals the power ratio of {f(p2['ratio_db'], 2)} dB to within "
-        f"{f(abs(d4d3[0] - p2['ratio_db']), 2)} dB, by {f(d4d3[1], 2)} dB in the middle and by "
-        f"{f(d4d3[2], 2)} dB at the highest common rate, where the linear front bends down first. D4 is "
-        f"{f(d1cd4[0], 2)}, {f(d1cd4[1], 2)} and {f(d1cd4[2], 2)} dB below its own bound D1c. After pulse "
-        "shaping, with the achieved rate and the in-band illumination measured on the waveform, the "
-        f"advantage is {f(d4d3s[0], 2)}, {f(d4d3s[1], 2)} and {f(d4d3s[2], 2)} dB: shaping a "
-        "constant-envelope symbol sequence gives it envelope variations, which costs some of the gain.",
+        text,
         "",
         table(
             [
                 "Case",
-                "D4 − D3 low",
+                "power ratio, design value",
+                "D4 − D3 symbol rate, low",
                 "middle",
-                "shaped, low",
-                "shaped, middle",
+                "power ratio, pulse shaped",
+                "D4 − D3 shaped, low",
+                "middle",
                 "D1c − D4 middle",
             ],
             rows,
         ),
         "",
-        ": Constant envelope against the amplifier-aware linear design, in dB at equal minimum rate.",
+        ": Constant envelope against the amplifier-aware linear design, in dB at equal minimum rate, next to "
+        "the ratio of the permitted output powers at the same level of evaluation.",
         "",
         "![The same designs after pulse shaping, with the clipping-and-filtering baseline D2c. A hollow "
-        "marker is a point whose measured leakage ratio misses the limit by more than 0.3 dB."
+        f"marker is a point whose measured leakage ratio misses the limit by more than {f(ACLR_TOL_DB, 1)} dB."
         "](fig_fronts_shaped.png){width=100%}",
         "",
     ]
-    d2c = r.gap(m, "D2c - D3, shaped")
-    if d2c is None:
-        out += ["The clipping-and-filtering baseline D2c is not in the stored results.", ""]
-    else:
-        d4c = r.need(m, "D4 - D2c, shaped")
-        cases_c = [c for c in LIMITED if r.gap(c, "D2c - D3, shaped") is not None]
-        up = [r.need(c, "D2c - D3, shaped")[1] for c in cases_c]
-        left = [r.need(c, "D4 - D2c, shaped")[1] for c in cases_c]
-        fx = r.need(FIXED, "D4 - D2c, shaped")
-        fm, ff_ = r.d2c_facts(m), r.d2c_facts(FIXED)
-        leaky = sum(r.d2c_facts(c)["n_leaky"] for c in cases_c)
-        total = sum(r.d2c_facts(c)["n"] for c in cases_c)
-        worst = min(r.d2c_facts(c)["worst_aclr"] for c in cases_c)
-        claim(max(abs(v) for v in d4c) < 0.5, "D2c and D4 are close in the main case")
-        claim(fx[0] < 0.5 and fx[2] > 1.0, "with fixed terminals D2c follows D4 only at low rates")
-        claim(2 * fm["n_hardest"] > fm["n"], "the search mostly picks the hardest clip level")
-        claim(
-            all(r.d2c_facts(c)["leaky_at_low_end"] for c in cases_c),
-            "non-compliant D2c points are at the low-rate end",
+
+
+def _clipping_text(r: Results) -> list[str]:
+    m = MAIN
+    cases = r.cases(LIMITED, "D4 - D2c, shaped")
+    if m not in cases or r.gap(m, "D2c - D3, shaped") is None:
+        return ["The clipping-and-filtering baseline D2c is not in the stored results.", ""]
+    d2c, d4c = r.need(m, "D2c - D3, shaped"), r.need(m, "D4 - D2c, shaped")
+    up, left = (r.span(cases, k, "middle") for k in ("D2c - D3, shaped", "D4 - D2c, shaped"))
+    far = max(cases, key=lambda c: within(r.need(c, "D4 - D2c, shaped")))
+    fm = r.d2c(m)
+    resolution = r.summary.get("d2c_block_change_db_max")
+    shares = [
+        r.need(c, "D2c - D3, shaped")["middle"] / r.need(c, "D4 - D3, shaped")["middle"]
+        for c in cases
+    ]
+    text = (
+        "A fair linear competitor of D4 is not D2 but a linear design with crest-factor reduction. "
+        "The clipping-and-filtering baseline D2c, searched and evaluated at waveform level, is "
+        f"{triple(d2c, True)} dB relative to D3 in the main case (lowest common rate, middle, end), and D4 is "
+        f"{triple(d4c, True)} dB relative to D2c. Over the whole common range of the main case D4 − D2c lies "
+        f"between {f(d4c['min'], 2, True)} and {f(d4c['max'], 2, True)} dB, so the two fronts are within "
+        f"{at_most(within(d4c))} dB of each other. Over the {len(cases)} emission-limited cases for which D2c was "
+        f"computed (of {len(r.cases(LIMITED, 'D4 - D3'))}), D2c is {span_signed(up)} dB relative to D3 at the middle "
+        f"rate and D4 is {span_signed(left)} dB relative to D2c; the largest distance of the two fronts is "
+        f"{at_most(within(r.need(far, 'D4 - D2c, shaped')))} dB ({CASE_TEXT[far]}). "
+    )
+    if min(shares) > 0:
+        text += (
+            f"In dB, D2c thus has {100 * min(shares):.0f} to {100 * max(shares):.0f} % of the advantage of D4 "
+            "over D3 at the middle rate. "
         )
-        out += [
-            "A fair linear competitor of D4 is not D2 but a linear design with crest-factor reduction. "
-            "The clipping-and-filtering baseline D2c, searched and evaluated at waveform level, is "
-            f"{f(d2c[0], 2, True)}, {f(d2c[1], 2, True)} and {f(d2c[2], 2, True)} dB relative to D3 in the "
-            f"main case (low, middle, high rate), and D4 is {f(d4c[0], 2, True)}, {f(d4c[1], 2, True)} and "
-            f"{f(d4c[2], 2, True)} dB relative to D2c: the two fronts are within "
-            f"{f(max(abs(v) for v in d4c), 2)} dB of each other. Over the {len(cases_c)} "
-            f"emission-limited cases for which D2c was computed, D2c is {f(min(up), 2, True)} to "
-            f"{f(max(up), 2, True)} dB relative to D3 at the middle rate and D4 is {f(min(left), 2, True)} "
-            f"to {f(max(left), 2, True)} dB relative to D2c. With fixed terminals, where the front reaches "
-            f"high rates, D4 − D2c is {f(fx[0], 2, True)}, {f(fx[1], 2, True)} and {f(fx[2], 2, True)} dB: "
-            "D2c follows D4 at low rates and falls back to the plain linear design at high rates.",
-            "",
-            f"The reason is in what the search chooses. At {fm['n_hardest']} of the {fm['n']} points of "
-            f"the main case it picks the hardest clip level of its grid, {f(-CLIP_GRID_MIN_DB, 0)} dB below "
-            "the root-mean-square amplitude, which after filtering leaves a signal with a peak-to-average "
-            f"ratio of {span_text(*fm['papr_hardest'])} dB: in effect the phase of "
-            "the linear precoder's signal at a nearly constant envelope, obtained without any "
-            "optimisation. Low SINDR targets tolerate the clipping distortion; with fixed terminals the "
-            f"search clips this hard at {ff_['n_hardest']} of {ff_['n']} points and not at all at "
-            f"{ff_['n_unclipped']}. Hard clipping followed by filtering thus gives a linear precoder most "
-            "of what the block-optimised constant-envelope design obtains, wherever the SINDR target "
-            "leaves room for the clipping noise.",
-            "",
-            "Three cautions. The hardest clip level is the edge of the search grid, so D2c is a lower "
-            "estimate of what clipping can do; a check at five targets of the main case with clip levels "
-            "down to 12 dB below the root-mean-square amplitude raised its illumination by 0.10–0.24 dB "
-            "(not included in the figures). D2c is a grid search over three parameters, admitted on "
-            "one block of symbols and reported from another; "
-            f"on the reporting block {leaky} of {total} D2c points miss the leakage limit by more than "
-            f"{f(ACLR_TOL_DB, 1)} dB (worst value {f(worst, 1)} dB), all at the low-rate end, so the "
-            "low-rate differences above are slightly optimistic for D2c. And the comparison is at "
-            "achieved rate, not at target: a D2c point that misses its SINDR target on the reporting "
-            "block is plotted at the rate it achieved.",
-            "",
-        ]
-
-    # ------------------------------------------------------------------ 5.4
-    lims = s.get("limits")
-    if lims:
-        sweep = json.loads((r.root / "data" / "limits.json").read_text())
-        labels = ["none" if a is None else f"{a:g}" for a in sweep["aclr_db"]]
-        g = max(sweep["gamma_db"])
-        rows = []
-        for name in ("D1c", "D2", "D3", "D4"):
-            ys = lims[f"{name}@{g:g}"]
-            rows.append([name] + ["–" if y is None else f(y, 2) for y in ys])
-        d2, d3, d4 = (lims[f"{n}@{g:g}"] for n in ("D2", "D3", "D4"))
-        i_none, i_24 = labels.index("none"), labels.index("24")
-        fn, ff = r.need(FREE[0], "D3 - D2"), r.need(FREE[1], "D3 - D2")
-        gn, gf = r.need(FREE[0], "D1g - D2"), r.need(FREE[1], "D1g - D2")
-        out += [
-            "## Sweep of the emission limit",
-            "",
-            "![Illumination at fixed SINDR targets against the leakage-ratio limit that sets the drive "
-            "limits (main case).](fig_limits.png){width=80%}",
-            "",
-            table(["Design"] + [f"{x} dB" if x != "none" else "no limit" for x in labels], rows),
-            "",
-            f": Illumination in dB at an SINDR target of {g:g} dB against the leakage-ratio limit, main "
-            "case, symbol rate. A dash: the target is not met.",
-            "",
-            f"The advantage of the constant envelope over the linear designs at this target is "
-            f"{f(d4[i_none] - d3[i_none], 2)} dB without an emission limit and {f(d4[i_24] - d3[i_24], 2)} dB "
-            "at 24 dB; it grows as the limit tightens, because the Gaussian drive must back off faster "
-            "than the constant-envelope drive. The amplifier-aware design gains over the baseline only "
-            "when the limit is absent or loose: without a limit, D3 exceeds D2 by "
-            f"{f(fn[0], 2)}, {f(fn[1], 2)} and {f(fn[2], 2)} dB in the main case and by {f(ff[0], 2)}, "
-            f"{f(ff[1], 2)} and {f(ff[2], 2)} dB with fixed terminals (low, middle, high rate). There the "
-            f"bound leaves room, D1g − D2 = {f(gn[1], 2)} and {f(gf[1], 2)} dB at the middle rate and "
-            f"{f(gn[2], 2)} and {f(gf[2], 2)} dB at the highest, and D3 closes little of it. Whether "
-            "this is because the bound is loose when the amplifiers are driven hard (it ignores the "
-            "distortion) or because D3 stops at a poor stationary point, these experiments cannot tell.",
-            "",
-        ]
-
-    # ------------------------------------------------------------------ 5.5
-    rows = []
-    for c in (m, FIXED):
-        for cap in r.front[c]["spec"].get("caps") or ():
-            a = r.need(c, f"D4 - D3 at DC {cap:g}")
-            b = r.need(c, f"D3 - D2 at DC {cap:g}")
-            rows.append(
-                [CASE_TEXT[c], f"fixed amplifiers, DC load ≤ {cap:g}"]
-                + [f(v, 2, True) for v in a]
-                + [f(b[1], 2, True)]
+    if resolution:
+        text += (
+            f"The illumination of a D2c point changes by up to {at_most(resolution)} dB from one block of "
+            "symbols to another, so differences of that size are not resolved."
+        )
+    out = [text, ""]
+    if 2 * fm.get("n_hardest", 0) > fm["n"]:
+        reason = (
+            f"What the search chooses explains this. At {fm['n_hardest']} of the {fm['n']} points of the main "
+            f"case it picks the hardest clip level of its grid, {f(-fm['hardest_clip_db'], 0)} dB below the "
+            "root-mean-square amplitude, which after filtering leaves a signal with a peak-to-average ratio of "
+            f"{span_text(*fm['papr_hardest'])} dB: the phase of the linear precoder's signal at a nearly constant "
+            "envelope, obtained without block-level optimisation. Low SINDR targets tolerate the clipping "
+            "distortion."
+        )
+        ff = r.d2c(FIXED)
+        if ff["n"]:
+            reason += (
+                f" With fixed terminals, where the front reaches higher rates, the search clips this hard at "
+                f"{ff['n_hardest']} of {ff['n']} points and not at all at {ff['n_unclipped']}."
             )
-        a = r.need(c, "D4 - D3 per DC power, shaped")
-        rows.append(
-            [CASE_TEXT[c], "per unit DC power (resized amplifiers)"]
-            + [f(v, 2, True) for v in a]
-            + ["–"]
+        out += [reason, ""]
+    facts = [r.d2c(c) for c in cases]
+    total, leaky = sum(x["n"] for x in facts), sum(x["n_leaky"] for x in facts)
+    missed = sum(x["n_sindr_missed"] for x in facts)
+    n_clip, n_high, n_low, n_drive = (
+        sum(x.get(k, 0) for x in facts)
+        for k in ("n_hardest", "n_margin_high", "n_margin_low", "n_drive_edge")
+    )
+    cautions = []
+    if n_clip or n_high:
+        cautions.append(
+            f"Of the {total} D2c points of these cases {n_clip} are at the hardest clip level and {n_high} at "
+            "the largest design margin of the search, so D2c is a lower estimate of what clipping can do"
         )
-    cap0 = (r.front[m]["spec"].get("caps") or [None])[0]
-    out += [
+    if n_low or n_drive:
+        cautions.append(
+            f"{n_low} of the {total} D2c points are at the smallest design margin of the search and {n_drive} at "
+            "an end of its drive range"
+        )
+    v = d2c_validation(facts)
+    if v["two_block"]:
+        protocol = (
+            "D2c is a search over design margin, clip level and drive on one block of symbols; a point is "
+            "accepted on a second block and reported from that second block, so the reported block takes part "
+            f"in the choice. {v['passed']} of {v['two_block']} points passed on it"
+        )
+        if v["passed"] < v["two_block"]:
+            protocol += (
+                f" and {v['two_block'] - v['passed']} did not (these are the best points of the search block and "
+                "are not validated)"
+            )
+        if v["n"] > v["two_block"]:
+            protocol += (
+                f"; {v['n'] - v['two_block']} further points were chosen on one block and reported from an "
+                "independent one"
+            )
+    else:
+        protocol = (
+            "D2c is a grid search over three parameters, chosen on one block of symbols and reported from "
+            "another"
+        )
+    cautions.append(
+        protocol
+        + f"; on the reporting block {leaky} of the {total} points miss the leakage limit by more than "
+        f"{f(ACLR_TOL_DB, 1)} dB and {missed} miss the SINDR target"
+        + (
+            f" (by up to {at_most(max(x['worst_sindr_shortfall_db'] for x in facts))} dB)"
+            if missed
+            else ""
+        )
+    )
+    leak = r.summary.get("leakage", {})
+    d4 = leak.get("designs", {}).get("D4")
+    if d4 and d4["missed"]:
+        cautions.append(
+            f"D4 also misses the leakage limit by more than {f(ACLR_TOL_DB, 1)} dB at {d4['missed']} of its "
+            f"{d4['points']} points ({'; '.join(CASE_TEXT.get(c, c) for c in d4['cases'])})"
+        )
+    if leak.get("gain_db_per_db") and (leaky or (d4 and d4["missed"])):
+        worst = max(e["worst_shortfall_db"] for e in leak["designs"].values())
+        cautions.append(
+            f"From a drive sweep of the constant envelope, the largest shortfall of {f(worst, 2)} dB is worth "
+            f"about {f(worst * leak['gain_db_per_db'], 2)} dB of illumination, by which such a point is too good"
+        )
+    cautions.append(
+        "The comparison is at achieved rate, not at target: a point that misses its SINDR target is plotted at "
+        "the rate it achieved"
+    )
+    return [*out, "Cautions. " + ". ".join(cautions) + ".", ""]
+
+
+def _limit_text(r: Results) -> list[str]:
+    cells = r.summary.get("limits_cells")
+    if not cells:
+        return []
+    sweep = json.loads((r.root / "data" / "limits.json").read_text())
+    labels = ["none" if a is None else f"{a:g}" for a in sweep["aclr_db"]]
+    g = max(sweep["gamma_db"])
+    names = [n for n in ("D1c", "D1g", "D2", "D3", "D4") if f"{n}@{g:g}" in cells]
+    rows = [[n] + [str(c).replace("-", "−") for c in cells[f"{n}@{g:g}"]] for n in names]
+    lims = r.summary["limits"]
+    d3, d4 = lims[f"D3@{g:g}"], lims[f"D4@{g:g}"]
+    gain = [None if a is None or b is None else b - a for a, b in zip(d3, d4, strict=True)]
+    known = [(x, v) for x, v in zip(labels, gain, strict=True) if v is not None]
+    text = ""
+    if known:
+        text = (
+            "At this target and at symbol rate the advantage of the constant envelope over D3 is "
+            + ", ".join(
+                f"{f(v, 2)} dB " + ("without a limit" if x == "none" else f"at {x} dB")
+                for x, v in known
+            )
+            + ". "
+        )
+        v = [v for _, v in known]
+        if all(b > a for a, b in zip(v, v[1:], strict=False)):
+            text += (
+                "It grows as the limit tightens, because the Gaussian drive must back off faster than the "
+                "constant-envelope drive. "
+            )
+    if any(NOT_FOUND in row for row in rows):
+        text += (
+            f"At the entries marked {NOT_FOUND} the search found no point although the bound of the signal "
+            "family leaves it open; they do not show that the design cannot meet the target. "
+        )
+    gains = r.larger_d3_gains(0.1)
+    if gains:
+        parts = [
+            f"{f(v, 2)} dB ({CASE_TEXT.get(c, c)}{f', DC load ≤ {cap}' if cap else ''})"
+            for c, cap, v in gains
+        ]
+        text += (
+            "The amplifier-aware design gains more than 0.1 dB over the baseline somewhere in the common "
+            f"range in {len(parts)} of the stored comparisons at symbol rate; the largest values are "
+            + "; ".join(parts)
+            + ". "
+        )
+    else:
+        text += (
+            "In none of the stored comparisons does the amplifier-aware design gain more than 0.1 dB over the "
+            "baseline. "
+        )
+    free = r.cases(FREE, "D1g - D2")
+    if free:
+        parts = []
+        for c in free:
+            a, b = r.need(c, "D3 - D2"), r.need(c, "D1g - D2")
+            parts.append(
+                f"{f(a['middle'], 2)} of {f(b['middle'], 2)} dB in the middle and at most {at_most(a['max'])} of "
+                f"{at_most(b['max'])} dB over the common range ({CASE_TEXT[c]})"
+            )
+        text += (
+            "Without a limit the bound leaves room, and D3 uses this part of it: "
+            + "; ".join(parts)
+            + ". Whether "
+            "the rest is out of reach because the bound is loose when the amplifiers are driven hard (it "
+            "ignores the distortion), or because D3 stops at a poor stationary point, these experiments "
+            "cannot tell."
+        )
+    return [
+        "## Sweep of the emission limit",
+        "",
+        "![Illumination at fixed SINDR targets against the leakage-ratio limit that sets the drive "
+        "limits (main case).](fig_limits.png){width=80%}",
+        "",
+        table(["Design"] + [f"{x} dB" if x != "none" else "no limit" for x in labels], rows),
+        "",
+        f": Illumination in dB at an SINDR target of {f(g, 0)} dB against the leakage-ratio limit, main "
+        "case, symbol rate. A dash: the upper bound of the signal family has no design at this target. "
+        f"{NOT_FOUND}: no point found, although the bound leaves it open.",
+        "",
+        text.strip(),
+        "",
+    ]
+
+
+def _dc_text(r: Results) -> list[str]:
+    m, rows, clip = MAIN, [], []
+
+    def row(case, what, level, a, b=None, c=None, end=True):
+        v = [f(a["low"], 2, True) if a["low"] is not None else "–"]
+        v += [f(a["middle"], 2, True) if a["middle"] is not None else "–"]
+        v += [f(a["high"], 2, True) if end else "not given"]
+        v += [f(x["middle"], 2, True) if x else "–" for x in (b, c)]
+        rows.append([CASE_TEXT[case], what, level, *v])
+
+    for c in (m, FIXED):
+        if c not in r.front:
+            continue
+        for cap in r.front[c]["spec"].get("caps") or ():
+            for level, tail in (("symbol rate", ""), ("shaped", ", shaped")):
+                a = r.gap(c, f"D4 - D3 at DC {cap:g}{tail}")
+                if a is None:
+                    continue
+                d2c = r.gap(c, f"D2c - D3 at DC {cap:g}, shaped") if tail else None
+                if d2c:
+                    clip.append((c, cap, d2c))
+                row(
+                    c,
+                    f"fixed amplifiers, DC load ≤ {cap:g}",
+                    level,
+                    a,
+                    r.gap(c, f"D3 - D2 at DC {cap:g}{tail}"),
+                    d2c,
+                )
+        for what, key in (
+            ("illumination per unit DC power", "D4 - D3 per unit DC power, shaped"),
+            (
+                "resized amplifiers, noise-limited estimate",
+                "D4 - D3 resized, noise-limited, shaped",
+            ),
+        ):
+            a = r.gap(c, key)
+            if a:
+                row(c, what, "shaped", a, end=False)
+    if not rows:
+        return []
+    s = dc_signs(r, m)
+    out = [
         "## Equal DC power",
         "",
         "At equal hardware the constant-envelope design consumes more DC power, because it radiates "
-        "more. Two definitions of “equal DC power” give opposite signs.",
+        "more. “Equal DC power” can mean two things: amplifiers of fixed size under a cap on their "
+        "consumption, or amplifiers sized so that both designs draw the same power.",
         "",
         table(
-            ["Case", "Definition", "D4 − D3 low", "middle", "high", "D3 − D2 middle"],
+            [
+                "Case",
+                "Comparison",
+                "Level",
+                "D4 − D3 low",
+                "middle",
+                "end",
+                "D3 − D2 middle",
+                "D2c − D3 middle",
+            ],
             rows,
         ),
         "",
-        ": Illumination differences in dB at equal minimum rate and equal DC power (class-B law).",
+        ": Illumination differences in dB at equal minimum rate (class-B law). Level: design values at symbol "
+        "rate, or measured after pulse shaping; the DC cap acts at symbol rate for D2, D3 and D4, so after "
+        "shaping D4 draws somewhat less than the cap. No value is given at the end of the range for the "
+        "last two comparisons, because they disagree there. A dash: not defined or no point found.",
         "",
     ]
-    if cap0 is not None:
-        a = r.need(m, f"D4 - D3 at DC {cap0:g}")
-        claim(max(a) < 0 < min(perdc), "the two equal-DC definitions give opposite signs")
-        out += [
-            "*Fixed amplifiers.* If the amplifiers are given and the mean DC power is capped at a "
-            f"fraction of their saturated consumption (here {cap0:g}), the constant-envelope design must "
-            "back its envelope off and loses its advantage: D4 is "
-            f"{f(a[0], 2, True)}, {f(a[1], 2, True)} and {f(a[2], 2, True)} dB relative to D3 in the main "
-            "case. Under the class-B law a Gaussian signal of the same DC power has a larger mean "
-            "output power than a constant envelope has, because DC power follows the mean envelope and "
-            "radiated power the mean square.",
-            "",
+    if s["capped"]:
+        a = s["capped"]
+        sentence = (
+            f"*Fixed amplifiers.* If the amplifiers are given and the mean DC power is capped at a fraction of "
+            f"their saturated consumption (here {s['cap']:g}), D4 is {triple(a, True)} dB relative to D3 in the "
+            "main case after pulse shaping"
+        )
+        if a["max"] < 0:
+            sentence += (
+                ": the constant-envelope design must back its envelope off and loses its advantage"
+            )
+        sentence += (
+            ". Under the class-B law a Gaussian signal of the same DC power has a larger mean output power "
+            "than a constant envelope has, because DC power follows the mean envelope and radiated power "
+            "the mean square."
+        )
+        if clip:
+            v = [x["middle"] for _, _, x in clip]
+            sentence += (
+                f" The clipping baseline D2c is {span_signed((min(v), max(v)))} dB relative to D3 at the middle "
+                f"rate in the {len(clip)} capped comparisons for which its search found points; as its search "
+                "contains the unclipped signal, negative values measure the search and not clipping."
+            )
+        out += [sentence, ""]
+        lost = r.summary["search_health"]["counts"].get("d2c-plain", 0)
+        absent = [
+            (c, cap)
+            for c in (m, FIXED)
+            for cap in (r.front.get(c, {}).get("spec", {}).get("caps") or ())
+            if not any(x[:2] == (c, cap) for x in clip)
         ]
-    out += [
-        "*Resized amplifiers.* If the saturation power may be chosen so that both designs draw the same "
-        "DC power, the comparison is, to first order, the illumination per unit DC power. On that "
-        f"measure D4 is ahead by {f(perdc[0], 2)}, {f(perdc[1], 2)} and {f(perdc[2], 2)} dB in the main "
-        "case after pulse shaping. This is exact only where the user links are not limited by receiver "
-        "noise.",
-        "",
+        if absent:
+            text = "D2c is missing under " + "; ".join(
+                f"DC load ≤ {cap:g} ({CASE_TEXT[c]})" for c, cap in absent
+            )
+            text += ": its search found too few admissible points there, which says nothing about clipping"
+            if lost:
+                text += (
+                    f". At {lost} capped or uncapped targets the unclipped D2 signal itself is admissible as "
+                    "measured, so a point exists that the search missed"
+                )
+            out += [text + ".", ""]
+    if s["low"] and s["middle"]:
+        lo, mid = s["low"], s["middle"]
+        sentence = (
+            "*Resized amplifiers.* If the saturation power may be chosen so that both designs draw the same DC "
+            "power, two things change together: the illumination scales with the saturation power, and so does "
+            "the received signal of the users against the receiver noise. The illumination per unit DC power "
+            "contains the first effect only and is right if the user links are limited by interference; the "
+            "noise-limited estimate scales the SINDR as well. The links here are between the two, and so is the "
+            f"true value. For D4 − D3 in the main case after pulse shaping the two estimates give "
+            f"{pair_text(lo)} dB at the lowest common rate and {pair_text(mid)} dB in the middle"
+        )
+        if min(lo + mid) > 0:
+            sentence += ", in favour of the constant envelope"
+        sentence += (
+            ". They move apart as the rate grows, and at high rates we state neither a value nor a sign; that "
+            "needs a design run with resized amplifiers."
+        )
+        out += [sentence, ""]
+    return [
+        *out,
         "Which definition applies is a payload question (given amplifiers and a power budget, or "
-        "amplifiers sized for the waveform), and the sign of the answer depends on it.",
+        "amplifiers sized for the waveform)"
+        + (
+            ", and at low and middle rates the sign of the answer depends on it."
+            if _opposite(s)
+            else "."
+        ),
         "",
     ]
 
-    # ------------------------------------------------------------------ 5.6
-    ts = s.get("time_sharing", {})
-    ts_max = max((g[0] for e in ts.values() for g in e.values() if g is not None), default=None)
-    rob = s.get("robustness", {})
-    td = max((v["model_vs_time_domain_sindr_db"] for v in rob.values()), default=None)
-    out += [
-        "## Variants and checks",
-        "",
-        "The two tables above include the variants. A sharper amplifier (Rapp $s = 3$, soft limiter) "
-        "raises both permitted output powers and leaves the picture unchanged; with two or seven users, "
-        "on a 16 × 16 array, in a cell at 45° and with fixed terminals the ordering and the size of the "
-        "differences at low and middle rates are the same. At the top of the rate range of a linear "
-        "design the differences become large because that front ends; these values describe where a "
-        "front stops, not a typical gain.",
-        "",
-        f"Every stored operating point passes the consistency checks: the largest dual gap of a bound is "
-        f"{chk['certificate_gap_db_max']:.1e} dB; none of {chk['gauss_bound_checked']} D2 or D3 points lies "
-        f"above D1g and none of {chk['bound_checked']} amplifier-limited points above D1c; the solver's "
-        f"D3 points are all accepted by the common evaluator.",
-    ]
-    if ts_max is not None:
-        out[-1] += (
-            f" Time sharing between two operating points of the same design would gain at most "
-            f"{f(ts_max, 2)} dB over any front."
+
+def _opposite(s: dict) -> bool:
+    """D4 loses under the DC cap and gains with resized amplifiers (low and middle rates)."""
+    if not (s["capped"] and s["low"] and s["middle"]):
+        return False
+    return max(s["capped"]["low"], s["capped"]["middle"]) < 0 < min(s["low"] + s["middle"])
+
+
+def _checks_text(r: Results) -> list[str]:
+    s, chk = r.summary, r.summary["checks"]
+    cases = r.cases(LIMITED, "D4 - D3, shaped")
+    spans = [r.span(cases, "D4 - D3, shaped", k) for k in ("low", "middle")]
+    out = (
+        "The tables above include the variants: a sharper amplifier (Rapp $s = 3$, soft limiter), two or "
+        "seven users, a 16 × 16 array, a cell at 45° and fixed terminals. After pulse shaping D4 − D3 is "
+        f"{span_signed(spans[0])} dB at the lowest common rate and {span_signed(spans[1])} dB in the middle over "
+        f"these {len(cases)} cases. At the end of the rate range of a linear design the differences can become "
+        "large because that front ends; these values describe where a front stops, not a typical gain."
+    )
+    health = s["search_health"]
+    c = health["counts"]
+    text = (
+        (
+            f"{chk['points']} operating points are stored. The dual bounds lie between "
+            f"{chk['certificate_gap_db_min']:.1e} and {chk['certificate_gap_db_max']:.1e} dB above the primal values "
+            f"({chk['certificates']} bounds). "
         )
-    if td is not None:
-        out[-1] += (
-            f" The analytical SINDR of the linear designs agrees with a time-domain simulation to "
-            f"within {f(td, 2)} dB at the two operating points examined."
+        .replace("e-0", "e-")
+        .replace("-", "−")
+    )
+    if chk["failures"] == 0:
+        text += (
+            f"None of {chk['gauss_bound_checked']} D2 or D3 points without a DC cap lies above D1g and none of "
+            f"{chk['bound_checked']} points of D2, D3 and D4 above D1c; {chk['bound_loose_checked']} points under a "
+            "DC cap were compared with the same bounds, which are loose there because they ignore the cap; "
+            f"none of {chk['d2c_bound_checked']} D2c points lies above D1."
+        )
+    else:
+        text += f"{chk['failures']} consistency checks fail; they are listed in the results file."
+    n_rej = chk["d3_evaluator_rejections"]
+    text += (
+        " Every D3 point that the solver reached was accepted by the common evaluator."
+        if n_rej == 0
+        else f" The common evaluator rejected all solver points at {n_rej} of {chk['d3_records']} D3 targets."
+    )
+    missing = c["max-min"] + c["d3-d2"] + c["d2c-plain"]
+    text += (
+        f" The searches are less certain: at {missing} targets a point is missing although other stored "
+        f"results show that one exists, {c['d2c-miss']} of {health['d2c_points']} D2c points miss their "
+        f"target or the leakage limit on the reporting block, and {c['edge']} have a parameter at an end of "
+        "its search range. The results file lists them."
+    )
+    if c["d2-d3"]:
+        text += (
+            f" At {c['d2-d3']} further targets D3 has a point and D2 has none; the stored data do not decide "
+            "whether the D2 search failed there or D2 cannot meet the target."
+        )
+    judged = [
+        g
+        for e in s.get("time_sharing", {}).values()
+        for g in e.values()
+        if g is not None and g.get("gain_db") is not None
+    ]
+    if judged:
+        text += (
+            f" At the stored points of the {len(judged)} fronts without a DC cap that have enough points to "
+            "judge, time sharing between two operating points of the same design would gain at most "
+            f"{at_most(max(g['gain_db'] for g in judged))} dB."
+        )
+    td = [v["model_vs_time_domain_sindr_db"] for v in s.get("robustness", {}).values()]
+    if td:
+        text += (
+            " The analytical SINDR of the linear designs agrees with a time-domain simulation to "
+            f"within {at_most(max(td))} dB at the {len(td)} operating points examined."
         )
     b1 = s.get("b1")
     if b1:
-        out[-1] += (
-            f" With ideal amplifiers the per-element limit costs at most {f(b1['largest_loss_db'], 2)} dB "
-            f"against a total power budget over {b1['cases']} geometries (D0 against D1)."
+        text += (
+            f" With ideal amplifiers the per-element limit costs at most {at_most(b1['largest_loss_db'])} dB "
+            f"against a total power budget in the {b1['cases']} of {b1['stored']} geometries and targets that both "
+            "D0 and D1 can serve"
         )
-    out += [""]
-    return "\n".join(out)
+        n = b1["only_per_element_infeasible"]
+        text += (
+            f"; in {n} further case{'s' if n > 1 else ''} D0 meets the target and D1 has no design, so the loss has "
+            "no finite value there."
+            if n
+            else "."
+        )
+    return ["## Variants and checks", "", out, "", text, ""]
 
 
 def abstract(r: Results, lim: dict) -> str:
     m = MAIN
-    p2 = lim["p2"]
-    d3d2 = max(abs(v) for c in LIMITED for v in r.need(c, "D3 - D2")[:2])
-    g_mid = r.span(LIMITED, "D1g - D2", 1)[1]
-    d4s = r.need(m, "D4 - D3, shaped")[1]
-    perdc = r.need(m, "D4 - D3 per DC power, shaped")[1]
-    cap0 = (r.front[m]["spec"].get("caps") or [None])[0]
+    cases = r.cases(LIMITED, "D3 - D2")
+    lowmid = max(abs(r.need(c, "D3 - D2")[k]) for c in cases for k in ("low", "middle"))
+    bound = r.cases(LIMITED, "D1g - D2")
+    g_mid = r.span(bound, "D1g - D2", "middle")[1]
+    d4s = r.need(m, "D4 - D3, shaped")["middle"]
+    ratio = r.power(m)["shaped"]["ratio_db"]
     text = (
         "Precoders for integrated sensing and communication (ISAC) from low-Earth-orbit satellites are "
         "usually designed for an ideal transmitter with one total power budget. We study the transmit "
@@ -486,27 +968,34 @@ def abstract(r: Results, lim: dict) -> str:
         "compared with certified upper bounds: linear precoding that ignores the amplifier but uses the "
         "best back-off, the same with clipping and filtering, linear precoding with the amplifier model "
         "inside the optimisation, and block-optimised constant-envelope transmission. In a 600 km S-band "
-        "scenario with a "
-        "24 dB leakage requirement, amplifier-aware optimisation gains at most "
-        f"{f(d3d2, 2)} dB over the distortion-unaware baseline at low and middle rates, and a bound shows "
-        f"that no linear precoder with Gaussian signalling can gain more than {f(g_mid, 2)} dB at the "
-        "middle of the rate range. What decides the result is the output power that the emission limit "
-        f"permits: {f(p2['ratio_db'], 1)} dB more for a constant envelope than for a Gaussian signal, "
-        f"of which the constant-envelope design keeps about {f(d4s, 1)} dB in illumination at the "
-        "middle of the rate range after pulse shaping."
+        f"scenario with a {ACLR_DB:g} dB leakage requirement, amplifier-aware optimisation gains at most "
+        f"{at_most(lowmid)} dB over the distortion-unaware baseline at low and middle rates in the {len(cases)} "
+        f"cases computed. An upper bound for Gaussian signalling under the same drive cap leaves at most "
+        f"{at_most(g_mid)} dB in the middle of the common rate range of these cases and more near its end. What "
+        "decides the result is the output power that the emission limit permits: for the pulse-shaped "
+        f"signals {values(ratio, 1)} dB more for a constant envelope than for a Gaussian signal. The "
+        f"constant-envelope design illuminates the sensing direction {f(d4s, 1)} dB more than the "
+        "amplifier-aware linear design at the middle rate of the main case."
     )
     d4c = r.gap(m, "D4 - D2c, shaped")
     if d4c is not None:
         text += (
-            " A linear precoder followed by hard clipping and filtering comes within "
-            f"{f(abs(d4c[1]), 1)} dB of the constant-envelope design there, without block-level "
-            "optimisation."
+            f" A linear precoder followed by clipping and filtering stays within {at_most(within(d4c))} dB "
+            "of the constant-envelope design over the common rate range of the main case, without block-level "
+            "optimisation"
         )
-    if cap0 is not None:
-        a = r.need(m, f"D4 - D3 at DC {cap0:g}")[1]
+        others = [c for c in r.cases(LIMITED, "D4 - D2c, shaped") if c != m]
+        if others:
+            v = r.span(others, "D4 - D2c, shaped", "middle")
+            text += f"; in {len(others)} other cases the difference at the middle rate is {span_signed(v)} dB"
+        text += "."
+    s = dc_signs(r, m)
+    if s["capped"] and s["middle"]:
         text += (
-            f" At equal DC power the sign depends on the definition: {f(a, 1, True)} dB with fixed "
-            f"amplifiers and a DC cap, {f(perdc, 1, True)} dB per unit DC power."
+            f" At equal DC power and the middle rate the constant envelope is {f(s['capped']['middle'], 1, True)} dB "
+            "relative to the linear design with fixed amplifiers and a DC cap, and between "
+            f"{f(s['middle'][0], 1, True)} and {f(s['middle'][1], 1, True)} dB, by two estimates, if the "
+            "amplifiers are resized."
         )
     text += (
         " The amplifier model is memoryless, the sensing metric is illumination only, and the literature "
@@ -516,45 +1005,78 @@ def abstract(r: Results, lim: dict) -> str:
 
 
 def discussion(r: Results, lim: dict) -> str:
-    p2 = lim["p2"]
-    perdc = sorted(r.need(MAIN, "D4 - D3 per DC power, shaped")[:2])
+    p2, m = lim["p2"], MAIN
+    cases = r.cases(LIMITED, "D3 - D2")
+    lowmid = max(abs(r.need(c, "D3 - D2")[k]) for c in cases for k in ("low", "middle"))
+    whole = max(within(r.need(c, "D3 - D2")) for c in cases)
+    free = [r.need(c, "D3 - D2")["max"] for c in r.cases(FREE, "D3 - D2")]
+    d4c, s = r.gap(m, "D4 - D2c, shaped"), dc_signs(r, m)
+    clipping = ""
+    if d4c is not None:
+        others = [c for c in r.cases(LIMITED, "D4 - D2c, shaped") if c != m]
+        clipping = (
+            f" A linear precoder with clipping and filtering stays within {at_most(within(d4c))} dB of D4 "
+            "over the common range of the main case at a fraction of the cost"
+        )
+        if others:
+            v = max(r.need(c, "D4 - D2c, shaped")["max"] for c in others)
+            clipping += f"; in the other cases computed it falls behind by up to {at_most(v)} dB at some rate"
+        clipping += "."
+    earlier = (
+        "*Relation to earlier work.* @mollen2016 found the consumed power of constant-envelope and "
+        "linear precoding about equal in terrestrial massive MIMO with a much stricter emission limit. "
+    )
+    if s["capped"] and s["low"] and s["middle"]:
+        earlier += (
+            f"Our comparison with fixed amplifiers under a DC cap gives {f(s['capped']['low'], 2, True)} and "
+            f"{f(s['capped']['middle'], 2, True)} dB for the constant envelope at the lowest and the middle rate; "
+            f"for resized amplifiers our two estimates give {pair_text(s['low'])} dB at the lowest and "
+            f"{pair_text(s['middle'])} dB at the middle rate. "
+        )
+    earlier += (
+        "We did not reproduce their setting, and neither comparison uses their definition of consumed power, so "
+        "this neither confirms nor contradicts their finding."
+    )
     return "\n".join(
         [
             "# Discussion",
             "",
-            "*The emission limit, not the precoder, is the binding constraint.* We expected the amplifier "
+            (
+                "*The emission limit, not the precoder, is the binding constraint.*"
+                if lowmid < 0.1
+                else "*What the amplifier model inside the optimisation adds.*"
+            )
+            + " We expected the amplifier "
             "model inside the optimisation to pay off, as it does in studies that fix a back-off or drive "
             "the amplifiers into saturation. Once the baseline is allowed to choose its back-off and "
-            "margin and the drive is capped by a leakage requirement, nothing is left to gain, and the "
-            "bound D1g makes this a statement about the problem and not about our optimiser. The finding "
-            "depends on the cap: a memoryless Rapp amplifier at a drive of "
+            "margin and the drive is capped by a leakage requirement, the gain is at most "
+            f"{at_most(lowmid)} dB at low and middle rates and at most {at_most(whole)} dB at any common rate of the "
+            f"{len(cases)} emission-limited cases, and the bound D1g limits what any other optimiser could add at "
+            "these rates. The finding depends on the cap: a memoryless Rapp amplifier at a drive of "
             f"{f(p2['drive_db'], 1)} dB is nearly linear for a Gaussian signal. A requirement that allowed "
-            "a harder drive, or an amplifier with memory or phase distortion, would change it, and "
-            "without any limit we do see a gain, though a small one.",
+            "a harder drive, or an amplifier with memory or phase distortion, could change it"
+            + (f"; without any limit D3 gains up to {at_most(max(free))} dB." if free else "."),
             "",
             "*What a constant envelope buys is permitted output power.* The advantage of D4 at low rates "
-            "equals the ratio of the two permitted output powers and is not a beamforming effect. It is "
+            "follows from the ratio of the two permitted output powers and is not a beamforming effect. It is "
             "paid for with a non-convex optimisation per block, knowledge of all symbols of the block, "
-            "incompatibility with CP-OFDM, a higher DC consumption on the same hardware, and a loss "
-            "after pulse shaping. A linear precoder with hard clipping and filtering reaches the same "
-            "front in the main case at a fraction of the cost, and loses to it only where the SINDR "
-            "target is too high for the clipping noise. The practical question behind Q2 is therefore "
-            "one of waveform and crest factor (how large an output power a given signal family may use "
-            "under the emission requirement) more than one of precoder design, and it applies to the "
-            "block-level optimisation of D4 as much as to the amplifier awareness of D3.",
+            "incompatibility with CP-OFDM and a higher DC consumption on the same hardware."
+            + clipping
+            + " "
+            "The practical question behind Q2 is therefore one of waveform and crest factor (how large an "
+            "output power a given signal family may use under the emission requirement) more than one of "
+            "precoder design.",
             "",
-            "*Relation to earlier work.* @mollen2016 found the consumed power of constant-envelope and "
-            "linear precoding about equal in terrestrial massive MIMO with a much stricter emission "
-            "limit. Our two equal-DC comparisons bracket that conclusion: a loss with fixed amplifiers "
-            f"and a gain of {f(perdc[0], 1)} to {f(perdc[1], 1)} dB at low and middle rates per unit DC "
-            "power. We did not reproduce their setting, so this is agreement in kind only.",
+            earlier,
             "",
             "*What would make the question interesting again.* The permitted output powers are measurable "
             "quantities. A single amplifier, a signal generator and a spectrum measurement suffice to "
             "check the ratio for Gaussian, clipped and constant-envelope signals under a leakage "
-            "requirement; two software-defined radios and one amplifier are enough. A sensing metric "
-            "with a receiver model, a waveform-level constant-envelope design and amplifiers with memory "
-            "are the modelling steps that could change the conclusions.",
+            "requirement. For the Rapp amplifier with $s = 2$ a power meter should show "
+            f"{values(r.power(m)['shaped']['ratio_db'])} dB between the Gaussian signal and the signal of "
+            f"constant envelope at the symbol instants, not the {f(p2['ratio_db'], 2)} dB of the symbol-rate "
+            "design values. A sensing metric with a receiver model, a waveform-level constant-envelope design "
+            "and amplifiers with memory are the modelling steps that could change the conclusions.",
             "",
         ]
     )
@@ -562,28 +1084,48 @@ def discussion(r: Results, lim: dict) -> str:
 
 def conclusion(r: Results, lim: dict) -> str:
     m = MAIN
-    g = r.need(m, "D1g - D2")
+    g, d32 = r.need(m, "D1g - D2"), r.need(m, "D3 - D2")
     d4 = r.need(m, "D4 - D3, shaped")
-    return "\n".join(
-        [
-            "# Conclusion",
-            "",
-            "For a LEO direct-radiating array with a saturating amplifier per element and a 24 dB "
-            "leakage requirement, a distortion-unaware linear ISAC precoder with a well-chosen back-off "
-            f"is within {f(g[0], 2)}–{f(g[2], 2)} dB of a certified bound for its signal family in the main "
-            "case, and an amplifier-aware precoder does not improve on it. Constant-envelope "
-            f"transmission illuminates the sensing direction about {f(d4[1], 1)} dB more after pulse "
-            "shaping because the emission requirement permits it a larger output power; hard clipping "
-            "and filtering gives a linear design the same advantage at low and middle rates, and at "
-            "equal DC power the sign depends on whether the amplifiers are fixed. The result is weaker "
-            "than the one we set out to find and "
-            "better founded: under an emission-limited drive, effort is better spent on the waveform and "
-            "the amplifier operating point than on amplifier-aware precoder optimisation. The study is "
-            "numerical, uses one memoryless amplifier model and an illumination metric, and has not been "
-            "checked by an independent reviewer or against hardware.",
-            "",
-        ]
+    d4c, s = r.gap(m, "D4 - D2c, shaped"), dc_signs(r, m)
+    text = (
+        "For a LEO direct-radiating array with a saturating amplifier per element and a "
+        f"{ACLR_DB:g} dB leakage requirement, a distortion-unaware linear ISAC precoder with a well-chosen "
+        f"back-off is within {at_most(within(g))} dB of a certified bound for its signal family at all rates "
+        f"that both reach in the main case, and an amplifier-aware precoder is within {at_most(within(d32))} dB of it "
+        "over the rates they have in common. The bound does not exclude that a better design extends the rate "
+        "range. Constant-envelope transmission illuminates the sensing direction "
+        f"{f(d4['middle'], 1)} dB more at the middle rate after pulse shaping, because the emission requirement "
+        "permits it a larger output power."
     )
+    if d4c is not None:
+        text += (
+            f" In the main case clipping and filtering brings a linear design to within {at_most(within(d4c))} dB "
+            "of the constant envelope over the common rate range"
+        )
+        others = [c for c in r.cases(LIMITED, "D4 - D2c, shaped") if c != m]
+        if others:
+            v = r.span(others, "D4 - D2c, shaped", "middle")
+            text += (
+                f"; in the {len(others)} other cases computed the constant envelope is {span_signed(v)} dB relative "
+                "to it at the middle rate"
+            )
+        text += "."
+    if _opposite(s):
+        text += (
+            " At equal DC power the sign at low and middle rates depends on whether the amplifiers are "
+            "fixed or resized; at high rates it is open."
+        )
+    text += (
+        (
+            " Under an emission-limited drive, effort is better spent on the waveform and the amplifier "
+            "operating point than on amplifier-aware precoder optimisation."
+            if within(d32) < 0.5 * d4["middle"]
+            else ""
+        )
+        + " The study is numerical, uses one memoryless "
+        "amplifier model and an illumination metric, and has not been checked against hardware."
+    )
+    return "\n".join(["# Conclusion", "", text, ""])
 
 
 FRONT = """---
@@ -596,9 +1138,10 @@ lang: en-GB
 ::: {.notice}
 **Status of this draft.** Text, code and experiments were produced by an AI assistant for the candidate's
 review. The candidate and the supervisor have not yet checked them. Statements about the literature rest on a
-preliminary search and on works read partly or at abstract level; no claim of novelty is made. Every number
-in the abstract and in the Results, Discussion and Conclusion sections is inserted by `scripts/c3_paper.py` from
-the result files of the repository.
+preliminary search and on works read partly or at abstract level; no claim of novelty is made. The results
+quoted in the abstract and in the Results, Discussion and Conclusion sections are inserted by
+`scripts/c3_paper.py` from the result files of the repository. The parameters of the scenario (array size,
+orbit, carrier, bandwidth, leakage limit) and the numbers in the other sections are typed by hand.
 :::
 
 **Abstract.** ABSTRACT

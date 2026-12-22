@@ -7,13 +7,20 @@
     uv run python scripts/c3_experiments.py robustness  # E5: checks of the model assumptions
     uv run python scripts/c3_experiments.py all
 
-Every experiment writes one JSON file per case under results/c3/data; existing files are kept
-unless --force is given, so an interrupted run can be continued. scripts/c3_report.py turns the
-files into tables and figures. Numerical libraries are limited to one thread per process and
-the cases run in --workers processes.
+Every experiment writes one JSON file per case under results/c3/data, and the points of a front
+are cached one by one, so an interrupted run can be continued. Every file carries a ``cache_key``
+made of the case, the targets, the caps, the designs, the seed, the block sizes, a hash of the
+sources ``src/satisac/**/*.py`` and a hash of the worker function and its helpers. A file is kept
+only if its key is the current one; otherwise it is computed again. --force computes it again in
+any case.
+scripts/c3_report.py turns the files into tables and figures. Numerical libraries are limited to
+one thread per process and the cases run in --workers processes.
 """
 
 import argparse
+import functools
+import hashlib
+import inspect
 import json
 import os
 import sys
@@ -43,6 +50,10 @@ from satisac.evaluate import evaluate, evaluate_monte_carlo  # noqa: E402
 from satisac.scenario import Scenario  # noqa: E402
 
 SEED = 20261222
+SHAPED_SYMBOLS = 2048  # Gaussian symbols of the pulse-shaped evaluation of D2 and D3
+CE_SYMBOLS, CE_BLOCKS = 256, 3  # block length and number of blocks of D4
+FRONT_DESIGNS = ("D0", "D1", "D1c", "D2", "D3", "D4")
+LIMIT_DESIGNS = ("D1", "D1c", "D2", "D3", "D4")
 # SINDR targets, in dB below the best max-min SINDR of the amplifier-limited designs
 OFFSETS_DB = (22.0, 17.0, 13.0, 10.0, 7.5, 5.5, 4.0, 3.0, 2.0, 1.2, 0.6, 0.2)
 DC_CAPS = (0.6, 0.45)
@@ -70,6 +81,39 @@ def _amp(spec: dict):
 def _limits(spec: dict) -> study.DriveLimits:
     """Drive limits of a case: from its leakage limit, or 10 dB overdrive if that is ``None``."""
     return study.drive_limits(_amp(spec), spec.get("aclr", study.ACLR_MIN_DB))
+
+
+def _limits_record(spec: dict, lim: study.DriveLimits | None = None) -> dict:
+    """The drive limits as stored with every point and every front (powers in saturation units).
+
+    ``p_out_gauss`` and ``p_out_max`` are the symbol-rate design values; ``p_out_gauss_shaped``
+    and ``p_out_ce_shaped``, if the package provides them, are the mean output powers of the
+    pulse-shaped signals at their compliant drives.
+    """
+    lim = _limits(spec) if lim is None else lim
+    entry = {
+        "label": lim.label,
+        "gauss_drive_db": _db(lim.p_gauss),
+        "ce_obo_db": _db(1.0 / lim.a_out**2),
+        "p_out_max": float(lim.p_out_max),
+        "p_out_gauss": float(pa.output_power(_amp(spec), np.asarray(lim.p_gauss))),
+    }
+    for name in ("p_out_gauss_shaped", "p_out_ce_shaped"):
+        value = getattr(lim, name, None)
+        if value is not None:
+            entry[name] = float(value)
+    return entry
+
+
+def _run_settings(spec: dict) -> dict:
+    """Seed and block sizes behind the records of a front or of the limit sweep."""
+    return {
+        "seed": SEED,
+        "linear_shaped_symbols": spec.get("shaped_symbols", SHAPED_SYMBOLS),
+        "ce_blocks": CE_BLOCKS,
+        "ce_symbols": spec.get("ce_symbols", CE_SYMBOLS),
+        "sindr_slack": study.SINDR_SLACK,
+    }
 
 
 def _scenario(spec: dict) -> Scenario:
@@ -111,17 +155,21 @@ def _work_max_min(spec):
 
 def _work_point(spec, gamma_db, dc_caps, designs):
     scn = _scenario(spec)
-    return study.point(
+    limits = _limits(spec)
+    out = study.point(
         scn,
         gamma_db,
-        _limits(spec),
+        limits,
         backoff_points=spec.get("backoff_points", 14),
         dc_caps=dc_caps,
-        ce_symbols=spec.get("ce_symbols", 256),
-        shaped_symbols=spec.get("shaped_symbols", 2048),
+        ce_blocks=CE_BLOCKS,
+        ce_symbols=spec.get("ce_symbols", CE_SYMBOLS),
+        shaped_symbols=spec.get("shaped_symbols", SHAPED_SYMBOLS),
         seed=SEED,
         designs=designs,
     )
+    out["limits"] = out.get("limits", {}) | _limits_record(spec, limits)
+    return out
 
 
 def _work_cfr(spec, gamma_db, dc_caps):
@@ -159,6 +207,10 @@ def _work_b1(case):
                 "gs_dual_bound": bound / scn.n**2,
                 "element_power_spread_db": _db(p.max() / p.min()),
             }
+    if out["D0"]["feasible"] and not out["D1"]["feasible"]:
+        # is the target out of reach of the per-element design, or did the solver miss a point?
+        best = solve_first_order(scn, None, "per_element")
+        out["D1"]["max_min_db"] = _db(best.value)
     if out["D0"]["feasible"] and out["D1"]["feasible"]:
         out["loss_db"] = _db(out["D0"]["gs"] / out["D1"]["gs"])
         # certified interval of the loss from the two primal values and the two dual bounds
@@ -189,7 +241,12 @@ def _work_pattern(spec, gamma_db, grid):
     limits = _limits(spec)
     out["limits"] = limits.label
     best, _, _ = best_backoff(
-        scn, gamma, None, study.DEFAULT_MARGIN_GRID_DB, p_drive_max=limits.p_gauss
+        scn,
+        gamma,
+        None,
+        study.DEFAULT_MARGIN_GRID_DB,
+        rel_tol=study.SINDR_SLACK,
+        p_drive_max=limits.p_gauss,
     )
     naive = design_with_backoff(scn, gamma, 0.0, reference="input")
     d1c = solve_first_order(scn, gamma, "per_element", p_elem=limits.p_out_max)
@@ -235,7 +292,12 @@ def _work_robustness(spec, gamma_db, quick):
     out["limits"] = limits.label
     d1 = solve_first_order(scn, gamma, "per_element", p_elem=limits.p_out_max)
     best, _, _ = best_backoff(
-        scn, gamma, None, study.DEFAULT_MARGIN_GRID_DB, p_drive_max=limits.p_gauss
+        scn,
+        gamma,
+        None,
+        study.DEFAULT_MARGIN_GRID_DB,
+        rel_tol=study.SINDR_SLACK,
+        p_drive_max=limits.p_gauss,
     )
     starts = [("D2", None if best is None else best.w), ("D1c", d1.w), ("D1c x 0.7", 0.7 * d1.w)]
     rec3, w3 = study._amplifier_aware(scn, gamma, starts, limits, 512, SEED)
@@ -359,6 +421,7 @@ def _work_robustness(spec, gamma_db, quick):
             gamma,
             grid,
             study.DEFAULT_MARGIN_GRID_DB,
+            rel_tol=study.SINDR_SLACK,
             reference=reference,
             p_drive_max=limits.p_gauss if reference == "output" else 10.0,
         )
@@ -380,6 +443,53 @@ def _work_robustness(spec, gamma_db, quick):
 # --------------------------------------------------------------------------- drivers
 
 
+@functools.lru_cache(maxsize=1)
+def _code_hash() -> str:
+    """Hash of every source file of the imported package ``satisac``."""
+    root = Path(study.__file__).resolve().parent
+    digest = hashlib.sha256()
+    for path in sorted(root.rglob("*.py")):
+        digest.update(str(path.relative_to(root)).encode() + b"\0" + path.read_bytes() + b"\0")
+    return digest.hexdigest()[:16]
+
+
+def _key(workers, **what) -> dict:
+    """Key of a stored file: what was computed (``what``), the seed and the code that did it.
+
+    ``workers`` are the functions of this script that compute the content; the helpers they share
+    are hashed with them. The key is returned as it reads back from a JSON file (tuples as
+    lists), so keys can be compared with ``==``.
+    """
+    helpers = (_db, _amp, _limits, _limits_record, _scenario, _meta)
+    source = "".join(inspect.getsource(fn) for fn in (*workers, *helpers))
+    key = what | {
+        "seed": SEED,
+        "code": _code_hash(),
+        "worker": hashlib.sha256(source.encode()).hexdigest()[:16],
+    }
+    return json.loads(json.dumps(key))
+
+
+def _fresh(path: Path, key: dict) -> bool:
+    """True if ``path`` exists and was written under the same key."""
+    if not path.exists():
+        return False
+    try:
+        return json.loads(path.read_text()).get("cache_key") == key
+    except (json.JSONDecodeError, AttributeError):
+        return False
+
+
+def _skip(path: Path, key: dict, force: bool) -> bool:
+    """Whether an experiment can keep its file; says so if a stale file is replaced."""
+    if force or not path.exists():
+        return False
+    if _fresh(path, key):
+        return True
+    print(f"  {path.name}: written by other code or for another case, computed again", flush=True)
+    return False
+
+
 def _run(pool, jobs: dict, label: str) -> dict:
     """Run ``{key: (function, args)}`` in the pool; returns ``{key: result}`` and reports progress."""
     start = time.perf_counter()
@@ -395,8 +505,6 @@ def _run(pool, jobs: dict, label: str) -> dict:
 
 def run_b1(pool, out: Path, quick: bool, force: bool) -> None:
     path = out / "b1_per_element.json"
-    if path.exists() and not force:
-        return
     seps = (0.2, 0.6, 1.2) if quick else tuple(np.round(np.arange(0.1, 2.01, 0.1), 2))
     gammas = (5.0,) if quick else (0.0, 5.0, 10.0)
     keys = ("s8_nadir",) if quick else ("s8_nadir", "s16_nadir")
@@ -426,9 +534,12 @@ def run_b1(pool, out: Path, quick: bool, force: bool) -> None:
                         "target_bw": [float(sep), 0.0],
                     }
                 )
+    key = _key((_work_b1,), cases=cases)
+    if _skip(path, key, force):
+        return
     jobs = {i: (_work_b1, (c,)) for i, c in enumerate(cases)}
     res = _run(pool, jobs, "b1")
-    _save(path, {"cases": [res[i] for i in range(len(cases))]})
+    _save(path, {"cache_key": key, "cases": [res[i] for i in range(len(cases))]})
 
 
 def front_specs(quick: bool) -> list[dict]:
@@ -481,19 +592,101 @@ def _save(path: Path, data: dict) -> None:
     tmp.replace(path)
 
 
-def _cached(path: Path, fn, *args):
-    """Run ``fn(*args)`` unless ``path`` holds its result already; the result is stored there."""
-    if path.exists():
-        return json.loads(path.read_text())
-    result = fn(*args)
-    _save(path, result)
-    return result
+def _cached(path: Path, key: dict, fn, *args):
+    """``fn(*args)``, read from ``path`` if that file was written under the same key.
+
+    The result is stored together with the key; the key is not part of the returned value.
+    """
+    if _fresh(path, key):
+        result = json.loads(path.read_text())
+    else:
+        result = fn(*args)
+        _save(path, {"cache_key": key} | result)
+    return {k: v for k, v in result.items() if k not in ("cache_key", "redone")}
+
+
+def _max_min_key(spec) -> dict:
+    return _key((_work_max_min,), spec=spec)
+
+
+def _point_key(spec, gamma_db, caps, designs) -> dict:
+    what = {"spec": spec, "gamma_db": gamma_db, "caps": caps, "designs": designs}
+    return _key((_work_point,), run=_run_settings(spec), **what)
+
+
+def _cfr_key(spec, gamma_db, caps) -> dict:
+    return _key((_work_cfr,), spec=spec, gamma_db=gamma_db, caps=caps, designs=("D2c",))
+
+
+def _targets(spec, max_min: dict) -> list[float]:
+    """SINDR targets of a front (dB): offsets below the largest max-min value of D2, D3 and D4."""
+    top = max(max_min[d] for d in ("D2", "D3", "D4"))
+    return [round(top - off, 3) for off in spec.get("offsets", OFFSETS_DB)]
+
+
+def _front_key(spec, targets) -> dict:
+    return _key(
+        (_work_max_min, _work_point),
+        spec=spec,
+        targets=targets,
+        designs=FRONT_DESIGNS,
+        run=_run_settings(spec),
+    )
+
+
+def _front_state(data: dict) -> str:
+    """Whether a stored front is what a run of the present code would write.
+
+    "current"; "other targets": the records are current, but the stored max-min values call for
+    other targets (``redo`` can move them); "stale": the records were made by other code, with
+    other settings or for another case.
+    """
+    spec, stored = data["spec"], data.get("cache_key")
+    if stored != _front_key(spec, [p["gamma_db"] for p in data["points"]]):
+        return "stale"
+    same = stored["targets"] == _targets(spec, data["max_min_db"])
+    return "current" if same else "other targets"
+
+
+def _front_cfr_key(spec) -> dict:
+    return _key((_work_cfr,), spec=spec, designs=("D2c",))
+
+
+def _limits_key(base, sweep, gammas) -> dict:
+    return _key(
+        (_work_point,),
+        spec=base,
+        aclr_db=sweep,
+        gamma_db=gammas,
+        caps=(),
+        designs=LIMIT_DESIGNS,
+        run=_run_settings(base),
+    )
+
+
+def _skip_front(path: Path, spec: dict, force: bool) -> bool:
+    """:func:`_skip` for a front file, whose key holds the targets."""
+    if force or not path.exists():
+        return False
+    try:
+        data = json.loads(path.read_text())
+    except json.JSONDecodeError:
+        data = {}
+    state = _front_state(data) if data.get("spec") == json.loads(json.dumps(spec)) else "stale"
+    if state == "current":
+        return True
+    why = {
+        "other targets": "its max-min values call for other targets",
+        "stale": "written by other code or for another case",
+    }
+    print(f"  {path.name}: {why[state]}, computed again", flush=True)
+    return False
 
 
 def run_fronts(pool, out: Path, quick: bool, force: bool, only=None) -> None:
     """Fronts of every case. Each point is cached on disk, so an interrupted run can continue."""
     specs = [s for s in front_specs(quick) if only is None or s["name"] in only]
-    todo = [s for s in specs if force or not (out / f"front_{s['name']}.json").exists()]
+    todo = [s for s in specs if not _skip_front(out / f"front_{s['name']}.json", s, force)]
     if not todo:
         return
     cache = out / "points"
@@ -502,81 +695,112 @@ def run_fronts(pool, out: Path, quick: bool, force: bool, only=None) -> None:
             for f in cache.glob(f"{s['name']}__*.json"):
                 f.unlink()
     jobs = {
-        s["name"]: (_cached, (cache / f"{s['name']}__maxmin.json", _work_max_min, s)) for s in todo
+        s["name"]: (
+            _cached,
+            (cache / f"{s['name']}__maxmin.json", _max_min_key(s), _work_max_min, s),
+        )
+        for s in todo
     }
     mm = _run(pool, jobs, "max-min")
     jobs = {}
-    designs = ("D0", "D1", "D1c", "D2", "D3", "D4")
     for s in todo:
-        top = max(mm[s["name"]][d] for d in ("D2", "D3", "D4"))
-        for off in s.get("offsets", OFFSETS_DB):
-            args = (s, round(top - off, 3), tuple(s.get("caps", ())), designs)
+        targets = _targets(s, mm[s["name"]])
+        for off, gamma_db in zip(s.get("offsets", OFFSETS_DB), targets, strict=True):
+            args = (s, gamma_db, tuple(s.get("caps", ())), FRONT_DESIGNS)
             path = cache / f"{s['name']}__{off:g}.json"
-            jobs[(s["name"], off)] = (_cached, (path, _work_point, *args))
+            jobs[(s["name"], off)] = (_cached, (path, _point_key(*args), _work_point, *args))
     res = _run(pool, jobs, "fronts")
     for s in todo:
-        points = [res[(s["name"], off)] for off in s.get("offsets", OFFSETS_DB)]
-        lim = _limits(s)
-        data = {"spec": s, "meta": _meta(_scenario(s)), "max_min_db": mm[s["name"]]}
-        data["limits"] = {
-            "label": lim.label,
-            "gauss_drive_db": _db(lim.p_gauss),
-            "ce_obo_db": _db(1.0 / lim.a_out**2),
-            "p_out_max": lim.p_out_max,
+        data = {
+            "cache_key": _front_key(s, _targets(s, mm[s["name"]])),
+            "spec": s,
+            "run": _run_settings(s),
+            "meta": _meta(_scenario(s)),
+            "max_min_db": mm[s["name"]],
+            "limits": _limits_record(s),
+            "points": [res[(s["name"], off)] for off in s.get("offsets", OFFSETS_DB)],
         }
-        _save(out / f"front_{s['name']}.json", data | {"points": points})
+        _save(out / f"front_{s['name']}.json", data)
+
+
+def _limit_name(aclr, gamma_db) -> str:
+    return f"{'none' if aclr is None else f'{aclr:g}'}_{gamma_db:g}"
 
 
 def run_limits(pool, out: Path, quick: bool, force: bool) -> None:
     """All designs at fixed targets while the emission limit is swept."""
     path = out / "limits.json"
-    if path.exists() and not force:
-        return
     base = {"key": "s8_nadir", "p": 2.0, "n_users": 2 if quick else 4}
     if quick:
         base |= {"backoff_points": 6, "ce_symbols": 96, "shaped_symbols": 512}
     sweep = (None, 24.0) if quick else ACLR_SWEEP_DB
     gammas = (0.0,) if quick else (-3.0, 3.0)
-    designs = ("D1", "D1c", "D2", "D3", "D4")
+    key = _limits_key(base, sweep, gammas)
+    if _skip(path, key, force):
+        return
+    if force:  # the D2c points of the sweep are cached by `cfr`; they go with the file they extend
+        for f in (out / "points").glob("limits__cfr_*.json"):
+            f.unlink()
     jobs = {}
     for aclr in sweep:
         for g in gammas:
-            key = f"{'none' if aclr is None else f'{aclr:g}'}_{g:g}"
-            jobs[key] = (_work_point, (base | {"aclr": aclr}, g, (), designs))
+            jobs[_limit_name(aclr, g)] = (
+                _work_point,
+                (base | {"aclr": aclr}, g, (), LIMIT_DESIGNS),
+            )
     res = _run(pool, jobs, "limits")
-    _save(path, {"spec": base, "aclr_db": list(sweep), "gamma_db": list(gammas), "points": res})
+    data = {"cache_key": key, "spec": base, "run": _run_settings(base)}
+    data |= {"aclr_db": list(sweep), "gamma_db": list(gammas), "points": res}
+    _save(path, data)
+
+
+def _sweep_spec(base: dict, name: str) -> dict:
+    """Spec of one point of the limit sweep from its name (``"24_3"``, ``"none_-3"``)."""
+    return base | {"aclr": None if name.startswith("none") else float(name.split("_")[0])}
 
 
 def run_cfr(pool, out: Path, quick: bool, force: bool) -> None:
     """Add the waveform-level baseline D2c to the stored fronts and to the limit sweep.
 
     Runs after ``fronts`` and ``limits``: it reads their files, computes D2c for every stored
-    operating point (cached per point) and writes the records back under ``designs``.
+    operating point (cached per point) and writes the records back under ``designs``. The key
+    of the attached records is kept in the file as ``cfr_key``.
     """
     cache = out / "points"
     names = ("quick",) if quick else CFR_FRONTS
     files = {n: out / f"front_{n}.json" for n in names if (out / f"front_{n}.json").exists()}
     data = {n: json.loads(f.read_text()) for n, f in files.items()}
+
+    def add(jobs, job, path, spec, gamma_db, caps):
+        if force and path.exists():
+            path.unlink()
+        key = _cfr_key(spec, gamma_db, caps)
+        jobs[job] = (_cached, (path, key, _work_cfr, spec, gamma_db, caps))
+
     jobs = {}
     for n, d in data.items():
-        if not force and all("D2c" in p["designs"] for p in d["points"]):
+        if _front_state(d) != "current":
+            print(f"  {files[n].name}: a 'fronts' run would compute it again first", flush=True)
+        key = _front_cfr_key(d["spec"])
+        done = all("D2c" in p["designs"] for p in d["points"])
+        if not force and done and d.get("cfr_key") == key:
             continue
+        d["cfr_key"] = key
         caps = tuple(d["spec"].get("caps", ()))
         for i, p in enumerate(d["points"]):
             path = cache / f"{n}__cfr_{p['gamma_db']:g}.json"
-            if force and path.exists():
-                path.unlink()
-            jobs[("front", n, i)] = (_cached, (path, _work_cfr, d["spec"], p["gamma_db"], caps))
+            add(jobs, ("front", n, i), path, d["spec"], p["gamma_db"], caps)
     lim_path = out / "limits.json"
     lim = json.loads(lim_path.read_text()) if lim_path.exists() else None
-    if lim and (force or not all("D2c" in p["designs"] for p in lim["points"].values())):
-        for key, p in lim["points"].items():
-            aclr = None if key.startswith("none") else float(key.split("_")[0])
-            spec = lim["spec"] | {"aclr": aclr} | ({"cfr": QUICK_CFR} if quick else {})
-            path = cache / f"limits__cfr_{key}.json"
-            if force and path.exists():
-                path.unlink()
-            jobs[("limits", key, 0)] = (_cached, (path, _work_cfr, spec, p["gamma_db"], ()))
+    if lim:
+        base = lim["spec"] | ({"cfr": QUICK_CFR} if quick else {})
+        key = _front_cfr_key(base)
+        done = all("D2c" in p["designs"] for p in lim["points"].values())
+        if force or not done or lim.get("cfr_key") != key:
+            lim["cfr_key"] = key
+            for name, p in lim["points"].items():
+                path = cache / f"limits__cfr_{name}.json"
+                add(jobs, ("limits", name, 0), path, _sweep_spec(base, name), p["gamma_db"], ())
     if not jobs:
         return
     res = _run(pool, jobs, "cfr")
@@ -589,39 +813,124 @@ def run_cfr(pool, out: Path, quick: bool, force: bool) -> None:
         _save(lim_path, lim)
 
 
-def run_redo(pool, out: Path, designs, only=None) -> None:
+def _replace(label: str, old: dict, new: dict, designs, change: dict) -> None:
+    """Put the records of ``designs`` from ``new`` into ``old``; notes what changed."""
+    for key, rec in new.items():
+        if key.split("@")[0] not in designs:
+            continue
+        before = old.get(key, {})
+        if rec.get("feasible") and before.get("feasible"):
+            delta = abs(_db(rec["gs"]) - _db(before["gs"]))
+            change[key] = max(change.get(key, 0.0), delta)
+        elif rec.get("feasible") != before.get("feasible"):
+            print(f"  {label} {key}: feasible {before.get('feasible')} -> {rec.get('feasible')}")
+        old[key] = rec
+
+
+def run_redo(pool, out: Path, designs, only=None, trust_others: bool = False) -> None:
     """Recompute some designs of the stored fronts and replace their records.
 
-    For a change that touches one design only (a full run with ``--force`` gives the same
-    files). Fronts are chosen with ``--only``; by default those with DC caps. Prints the
-    largest change of the illumination per record name.
+    For a change that touches one design only. Fronts are chosen with ``--only`` (``limits`` names
+    the limit sweep); by default those with DC caps. The max-min values of the redone designs are
+    recomputed with their points. Every file notes under ``redone`` which designs were replaced
+    and by which code the others were made. Prints the largest change of the illumination per
+    record name.
+
+    *Cache.* The records of the other designs are not checked. If the file was written by the
+    present code and settings, the front and the point cache get the present key. Otherwise the
+    file keeps its old key (or none) and the point cache is left alone, so a later ``fronts`` or
+    ``limits`` run computes everything again. With ``trust_others`` (``--trust-others``) the
+    caller states that the other records are still what the present code would give, and the file
+    counts as current.
+
+    *Targets* stay as they are. If the largest max-min value of a case moved, its targets no longer
+    lie at the offsets below it; a later ``fronts`` run sees that and computes the points
+    again.
     """
-    change = {}
+    designs = tuple(designs)
+    unknown = [d for d in designs if d not in FRONT_DESIGNS]
+    if unknown:
+        raise ValueError(f"redo handles {', '.join(FRONT_DESIGNS)}; use 'cfr --force' for D2c")
+    cache = out / "points"
+    change: dict = {}
+
+    def note(stored: dict) -> list:
+        old_code = (stored.get("cache_key") or {}).get("code")
+        entry = {"designs": list(designs), "code": _code_hash(), "code_of_the_others": old_code}
+        return [*stored.get("redone", []), entry]
+
+    def may_stamp(label: str, current: bool) -> bool:
+        if current:
+            return True
+        what = "the other designs come from other code, other settings or a file without a key"
+        then = (
+            "taken as current because of --trust-others"
+            if trust_others
+            else "the file keeps its old key and will be computed again by a full run "
+            "(--trust-others would mark it as current)"
+        )
+        print(f"  WARNING {label}: {what}; {then}", flush=True)
+        return trust_others
+
     for path in sorted(out.glob("front_*.json")):
         d = json.loads(path.read_text())
-        name, caps = d["spec"]["name"], tuple(d["spec"].get("caps", ()))
+        spec = d["spec"]
+        name, caps = spec["name"], tuple(spec.get("caps", ()))
         if (only and name not in only) or (not only and not caps):
             continue
+        stamp = may_stamp(name, _front_state(d) != "stale")
         jobs = {
-            i: (_work_point, (d["spec"], p["gamma_db"], caps, tuple(designs)))
+            ("point", i): (_work_point, (spec, p["gamma_db"], caps, designs))
             for i, p in enumerate(d["points"])
         }
-        for i, res in _run(pool, jobs, f"redo {name}").items():
-            old = d["points"][i]["designs"]
-            for key, rec in res["designs"].items():
-                if key.split("@")[0] not in designs:
-                    continue
-                before = old.get(key, {})
-                if rec.get("feasible") and before.get("feasible"):
-                    delta = abs(_db(rec["gs"]) - _db(before["gs"]))
-                    change[key] = max(change.get(key, 0.0), delta)
-                elif rec.get("feasible") != before.get("feasible"):
-                    print(
-                        f"  {name} {p_label(d, i)} {key}: feasible {before.get('feasible')}"
-                        f" -> {rec.get('feasible')}"
-                    )
-                old[key] = rec
+        jobs["max-min"] = (_work_max_min, (spec,))
+        res = _run(pool, jobs, f"redo {name}")
+        redone = note(d)
+        for key, value in res["max-min"].items():
+            if key in designs or key not in d["max_min_db"]:
+                d["max_min_db"][key] = value
+        targets = [p["gamma_db"] for p in d["points"]]
+        if _targets(spec, d["max_min_db"]) != targets:
+            print(f"  {name}: the largest max-min value moved; 'fronts' would use other targets")
+        d["limits"] = d.get("limits", {}) | _limits_record(spec)
+        offsets = spec.get("offsets", OFFSETS_DB)
+        for i, p in enumerate(d["points"]):
+            new = res[("point", i)]
+            _replace(f"{name} {p_label(d, i)}", p["designs"], new["designs"], designs, change)
+            p["limits"] = p.get("limits", {}) | new["limits"]
+            if stamp and i < len(offsets):
+                cached = {k: v for k, v in p["designs"].items() if "D2c" not in k}
+                key = _point_key(spec, p["gamma_db"], caps, FRONT_DESIGNS)
+                _save(
+                    cache / f"{name}__{offsets[i]:g}.json",
+                    {"cache_key": key, "redone": redone} | p | {"designs": cached},
+                )
+        d["redone"] = redone
+        if stamp:
+            _save(
+                cache / f"{name}__maxmin.json",
+                {"cache_key": _max_min_key(spec), "redone": redone} | d["max_min_db"],
+            )
+            d["cache_key"] = _front_key(spec, targets)
+            d["run"] = _run_settings(spec)
         _save(path, d)
+    lim_path = out / "limits.json"
+    if only and "limits" in only and lim_path.exists():
+        d = json.loads(lim_path.read_text())
+        key = _limits_key(d["spec"], d["aclr_db"], d["gamma_db"])
+        stamp = may_stamp("limits", d.get("cache_key") == key)
+        jobs = {
+            n: (_work_point, (_sweep_spec(d["spec"], n), p["gamma_db"], (), designs))
+            for n, p in d["points"].items()
+        }
+        for n, new in _run(pool, jobs, "redo limits").items():
+            p = d["points"][n]
+            _replace(f"limits {n}", p["designs"], new["designs"], designs, change)
+            p["limits"] = p.get("limits", {}) | new["limits"]
+        d["redone"] = note(d)
+        if stamp:
+            d |= {"cache_key": key, "run": _run_settings(d["spec"])}
+        _save(lim_path, d)
     for key, delta in sorted(change.items()):
         print(f"  largest change of G_s, {key}: {delta:.3f} dB")
 
@@ -632,8 +941,6 @@ def p_label(d: dict, i: int) -> str:
 
 def run_pattern(pool, out: Path, quick: bool, force: bool) -> None:
     path = out / "pattern.json"
-    if path.exists() and not force:
-        return
     grid = 41 if quick else 121
     # two users on the x axis; third-order products of the user beams fall at 2 u1 - u2 = -2.7
     # and 2 u2 - u1 = +2.7 beamwidths. "on": the sensing direction sits on one of them.
@@ -650,17 +957,19 @@ def run_pattern(pool, out: Path, quick: bool, force: bool) -> None:
             for g in gammas:
                 spec = base | {"target_bw": target, "aclr": aclr}
                 jobs[f"{name}_{lim}_{g:g}"] = (_work_pattern, (spec, g, grid))
-    _save(path, _run(pool, jobs, "pattern"))
+    key = _key((_work_pattern,), cases={n: args for n, (_, args) in jobs.items()})
+    if not _skip(path, key, force):
+        _save(path, {"cache_key": key} | _run(pool, jobs, "pattern"))
 
 
 def run_robustness(pool, out: Path, quick: bool, force: bool) -> None:
     path = out / "robustness.json"
-    if path.exists() and not force:
-        return
     spec = {"key": "s8_nadir", "p": 2.0, "n_users": 2 if quick else 4}
     gammas = (0.0,) if quick else (-3.0, 3.0)
     jobs = {f"{g:g}": (_work_robustness, (spec, g, quick)) for g in gammas}
-    _save(path, _run(pool, jobs, "robustness"))
+    key = _key((_work_robustness,), cases={n: args for n, (_, args) in jobs.items()})
+    if not _skip(path, key, force):
+        _save(path, {"cache_key": key} | _run(pool, jobs, "robustness"))
 
 
 def main(argv=None) -> int:
@@ -669,11 +978,18 @@ def main(argv=None) -> int:
         "what", choices=("b1", "fronts", "limits", "pattern", "robustness", "cfr", "redo", "all")
     )
     parser.add_argument("--designs", nargs="*", default=("D2",), help="designs for 'redo'")
+    parser.add_argument(
+        "--trust-others",
+        action="store_true",
+        help="'redo': the records of the other designs are still valid; mark the files as current",
+    )
     parser.add_argument("--quick", action="store_true", help="tiny grids, for a smoke test")
     parser.add_argument("--force", action="store_true", help="recompute existing files")
     parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
     parser.add_argument("--out", type=Path, default=Path("results/c3/data"))
-    parser.add_argument("--only", nargs="*", help="front names to run (default: all)")
+    parser.add_argument(
+        "--only", nargs="*", help="front names (default: all); for 'redo' also 'limits'"
+    )
     args = parser.parse_args(argv)
     out = args.out / "quick" if args.quick and args.out == Path("results/c3/data") else args.out
     start = time.perf_counter()
@@ -691,7 +1007,7 @@ def main(argv=None) -> int:
         if args.what in ("cfr", "all"):
             run_cfr(pool, out, args.quick, args.force)
         if args.what == "redo":
-            run_redo(pool, out, args.designs, args.only)
+            run_redo(pool, out, args.designs, args.only, args.trust_others)
     print(f"done in {time.perf_counter() - start:.0f} s; files in {out}")
     return 0
 
