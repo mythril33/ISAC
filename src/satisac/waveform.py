@@ -16,7 +16,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import pa, symbols
+from . import detect, pa, symbols
 from .scenario import Scenario
 
 
@@ -243,6 +243,7 @@ class WaveformEvaluation:
     evm: np.ndarray  # (K,) error-vector magnitude at the users (ratio); see evaluate_waveform
     input_papr_db: float  # peak-to-average power ratio of the amplifier inputs (largest element)
     mask_margin_db: float | None = None  # to the emission mask, if one was asked for
+    sensing: dict | None = None  # satisac.detect.sensing_record, if it was asked for
 
     @property
     def sensing_gain(self) -> float:
@@ -288,18 +289,19 @@ def evaluate_block(
     rolloff: float = 0.25,
     emission: EmissionLimit | None = None,
     streams: np.ndarray | None = None,
+    sensing: bool = False,
 ) -> WaveformEvaluation:
     """Shape the amplifier-input block (N, L), amplify, and measure at users and targets.
 
     ``symbols`` (K, L) are the user symbols the block carries. Setting ``sps = 1`` is not
-    supported; use the symbol-rate evaluators for that. ``emission`` and ``streams`` as in
-    :func:`evaluate_waveform`.
+    supported; use the symbol-rate evaluators for that. ``emission``, ``streams`` and ``sensing``
+    as in :func:`evaluate_waveform`.
     """
     if sps < 2:
         raise ValueError("sps must be at least 2")
     taps = rrc_taps(sps, span, rolloff)
     x_t = shape(np.asarray(x_block, dtype=complex), sps, taps)
-    return evaluate_waveform(scn, x_t, symbols, sps, span, rolloff, emission, streams)
+    return evaluate_waveform(scn, x_t, symbols, sps, span, rolloff, emission, streams, sensing)
 
 
 def evaluate_waveform(
@@ -311,6 +313,7 @@ def evaluate_waveform(
     rolloff: float = 0.25,
     emission: EmissionLimit | None = None,
     streams: np.ndarray | None = None,
+    sensing: bool = False,
 ) -> WaveformEvaluation:
     """Amplify the oversampled amplifier-input waveform (N, L sps) and measure as in
     :func:`evaluate_block`. Use this when the waveform was processed after pulse shaping.
@@ -327,10 +330,14 @@ def evaluate_waveform(
 
     With ``emission`` the leakage ratio is measured with its occupancy and the margin to its
     mask is measured too.
+
+    With ``sensing`` the result also holds the record of :func:`satisac.detect.sensing_record`:
+    how much of the waveform towards each sensing direction a receiver explains that knows the
+    user symbols, all ``streams``, the amplifier inputs or an amplifier model. Without
+    ``streams`` the user symbols are taken as the only ones.
     """
-    return evaluate_outputs(
-        scn, x_t, pa.amplify(scn.amp, x_t), symbols, sps, span, rolloff, emission, streams
-    )
+    y_t = pa.amplify(scn.amp, x_t)
+    return evaluate_outputs(scn, x_t, y_t, symbols, sps, span, rolloff, emission, streams, sensing)
 
 
 def evaluate_outputs(
@@ -343,6 +350,7 @@ def evaluate_outputs(
     rolloff: float = 0.25,
     emission: EmissionLimit | None = None,
     streams: np.ndarray | None = None,
+    sensing: bool = False,
 ) -> WaveformEvaluation:
     """The measurements of :func:`evaluate_waveform` for given amplifier outputs ``y_t`` (N, T).
 
@@ -369,6 +377,11 @@ def evaluate_outputs(
             y_t, sps, rolloff, emission.mask_delta_db, occupancy, emission.resolution
         )[0]
     f_t = scn.a_target.conj() @ y_t
+    record = None
+    if sensing:
+        waves = None if streams is None else shape(streams, sps, taps)
+        users = shape(symbols, sps, taps)
+        record = detect.sensing_record(scn, x_t, f_t, users, waves, sps, rolloff)
     p_inst = np.abs(x_t) ** 2
     p_in = p_inst.mean(axis=1)
     return WaveformEvaluation(
@@ -382,6 +395,7 @@ def evaluate_outputs(
         evm=evm,
         input_papr_db=float(10 * np.log10(np.max(p_inst.max(axis=1) / p_in))),
         mask_margin_db=mask,
+        sensing=record,
     )
 
 

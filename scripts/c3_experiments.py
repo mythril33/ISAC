@@ -444,11 +444,17 @@ def _work_robustness(spec, gamma_db, quick):
 
 
 @functools.lru_cache(maxsize=1)
-def _code_hash() -> str:
-    """Hash of every source file of the imported package ``satisac``."""
-    root = Path(study.__file__).resolve().parent
+def _code_hash(root: Path | None = None) -> str:
+    """Hash of the source files of the package in ``root`` (default: the imported ``satisac``).
+
+    The subpackage ``post`` is left out: it only reads stored records, so a change there does not
+    make them stale.
+    """
+    root = Path(study.__file__).resolve().parent if root is None else root
     digest = hashlib.sha256()
     for path in sorted(root.rglob("*.py")):
+        if path.relative_to(root).parts[0] == "post":
+            continue
         digest.update(str(path.relative_to(root)).encode() + b"\0" + path.read_bytes() + b"\0")
     return digest.hexdigest()[:16]
 

@@ -1181,10 +1181,14 @@ def evaluate_output(
     rolloff: float = 0.25,
     emission: waveform.EmissionLimit | None = None,
     streams: np.ndarray | None = None,
+    sensing: bool = False,
 ) -> waveform.WaveformEvaluation:
     """The measurements of :func:`satisac.waveform.evaluate_waveform` for given amplifier outputs.
 
     ``x_t`` and ``y_t`` (N, T) are amplifier inputs and outputs in model units; the outputs may
-    come from a simulation or from :func:`sequential_array`.
+    come from a simulation or from :func:`sequential_array`. With ``sensing`` the reference that
+    uses an amplifier model ("R2") uses that of the scenario, not the measured outputs.
     """
-    return waveform.evaluate_outputs(scn, x_t, y_t, symbols, sps, span, rolloff, emission, streams)
+    return waveform.evaluate_outputs(
+        scn, x_t, y_t, symbols, sps, span, rolloff, emission, streams, sensing
+    )

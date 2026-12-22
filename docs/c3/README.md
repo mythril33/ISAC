@@ -48,6 +48,7 @@ agent, three not) and `review/` (the three review reports as delivered).
 | `src/satisac/scenario.py`, `scenarios.py` | Normalised scenario; 3GPP-anchored payloads, terminals, cell layouts |
 | `src/satisac/metrics.py`, `evaluate.py` | SINDR, illumination, Fisher information; analytical and time-domain evaluation |
 | `src/satisac/symbols.py`, `waveform.py` | Symbol alphabets; pulse shaping, leakage ratio, compliant drive, iterative clipping and filtering |
+| `src/satisac/detect.py` | What a sensing receiver can explain of the waveform with each of its references (`DETECTION_MODEL.md`): coherence, spectral overlap, binned in-channel spectra |
 | `src/satisac/designs/` | `sdr.py` (semidefinite reference), `firstorder.py` (D0, D1, D3), `certificate.py` (dual bound), `backoff.py` (D2), `constant_envelope.py` (D4) |
 | `src/satisac/study.py` | All designs at one operating point, as plain numbers; drive limits; the clipping-and-filtering baseline D2c |
 | `scripts/c3_experiments.py`, `scripts/c3_report.py` | Experiments E1–E5, the D2c stage (`cfr`) and their report |

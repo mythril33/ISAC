@@ -4,7 +4,9 @@ Sensing gains are reported as a fraction of ``N**2`` (the illumination of one co
 with every element at saturation); powers are in units of the per-element saturation power.
 Every amplifier-limited record carries two evaluations: the symbol-rate one the designs are
 made with, and ``"shaped"``, the same transmit signal after root-raised-cosine shaping at
-eight samples per symbol (matched-filter SINDR, in-band illumination, leakage ratio).
+eight samples per symbol (matched-filter SINDR, in-band illumination, leakage ratio). Its key
+``"sensing"`` holds the record of :func:`satisac.detect.sensing_record`: what a sensing receiver
+can explain of the waveform, per sensing direction; powers there are not divided by ``N**2``.
 """
 
 import time
@@ -140,12 +142,15 @@ def drive_limits(amp, limit=ACLR_MIN_DB, overdrive: float = 10.0):
 
 
 def _shaped(scn: Scenario, x_block, sym, emission=None, streams=None) -> dict:
-    wf = waveform.evaluate_block(scn, x_block, sym, emission=emission, streams=streams)
+    wf = waveform.evaluate_block(
+        scn, x_block, sym, emission=emission, streams=streams, sensing=True
+    )
     return _shaped_record(scn, wf)
 
 
 def _shaped_record(scn: Scenario, wf) -> dict:
     mask = {} if wf.mask_margin_db is None else {"mask_margin_db": wf.mask_margin_db}
+    sensing = {} if wf.sensing is None else {"sensing": wf.sensing}
     return mask | {
         "evm_max": float(wf.evm.max()),
         "min_sindr_db": _db(wf.sindr.min()),
@@ -158,6 +163,7 @@ def _shaped_record(scn: Scenario, wf) -> dict:
         "dc_load_rms": wf.dc_load_rms,
         "input_papr_db": wf.input_papr_db,
         "max_element_drive_db": _db(wf.p_in.max()),
+        **sensing,
     }
 
 
@@ -238,11 +244,12 @@ def linear_cfr(
     independent block; at most ``max_candidates`` points are measured on it. A point is passed
     over without a measurement if a better one missed a limit there by some decibels and this one
     does not have at least half of them as additional reserve to that limit on the search block.
-    The reported values (``"shaped"``) are those of the second block, with ``"validated": True``;
-    the values of the search block are kept under ``"selection"``, and
-    ``"search_best_gs_matched"`` is the illumination of the point at the top of the ranking. If
-    no candidate passes, that point is reported with its values on the second block and
-    ``"validated": False``: it can then miss a limit by the sampling noise of a block.
+    The reported values (``"shaped"``) are those of the second block, with ``"validated": True``,
+    and only they hold the record for sensing receivers (``"sensing"``); the values of the search
+    block are kept under ``"selection"``, and ``"search_best_gs_matched"`` is the illumination of
+    the point at the top of the ranking. If no candidate passes, that point is reported with its
+    values on the second block and ``"validated": False``: it can then miss a limit by the
+    sampling noise of a block.
 
     ``"at_edge"`` tells whether the chosen margin is an end of ``margins_db``, the clipping level
     the lowest of ``clip_grid_db`` (above the highest one lies "no clipping", which is searched),
@@ -303,12 +310,16 @@ def linear_cfr(
         """Element signals of one block, scaled to unit mean power over the array."""
         return normalised(waveform.shape(w @ block, 8, taps), clip_db)
 
+    def evaluated(unit, drive_db, block, sensing=False):
+        x_t = unit * 10.0 ** (drive_db / 20.0)
+        return waveform.evaluate_waveform(
+            scn, x_t, block[: scn.k], emission=limit, streams=block, sensing=sensing
+        )
+
     def measure(unit, drive_db, block):
         nonlocal tried
         tried += 1
-        wf = waveform.evaluate_waveform(
-            scn, unit * 10.0 ** (drive_db / 20.0), block[: scn.k], emission=limit, streams=block
-        )
+        wf = evaluated(unit, drive_db, block)
         ok = bool(np.all(wf.sindr >= gamma * (1 - SINDR_SLACK)))
         ok = ok and bool(wf.p_in.max() <= 10.0 ** (drive_hi / 10.0) * (1 + 1e-9))
         ok = ok and wf.complies(limit)
@@ -578,6 +589,9 @@ def linear_cfr(
             key, wf = ranked[0]
             chosen = (key, wf, second_block(key)[1])
         (p, margin, clip_db, drive_db), wf, wf_fresh = chosen
+        # the reported point alone is evaluated once more, now with the sensing record
+        unit = unit_wave(design(p, margin), clip_db, s_fresh)
+        wf_fresh = evaluated(unit, drive_db, s_fresh, sensing=True)
         shaped = _shaped_record(scn, wf_fresh)
         end = drive_hi - _db(wf.p_in.max() / np.mean(wf.p_in))  # mean drive at the element cap
         out[name] = {
