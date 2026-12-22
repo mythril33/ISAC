@@ -1,8 +1,15 @@
 # PLAN.md — ISAC yüksek lisans tezi çalışma planı
 
-**Sürüm:** 0.4.2 (yön koşullu onaylı) · **Tarih:** 11 Aralık 2026 · **T0:** 9 Aralık 2026 · **Takip:** [Issues](https://github.com/mythril33/ISAC/issues) ve [Milestones](https://github.com/mythril33/ISAC/milestones)
+**Sürüm:** 0.5 (çalışılan yön C3; aşağıdaki kilometre taşları C1'i anlatır) · **Tarih:** 22 Aralık 2026 · **T0:** 9 Aralık 2026 · **Takip:** [Issues](https://github.com/mythril33/ISAC/issues) ve [Milestones](https://github.com/mythril33/ISAC/milestones)
 
-Karar kayıtları `docs/thesis-audit/DECISION_LOG.md` dosyasının 4. bölümündedir (DEC-01 … DEC-25).
+Karar kayıtları `docs/thesis-audit/DECISION_LOG.md` dosyasının 4. bölümündedir (DEC-01 … DEC-27).
+
+## 0. Çalışılan yön: C3 (DEC-24, DEC-25)
+
+- **19 Aralık 2026, danışman görüşmesi (DEC-24):** yön seçilmedi; üç aday (C3, C1, C13) ve ölçüt "yenilik ve yapılabilirlik birlikte".
+- **22 Aralık 2026 (DEC-25):** aday, danışmanın ilk tercihi olan C3'ün tam çalışmasını istedi. C3 çalışılan yön oldu; C1 kodu ve raporları olduğu gibi duruyor. **Bölüm 1–7'deki kilometre taşları, kapılar ve tarihler C1'i anlatır ve çalışılan işi artık anlatmaz.**
+- **C3'ün durumu:** tanım (`docs/c3/FORMULATION.md` v1.1), kod (`src/satisac`), testler, deneyler (`results/c3/`), belgeler ve makale taslağı (`docs/c3/paper/`) yazıldı. Aday ve danışman henüz kontrol etmedi; literatür kapısı C3 için geçilmedi.
+- **C3 için sıradaki kapı:** `docs/c3/QUESTIONS.md` içindeki K1 (bulgu beklenenden zayıf: konu bu hâliyle sürsün mü, kapsam genişlesin mi, deneysel ayak eklensin mi). Bu karar ve danışmanın teslim tarihi gelince bu plan C3 için yeniden yazılır; o zamana kadar C3 için tarih verilmez.
 
 ## 1. Bu planın durumu
 
@@ -183,4 +190,5 @@ Yedek yön aynı yörünge modelini, ölçüm üretecini, Fisher altyapısını 
 | 0.3.2 | 10 Aralık 2026 | Kontrol noktası B kararları: K2 koşulu sekiz kalemlik en az okuma listesi oldu (DEC-20); görev düzeyindeki süre toplamı (31–36 hafta) ve paralel yürüyen görevler yazıldı, aralık danışmanın vereceği tarihe göre ölçeklenecek (DEC-21). |
 | 0.4 | 10 Aralık 2026 | Kod artışı 2: ölçüm katmanı (maske kuralı DEC-16, uydu alt kümesi, ayrı gürültü adımı), baseline raporu `results/m2_baseline.md` (denetimin Monte Carlo tabloları harfi harfine; F-15 incelemesi; tutarlı saatle yeni baseline; saat uyumsuzluğu yanlılığı; kör kestirici), geçme kuralları DEC-22, model sayfası `docs/model/OLCUM_MODELI.md`. M2 durumu ve aşama tablosu güncellendi. |
 | 0.4.1 | 10 Aralık 2026 | Baseline aşamasının incelemesi işlendi (yeni testler; rapor metni: F-15 okuması yumuşatıldı, D tablosunda payda ve gürültü oranına bağımlılık yazıldı). Gürültü formül katmanı ve çift başına gürültü, yükseliş açısı, çift seçimi eklendi (#14a). Kapsam, kabul ölçütleri ve tarihler değişmedi. |
+| 0.5 | 22 Aralık 2026 | Danışman görüşmesi (DEC-24) ve C3'ün çalışılan yön olması (DEC-25 … DEC-27) işlendi: Bölüm 0 eklendi. C1 kilometre taşları değiştirilmedi; C3 için tarih verilmedi (K1 kararını bekliyor). |
 | 0.4.2 | 11 Aralık 2026 | Danışman özetine D seçeneği (uydu dışında bir alan) ve Ek F eklendi; kayıt formunun birinci sorusu buna göre genişledi (DEC-23). Beş alanın hiçbiri taranmadı. Yön, kapsam, kabul ölçütleri ve tarihler değişmedi. |

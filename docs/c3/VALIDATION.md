@@ -24,17 +24,22 @@ All tests are in `tests/test_satisac_*.py` and run in CI on Python 3.12 and 3.13
 | 3 | First-order solver finds the optimum of the convex problems | `designs: test_first_order_solver_agrees_with_the_semidefinite_program` | independent solver |
 | 3 | The dual certificate closes the gap, and is valid for any precoder | `designs: test_dual_certificate_closes_the_gap`, `test_dual_bound_is_valid_for_a_poor_precoder` | weak duality |
 | 4 | Proposition 1: construction from any feasible scheme, and ordering of the designs | `designs: test_upper_bound_construction_of_proposition_1`, `test_amplifier_aware_design_is_feasible_and_below_the_per_element_bound`, `test_constant_envelope_block_metrics_and_bound`; `study: test_point_orders_the_designs_and_is_serialisable`, `test_max_min_is_ordered_by_the_bounds` | numerical check of the proof steps |
-| 5 | One beam, no interference: the known answer | `designs: test_one_beam_limit` | limiting case |
+| 5 | One beam, no interference: the known answer, with ideal amplifiers (D0, D1, D4) and through the amplifiers at the drive cap (D2, D3) | `designs: test_one_beam_limit`, `test_one_beam_limit_through_the_amplifiers` | limiting case |
 | 5 | Infeasible targets are reported, not silently relaxed | `designs: test_infeasible_target_is_reported`; `study: test_infeasible_target_skips_the_bounded_designs` | behaviour |
 | 5 | Per-element limit costs nothing for separated beams | `designs: test_per_element_limit_costs_nothing_for_separated_beams_and_little_for_close_ones` | structure |
 | 6 | Drive compensation makes the linear part equal the design; the naive variant does not | `designs: test_drive_compensation_makes_the_linear_part_equal_the_design`, `test_input_referred_variant_feeds_the_design_unchanged` | identity |
-| 6 | The back-off search returns a point that meets the target; margin refinement only helps | `designs: test_back_off_search_returns_an_operating_point_that_meets_the_target` | behaviour |
+| 6 | The back-off search returns a point that meets the target; margin and back-off refinement only help and find points between the grid values | `designs: test_back_off_search_returns_an_operating_point_that_meets_the_target` | behaviour |
+| 6 | Under a binding DC cap the back-off search ends at the cap, not a grid step below it | `designs: test_back_off_search_reaches_a_binding_dc_cap` | behaviour |
 | 6 | A DC cap is respected and costs illumination | `designs: test_dc_cap_is_respected_and_costs_illumination` | behaviour |
 | 7 | Filter pair is Nyquist; an ideal chain returns the symbols | `waveform: test_rrc_pulse_is_a_unit_energy_nyquist_root`, `test_shaping_keeps_power_and_an_ideal_chain_returns_the_symbols` | identity |
 | 7 | With a linear amplifier the waveform metrics equal the symbol-rate model | `waveform: test_linear_amplifier_waveform_metrics_equal_the_symbol_rate_model` | reduction |
 | 7 | Leakage ratio falls with the drive; the compliant drive meets the limit | `waveform: test_leakage_ratio_falls_with_the_drive_and_the_compliant_drive_meets_the_limit`; `study: test_drive_limits_follow_the_leakage_limit` | monotonicity, bisection |
 | 7 | Pulse shaping breaks the constant envelope; out-of-band distortion makes the symbol-rate model conservative | `waveform: test_pulse_shaping_breaks_the_constant_envelope`, `test_out_of_band_distortion_makes_the_symbol_rate_model_conservative` | behaviour |
 | 7 | Finite alphabets stay close to the Gaussian model | `waveform: test_finite_alphabet_streams_stay_close_to_the_gaussian_model` | Monte Carlo |
+| 7 | Clipping and filtering lowers the peak, stays in the channel, and changes nothing when the level is far above the peaks | `waveform: test_clipping_and_filtering_lowers_the_peak_and_stays_in_the_channel` | behaviour |
+| 7 | D2c meets target, leakage limit and DC cap on the block it was searched on, is reported from an independent block, and is at least as good as plain back-off at waveform level | `study: test_clip_and_filter_baseline_meets_its_constraints_and_beats_plain_back_off` | behaviour, hold-out |
+| 4 | The bound for the Gaussian designs (`D1g`) holds for D2 and D3 and is tighter than `D1c` | `study: test_bound_for_the_gaussian_designs_holds_and_is_tighter` | numerical check of the proposition |
+| 1 | A quadrature order whose weights overflow is refused | `pa: test_quadrature_order_that_overflows_is_refused` | guard |
 | 8 | Constant-envelope blocks share the receiver scaling; the pooled value is at least the worst block | `designs: test_blocks_share_the_receiver_scaling_and_pool_to_the_target` | identity |
 | — | Geometry and link budget | `link: test_nadir_geometry`, `test_slant_range_matches_the_elevation_formula`, `test_ground_distance_round_trip_and_direction`, `test_link_budget_against_a_hand_calculation`, `test_echo_snr_scales_as_the_radar_equation` | hand calculation |
 | — | Array | `array:` seven tests (steering, derivatives, beamwidth, element gain) | identities |
@@ -44,9 +49,12 @@ All tests are in `tests/test_satisac_*.py` and run in CI on Python 3.12 and 3.13
 
 | Check | Where in the report |
 |---|---|
-| Dual certificate gap of every D0, D1, D1c point | "Consistency checks" table |
+| Dual certificate gap of every D0, D1, D1c, D1g point | "Consistency checks" table |
 | No amplifier-limited point above the D1c bound; D0 ≥ D1 ≥ D1c | "Consistency checks" table |
+| No D2 or D3 point above the `D1g` bound | "Consistency checks" table |
 | D3 never below D2 where D2 is feasible | "Consistency checks" table |
+| Time sharing: distance of each front from its upper concave hull | "Would time sharing beat the fronts?" table |
+| Operating point chosen for D2c (margin, clip level, drive): at a grid edge or inside | "Operating points chosen for D2c" table |
 | D3 points the solver reached but the common evaluator rejected | "Consistency checks" table |
 | Measured leakage ratio of every pulse-shaped point | front tables (hollow markers in the figures when below the limit) |
 | Series truncation: results at orders 4, 8, 16, 32 | "Robustness" section |
@@ -65,15 +73,24 @@ All tests are in `tests/test_satisac_*.py` and run in CI on Python 3.12 and 3.13
 
 - **Sources.** The candidate has read none of the nearest works. Three of eight literature clusters were not
   re-checked by a second agent. Novelty statements are provisional.
-- **Global optimality of D3 and D4.** They are stationary points from a few starts; only the distance to the
-  D1c bound is known.
+- **Global optimality of D3 and D4.** They are stationary points from a few starts. No stationarity
+  residual is computed by the code (a reviewer computed one for D3 by hand: 1.6e-7, and found a spread of
+  0.07 dB over starts for D4). For D3 the distance to `D1g` bounds what a better optimiser could gain; for
+  D4 only the distance to `D1c` is known.
+- **Optimality of the D2 and D2c searches.** D2 is compared with a dense grid on one small case (Section 3);
+  D2c is a grid search over three parameters with a refined drive, not an optimisation.
+- **The acceptance tolerance of the DC cap** differs between D2 (relative 1e-9) and D3 (relative 2e-3); the
+  effect on illumination is at most 0.03 dB.
 - **The leakage-ratio definition.** Ours is an approximation of the 3GPP measurement, and the table read
   covers channel bandwidths up to 20 MHz while the scenario uses 30 MHz.
 - **Amplifier parameters.** Rapp smoothness values are not sourced for a satellite amplifier; the DC law is a
   textbook model.
 - **Anything about a sensing receiver.** Illumination only.
 - **Hardware.** Nothing was measured; the SDR equipment of the group is not used by this study.
-- **Independent review of the revised code and of the results** — pending (task C3-6).
+- **Independent review of the revised code and of the results.** A second optimisation review was made
+  (`review/REVIEW_optimisation_pass2.md`; its findings led to DEC-27). A six-lens review of the final code,
+  scripts and documents was started on 22 Dec 2026 and stopped by the usage limit before any lens
+  reported; it has not been repeated. The assistant's own checks in its place are listed in Section 3.
 
 ## 5. Mutation trial
 

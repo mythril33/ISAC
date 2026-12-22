@@ -104,6 +104,26 @@ def test_one_beam_limit():
     assert ce.sensing_gain == pytest.approx(full, rel=1e-4)
 
 
+@pytest.mark.parametrize("cap", [0.7, 10.0])
+def test_one_beam_limit_through_the_amplifiers(cap):
+    """One beam through real amplifiers: every element at the drive cap, fully coherent output.
+
+    The known answer is ``N^2`` times the output power of one amplifier at the cap. The series
+    truncation puts the last few 1e-4 of the output power on the diagonal, hence the tolerance.
+    """
+    arr = UPA(4, 4)
+    u = np.array([[0.1, -0.05]])
+    scn = Scenario(arr, u, np.array([1.0]), u, pa.Rapp(2.0), n_sense=1)
+    known = arr.n**2 * float(pa.output_power(scn.amp, np.asarray(cap)))
+    d3 = solve_first_order(scn, 1.0, "amplifier", p_drive_max=cap)
+    assert d3.feasible
+    assert evaluate(scn, d3.w).sensing_gain == pytest.approx(known, rel=1e-3)
+    d2, ev2, _ = best_backoff(scn, 1.0, p_drive_max=cap)
+    assert d2.feasible
+    assert ev2.sensing_gain == pytest.approx(known, rel=1e-3)
+    assert ev2.p_in.max() <= cap * (1 + 1e-6)
+
+
 def test_amplifier_aware_design_is_feasible_and_below_the_per_element_bound():
     scn = _scenario(close=True)
     d1 = solve_first_order(scn, GAMMA, "per_element")
