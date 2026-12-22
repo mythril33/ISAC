@@ -90,8 +90,12 @@ def _compiled(
             g.append(p_in / p_lim - 1.0)
         elif hardware == "total":
             g.append(jnp.atleast_1d(jnp.sum(p_in) / (n * p_lim) - 1.0))
-        if dc:  # class-B law: DC power of an element is proportional to sqrt(output power)
-            g.append(jnp.atleast_1d(jnp.mean(jnp.sqrt(p_out + 1e-12)) / dc_cap - 1.0))
+        if dc:  # class-B law: DC power of an element follows its mean output envelope
+            if hardware == "amplifier":
+                load = jnp.mean(pa.mean_envelope(amp, p_in + 1e-12, order, jnp))
+            else:
+                load = jnp.mean(jnp.sqrt(p_out + 1e-12))
+            g.append(jnp.atleast_1d(load / dc_cap - 1.0))
         return jnp.concatenate(g)
 
     def lagrangian(x, lam, rho, *data):
@@ -118,16 +122,16 @@ def solve_first_order(
     outer_iters: int = 40,
     inner_iters: int = 400,
     rho0: float = 10.0,
-    qmax: int = 12,
-    order: int = 64,
+    qmax: int = 16,
+    order: int = 96,
     name: str | None = None,
 ) -> DesignResult:
     """Augmented-Lagrangian design; see the module docstring.
 
     ``tol`` is the largest constraint violation accepted: SINDR targets are met within a factor
     ``exp(tol)`` and power limits within a relative ``tol``. ``dc_cap`` (optional) limits the mean
-    over the elements of ``sqrt(output power / p_sat)``, which is the DC power of the array relative
-    to all elements at saturation under the class-B law.
+    over the elements of the mean output envelope ``E|y_n|``, which is the DC power of the array
+    relative to all elements at saturation under the class-B law.
     """
     if hardware not in ("amplifier", "per_element", "total"):
         raise ValueError("hardware must be 'amplifier', 'per_element' or 'total'")

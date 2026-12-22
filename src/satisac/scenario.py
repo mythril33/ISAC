@@ -41,6 +41,11 @@ class Scenario:
         for u in (user_u, target_u):
             if np.any(np.sum(u**2, axis=1) > 1.0):
                 raise ValueError("direction cosines must satisfy ux**2 + uy**2 <= 1")
+        # every power in the package is in units of the saturation power and every drive in
+        # units of the saturation input power: the amplifier must be normalised accordingly
+        for attr in ("gain", "a_sat"):
+            if getattr(self.amp, attr, 1.0) != 1.0:
+                raise ValueError(f"the amplifier must be normalised ({attr} = 1)")
         if self.n_sense < 0:
             raise ValueError("n_sense must be non-negative")
         for arr in (user_u, target_u, gain):

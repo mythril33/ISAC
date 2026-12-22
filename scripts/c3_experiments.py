@@ -2,6 +2,7 @@
 
     uv run python scripts/c3_experiments.py b1          # E1: per-element against total power
     uv run python scripts/c3_experiments.py fronts      # E2, E4: fronts of all designs
+    uv run python scripts/c3_experiments.py limits      # E2b: sweep of the emission limit
     uv run python scripts/c3_experiments.py pattern     # E3: where the distortion goes
     uv run python scripts/c3_experiments.py robustness  # E5: checks of the model assumptions
     uv run python scripts/c3_experiments.py all
@@ -29,11 +30,12 @@ os.environ.setdefault(
 
 import numpy as np  # noqa: E402
 
-from satisac import link, metrics, pa, scenarios, study, symbols, waveform  # noqa: E402
-from satisac.designs.backoff import best_backoff  # noqa: E402
+from satisac import link, metrics, pa, scenarios, study, symbols  # noqa: E402
+from satisac.designs.backoff import best_backoff, design_with_backoff  # noqa: E402
 from satisac.designs.certificate import dual_bound  # noqa: E402
 from satisac.designs.constant_envelope import (  # noqa: E402
     drive_for_amplitude,
+    pool,
     solve_constant_envelope,
 )
 from satisac.designs.firstorder import solve_first_order  # noqa: E402
@@ -41,18 +43,29 @@ from satisac.evaluate import evaluate, evaluate_monte_carlo  # noqa: E402
 from satisac.scenario import Scenario  # noqa: E402
 
 SEED = 20261222
-OFFSETS_DB = (25.0, 20.0, 15.0, 12.0, 9.0, 7.0, 5.0, 3.5, 2.5, 1.5, 0.75)
-DC_CAPS = (0.7, 0.5)
+# SINDR targets, in dB below the best max-min SINDR of the amplifier-limited designs
+OFFSETS_DB = (22.0, 17.0, 13.0, 10.0, 7.5, 5.5, 4.0, 3.0, 2.0, 1.2, 0.6, 0.2)
+DC_CAPS = (0.6, 0.45)
+ACLR_SWEEP_DB = (None, 18.0, 21.0, 24.0, 27.0, 30.0, 35.0)
 
 
 def _db(x):
     return float(10.0 * np.log10(x))
 
 
+def _amp(spec: dict):
+    return pa.SoftLimiter() if spec.get("amp") == "soft" else pa.Rapp(spec["p"])
+
+
+def _limits(spec: dict) -> study.DriveLimits:
+    """Drive limits of a case: from its leakage limit, or 10 dB overdrive if that is ``None``."""
+    return study.drive_limits(_amp(spec), spec.get("aclr", study.ACLR_MIN_DB))
+
+
 def _scenario(spec: dict) -> Scenario:
     return scenarios.build(
         spec["key"],
-        pa.Rapp(spec["p"]),
+        _amp(spec),
         n_users=spec.get("n_users", 4),
         spacing_bw=spec.get("spacing_bw", 1.5),
         target_offset_bw=tuple(spec.get("target_offset_bw", (0.75, -0.9))),
@@ -79,15 +92,25 @@ def _meta(scn: Scenario) -> dict:
 # --------------------------------------------------------------------------- workers
 
 
-def _work_max_min(spec, ce_symbols):
+def _work_max_min(spec):
     scn = _scenario(spec)
-    return study.max_min(scn, ce_symbols=ce_symbols, seed=SEED)
+    return study.max_min(
+        scn, _limits(spec), backoff_points=spec.get("backoff_points", 14), seed=SEED
+    )
 
 
-def _work_point(spec, gamma_db, dc_caps, ce_symbols, designs):
+def _work_point(spec, gamma_db, dc_caps, designs):
     scn = _scenario(spec)
     return study.point(
-        scn, gamma_db, dc_caps=dc_caps, ce_symbols=ce_symbols, seed=SEED, designs=designs
+        scn,
+        gamma_db,
+        _limits(spec),
+        backoff_points=spec.get("backoff_points", 14),
+        dc_caps=dc_caps,
+        ce_symbols=spec.get("ce_symbols", 256),
+        shaped_symbols=spec.get("shaped_symbols", 2048),
+        seed=SEED,
+        designs=designs,
     )
 
 
@@ -131,7 +154,7 @@ def _work_pattern(spec, gamma_db, grid):
     users = centre + bw * np.asarray(spec["users_bw"], dtype=float)
     target = centre + bw * np.asarray(spec["target_bw"], dtype=float)
     g = scenarios.user_gain(payload, scenarios.REFERENCE[spec["key"]][1], users)
-    scn = Scenario(arr, users, g, target[None, :], pa.Rapp(spec["p"]), n_sense=2)
+    scn = Scenario(arr, users, g, target[None, :], _amp(spec), n_sense=2)
     gamma = 10.0 ** (gamma_db / 10.0)
     span = spec.get("span_bw", 4.5) * bw
     axis = np.linspace(-span, span, grid)
@@ -141,13 +164,17 @@ def _work_pattern(spec, gamma_db, grid):
     out = {"spec": spec, "gamma_db": gamma_db, "axis_bw": (axis / bw).tolist(), "designs": {}}
     out["users_bw"] = spec["users_bw"]
     out["target_bw"] = spec["target_bw"]
-    best, ev2, _ = best_backoff(scn, gamma, study.DEFAULT_IBO_GRID_DB, study.DEFAULT_MARGIN_GRID_DB)
-    fixed = solve_first_order(scn, gamma, "per_element", p_elem=1.0)
-    d1 = solve_first_order(scn, gamma, "per_element")
-    candidates = {"D2 at 0 dB IBO": fixed.w if fixed.feasible else None}
-    candidates["D2 best back-off"] = None if best is None else best.w
-    starts = [("D2", None if best is None else best.w), ("D1", d1.w), ("D1 x 1.5", 1.5 * d1.w)]
-    candidates["D3"] = study._amplifier_aware(scn, gamma, starts)[1]
+    limits = _limits(spec)
+    out["limits"] = limits.label
+    best, _, _ = best_backoff(
+        scn, gamma, None, study.DEFAULT_MARGIN_GRID_DB, p_drive_max=limits.p_gauss
+    )
+    naive = design_with_backoff(scn, gamma, 0.0, reference="input")
+    d1c = solve_first_order(scn, gamma, "per_element", p_elem=limits.p_out_max)
+    candidates = {"D2 naive (design fed to the inputs at saturation)": naive.w}
+    candidates["D2"] = None if best is None else best.w
+    starts = [("D2", None if best is None else best.w), ("D1c", d1c.w), ("D1c x 0.7", 0.7 * d1c.w)]
+    candidates["D3"] = study._amplifier_aware(scn, gamma, starts, limits, 512, SEED)[1]
     for name, w in candidates.items():
         if w is None:
             continue
@@ -164,7 +191,7 @@ def _work_pattern(spec, gamma_db, grid):
             "gs_distortion_part": float(np.min(ev.illum_distortion)) / scn.n**2,
             "min_sindr_db": _db(ev.sindr.min()),
             "obo_db": _db(1.0 / np.mean(ev.p_out)),
-            "ibo_db": _db(1.0 / np.mean(ev.p_in)),
+            "mean_drive_db": _db(np.mean(ev.p_in)),
             "distortion_share_of_radiated": float(ev.radiated_distortion / ev.radiated),
             "distortion_to_noise_at_users_db": [_db(v) for v in at_users],
             "distortion_peak_over_linear_peak_db": _db(pat_dis.max() / pat_lin.max()),
@@ -181,12 +208,15 @@ def _work_robustness(spec, gamma_db, quick):
     """Checks of the modelling assumptions at one operating point."""
     scn = _scenario(spec)
     gamma = 10.0 ** (gamma_db / 10.0)
-    rng = np.random.default_rng(SEED)
     out = {"spec": spec, "gamma_db": gamma_db, "meta": _meta(scn)}
-    d1 = solve_first_order(scn, gamma, "per_element")
-    best, ev2, _ = best_backoff(scn, gamma, study.DEFAULT_IBO_GRID_DB, study.DEFAULT_MARGIN_GRID_DB)
-    starts = [("D2", None if best is None else best.w), ("D1", d1.w), ("D1 x 1.5", 1.5 * d1.w)]
-    rec3, w3 = study._amplifier_aware(scn, gamma, starts)
+    limits = _limits(spec)
+    out["limits"] = limits.label
+    d1 = solve_first_order(scn, gamma, "per_element", p_elem=limits.p_out_max)
+    best, _, _ = best_backoff(
+        scn, gamma, None, study.DEFAULT_MARGIN_GRID_DB, p_drive_max=limits.p_gauss
+    )
+    starts = [("D2", None if best is None else best.w), ("D1c", d1.w), ("D1c x 0.7", 0.7 * d1.w)]
+    rec3, w3 = study._amplifier_aware(scn, gamma, starts, limits, 512, SEED)
     linear = {"D2": None if best is None else best.w, "D3": w3}
     n_mc = 100_000 if quick else 400_000
     n_wave = 2048 if quick else 8192
@@ -194,6 +224,8 @@ def _work_robustness(spec, gamma_db, quick):
     # (a) series truncation and quadrature order of the analytical model
     out["truncation"] = []
     for qmax, order in ((4, 64), (8, 64), (16, 96), (32, 160)):
+        if w3 is None:
+            break
         ev = evaluate(scn, w3, qmax=qmax, order=order)
         row = {"qmax": qmax, "order": order, "gs": ev.sensing_gain / scn.n**2}
         out["truncation"].append(row | {"min_sindr_db": _db(ev.sindr.min())})
@@ -213,31 +245,29 @@ def _work_robustness(spec, gamma_db, quick):
             }
         out["time_domain"][name] = rows
 
-    # (c) pulse shaping: linear designs
+    # (c) pulse shaping: linear designs, with a long block
     out["pulse_shaped"] = {}
     for name, w in linear.items():
         if w is None:
             continue
-        s = symbols.draw("gaussian", (w.shape[1], n_wave), rng)
-        wf = waveform.evaluate_block(scn, w @ s, s[: scn.k])
         ev = evaluate(scn, w)
         out["pulse_shaped"][name] = {
-            "symbol_rate": {"gs": ev.sensing_gain / scn.n**2, "min_sindr_db": _db(ev.sindr.min())},
-            "shaped": {
-                "gs": wf.sensing_gain / scn.n**2,
-                "gs_matched": wf.sensing_gain_matched / scn.n**2,
-                "min_sindr_db": _db(wf.sindr.min()),
-                "dc_load": wf.dc_load,
-                "input_papr_db": wf.input_papr_db,
+            "symbol_rate": {
+                "gs": ev.sensing_gain / scn.n**2,
+                "min_sindr_db": _db(ev.sindr.min()),
+                "dc_load": ev.dc_load,
             },
+            "shaped": study.shaped_linear(scn, w, n_wave, SEED + 2),
         }
 
-    # (d) constant envelope: block length, alphabet, and pulse shaping against drive level
-    out["constant_envelope"] = {"block_length": [], "alphabet": [], "shaped": []}
+    # (d) constant envelope: block length, number of pooled blocks, alphabet, drive level
+    out["constant_envelope"] = {"block_length": [], "pooled": [], "alphabet": [], "shaped": []}
     lengths = (64, 256) if quick else (64, 128, 256, 512, 1024)
     blocks = {}
     for n_sym in lengths:
-        ce = solve_constant_envelope(scn, gamma, n_sym, np.random.default_rng(SEED), w_init=d1.w)
+        ce = solve_constant_envelope(
+            scn, gamma, n_sym, np.random.default_rng(SEED), a_out=limits.a_out, w_init=d1.w
+        )
         blocks[n_sym] = ce
         out["constant_envelope"]["block_length"].append(
             {
@@ -248,28 +278,48 @@ def _work_robustness(spec, gamma_db, quick):
                 "seconds": float(ce.info["seconds"]),
             }
         )
+    first = blocks[256]
+    rng_blocks = np.random.default_rng(SEED + 3)
+    more = [first]
+    for n_blocks in (1, 2, 4) if quick else (1, 2, 4, 8):
+        while len(more) < n_blocks:
+            more.append(
+                solve_constant_envelope(
+                    scn, gamma, 256, rng_blocks, a_out=limits.a_out, w_init=d1.w, gain=first.gain
+                )
+            )
+        pooled = pool(scn, more[:n_blocks])
+        out["constant_envelope"]["pooled"].append(
+            {
+                "blocks": n_blocks,
+                "feasible": bool(pooled.feasible),
+                "gs": pooled.sensing_gain / scn.n**2,
+                "min_sindr_db": _db(pooled.sindr.min()),
+                "block_sindr_db": [_db(b.sindr.min()) for b in pooled.blocks],
+                "shaped": study.shaped_blocks(scn, pooled),
+            }
+        )
     for kind in ("qpsk", "16apsk"):
         ce = solve_constant_envelope(
-            scn, gamma, 256, np.random.default_rng(SEED), w_init=d1.w, kind=kind, orthogonal=False
+            scn,
+            gamma,
+            256,
+            np.random.default_rng(SEED),
+            a_out=limits.a_out,
+            w_init=d1.w,
+            kind=kind,
+            orthogonal=False,
         )
         row = {"kind": kind, "feasible": bool(ce.info["feasible"])}
         row |= {"gs": ce.sensing_gain / scn.n**2, "min_sindr_db": _db(ce.sindr.min())}
         out["constant_envelope"]["alphabet"].append(row)
     ce = blocks[max(lengths)]
     r_sat = drive_for_amplitude(scn.amp, ce.a_out)
-    for drive_db in (-12.0, -9.0, -6.0, -3.0, 0.0, 3.0, 6.0, 10.0):
+    for drive_db in (-12.0, -9.0, -6.0, -3.0, -1.0, 0.0, 1.0, 2.0, 3.0, 6.0, 10.0):
         # mean input power of every element = 10**(drive_db/10) (saturation input power = 1)
         x = 10.0 ** (drive_db / 20.0) * ce.y / ce.a_out
-        wf = waveform.evaluate_block(scn, x, ce.symbols)
         out["constant_envelope"]["shaped"].append(
-            {
-                "drive_db": drive_db,
-                "gs": wf.sensing_gain / scn.n**2,
-                "gs_matched": wf.sensing_gain_matched / scn.n**2,
-                "min_sindr_db": _db(wf.sindr.min()),
-                "dc_load": wf.dc_load,
-                "input_papr_db": wf.input_papr_db,
-            }
+            {"drive_db": drive_db} | study._shaped(scn, x, ce.symbols)
         )
     out["constant_envelope"]["symbol_rate"] = {
         "gs": ce.sensing_gain / scn.n**2,
@@ -277,6 +327,30 @@ def _work_robustness(spec, gamma_db, quick):
         "dc_load": ce.a_out,
         "symbol_rate_drive_db": _db(r_sat**2),
     }
+
+    # (e) the two ways of driving a distortion-unaware design
+    out["d2_reference"] = {}
+    for reference in ("output", "input"):
+        grid = None if reference == "output" else tuple(np.arange(-6.0, 12.01, 1.5))
+        res, ev, _ = best_backoff(
+            scn,
+            gamma,
+            grid,
+            study.DEFAULT_MARGIN_GRID_DB,
+            reference=reference,
+            p_drive_max=limits.p_gauss if reference == "output" else 10.0,
+        )
+        if res is None:
+            out["d2_reference"][reference] = {"feasible": False}
+            continue
+        out["d2_reference"][reference] = {
+            "feasible": True,
+            "gs": ev.sensing_gain / scn.n**2,
+            "min_sindr_db": _db(ev.sindr.min()),
+            "mean_drive_db": _db(np.mean(ev.p_in)),
+            "max_drive_db": _db(np.max(ev.p_in)),
+            "shaped": study.shaped_linear(scn, res.w, 2048, SEED),
+        }
     out["D3"] = {k: v for k, v in rec3.items() if k != "starts"}
     return out
 
@@ -336,33 +410,44 @@ def run_b1(pool, out: Path, quick: bool, force: bool) -> None:
 
 
 def front_specs(quick: bool) -> list[dict]:
+    """Cases of the front experiment. ``aclr: None`` means no emission limit (10 dB overdrive)."""
     if quick:
-        return [{"name": "quick", "key": "s8_nadir", "p": 2.0, "n_users": 2, "offsets": (9.0, 3.0)}]
-    specs = []
-    for key in ("s8_mid", "s8_nadir", "s8_fixed"):
-        specs.append({"name": f"{key}_p2_k4", "key": key, "p": 2.0, "caps": DC_CAPS})
-    specs.append({"name": "s8_nadir_p3_k4", "key": "s8_nadir", "p": 3.0, "caps": DC_CAPS})
-    specs.append({"name": "s8_fixed_p3_k4", "key": "s8_fixed", "p": 3.0})
-    short = OFFSETS_DB[1::2]
-    for k in (2, 7):
-        specs.append(
+        return [
             {
-                "name": f"s8_nadir_p2_k{k}",
+                "name": "quick",
                 "key": "s8_nadir",
                 "p": 2.0,
-                "n_users": k,
-                "offsets": short,
+                "n_users": 2,
+                "offsets": (9.0, 2.0),
+                "backoff_points": 6,
+                "ce_symbols": 96,
+                "shaped_symbols": 512,
             }
-        )
-    for sp in (1.0, 2.0):
-        name = f"s8_nadir_p2_k4_sp{sp:.1f}"
-        specs.append(
-            {"name": name, "key": "s8_nadir", "p": 2.0, "spacing_bw": sp, "offsets": short}
-        )
-    for key in ("s16_mid", "s16_nadir"):
-        specs.append(
-            {"name": f"{key}_p2_k4", "key": key, "p": 2.0, "offsets": (20.0, 9.0, 3.5, 1.5)}
-        )
+        ]
+    short = OFFSETS_DB[1::2]
+    specs = [
+        {"name": "s8_nadir_p2_k4", "key": "s8_nadir", "p": 2.0, "caps": DC_CAPS},
+        {"name": "s8_fixed_p2_k4", "key": "s8_fixed", "p": 2.0, "caps": DC_CAPS},
+        {"name": "s8_mid_p2_k4", "key": "s8_mid", "p": 2.0},
+        {"name": "s8_nadir_p2_k4_free", "key": "s8_nadir", "p": 2.0, "aclr": None},
+        {"name": "s8_fixed_p2_k4_free", "key": "s8_fixed", "p": 2.0, "aclr": None},
+        {"name": "s8_nadir_p3_k4", "key": "s8_nadir", "p": 3.0, "offsets": short},
+        {"name": "s8_nadir_soft_k4", "key": "s8_nadir", "p": 0.0, "amp": "soft", "offsets": short},
+    ]
+    for k in (2, 7):
+        name = f"s8_nadir_p2_k{k}"
+        specs.append({"name": name, "key": "s8_nadir", "p": 2.0, "n_users": k, "offsets": short})
+    specs.append(
+        {
+            "name": "s16_nadir_p2_k4",
+            "key": "s16_nadir",
+            "p": 2.0,
+            "offsets": (13.0, 5.5, 2.0),
+            "backoff_points": 8,
+            "ce_symbols": 192,
+            "shaped_symbols": 768,
+        }
+    )
     return specs
 
 
@@ -385,7 +470,6 @@ def _cached(path: Path, fn, *args):
 def run_fronts(pool, out: Path, quick: bool, force: bool, only=None) -> None:
     """Fronts of every case. Each point is cached on disk, so an interrupted run can continue."""
     specs = [s for s in front_specs(quick) if only is None or s["name"] in only]
-    ce_symbols = 128 if quick else 512
     todo = [s for s in specs if force or not (out / f"front_{s['name']}.json").exists()]
     if not todo:
         return
@@ -395,23 +479,49 @@ def run_fronts(pool, out: Path, quick: bool, force: bool, only=None) -> None:
             for f in cache.glob(f"{s['name']}__*.json"):
                 f.unlink()
     jobs = {
-        s["name"]: (_cached, (cache / f"{s['name']}__maxmin.json", _work_max_min, s, ce_symbols))
-        for s in todo
+        s["name"]: (_cached, (cache / f"{s['name']}__maxmin.json", _work_max_min, s)) for s in todo
     }
     mm = _run(pool, jobs, "max-min")
     jobs = {}
+    designs = ("D0", "D1", "D1c", "D2", "D3", "D4")
     for s in todo:
+        top = max(mm[s["name"]][d] for d in ("D2", "D3", "D4"))
         for off in s.get("offsets", OFFSETS_DB):
-            gamma_db = round(mm[s["name"]]["D1"] - off, 3)
-            designs = ("D0", "D1", "D2", "D3", "D4")
-            args = (s, gamma_db, tuple(s.get("caps", ())), ce_symbols, designs)
+            args = (s, round(top - off, 3), tuple(s.get("caps", ())), designs)
             path = cache / f"{s['name']}__{off:g}.json"
             jobs[(s["name"], off)] = (_cached, (path, _work_point, *args))
     res = _run(pool, jobs, "fronts")
     for s in todo:
         points = [res[(s["name"], off)] for off in s.get("offsets", OFFSETS_DB)]
+        lim = _limits(s)
         data = {"spec": s, "meta": _meta(_scenario(s)), "max_min_db": mm[s["name"]]}
+        data["limits"] = {
+            "label": lim.label,
+            "gauss_drive_db": _db(lim.p_gauss),
+            "ce_obo_db": _db(1.0 / lim.a_out**2),
+            "p_out_max": lim.p_out_max,
+        }
         _save(out / f"front_{s['name']}.json", data | {"points": points})
+
+
+def run_limits(pool, out: Path, quick: bool, force: bool) -> None:
+    """All designs at fixed targets while the emission limit is swept."""
+    path = out / "limits.json"
+    if path.exists() and not force:
+        return
+    base = {"key": "s8_nadir", "p": 2.0, "n_users": 2 if quick else 4}
+    if quick:
+        base |= {"backoff_points": 6, "ce_symbols": 96, "shaped_symbols": 512}
+    sweep = (None, 24.0) if quick else ACLR_SWEEP_DB
+    gammas = (0.0,) if quick else (-3.0, 3.0)
+    designs = ("D1", "D1c", "D2", "D3", "D4")
+    jobs = {}
+    for aclr in sweep:
+        for g in gammas:
+            key = f"{'none' if aclr is None else f'{aclr:g}'}_{g:g}"
+            jobs[key] = (_work_point, (base | {"aclr": aclr}, g, (), designs))
+    res = _run(pool, jobs, "limits")
+    _save(path, {"spec": base, "aclr_db": list(sweep), "gamma_db": list(gammas), "points": res})
 
 
 def run_pattern(pool, out: Path, quick: bool, force: bool) -> None:
@@ -423,13 +533,17 @@ def run_pattern(pool, out: Path, quick: bool, force: bool) -> None:
     # and 2 u2 - u1 = +2.7 beamwidths. "on": the sensing direction sits on one of them.
     base = {"key": "s8_fixed", "p": 2.0, "users_bw": [[-0.9, 0.0], [0.9, 0.0]]}
     cases = {"on": [2.7, 0.0], "off": [0.0, 2.7]}
+    limit_cases = {"aclr": study.ACLR_MIN_DB, "free": None}
     if quick:
         cases = {"on": cases["on"]}
-    gammas = (10.0,) if quick else (5.0, 10.0, 14.0)
+        limit_cases = {"aclr": study.ACLR_MIN_DB}
+    gammas = (8.0,) if quick else (4.0, 8.0)
     jobs = {}
     for name, target in cases.items():
-        for g in gammas:
-            jobs[f"{name}_{g:g}"] = (_work_pattern, (base | {"target_bw": target}, g, grid))
+        for lim, aclr in limit_cases.items():
+            for g in gammas:
+                spec = base | {"target_bw": target, "aclr": aclr}
+                jobs[f"{name}_{lim}_{g:g}"] = (_work_pattern, (spec, g, grid))
     _save(path, _run(pool, jobs, "pattern"))
 
 
@@ -438,16 +552,14 @@ def run_robustness(pool, out: Path, quick: bool, force: bool) -> None:
     if path.exists() and not force:
         return
     spec = {"key": "s8_nadir", "p": 2.0, "n_users": 2 if quick else 4}
-    scn = _scenario(spec)
-    top = _db(solve_first_order(scn, None, "per_element").value)
-    offsets = (9.0,) if quick else (15.0, 9.0, 5.0)
-    jobs = {f"{off:g}": (_work_robustness, (spec, round(top - off, 3), quick)) for off in offsets}
+    gammas = (0.0,) if quick else (-3.0, 3.0)
+    jobs = {f"{g:g}": (_work_robustness, (spec, g, quick)) for g in gammas}
     _save(path, _run(pool, jobs, "robustness"))
 
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    parser.add_argument("what", choices=("b1", "fronts", "pattern", "robustness", "all"))
+    parser.add_argument("what", choices=("b1", "fronts", "limits", "pattern", "robustness", "all"))
     parser.add_argument("--quick", action="store_true", help="tiny grids, for a smoke test")
     parser.add_argument("--force", action="store_true", help="recompute existing files")
     parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
@@ -463,6 +575,8 @@ def main(argv=None) -> int:
             run_pattern(pool, out, args.quick, args.force)
         if args.what in ("robustness", "all"):
             run_robustness(pool, out, args.quick, args.force)
+        if args.what in ("limits", "all"):
+            run_limits(pool, out, args.quick, args.force)
         if args.what in ("fronts", "all"):
             run_fronts(pool, out, args.quick, args.force, args.only)
     print(f"done in {time.perf_counter() - start:.0f} s; files in {out}")

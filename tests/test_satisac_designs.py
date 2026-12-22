@@ -5,11 +5,17 @@ import pytest
 
 from satisac import pa
 from satisac.array import UPA
-from satisac.designs.backoff import best_backoff
+from satisac.designs.backoff import (
+    best_backoff,
+    compensate_drive,
+    design_with_backoff,
+    linear_part_power,
+)
 from satisac.designs.certificate import dual_bound
 from satisac.designs.constant_envelope import (
     check_through_amplifier,
     saturated_amplitude,
+    solve_blocks,
     solve_constant_envelope,
 )
 from satisac.designs.firstorder import solve_first_order
@@ -138,15 +144,49 @@ def test_dc_cap_is_respected_and_costs_illumination():
     assert capped.value < free.value
 
 
+def test_drive_compensation_makes_the_linear_part_equal_the_design():
+    scn = _scenario()
+    rng = np.random.default_rng(7)
+    w = 0.25 * (rng.standard_normal((16, 4)) + 1j * rng.standard_normal((16, 4)))
+    w_in, reachable = compensate_drive(scn.amp, w, p_drive_max=10.0)
+    assert reachable
+    ev = evaluate(scn, w_in)
+    np.testing.assert_allclose(ev.b[:, None] * w_in, w, rtol=1e-8, atol=1e-10)
+    assert np.all(ev.p_in >= np.sum(np.abs(w) ** 2, axis=1))  # compression needs more drive
+    # a row that asks for more than the drive limit gives is flagged and driven at the limit
+    top = float(linear_part_power(scn.amp, 1.0))
+    w_big = w * np.sqrt(1.5 * top / np.sum(np.abs(w[0]) ** 2))
+    w_in, reachable = compensate_drive(scn.amp, w_big, p_drive_max=1.0)
+    assert not reachable
+    assert np.sum(np.abs(w_in[0]) ** 2) == pytest.approx(1.0)
+
+
 def test_back_off_search_returns_an_operating_point_that_meets_the_target():
     scn = _scenario()
-    best, ev, table = best_backoff(scn, GAMMA, ibo_grid_db=(-6.0, 3.0), margin_grid_db=(0.0, 2.0))
+    best, ev, table = best_backoff(scn, GAMMA, (1.5, 4.0), margin_grid_db=(0.0, 2.0))
     assert best is not None and len(table) == 4
     assert np.all(ev.sindr >= GAMMA * (1 - 1e-4))
+    # the radiated linear part is the ideal-amplifier design of the chosen back-off
+    np.testing.assert_allclose(ev.b[:, None] * best.w, best.info["w_design"], rtol=1e-7, atol=1e-9)
     d1 = solve_first_order(scn, GAMMA, "per_element").value
     d3 = solve_first_order(scn, GAMMA, "amplifier", w0=best.w)
     assert ev.sensing_gain <= d1 * (1 + 1e-6)
     assert d3.value >= ev.sensing_gain * (1 - 1e-3)  # started from D2, D3 cannot do worse
+    # default grid: starts where the drive limit puts the linear part, and finds a point too
+    limited, ev_l, table_l = best_backoff(scn, GAMMA, margin_grid_db=(0.0, 2.0), p_drive_max=0.7)
+    assert limited is not None and np.all(ev_l.p_in <= 0.7 * (1 + 1e-6))
+    assert table_l[0]["backoff_db"] == pytest.approx(
+        -10 * np.log10(float(linear_part_power(scn.amp, 0.7))), abs=1e-5
+    )
+
+
+def test_input_referred_variant_feeds_the_design_unchanged():
+    scn = _scenario()
+    res = design_with_backoff(scn, GAMMA, 3.0, reference="input")
+    np.testing.assert_allclose(np.sum(np.abs(res.w) ** 2, axis=1).max(), 10**-0.3, rtol=1e-4)
+    assert res.info["w_design"] is res.w
+    with pytest.raises(ValueError):
+        design_with_backoff(scn, GAMMA, 3.0, reference="other")
 
 
 def test_constant_envelope_block_metrics_and_bound():
@@ -158,13 +198,18 @@ def test_constant_envelope_block_metrics_and_bound():
     assert ce.a_out == pytest.approx(a_out)
     np.testing.assert_allclose(np.abs(ce.y), a_out, rtol=1e-12)
     assert check_through_amplifier(scn, ce) < 1e-9
-    # independent recomputation of the block SINDR by least squares on the received block
+    # independent recomputation: best real receiver scaling, SINDR = 1 / MSE - 1
     rx = scn.hh @ ce.y
     for k in range(scn.k):
         s = ce.symbols[k]
+        u = ce.gain[k]
+        assert u == pytest.approx(np.vdot(s, rx[k]).real / (np.sum(np.abs(rx[k]) ** 2) + s.size))
+        mse = (np.mean(np.abs(s - u * rx[k]) ** 2) + u**2) / np.mean(np.abs(s) ** 2)
+        assert ce.sindr[k] == pytest.approx(1.0 / mse - 1.0, rel=1e-9)
+        # never above the least-squares value with a free complex gain
         c = np.vdot(s, rx[k]) / np.vdot(s, s).real
-        noise = np.mean(np.abs(rx[k] - c * s) ** 2) + 1.0
-        assert ce.sindr[k] == pytest.approx(abs(c) ** 2 * np.mean(np.abs(s) ** 2) / noise, rel=1e-9)
+        ls = abs(c) ** 2 * np.mean(np.abs(s) ** 2) / (np.mean(np.abs(rx[k] - c * s) ** 2) + 1.0)
+        assert ce.sindr[k] <= ls * (1 + 1e-9)
     assert np.all(ce.sindr >= GAMMA * (1 - 1e-3))
     # bounded by the per-element design at the same per-element power
     assert ce.sensing_gain <= d1.value * (1 + 1e-6)
@@ -176,7 +221,24 @@ def test_constant_envelope_block_metrics_and_bound():
     np.testing.assert_allclose(illum, ce.illum_total, rtol=1e-9)
     signal = np.abs(np.einsum("ki,ik->k", scn.hh, g)) ** 2
     total = np.real(np.einsum("ki,ij,kj->k", scn.hh, r, scn.hh.conj()))
-    np.testing.assert_allclose(signal / (total - signal + 1.0), ce.sindr, rtol=1e-8)
+    # the equivalent linear model gives the free-gain SINDR, which bounds the reported one
+    assert np.all(signal / (total - signal + 1.0) >= ce.sindr * (1 - 1e-9))
+
+
+def test_blocks_share_the_receiver_scaling_and_pool_to_the_target():
+    scn = _scenario()
+    d1 = solve_first_order(scn, GAMMA, "per_element")
+    pooled = solve_blocks(scn, GAMMA, 3, 96, np.random.default_rng(5), w_init=d1.w)
+    assert pooled.feasible and len(pooled.blocks) == 3
+    for block in pooled.blocks:
+        np.testing.assert_array_equal(block.gain, pooled.blocks[0].gain)
+        assert np.all(block.sindr >= GAMMA * (1 - 1e-3))
+    # one regression over all blocks does at least as well as the worst block
+    assert np.all(pooled.sindr >= min(b.sindr.min() for b in pooled.blocks) * (1 - 1e-9))
+    assert pooled.sensing_gain == pytest.approx(
+        np.mean([b.illum_total for b in pooled.blocks], axis=0).min()
+    )
+    assert pooled.sensing_gain <= d1.value * (1 + 1e-6)
 
 
 def test_infeasible_target_is_reported():

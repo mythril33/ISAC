@@ -74,7 +74,9 @@ def test_linear_amplifier_waveform_metrics_equal_the_symbol_rate_model():
     illum = np.mean(np.abs(scn.a_target.conj() @ (w @ s)) ** 2, axis=1)
     np.testing.assert_allclose(wf.illum_total, illum, rtol=2e-3)
     np.testing.assert_allclose(wf.illum_matched, illum, rtol=2e-3)
-    assert wf.dc_load == pytest.approx(np.mean(np.sqrt(wf.p_out)))
+    assert wf.dc_load_rms == pytest.approx(np.mean(np.sqrt(wf.p_out)))
+    assert wf.dc_load < wf.dc_load_rms  # mean envelope is below the root mean square
+    assert wf.aclr_db > 40.0  # a linear amplifier leaks only the filter truncation
 
 
 def test_pulse_shaping_breaks_the_constant_envelope():
@@ -114,3 +116,24 @@ def test_finite_alphabet_streams_stay_close_to_the_gaussian_model():
     qpsk = evaluate_monte_carlo(scn, w, 200_000, np.random.default_rng(6), kind="qpsk")
     # two QPSK streams are far from Gaussian at the elements: the model is only approximate
     assert np.all(np.abs(10 * np.log10(qpsk.sindr / ev.sindr)) < 6.0)
+
+
+def test_leakage_ratio_falls_with_the_drive_and_the_compliant_drive_meets_the_limit():
+    amp = pa.Rapp(2.0)
+    rng = np.random.default_rng(6)
+    taps = waveform.rrc_taps(8, 12, 0.25)
+    x = waveform.shape(symbols.draw("gaussian", (1, 8192), rng), 8, taps)
+    ratios = [waveform.aclr_db(pa.amplify(amp, 10 ** (d / 20) * x), 8, 0.25) for d in (-9, -3, 3)]
+    assert ratios[0] > ratios[1] > ratios[2]
+    with pytest.raises(ValueError):
+        waveform.aclr_db(x, 3, 0.25)  # too few samples per symbol for the adjacent channels
+    p_gauss = waveform.compliant_drive(amp, 24.0, "gaussian", n_symbols=8192)
+    p_ce = waveform.compliant_drive(amp, 24.0, "ce", n_symbols=8192)
+    assert p_ce > p_gauss  # a low-PAPR signal may be driven harder
+    for kind, p in (("gaussian", p_gauss), ("ce", p_ce)):
+        r = np.random.default_rng(0)
+        s = np.exp(2j * np.pi * r.random(8192)) if kind == "ce" else symbols.draw(kind, 8192, r)
+        y = pa.amplify(amp, np.sqrt(p) * waveform.shape(s[None, :], 8, taps))
+        assert waveform.aclr_db(y, 8, 0.25) == pytest.approx(24.0, abs=0.01)
+    # a limit that is never reached returns the upper end of the search
+    assert waveform.compliant_drive(pa.Linear(), 24.0, hi_db=10.0) == pytest.approx(10.0)

@@ -146,6 +146,27 @@ def output_power(amp, p, order: int = 96, xp=np):
     return xp.sum(w * (xp.real(gains) ** 2 + xp.imag(gains) ** 2), axis=-1) * p
 
 
+@lru_cache(maxsize=8)
+def _nodes_half(order: int) -> tuple[np.ndarray, np.ndarray]:
+    """Gauss-Laguerre nodes and weights for the weight ``sqrt(t) exp(-t)`` on ``[0, inf)``."""
+    t, w = roots_genlaguerre(order, 0.5)
+    return t, w
+
+
+def mean_envelope(amp, p, order: int = 96, xp=np):
+    """Mean output amplitude ``E|y|`` for a Gaussian input of power ``p``.
+
+    ``|x|**2 = p t`` with ``t`` exponential, so ``E|y| = sqrt(p) int sqrt(t) |G(p t)| exp(-t) dt``.
+    A class-B stage draws supply current in proportion to the output envelope, so this is the
+    quantity its mean DC power follows.
+    """
+    t, w = _nodes_half(order)
+    p = xp.asarray(p)
+    gains = amp.complex_gain(p[..., None] * t, xp)
+    mag = xp.sqrt(xp.real(gains) ** 2 + xp.imag(gains) ** 2 + _TINY)
+    return xp.sum(w * mag, axis=-1) * xp.sqrt(p)
+
+
 def bussgang_gain(amp, p, order: int = 96, xp=np):
     """Bussgang gain ``b(p) = E[y conj(x)] / p`` for a Gaussian input of power ``p``."""
     return laguerre_coefficients(amp, p, 0, order, xp)[0] / xp.sqrt(xp.asarray(p))

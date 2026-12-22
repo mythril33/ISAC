@@ -132,3 +132,9 @@ def test_radiation_pattern_integrates_to_the_radiated_power_for_half_wavelength_
     pattern = metrics.radiation_pattern(arr, r, grid)
     assert pattern.shape == (16, 16)
     assert pattern.mean() == pytest.approx(np.real(np.trace(r)), rel=1e-10)
+
+
+def test_scenario_rejects_an_amplifier_that_is_not_normalised():
+    arr = UPA(2, 2)
+    with pytest.raises(ValueError, match="normalised"):
+        Scenario(arr, np.zeros((1, 2)), np.ones(1), np.array([[0.1, 0.0]]), pa.Rapp(2.0, gain=3.0))

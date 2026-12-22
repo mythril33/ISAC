@@ -153,3 +153,16 @@ def test_output_covariance_is_differentiable_with_jax():
     assert float(gain(jnp.asarray(w0.real), jnp.asarray(w0.imag), jnp)) == pytest.approx(
         gain(w0.real, w0.imag, np), rel=1e-12
     )
+
+
+def test_mean_envelope_matches_closed_form_and_monte_carlo():
+    p = np.array([0.1, 1.0, 10.0])
+    np.testing.assert_allclose(pa.mean_envelope(pa.Linear(), p), np.sqrt(np.pi * p) / 2, rtol=1e-12)
+    rng = np.random.default_rng(20261223)
+    amp = pa.Rapp(2.0)
+    z = (rng.standard_normal(400_000) + 1j * rng.standard_normal(400_000)) / np.sqrt(2)
+    for value in p:
+        mc = np.mean(np.abs(pa.amplify(amp, np.sqrt(value) * z)))
+        assert float(pa.mean_envelope(amp, np.asarray(value))) == pytest.approx(mc, rel=3e-3)
+    # Jensen: the mean envelope is below the root of the mean power
+    assert np.all(pa.mean_envelope(amp, p) < np.sqrt(pa.output_power(amp, p)))

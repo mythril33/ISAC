@@ -16,7 +16,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import pa
+from . import pa, symbols
 from .scenario import Scenario
 
 
@@ -66,6 +66,25 @@ def matched_samples(wave: np.ndarray, sps: int, taps: np.ndarray) -> np.ndarray:
     return _circular_filter(wave, taps[::-1])[..., ::sps] / np.sqrt(sps)
 
 
+def aclr_db(wave: np.ndarray, sps: int, rolloff: float) -> float:
+    """Adjacent-channel leakage ratio of the summed power of the rows of ``wave`` (dB).
+
+    The channel is the occupied band of the shaped signal, ``(1 + rolloff)`` symbol rates wide;
+    the adjacent channels have the same width and touch it on either side. Powers are measured
+    with rectangular filters and summed over the rows (total radiated power of an array); the
+    worse side is returned. Needs ``sps >= 3 (1 + rolloff)`` so that both channels are sampled.
+    """
+    width = 1.0 + rolloff
+    if sps < 3.0 * width:
+        raise ValueError("sps too small to hold the adjacent channels")
+    spectrum = np.sum(np.abs(np.fft.fft(wave, axis=-1)) ** 2, axis=tuple(range(wave.ndim - 1)))
+    f = np.fft.fftfreq(wave.shape[-1], d=1.0 / sps)  # in symbol rates
+    inside = spectrum[np.abs(f) <= width / 2].sum()
+    upper = spectrum[(f > width / 2) & (f <= 1.5 * width)].sum()
+    lower = spectrum[(f < -width / 2) & (f >= -1.5 * width)].sum()
+    return float(10.0 * np.log10(inside / max(upper, lower, 1e-300)))
+
+
 @dataclass(frozen=True)
 class WaveformEvaluation:
     """Metrics of a pulse-shaped block; powers in units of the saturation power."""
@@ -75,6 +94,8 @@ class WaveformEvaluation:
     illum_matched: np.ndarray  # (T,) part of it that passes the matched filter
     p_in: np.ndarray  # (N,) mean amplifier input power
     p_out: np.ndarray  # (N,) mean amplifier output power
+    envelope: np.ndarray  # (N,) mean amplifier output amplitude
+    aclr_db: float  # adjacent-channel leakage ratio of the total radiated power
     input_papr_db: float  # peak-to-average power ratio of the amplifier inputs (largest element)
 
     @property
@@ -87,6 +108,12 @@ class WaveformEvaluation:
 
     @property
     def dc_load(self) -> float:
+        """DC power relative to all elements at saturation, class-B envelope law."""
+        return float(np.mean(self.envelope))
+
+    @property
+    def dc_load_rms(self) -> float:
+        """The same under the mean-power law ``sqrt(P_sat P_out)`` (part of the literature)."""
         return float(np.mean(np.sqrt(self.p_out)))
 
 
@@ -123,5 +150,46 @@ def evaluate_block(
         illum_matched=np.mean(np.abs(matched_samples(f_t, sps, taps)) ** 2, axis=1),
         p_in=p_in,
         p_out=np.mean(np.abs(y_t) ** 2, axis=1),
+        envelope=np.mean(np.abs(y_t), axis=1),
+        aclr_db=aclr_db(y_t, sps, rolloff),
         input_papr_db=float(10 * np.log10(np.max(p_inst.max(axis=1) / p_in))),
     )
+
+
+def compliant_drive(
+    amp,
+    aclr_min_db: float,
+    kind: str = "gaussian",
+    sps: int = 8,
+    span: int = 12,
+    rolloff: float = 0.25,
+    n_symbols: int = 16384,
+    seed: int = 0,
+    hi_db: float = 10.0,
+) -> float:
+    """Largest mean drive power (linear, at most ``hi_db``) with leakage ratio >= ``aclr_min_db``.
+
+    One element is driven by a pulse-shaped stream of Gaussian symbols (``kind="gaussian"``)
+    or of unit-modulus symbols with independent uniform phases (``kind="ce"``). The leakage
+    ratio falls as the drive grows, so the limit is found by bisection in dB. If every element
+    of an array meets the ratio, so does the total radiated power.
+    """
+    rng = np.random.default_rng(seed)
+    if kind == "ce":
+        s = np.exp(2j * np.pi * rng.random(n_symbols))
+    else:
+        s = symbols.draw(kind, n_symbols, rng)
+    x = shape(s[None, :], sps, rrc_taps(sps, span, rolloff))
+
+    def ratio(drive_db: float) -> float:
+        return aclr_db(pa.amplify(amp, 10.0 ** (drive_db / 20.0) * x), sps, rolloff)
+
+    lo, hi = -30.0, hi_db
+    if ratio(hi) >= aclr_min_db:
+        return float(10.0 ** (hi / 10.0))
+    if ratio(lo) < aclr_min_db:
+        raise ValueError("the leakage limit is not met even 30 dB below saturation")
+    for _ in range(40):
+        mid = 0.5 * (lo + hi)
+        lo, hi = (mid, hi) if ratio(mid) >= aclr_min_db else (lo, mid)
+    return float(10.0 ** (lo / 10.0))

@@ -25,6 +25,7 @@ class Evaluation:
     illum_distortion: np.ndarray  # (T,) a^H C_d a
     p_in: np.ndarray  # (N,) input power per element
     p_out: np.ndarray  # (N,) output power per element
+    envelope: np.ndarray  # (N,) mean output amplitude per element
     b: np.ndarray  # (N,) Bussgang gains
     radiated: float  # tr(R_y)
     radiated_distortion: float  # tr(C_d)
@@ -51,7 +52,12 @@ class Evaluation:
 
     @property
     def dc_load(self) -> float:
-        """DC power relative to all elements at saturation (class-B law): mean of sqrt(p_out)."""
+        """DC power relative to all elements at saturation: mean output envelope (class-B law)."""
+        return float(np.mean(self.envelope))
+
+    @property
+    def dc_load_rms(self) -> float:
+        """The same under the mean-power law ``sqrt(P_sat P_out)`` (part of the literature)."""
         return float(np.mean(np.sqrt(self.p_out)))
 
     @property
@@ -86,6 +92,7 @@ def evaluate(scn: Scenario, w: np.ndarray, qmax: int = 16, order: int = 96) -> E
         illum_distortion=metrics.quadratic_form(a, c_d),
         p_in=np.real(np.diag(r_x)).copy(),
         p_out=np.real(np.diag(r_y)).copy(),
+        envelope=pa.mean_envelope(scn.amp, np.real(np.diag(r_x)), order=order),
         b=b,
         radiated=float(np.real(np.trace(r_y))),
         radiated_distortion=float(np.real(np.trace(c_d))),

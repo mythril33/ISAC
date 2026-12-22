@@ -51,7 +51,7 @@ class ConstantEnvelopeResult:
     rate: np.ndarray  # (K,)
     illum_total: np.ndarray  # (T,)
     a_out: float  # output amplitude of every element
-    gain: np.ndarray  # (K,) complex regression gains c_k
+    gain: np.ndarray  # (K,) real receiver scalings u_k
     y: np.ndarray  # (N, L) radiated block
     symbols: np.ndarray  # (K, L)
     info: dict
@@ -82,28 +82,39 @@ class ConstantEnvelopeResult:
         return coef @ (vecs * np.sqrt(vals)) @ vecs.conj().T, e @ e.conj().T / n_sym
 
 
-def _block_metrics(theta, hh, a_t, symbols, a_out):
-    """Block SINDR (K,) and block-average illumination (T,) of a phase block (N, L)."""
+def _block_metrics(theta, hh, a_t, symbols, a_out, scaling, fixed):
+    """Block rate (K,) in nats and block-average illumination (T,) of a phase block (N, L).
+
+    The receiver of user k forms ``u_k r_k`` with a real, positive scaling ``u_k`` and the rate
+    is ``-log(MSE_k)``, ``MSE_k`` being the mean squared error of that estimate relative to the
+    symbol power (noise included). This is an achievable rate for Gaussian symbols for any
+    scaling. With ``fixed`` the scaling is given (the same for every block of a design);
+    otherwise it is the best real scaling of this block, for which ``MSE = 1 / (1 + SINDR)``.
+    A received component in quadrature with the wanted symbols counts as interference, so the
+    receiver needs no per-block phase or amplitude reference.
+    """
     y = a_out * jnp.exp(1j * theta)
     r = hh @ y  # (K, L)
-    sym_energy = jnp.sum(jnp.real(symbols) ** 2 + jnp.imag(symbols) ** 2, axis=1)
-    cross = jnp.sum(r * jnp.conj(symbols), axis=1)
-    rx_energy = jnp.sum(jnp.real(r) ** 2 + jnp.imag(r) ** 2, axis=1)
-    signal = (jnp.real(cross) ** 2 + jnp.imag(cross) ** 2) / sym_energy  # |c|^2 * sum |s|^2
     n_sym = theta.shape[1]
-    sindr = signal / (rx_energy - signal + n_sym)
+    sym_energy = jnp.sum(jnp.real(symbols) ** 2 + jnp.imag(symbols) ** 2, axis=1)
+    cross = jnp.real(jnp.sum(r * jnp.conj(symbols), axis=1))
+    rx_energy = jnp.sum(jnp.real(r) ** 2 + jnp.imag(r) ** 2, axis=1) + n_sym
+    if fixed:
+        mse = (sym_energy - 2.0 * scaling * cross + scaling**2 * rx_energy) / sym_energy
+    else:
+        mse = 1.0 - jnp.maximum(cross, 0.0) ** 2 / (sym_energy * rx_energy)
     f = jnp.conj(a_t) @ y
     illum = jnp.sum(jnp.real(f) ** 2 + jnp.imag(f) ** 2, axis=1) / n_sym
-    return sindr, illum
+    return -jnp.log(mse), illum
 
 
 @lru_cache(maxsize=8)
-def _compiled(form: str):
-    def constraints(x, tau, hh, a_t, symbols, a_out, log_gamma, sens_min, scale):
-        sindr, illum = _block_metrics(x, hh, a_t, symbols, a_out)
+def _compiled(form: str, fixed: bool):
+    def constraints(x, tau, hh, a_t, symbols, a_out, scaling, rate_min, sens_min, scale):
+        rate, illum = _block_metrics(x, hh, a_t, symbols, a_out, scaling, fixed)
         if form == "sensing":
-            return jnp.concatenate([tau - illum / scale, log_gamma - jnp.log(sindr)])
-        return jnp.concatenate([sens_min / scale - illum / scale, tau - jnp.log(sindr)])
+            return jnp.concatenate([tau - illum / scale, rate_min - rate])
+        return jnp.concatenate([sens_min / scale - illum / scale, tau - rate])
 
     def lagrangian(z, lam, rho, shape, *data):
         g = constraints(z[:-1].reshape(shape), z[-1], *data)
@@ -127,6 +138,7 @@ def solve_constant_envelope(
     w_init: np.ndarray | None = None,
     orthogonal: bool = True,
     kind: str = "gaussian",
+    gain: np.ndarray | None = None,
     sensing_min: float = 0.0,
     tol: float = 1e-5,
     value_tol: float = 1e-5,
@@ -145,6 +157,11 @@ def solve_constant_envelope(
     model, upper bound by the per-element design) then hold exactly instead of up to a term of
     order streams / n_symbols. ``kind`` selects the symbol alphabet (see ``satisac.symbols``);
     orthogonalisation changes the alphabet, so switch it off for finite alphabets.
+
+    The receiver of each user scales its samples by a real, positive number (see
+    ``_block_metrics``). With ``gain`` this scaling is fixed to the given values (use those of a
+    first block for all later blocks of the same design, see :func:`solve_blocks`); without it
+    the best real scaling of the block is used. The reported SINDR is ``1 / MSE - 1``.
     """
     rng = np.random.default_rng(0) if rng is None else rng
     if a_out is None:
@@ -163,21 +180,22 @@ def solve_constant_envelope(
     theta = np.angle(w_init @ s_all)
     shape = theta.shape
     scale = float((scn.n * a_out) ** 2)
-    log_gamma = (
+    rate_min = (
         jnp.zeros(scn.k)
         if gamma is None
-        else jnp.log(jnp.broadcast_to(jnp.asarray(gamma, dtype=float), (scn.k,)))
+        else jnp.log1p(jnp.broadcast_to(jnp.asarray(gamma, dtype=float), (scn.k,)))
     )
     data = (
         jnp.asarray(scn.hh),
         jnp.asarray(scn.a_target),
         jnp.asarray(symbols),
         float(a_out),
-        log_gamma,
+        jnp.zeros(scn.k) if gain is None else jnp.asarray(gain, dtype=float),
+        rate_min,
         float(sensing_min),
         scale,
     )
-    value_and_grad, constraints = _compiled(form)
+    value_and_grad, constraints = _compiled(form, gain is not None)
 
     def fun(z, lam, rho):
         v, g = value_and_grad(jnp.asarray(z), lam, rho, shape, *data)
@@ -219,10 +237,15 @@ def solve_constant_envelope(
 
     y = a_out * np.exp(1j * z[:-1].reshape(shape))
     r = scn.hh @ y
-    gain = np.sum(r * symbols.conj(), axis=1) / np.sum(np.abs(symbols) ** 2, axis=1)
-    resid = r - gain[:, None] * symbols
-    signal = np.abs(gain) ** 2 * np.mean(np.abs(symbols) ** 2, axis=1)
-    sindr = signal / (np.mean(np.abs(resid) ** 2, axis=1) + 1.0)
+    energy = np.sum(np.abs(symbols) ** 2, axis=1)
+    cross = np.real(np.sum(r * symbols.conj(), axis=1))
+    rx_energy = np.sum(np.abs(r) ** 2, axis=1) + n_symbols
+    if gain is None:
+        gain_used = np.maximum(cross, 0.0) / rx_energy
+    else:
+        gain_used = np.broadcast_to(np.asarray(gain, dtype=float), (scn.k,)).copy()
+    mse = (energy - 2.0 * gain_used * cross + gain_used**2 * rx_energy) / energy
+    sindr = 1.0 / mse - 1.0
     illum = np.mean(np.abs(scn.a_target.conj() @ y) ** 2, axis=1)
     info = {
         "form": form,
@@ -235,8 +258,75 @@ def solve_constant_envelope(
         "seconds": time.perf_counter() - start,
     }
     return ConstantEnvelopeResult(
-        sindr, np.log2(1.0 + sindr), illum, float(a_out), gain, y, symbols, info
+        sindr, np.log2(1.0 + sindr), illum, float(a_out), gain_used, y, symbols, info
     )
+
+
+@dataclass(frozen=True)
+class PooledBlocks:
+    """Several independently designed blocks of one constant-envelope design, evaluated jointly."""
+
+    sindr: np.ndarray  # (K,) from one regression over all blocks (one complex gain per user)
+    rate: np.ndarray  # (K,)
+    illum_total: np.ndarray  # (T,) average over all blocks
+    a_out: float
+    gain: np.ndarray  # (K,) receiver scalings shared by the blocks
+    blocks: tuple
+    feasible: bool
+
+    @property
+    def sensing_gain(self) -> float:
+        return float(np.min(self.illum_total))
+
+    @property
+    def min_rate(self) -> float:
+        return float(np.min(self.rate))
+
+
+def pool(scn: Scenario, blocks) -> PooledBlocks:
+    """Joint evaluation of several blocks: one least-squares gain per user over all of them."""
+    y = np.concatenate([b.y for b in blocks], axis=1)
+    sym = np.concatenate([b.symbols for b in blocks], axis=1)
+    r = scn.hh @ y
+    c = np.sum(r * sym.conj(), axis=1) / np.sum(np.abs(sym) ** 2, axis=1)
+    resid = r - c[:, None] * sym
+    sindr = np.abs(c) ** 2 * np.mean(np.abs(sym) ** 2, axis=1)
+    sindr = sindr / (np.mean(np.abs(resid) ** 2, axis=1) + 1.0)
+    illum = np.mean(np.abs(scn.a_target.conj() @ y) ** 2, axis=1)
+    return PooledBlocks(
+        sindr,
+        np.log2(1.0 + sindr),
+        illum,
+        blocks[0].a_out,
+        np.asarray(blocks[0].gain),
+        tuple(blocks),
+        all(b.info["feasible"] for b in blocks),
+    )
+
+
+def solve_blocks(
+    scn: Scenario,
+    gamma=None,
+    n_blocks: int = 3,
+    n_symbols: int = 256,
+    rng: np.random.Generator | None = None,
+    **kwargs,
+) -> PooledBlocks:
+    """Design ``n_blocks`` independent blocks that share one real receiver scaling per user.
+
+    The first block chooses the scalings; the others are designed with them fixed, so a
+    receiver that knows one number per user (not one per block) decodes all of them. The
+    result is evaluated by one regression over all blocks; its SINDR is at least the smallest
+    block value, because the pooled mean squared error is the average of the block errors.
+    """
+    rng = np.random.default_rng(0) if rng is None else rng
+    first = solve_constant_envelope(scn, gamma, n_symbols, rng, **kwargs)
+    blocks = [first]
+    for _ in range(n_blocks - 1):
+        blocks.append(
+            solve_constant_envelope(scn, gamma, n_symbols, rng, gain=first.gain, **kwargs)
+        )
+    return pool(scn, blocks)
 
 
 def drive_for_amplitude(amp, a_out: float) -> float:
