@@ -110,7 +110,8 @@ All tests are in `tests/test_satisac_*.py` and run in CI on Python 3.12 and 3.13
 - **Amplifier parameters.** Rapp smoothness values are not sourced for a satellite amplifier; the DC law is a
   textbook model.
 - **Anything about a sensing receiver.** Illumination only.
-- **Hardware.** Nothing was measured; the SDR equipment of the group is not used by this study.
+- **Hardware.** Nothing was measured. A conducted bench measurement is planned (`EXPERIMENT_PLAN.md`,
+  DEC-28); its analysis code has only been run on simulated captures (Section 6).
 - **Independent review of the revised code and of the results.** A second optimisation review was made
   (`review/REVIEW_optimisation_pass2.md`; its findings led to DEC-27). A six-lens review of the final code,
   scripts and documents was started on 22 Dec 2026 and stopped by the usage limit before any lens
@@ -118,7 +119,8 @@ All tests are in `tests/test_satisac_*.py` and run in CI on Python 3.12 and 3.13
 
 ## 5. Mutation trial
 
-`scripts/c3_mutation_trial.py` applies 32 deliberate errors, one at a time, to a temporary copy of the
+`scripts/c3_mutation_trial.py` applies 32 deliberate errors to the study code (and 16 to the bench code,
+Section 6), one at a time, to a temporary copy of the
 package and runs the tests named for each (the repository is never modified).
 
 - First run (22 Dec 2026, after the model revision): **17 of 22 caught, 5 survived.** The survivors were
@@ -139,3 +141,30 @@ package and runs the tests named for each (the repository is never modified).
 - What the trial does not cover: the experiment and report scripts, the scenario and link-budget modules
   (covered by a hand calculation and the 3GPP reproduction instead), and errors that change nothing the tests
   measure. Thirty-two mutations are a sample, not a proof.
+
+## 6. Bench measurement code (`src/satisac/bench.py`, DEC-28)
+
+Written and checked by the assistant alone on 22 Dec 2026; no second reader, no hardware.
+
+- **Tests** (`tests/test_satisac_bench.py`, 31 functions): alignment of a delayed, rotated, frequency-shifted
+  capture; leakage ratio equal to the study's definition (`waveform.aclr_db`) on the same samples; noise-floor
+  subtraction; in-band quality including the processing gain of the matched filter; recovery of Rapp curves
+  with and without a phase term from noisy captures; a model-free 1 dB compression point against the closed
+  form; permitted power from a pilot-referenced sweep against the bisection of the study
+  (`waveform.compliant_drive`), immune to gain drift between captures; prediction from a fitted law and from
+  the measured curve itself (on an amplifier that is not a Rapp law); array emulation from one chain against
+  the direct evaluation (`waveform.evaluate_waveform`, equal to 1e-12 on simulated outputs).
+- **Mutation trial:** 16 deliberate errors in `bench.py` (`bn-01` … `bn-16`), **16 of 16 caught** on
+  22 Dec 2026. The simulated chain (`Chain`) is not mutated: an error there would make the dry run wrong
+  without making the analysis wrong.
+- **Dry run** (`scripts/c3_bench_dryrun.py` → `results/c3/bench_dryrun.md`): the analysis applied to
+  simulated captures with assumed radio imperfections. Its checks (tolerances fixed before the run) pass.
+  It runs in quick mode in CI.
+- **Two errors found by the dry run and corrected before anything was committed.** (1) The first decision
+  text quoted the symbol-level ratio (2.4 dB) as the value a bench would show; the shaped waveform gives
+  about 2.0 dB. (2) The first transmitter model was a cubic that folds back, and could not show a leakage
+  ratio worse than 36 dB: rows labelled "radio alone leaks at 30 dB" and "34 dB" were in fact at 36 dB. The
+  model now saturates, and the calibration refuses a target it cannot reach.
+- **Not verified:** everything that needs hardware. The imperfection values of the "typical radio" are
+  assumptions, not measurements of a B210 or a Pluto. The capture scripts do not exist yet. Hardware limits
+  quoted in the plan come from search summaries, not from data sheets read in full.

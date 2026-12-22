@@ -29,7 +29,8 @@ Her madde: soru, neden önemli, şimdilik varsayılan, yanıt değişirse ne de�
     kodlamayla birlikte eniyilenmesi), CP-OFDM, ön bozma (predistortion), hatalı ya da kalibrasyonsuz elemanlar.
   - (c) Deneysel ayak ekle (K7): bulgunun dayandığı tek sayı, bir yükselteç ve bir SDR ile ölçülebilir.
   - (d) C1 ya da C13'e dön.
-- **Şimdilik varsayılan.** (a); (c) için hazırlık yapılmadı.
+- **Şimdilik varsayılan.** (a). (c) için ölçüm planı yazıldı (22 Aralık, DEC-28): `EXPERIMENT_PLAN.md`.
+  Ölçüm yapılmadı; K1 danışman bulguyu görene kadar açık.
 - **Asistanın önerisi.** (a) ile (c)'nin birleşimi. Gerekçe: olumsuz bulgu sağlam (üst sınır ispatlı ve
   sayısal olarak sertifikalı), deneysel ayak danışmanın vurguladığı şey ve küçük.
 
@@ -92,7 +93,18 @@ Her madde: soru, neden önemli, şimdilik varsayılan, yanıt değişirse ne de�
   istediği deneysel bileşen. Dizi gerekmez.
 - **Ne gerekir.** Doğrusal olmayan bölgeye sürülebilecek bir yükselteç (grupta var mı?), 30 dB zayıflatıcı,
   DC akım ölçümü. SDR'ın kendi doğrusallığı sınır olabilir; önce o ölçülür.
-- **Şimdilik varsayılan.** Yapılmadı, planlanmadı.
+- **Durum (22 Aralık 2026, DEC-28).** Planlandı, ölçülmedi. Plan: `EXPERIMENT_PLAN.md`. Analiz kodu
+  (`src/satisac/bench.py`) yazıldı ve benzetilmiş kayıtlarla sınandı (`results/c3/bench_dryrun.md`).
+- **Kuru provanın gösterdiği iki şey.**
+  - Tezgâhta ölçülecek oran yaklaşık 2,0 dB; tasarım modelinin sembol düzeyindeki 2,37 dB'si değil. Fark,
+    sabit zarflı sinyalin darbe biçimlendirmeden sonra zarfının bozulmasından geliyor. Bu oran yükselteç
+    eğrisinin biçimine neredeyse bağlı değil (Rapp s = 1 … 5, sert sınırlayıcı: 2,0–2,2 dB).
+  - Sert kırpılmış Gauss sinyali sabit zarflı sinyalden biraz fazla güç çıkarabiliyor (0,3 dB), ama bant
+    içi kalitesi yaklaşık 16 dB daha kötü. Ölçüm yalnızca gücü değil (güç, bant içi kalite) çiftini
+    raporlamalı.
+- **Sizden beklenen.** `EXPERIMENT_PLAN.md` Bölüm 13: dört karar (yükselteç, yardımcı parçalar, yazılım,
+  kapsam) ve altı kontrol.
+- **Şimdilik varsayılan.** Ölçüme, donanım yanıtlarınız ve danışmanın onayı gelmeden başlanmaz.
 
 ### K8. Yayın hedefi ve biçimi (danışmanla)
 

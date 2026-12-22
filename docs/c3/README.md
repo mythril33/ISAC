@@ -22,6 +22,7 @@ candidate yet, and every novelty statement is provisional.
 | 6 | `LITERATURE.md` | State of the art, nearest works with read levels, what was not found, reading list |
 | 7 | `VALIDATION.md` | What is verified, by which test, and what is not |
 | 8 | `REVIEW_RESPONSE.md` | The three reviews of the specification, finding by finding |
+| 8a | `EXPERIMENT_PLAN.md` | Turkish plan of the conducted bench measurement (DEC-28): questions E1–E5, acceptance criteria fixed before measuring, equipment, safety, steps. Nothing has been measured; expected values come from `../../results/c3/bench_dryrun.md` |
 | 9 | `paper/paper.pdf` | Paper draft (12 pages). Every number in its results is inserted from `results/c3/summary.json` |
 | 10 | Slides | Turkish deck of 15 slides, kept as an artifact outside the repository: https://claude.ai/artifact/ED2fa3WfN1MpmsS6QQnqBH (private to the candidate). Its figures are in `results/c3/slides/` |
 
@@ -44,6 +45,8 @@ agent, three not) and `review/` (the three review reports as delivered).
 | `scripts/c3_notes.py` | Write `results/c3/RESULTS_NOTES.md` (interpretation in Turkish) from the stored results; stops if a fixed sentence is no longer supported by the numbers |
 | `scripts/c3_paper.py`, `docs/c3/paper/build.sh` | Assemble `paper.md` from the section files and the results; build `paper.html` and `paper.pdf` (pandoc and headless Chromium, no LaTeX) |
 | `scripts/c3_slide_figures.py` | Single-panel figures with large type for the slides |
+| `src/satisac/bench.py` | Analysis for the bench measurement: probes and pilot frames, alignment, leakage ratio and in-band quality from a capture, gain curve and its fit, permitted output power from a drive sweep and predicted from a curve, array emulation from one chain; a simulated chain for dry runs |
+| `scripts/c3_bench_dryrun.py` | Dry run of the measurement on simulated captures: expected values, precision, what the radio must deliver; writes `results/c3/bench_dryrun.md` |
 | `scripts/c3_mutation_trial.py` | Deliberate errors applied to a temporary copy of the package, to see whether the tests notice |
 | `tests/test_satisac_*.py` | Tests (the verification ladder of `FORMULATION.md`, Section 5) |
 
@@ -60,6 +63,8 @@ uv run python scripts/c3_notes.py                       # writes results/c3/RESU
 uv run python scripts/c3_paper.py && docs/c3/paper/build.sh   # paper.md, paper.html, paper.pdf
 uv run python scripts/c3_slide_figures.py               # results/c3/slides/*.png
 uv run python scripts/c3_mutation_trial.py              # about half an hour
+uv run python scripts/c3_bench_dryrun.py --quick        # dry run of the bench measurement, about three minutes
+uv run python scripts/c3_bench_dryrun.py                # full dry run, about ten minutes; writes results/c3/bench_dryrun.md
 ```
 
 The experiment script keeps one process per case and one thread per process; interrupted front runs continue
