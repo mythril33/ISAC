@@ -275,6 +275,44 @@ def _title(fr) -> str:
     return f"{fr['spec']['key']}: full-beam SNR {fr['meta']['full_beam_snr_db']:.1f} dB"
 
 
+def _time_sharing(front: dict, name: str, shaped: bool = False):
+    """Largest gain of time sharing over a front: (gain in dB, rate where it occurs).
+
+    Sharing time between two operating points gives the average of their rates and of their
+    illuminations (in linear units), so the reachable region is the upper concave hull of the
+    front. Two end points are added: rate zero with the illumination of the lowest-rate point
+    (a sensing-only slot radiates at least that), and, for the symbol-rate designs, the largest
+    common rate of the design with zero illumination (both conservative).
+    """
+    pts = _series(front, name, shaped)
+    if len(pts) < 3:
+        return None
+    xs = [0.0] + [q[0] for q in pts]
+    ys = [10.0 ** (pts[0][1] / 10.0)] + [10.0 ** (q[1] / 10.0) for q in pts]
+    top = front.get("max_min_db", {}).get(name.split("@")[0])
+    if top is not None and not shaped and "@" not in name:
+        r_top = float(np.log2(1.0 + 10.0 ** (top / 10.0)))
+        if r_top > xs[-1]:
+            xs.append(r_top)
+            ys.append(0.0)
+    hull = []  # upper concave hull, left to right
+    for x, y in zip(xs, ys, strict=True):
+        while len(hull) >= 2:
+            (x1, y1), (x2, y2) = hull[-2], hull[-1]
+            if (x2 - x1) * (y - y1) - (y2 - y1) * (x - x1) >= 0:
+                hull.pop()
+            else:
+                break
+        hull.append((x, y))
+    hx, hy = [h[0] for h in hull], [h[1] for h in hull]
+    best = (0.0, xs[1])
+    for x, y in zip(xs[1 : len(pts) + 1], ys[1 : len(pts) + 1], strict=True):
+        gain = _db(float(np.interp(x, hx, hy)) / y)
+        if gain > best[0]:
+            best = (gain, x)
+    return best
+
+
 def _front_figure(fronts, names, path: Path, md: list, tag: str, **kwargs) -> None:
     names = [n for n in names if n in fronts]
     if not names:
@@ -552,6 +590,27 @@ def report_fronts(fronts: dict, out: Path, md: list, summary: dict) -> None:
                 if g:
                     rows.append([name, label, _f(g[3]), _f(g[4])] + [_f(v) for v in g[:3]])
         summary["gaps"][name] = entry
+    ts_rows = []
+    summary["time_sharing"] = {}
+    for name, fr in fronts.items():
+        row, entry = [name], {}
+        for design, shaped in (("D2", False), ("D3", False), ("D4", False), ("D2c", True)):
+            g = _time_sharing(fr, design, shaped)
+            entry[design] = g
+            row.append("–" if g is None else f"{g[0]:.2f} (at {g[1]:.2f})")
+        summary["time_sharing"][name] = entry
+        ts_rows.append(row)
+    md.append("### Would time sharing beat the fronts?\n")
+    md.append(
+        "Largest gain in illumination of sharing time between two operating points of the same "
+        "design over the design's own front, in dB, and the minimum rate at which it occurs. "
+        "Zero means the front is concave: time sharing gains nothing. No design here uses time "
+        "sharing; where the number is large, the high-rate end of that front should be read as "
+        "replaceable by a mixture of two lower-rate points and is not a strength of the "
+        "designs above it.\n"
+    )
+    md.append(_table(["case", "D2", "D3", "D4", "D2c (shaped)"], ts_rows))
+    md.append("")
     md.append("### Differences in illumination at equal minimum rate\n")
     md.append(
         "Linear interpolation of each front in (rate, dB); the three values are at the lowest, "
