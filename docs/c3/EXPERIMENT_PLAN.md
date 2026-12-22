@@ -1,6 +1,6 @@
 # C3 deneysel ayak: ölçüm planı
 
-Sürüm 0.1 · 22 Aralık 2026 · Karar kaydı: DEC-28
+Sürüm 0.2 · 22 Aralık 2026 · Karar kayıtları: DEC-28, DEC-29
 
 **Durum.** Bu belge bir plandır. Donanımla hiçbir ölçüm yapılmadı. Analiz kodu yazıldı ve
 benzetilmiş kayıtlar üzerinde sınandı ("kuru prova", `results/c3/bench_dryrun.md`). Belgedeki
@@ -9,6 +9,12 @@ beklenen değerler o kuru provadan gelir; ölçüm sonucu değildir.
 **Kim ne yaptı.** Planı, analiz kodunu ve kuru provayı asistan yazdı. Bağımsız bir inceleme
 yapılamadı (kullanım sınırı 25 Aralık 2026 06:00 UTC'ye kadar). Ölçümü yalnızca aday yapabilir.
 Donanım bilgileri arama özetlerinden alındı; aday veri sayfalarından doğrulayacak (Bölüm 14).
+
+**Sürüm 0.2'de değişenler (DEC-29).** Parça listesi önerisi ayrı bir belgede:
+[`PARTS_LIST.md`](PARTS_LIST.md). Parça araştırması planı dört yerde değiştirdi: radyo sınırlarının
+bir kısmı birincil kaynaktan doğrulandı (4.1); verici–alıcı yalıtımı için bir gereksinim ve radyo
+düzeni seçenekleri eklendi (4.5); güvenlik kurallarına yükselteç girişinin korunması eklendi
+(Bölüm 5); sızma testi Adım 1'in ilk ölçümü oldu. Kabul ölçütleri (Bölüm 2) değişmedi.
 
 ---
 
@@ -181,18 +187,23 @@ kanallar aynı genişlikte ve bitişik; dikdörtgen süzgeç; iki yandan kötü 
 - 2 adet USRP B210
 - 2 adet ADALM-Pluto
 
-Arama özetlerinden, doğrulanmadı:
+**[B]** birincil kaynak açıldı; **[Ö]** arama özeti, doğrulanmadı. Ayrıntılı tablo ve kaynaklar:
+[`PARTS_LIST.md`](PARTS_LIST.md), Bölüm 7.
 
 | Özellik | USRP B210 | ADALM-Pluto |
 |---|---|---|
-| Frekans aralığı | 70 MHz – 6 GHz | 325 MHz – 3,8 GHz |
-| Anlık bant genişliği | 56 MHz'e kadar (tek kanal) | 20 MHz'e kadar |
-| Dönüştürücü | 12 bit | 12 bit |
-| Verici çıkışı | 10 dBm'den fazla | 7 dBm'e kadar |
-| Alıcı girişine en çok | −15 dBm (UHD el kitabı) | bulunamadı |
-| Bağlantı | USB 3.0 | USB 2.0 |
+| Frekans aralığı | 70 MHz – 6 GHz [Ö] | 325 MHz – 3,8 GHz [B] |
+| Anlık bant genişliği | 200 kHz – 56 MHz [B] | 20 MHz'e kadar [B] |
+| Dönüştürücü | 12 bit [Ö] | 12 bit [B] |
+| Verici çıkışı | 10 dBm'den fazla [Ö]; kapı sınırı +20 dBm [B] | başlık değeri 7 dBm [Ö] |
+| Alıcı girişine en çok | −15 dBm [B] (tepe mi ortalama mı yazmıyor; tepe sayıyoruz) | kart için değer yok; yonga için +2,5 dBm tepe [Ö] |
+| Döngü bağlantısı kuralı | en az 30 dB zayıflatma [B] | verici zayıflatması 10 dB'den az iken bağlanmaz [B] |
+| Harici 10 MHz referans | var, en çok +15 dBm [B] | aranmadı |
+| Bağlantı | USB 3.0 [Ö] | USB 2.0 [Ö] |
 
 ### 4.2 Gerekenler
+
+Somut parça numaraları, adetler, fiyatlar ve alım sırası: [`PARTS_LIST.md`](PARTS_LIST.md).
 
 | Parça | Neden | Not |
 |---|---|---|
@@ -227,12 +238,14 @@ Arama özetlerinden, doğrulanmadı:
 
 Öneri: Kademe 1 ile başlamak. Yöntem çalışırsa ve danışman isterse Kademe 2'ye geçmek.
 
-**Örnekler (yalnızca arama özetlerinden; önermiyorum, veri sayfasına bakılmalı).**
+**Adaylar.** Parça araştırmasının sonucu [`PARTS_LIST.md`](PARTS_LIST.md) Bölüm 3'te (Kademe 1)
+ve Bölüm 4'te (Kademe 2). Kısaca: varsayılan öneri Mini-Circuits ZFL-500LN+ (450 MHz dolayında),
+alternatif ZKL-1R5+ (1 GHz dolayında); seçim Adım 1'in sonucuna göre yapılır. Kademe 2 şimdi
+önerilmiyor. Değerlerin hepsi arama özetlerindendir.
 
-- Mini-Circuits ZX60-53LN+: kazanç 21 dB, 1 dB sıkışma +19 dBm (2 GHz). Doyum girişi yaklaşık
-  0 dBm çıkar; 2. ölçütü karşılamaz. Önüne bir sürücü ya da daha yüksek kazançlı bir parça gerekir.
-- Mini-Circuits ZFL-1000LN+: 0,1–1000 MHz, kazanç yaklaşık 20 dB; 1 dB sıkışma noktası
-  doğrulanamadı. Frekans 1 GHz'in altında seçilmeli.
+Araştırmanın eklediği beşinci ölçüt: **yanlış bir kazanç ayarında radyonun verebileceği en yüksek
+güç, ön zayıflatıcıdan sonra yükseltecin giriş sınırını aşmamalı**; aşıyorsa kayıt betiğinde
+kazanca sabit bir üst sınır konur.
 
 Laboratuvarda hâlihazırda bir yükselteç varsa, modelini yazın; ölçütlere göre birlikte bakarız.
 
@@ -260,10 +273,37 @@ Adım 1 ölçer.
 Sayısal seviye: doyum sürüşü tam ölçeğin 16 dB altına denk getirilir. Böylece en tepeli sinyal
 (Gauss, tepe/ortalama 10,8 dB) tam ölçeği aşmaz ve 12 bitlik dönüştürücünün çözünürlüğü yeter.
 
+Bu hesabı herhangi bir yükselteç için `scripts/c3_bench_levels.py` yapar (kazanç, 1 dB sıkışma,
+ön zayıflatıcı ve giriş sınırı verilir; seviyeleri, zayıflatmayı, gereken yalıtımı ve uyarıları
+yazar).
+
+### 4.5 Radyo düzeni ve yalıtım (sürüm 0.2)
+
+Verici sinyalinin radyonun içinden alıcıya sızan kopyası bozulmamıştır ve ölçümü olduğundan iyi
+gösterir. Adım 1'in koşulu (sızma, yükselteçli yolun en az 30 dB altında) şu yalıtımı ister:
+
+    yalıtım ≥ 30 + ön zayıflatıcı + çıkış zayıflatması − kazanç      [dB]
+
+Adaylarda 46–59 dB eder. B210 için üretici değeri yok; kullanıcı bildirimleri 20 dB ile 50 dB ve
+üstü arasında çelişiyor (arama özeti). Bu yüzden:
+
+| Düzen | Yalıtım | Saatler | Durum |
+|---|---|---|---|
+| (a) Tek B210: verici A kanalı TX/RX, alıcı B kanalı RX2 | Ölçülecek | Ortak | İlk denenecek |
+| (b) İki B210: biri verici, biri alıcı | Sorun değil | Ayrı | (a) yetmezse |
+| (c) Pluto verici, B210 alıcı | Sorun değil | Ayrı, daha uzak | Yükselteç girişi için en güvenli |
+
+(b) ve (c)'de iki radyonun örnekleme saatleri ayrıdır. Analiz frekans kaymasını kestirir, ama
+örnekleme saati kaymasını **henüz düzeltmez**; uzun kayıtlarda hizalama bozulur. İki çözüm var:
+iki B210'a ortak 10 MHz referans vermek ya da analize saat kayması düzeltmesi eklemek. İkincisi
+yazılmadı; DEC-28'in birinci kuralı gereği önce kuru provada sınanacak. Sızıntı oranı (güç
+spektrumundan hesaplanır) bu kaymadan etkilenmez; eğri ve bant içi kalite etkilenir.
+
 ## 5. Güvenlik ve hasar önleme
 
-1. **Alıcı girişi.** B210 alıcı girişine −15 dBm'den fazla verilmez (UHD el kitabı özeti).
-   Tasarım hedefi: tepe en çok −25 dBm. Pluto için sınır bulunamadı; aynı hedef kullanılır.
+1. **Alıcı girişi.** B210'un hiçbir RF girişine −15 dBm'den fazla verilmez (UHD el kitabı,
+   kaynağı açılıp okundu). Tasarım hedefi: tepe en çok −25 dBm. Pluto kartı için sınır bulunamadı;
+   aynı hedef kullanılır.
 2. **Yükselteç çıkışı hiçbir zaman doğrudan alıcıya bağlanmaz.** İlk zayıflatıcı yükselteç
    çıkışına takılır ve çıkış gücünü taşıyacak güçtedir.
 3. **Ön zayıflatıcı.** Verici ile yükselteç arasında sabit bir zayıflatıcı durur. Yanlış bir
@@ -274,6 +314,15 @@ Sayısal seviye: doyum sürüşü tam ölçeğin 16 dB altına denk getirilir. B
    bu yüzden frekans izni gerekmez. Yine de laboratuvar kurallarını danışmana sorun.
 7. **Otomatik kazanç kapalı.** Alıcı kazancı elle ayarlanır ve bir süpürme boyunca değişmez.
 8. **Statik elektrik.** Yükselteç ve radyo girişlerine dokunmadan önce topraklanın.
+9. **Yükselteç girişi (sürüm 0.2).** Küçük yükselteçlerin giriş sınırı düşüktür (ör. +5 dBm) ve
+   radyo bunu aşabilir. Kayıt betiğinde verici kazancına sabit bir üst sınır konur; kazanç en
+   düşükten başlar.
+10. **Yüksüz çıkış yok (sürüm 0.2).** Yükselteç, çıkışına zayıflatıcı takılı değilken beslenmez
+    ve sürülmez. İlk zayıflatıcı (30 dB) yükselteçten hiç sökülmez.
+11. **Radyo ayarlanırken besleme kapalı (sürüm 0.2).** Frekans ya da örnekleme hızı değişirken
+    yükseltecin beslemesi kapalıdır. Pluto, taşıyıcı 100 MHz'den fazla değişince verici
+    kalibrasyonu yapar; bir forum yazısı bu sırada bir güç yükseltecinin bozulduğunu anlatır
+    (arama özeti).
 
 ## 6. Ölçüm adımları
 
@@ -289,6 +338,11 @@ Her adımın sonunda bir "geçti / kaldı" koşulu var. Kalan adım geçilmeden 
 ### Adım 1. Radyo tek başına (yükselteç yok)
 
 Bağlantı: verici → 30–40 dB zayıflatıcı → alıcı.
+
+**İlk ölçüm sızmadır (sürüm 0.2).** Zayıflatıcılı yol sökülür, verici ve alıcı kapıları 50 Ω ile
+kapatılır, verici planlanan seviyede çalışır ve alıcıda görülen seviye kaydedilir. Buradan
+yalıtım çıkar; 4.5'teki gereksinimle karşılaştırılır ve radyo düzeni seçilir. Bu adım yalnızca
+zayıflatıcı, sonlandırıcı ve kablo ister; yükselteç gerekmez.
 
 Ölçülenler ve koşullar:
 
@@ -454,6 +508,10 @@ Kasıtlı hata denemesi: analiz koduna tek tek konan 16 hatanın 16'sını testl
 - Yakalama betiği: çerçeveleri radyoya yükler, kaydeder, bilgileri yazar (B210 ve Pluto için).
 - Ölçüm raporu betiği: kayıtları okur, Bölüm 2'deki kabul satırlarını üretir.
 - E4 için eleman sinyallerini dışa aktaran betik.
+- Örnekleme saati kayması düzeltmesi (iki ayrı radyo kullanılırsa; 4.5) ve sızmanın yazılımda
+  çıkarılması seçeneği. İkisi de önce kuru provaya eklenir ve orada sınanır.
+
+Seviye planı hesabı yazıldı: `scripts/c3_bench_levels.py` (yalnızca aritmetik; 3 test).
 
 Bu betikler burada donanımla denenemez. İlk çalıştırmayı sizinle birlikte yapacağız; hatalar
 o zaman çıkar.
@@ -468,7 +526,9 @@ o zaman çıkar.
 | Yükselteç ısınır, kazanç kayar | Pilot kazancı süpürme boyunca değişir | Pilot bunu düzeltir; kayma 0,5 dB'yi aşarsa bekleme süresi eklenir |
 | Yükselteçte bellek etkisi | E3 farkı bant genişliğiyle büyür | Bu bir bulgudur; dar bantta ölçüm geçerli kalır |
 | Rapp eğrisi uymuyor (kazanç genişlemesi) | Uyum hatası > 0,2 dB | Ölçülen eğri doğrudan model olarak kullanılır (`table_chain`) |
-| Vericiden alıcıya sızma | Adım 1'de pay < 30 dB | Alıcıdaki seviyeyi yükselt; ayrı radyo ve ortak referans |
+| Vericiden alıcıya sızma | Adım 1'de pay < 30 dB | Radyo düzenini değiştir (4.5); ayrı radyo ve ortak referans ya da saat düzeltmesi |
+| İki radyonun saatleri ayrı | Hizalama uzun kayıtta bozulur; bant içi kalite kötü görünür | Ortak 10 MHz; ya da analizde saat kayması düzeltmesi (yazılmadı) |
+| Yanlış kazanç ayarı yükselteci bozar | — | Bölüm 5, kural 9–11; ön zayıflatıcı; betikte üst sınır |
 | Uygun yükselteç bulunamaz ya da geç gelir | — | Laboratuvardaki herhangi bir kazanç bloğuyla Adım 0–3 yapılır |
 | Sonuç modeli çürütür | E1 ya da E3 kalır | Sonuç olduğu gibi raporlanır; eşik değiştirilmez |
 
@@ -493,6 +553,7 @@ Parça tedarik süresi bilinmiyor; takvim parçalar geldiğinde başlar. Adım 0
 | İş | Kim |
 |---|---|
 | Plan, analiz kodu, kuru prova, yakalama ve rapor betikleri | Asistan yazar; siz okur ve çalıştırırsınız |
+| Parça araştırması ve liste önerisi (`PARTS_LIST.md`) | Paralel ajanlar aradı ve birbirini denetledi; asistan kontrol edip yazdı |
 | Veri sayfalarının kontrolü, parça seçimi ve siparişi | Siz; danışmanın onayıyla |
 | Kurulum ve bütün ölçümler | Siz |
 | Ölçüm günlüğü | Siz |
@@ -504,10 +565,11 @@ Parça tedarik süresi bilinmiyor; takvim parçalar geldiğinde başlar. Adım 0
 
 **Kararlar.**
 
-1. **Yükselteç.** Laboratuvarda kullanılabilecek bir yükselteç var mı (model)? Yoksa Kademe 1
-   mi, Kademe 2 mi alınacak?
-2. **Yardımcı parçalar.** Zayıflatıcılar, kablolar, sonlandırıcılar, DC kaynağı; varsa spektrum
-   analizörü ya da güç ölçer.
+1. **Yükselteç.** Laboratuvarda kullanılabilecek bir yükselteç var mı (model)? Yoksa öneri:
+   Adım 1'den sonra Kademe 1 (`PARTS_LIST.md`, Bölüm 3). Kademe 2 şimdi önerilmiyor.
+2. **Yardımcı parçalar.** `PARTS_LIST.md` Bölüm 2'deki Aşama 0 listesi şimdi alınsın mı?
+   Laboratuvarda hangileri var (zayıflatıcılar, kablolar, sonlandırıcılar, DC kaynağı, spektrum
+   analizörü ya da güç ölçer)?
 3. **Yazılım.** Radyoyu hangi yazılımla süreceksiniz: UHD (Python), GNU Radio, pyadi-iio,
    MATLAB? İşletim sistemi?
 4. **Kapsam.** Yalnızca E1–E3 mü, yoksa E4 (ve Kademe 2 ile E5) de mi?
@@ -515,8 +577,10 @@ Parça tedarik süresi bilinmiyor; takvim parçalar geldiğinde başlar. Adım 0
 **Kontroller.**
 
 - [ ] Bölüm 2'deki kabul eşiklerini okuyun; değiştirmek istediğiniz varsa ölçümden önce söyleyin.
-- [ ] B210 alıcı giriş sınırını (−15 dBm) UHD el kitabından doğrulayın.
-- [ ] Pluto'nun alıcı giriş sınırını veri sayfasından bulun.
+- [ ] B210 alıcı giriş sınırını (−15 dBm) UHD el kitabından siz de okuyun (asistan kaynağını
+      açıp okudu: "Never apply more than -15 dBm of power into any RF input").
+- [ ] Pluto'nun alıcı giriş sınırını veri sayfasından bulun (kart için değer bulunamadı).
+- [ ] `PARTS_LIST.md` Bölüm 8'deki sipariş öncesi kontrol listesini izleyin.
 - [ ] Seçilen yükseltecin kazancını, 1 dB sıkışma noktasını, en büyük giriş gücünü, besleme
       gerilimini ve akımını veri sayfasından yazın; Bölüm 4.4'ü o sayılarla yeniden hesaplayalım.
 - [ ] Laboratuvarda kablolu RF ölçümü için bir kural ya da izin gerekip gerekmediğini sorun.
@@ -524,20 +588,25 @@ Parça tedarik süresi bilinmiyor; takvim parçalar geldiğinde başlar. Adım 0
 
 ## 14. Kaynaklar ve doğrulanmamış bilgiler
 
+Sürüm 0.2'de açılıp okunanlar (ayrıntı ve adresler `PARTS_LIST.md` Bölüm 7 ve 11'de): UHD el
+kitabının B200/B210 sayfasının kaynağı (giriş sınırı, döngü kuralı, kapı tablosu, bant genişliği,
+saat, referans girişi), UHD sürücü kodundaki kazanç aralıkları, Analog Devices'in Pluto verici
+belgesi, pyadi-iio kaynak kodu.
+
 Aşağıdakilerin hiçbiri tam metin okunmadı; bilgiler arama özetlerinden alındı.
 
-- USRP B210 sınırları: UHD el kitabı (B200 sayfası), Ettus bilgi bankası, B200/B210 özellik
-  sayfası.
-- ADALM-Pluto sınırları: Analog Devices ürün sayfası ve dağıtıcı sayfaları.
-- Yükselteç örnekleri: Mini-Circuits ZX60-53LN+, ZX60-V62+, ZFL-1000LN+ veri sayfaları.
+- USRP B210: Ettus bilgi bankası, B200/B210 özellik sayfası, kullanıcı listesi yazıları (çıkış
+  gücü, yalıtım, tepe/ortalama).
+- ADALM-Pluto: Analog Devices ürün sayfası, yonga veri sayfası ve dağıtıcı sayfaları.
+- Bütün yükselteç, zayıflatıcı ve araç değerleri ve fiyatları (`PARTS_LIST.md`).
 - İlgili ölçüm düzenekleri: bir USRP tabanlı ön bozma düzeneği (arXiv:1810.04376); Rohde &
   Schwarz uygulama notu 1GP104; tek aygıtla dizi öykünmesi üzerine Chalmers çalışmaları.
 - Sabit zarflı ön kodlamanın sızıntı sınırı altında karşılaştırması: Mollén, Larsson ve Eriksson
   (arXiv:1510.01397). Bu çalışma simülasyon ve analizdir; taramada doğrudan bir ölçüm
   karşılaştırması bulunmadı. "Bulunmadı", "yok" demek değildir: tarama dört sorguyla sınırlıydı.
 
-Bellekten yazılan ve doğrulanmamış: B210 ve Pluto'nun aynı alıcı-verici ailesini kullandığı;
-B210'un 10 MHz referans girişi olduğu.
+Bellekten yazılan ve doğrulanmamış: B210 ve Pluto'nun aynı alıcı-verici ailesini kullandığı.
+(B210'un 10 MHz referans girişi sürüm 0.2'de el kitabından doğrulandı.)
 
 ## Ek A. Bağlantı şeması
 

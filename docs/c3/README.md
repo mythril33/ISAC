@@ -23,6 +23,7 @@ candidate yet, and every novelty statement is provisional.
 | 7 | `VALIDATION.md` | What is verified, by which test, and what is not |
 | 8 | `REVIEW_RESPONSE.md` | The three reviews of the specification, finding by finding |
 | 8a | `EXPERIMENT_PLAN.md` | Turkish plan of the conducted bench measurement (DEC-28): questions E1–E5, acceptance criteria fixed before measuring, equipment, safety, steps. Nothing has been measured; expected values come from `../../results/c3/bench_dryrun.md` |
+| 8b | `PARTS_LIST.md` | Turkish proposal of the parts for the bench measurement (DEC-29): staged purchase, level plan of each amplifier candidate, radio limits with their read level, checklist before ordering. Part values and prices come from search summaries, not from opened data sheets. |
 | 9 | `paper/paper.pdf` | Paper draft (12 pages). Every number in its results is inserted from `results/c3/summary.json` |
 | 10 | Slides | Turkish deck of 15 slides, kept as an artifact outside the repository: https://claude.ai/artifact/ED2fa3WfN1MpmsS6QQnqBH (private to the candidate). Its figures are in `results/c3/slides/` |
 
@@ -47,6 +48,7 @@ agent, three not) and `review/` (the three review reports as delivered).
 | `scripts/c3_slide_figures.py` | Single-panel figures with large type for the slides |
 | `src/satisac/bench.py` | Analysis for the bench measurement: probes and pilot frames, alignment, leakage ratio and in-band quality from a capture, gain curve and its fit, permitted output power from a drive sweep and predicted from a curve, array emulation from one chain; a simulated chain for dry runs |
 | `scripts/c3_bench_dryrun.py` | Dry run of the measurement on simulated captures: expected values, precision, what the radio must deliver; writes `results/c3/bench_dryrun.md` |
+| `scripts/c3_bench_levels.py` | Level plan of the bench measurement from an amplifier's data-sheet numbers: drive, attenuation, required isolation, warnings (arithmetic only) |
 | `scripts/c3_mutation_trial.py` | Deliberate errors applied to a temporary copy of the package, to see whether the tests notice |
 | `tests/test_satisac_*.py` | Tests (the verification ladder of `FORMULATION.md`, Section 5) |
 
@@ -65,6 +67,7 @@ uv run python scripts/c3_slide_figures.py               # results/c3/slides/*.pn
 uv run python scripts/c3_mutation_trial.py              # about half an hour
 uv run python scripts/c3_bench_dryrun.py --quick        # dry run of the bench measurement, about three minutes
 uv run python scripts/c3_bench_dryrun.py                # full dry run, about ten minutes; writes results/c3/bench_dryrun.md
+uv run python scripts/c3_bench_levels.py --gain 27.9 --p1db 8 --max-input 5   # level plan of an amplifier
 ```
 
 The experiment script keeps one process per case and one thread per process; interrupted front runs continue

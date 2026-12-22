@@ -14,7 +14,7 @@ Danışman görüşmesinden (DEC-24) sonra aday, danışmanın ilk tercihi olan 
 - Kod: `src/satisac/`, testler `tests/test_satisac_*.py`, deneyler `scripts/c3_experiments.py`, rapor `scripts/c3_report.py`. Makale taslağı ve derleme betiği `docs/c3/paper/` altında.
 - Kararlar: DEC-25 (başlangıç), DEC-26 (model ve soru değişiklikleri), DEC-27 (baseline araması, kırpmalı baseline, Gauss ailesi için üst sınır).
 - Durum: tanım, kod, testler, deneyler ve belgeler asistan tarafından yazıldı; aday ve danışman henüz kontrol etmedi. Literatür kapısı C3 için geçilmedi; her özgünlük ifadesi geçicidir.
-- Deneysel ayak (DEC-28): planlandı, ölçülmedi. Eldeki radyolarla kablolu, tek zincirli ölçüm; plan [`docs/c3/EXPERIMENT_PLAN.md`](docs/c3/EXPERIMENT_PLAN.md), donanımsız kuru prova [`results/c3/bench_dryrun.md`](results/c3/bench_dryrun.md).
+- Deneysel ayak (DEC-28): planlandı, ölçülmedi. Eldeki radyolarla kablolu, tek zincirli ölçüm; plan [`docs/c3/EXPERIMENT_PLAN.md`](docs/c3/EXPERIMENT_PLAN.md), donanımsız kuru prova [`results/c3/bench_dryrun.md`](results/c3/bench_dryrun.md), parça listesi önerisi [`docs/c3/PARTS_LIST.md`](docs/c3/PARTS_LIST.md) (DEC-29; değerler arama özetlerinden).
 
 Aşağıdaki bölümler C1 yönünü (terminal konumlama) anlatır. C1 terk edilmedi: kodu, testleri ve raporları olduğu gibi duruyor (DEC-25).
 

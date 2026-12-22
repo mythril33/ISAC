@@ -102,8 +102,13 @@ Her madde: soru, neden önemli, şimdilik varsayılan, yanıt değişirse ne de�
   - Sert kırpılmış Gauss sinyali sabit zarflı sinyalden biraz fazla güç çıkarabiliyor (0,3 dB), ama bant
     içi kalitesi yaklaşık 16 dB daha kötü. Ölçüm yalnızca gücü değil (güç, bant içi kalite) çiftini
     raporlamalı.
+- **Parça listesi önerisi (22 Aralık 2026, DEC-29).** `PARTS_LIST.md`. Üç aşamalı alım öneriliyor: önce
+  zayıflatıcılar, sonlandırıcılar ve kablolar; yükselteç, radyonun tek başına ölçümünden (Adım 1) sonra;
+  AB sınıfı kart şimdilik değil. Parça değerleri ve fiyatlar arama özetlerindendir; veri sayfalarını siz
+  açıp doğrulayacaksınız. Araştırma, verici–alıcı yalıtımının tek radyoda yetmeyebileceğini gösterdi;
+  ilk ölçüm bu olacak.
 - **Sizden beklenen.** `EXPERIMENT_PLAN.md` Bölüm 13: dört karar (yükselteç, yardımcı parçalar, yazılım,
-  kapsam) ve altı kontrol.
+  kapsam) ve yedi kontrol; `PARTS_LIST.md` Bölüm 8'deki sipariş öncesi kontrol listesi.
 - **Şimdilik varsayılan.** Ölçüme, donanım yanıtlarınız ve danışmanın onayı gelmeden başlanmaz.
 
 ### K8. Yayın hedefi ve biçimi (danışmanla)
