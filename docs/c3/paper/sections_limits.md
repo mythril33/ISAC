@@ -1,4 +1,4 @@
-# 6. Limitations
+# 7. Limitations
 
 The findings hold inside the following model, and each item could change them.
 

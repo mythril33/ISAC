@@ -14,11 +14,14 @@ Her madde: soru, neden önemli, şimdilik varsayılan, yanıt değişirse ne de�
 
 - **Bulgu.** Yayın sınırı altında, yükselteç modelini optimizasyona katan tasarım (D3), iyi ayarlanmış
   sıradan tasarıma (D2) göre düşük ve orta hızlarda ölçülebilir bir kazanç sağlamıyor; kazancın tavanı
-  ispatlı bir üst sınırla (D1g) veriliyor. Sabit zarflı gönderimin (D4) sembol hızındaki üstünlüğü, doğrusal
-  tasarıma kırpma ve süzme eklenince (D2c) büyük ölçüde kapanıyor; eşit DC güçte sonucun işareti, "eşit"in
-  nasıl tanımlandığına bağlı. Ayrıntı: `RESULTS_NOTES.md`.
+  ispatlı bir üst sınırla (D1g) veriliyor. Sabit zarflı gönderimin (D4) üstünlüğü, yayın sınırının ona
+  bıraktığı daha büyük çıkış gücünden geliyor; sıradan doğrusal tasarıma sert kırpma ve süzme eklenince
+  (D2c) ana durumda aynı sonuca ulaşılıyor, yalnızca yüksek hızlarda D4 önde kalıyor. Yani D4'ün blok
+  düzeyindeki eniyilemesi de az şey katıyor. Eşit DC güçte sonucun işareti, "eşit"in nasıl tanımlandığına
+  bağlı. Ayrıntı ve sayılar: `RESULTS_NOTES.md`.
 - **Neden önemli.** "Yeni tasarım X dB kazandırıyor" türünde bir sonuç yok. Elimizde olan: bir üst sınır, bir
-  ortak model ve "hangi incelik işe yaramıyor, neden" sorusunun yanıtı. Bu, yayımlanabilir ama daha mütevazı
+  ortak model ve "hangi incelik işe yaramıyor, neden" sorusunun yanıtı: belirleyici olan ön kodlayıcının
+  eniyilenmesi değil, zarfın biçimi ve onun izin verdiği çıkış gücü. Bu, yayımlanabilir ama daha mütevazı
   bir katkı.
 - **Seçenekler.**
   - (a) Bu hâliyle sürdür; sonucu "sınır + olumsuz bulgu + açık kod" olarak sun.
@@ -124,6 +127,7 @@ Sıra önem sırasıdır. Her maddeyi bitirince yanına tarih yazın; bulduğunu
 | 6 | Bir çalışma noktasını yeniden üretin | aşağıdaki komut | Çıktıyı `RESULTS.md` içindeki ilgili satırla karşılaştırın | 15 dk |
 | 7 | Testler | `uv run pytest tests/test_satisac_*.py` | Hepsi geçmeli; süre yaklaşık bir dakika | 5 dk |
 | 8 | Şekiller | `results/c3/*.png` | İçi boş işaretler sızıntı sınırını tutmayan noktalardır; eksen ve birimler anlamlı mı | 30 dk |
+| 8b | D2c'nin seçtiği noktalar | `RESULTS.md`, "Operating points chosen for D2c" | Kırpma düzeyi −6 dB (ızgaranın kenarı) olan satırları ve tepe-ortalama oranını okuyun; "sert kırpma neredeyse sabit zarf verir" yorumu size makul geliyor mu | 20 dk |
 | 9 | En yakın çalışmalar | `LITERATURE.md` Bölüm 5 | Tam metin okuyun; her biri için "C3'ün yaptığını yapıyor mu?" sorusunu yanıtlayın | 15–20 saat |
 | 10 | Sınırlılıklar | `FORMULATION.md` Bölüm 8 | Deneyiminize göre gerçek dışı bulduğunuz varsayımı işaretleyin | 30 dk |
 
@@ -161,6 +165,11 @@ Madde 9 için okuma sırası (hepsi `LITERATURE.md` içinde künyeleriyle):
 - **Karşılaştırma tam simetrik değil.** D2c'nin sızıntı oranı ölçülerek sınırlanıyor; D2, D3 ve D4'ünki
   sürüş sınırı üzerinden. D4, bir bloğun bütün sembollerini önceden bilir ve blok başına bir eniyileme
   ister; gerçek zamanlı bir yöntem değildir.
+- **D2c bir ızgara araması ve kenarda duruyor.** Düşük ve orta hızlarda seçilen kırpma düzeyi ızgaranın en
+  sert değeri; daha sert kırpma denenmedi. D2c noktaları bir simge bloğunda kabul edilip başka bir blokta
+  raporlanıyor; raporlama bloğunda birkaç düşük hızlı nokta sızıntı sınırını yarım desibele kadar kaçırıyor
+  (sayılar `RESULTS_NOTES.md`, B4). "D2c, D4'e yetişiyor" bulgusu orta hızlarda sınırı tutan noktalara
+  dayanıyor; düşük hız ucunda biraz iyimser.
 - **D3 ve D4 için küresel eniyilik yok.** İkisi de durağan nokta. D3 için bu önemli değil, çünkü üst sınır
   (D1g) kazancı zaten sınırlıyor; D4 için önemli: daha iyi bir D4 bulunabilir.
 - **Tek taşıyıcı.** 3GPP aşağı bağlantısı CP-OFDM kullanır; Gauss benzeri zarf varsayımı OFDM için daha da

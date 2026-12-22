@@ -22,7 +22,7 @@ to saturation, has been compared with linear precoding in consumed power for ter
 [@mollen2016]. For terrestrial ISAC, distortion-aware beamforming with a third-order amplifier model has
 appeared recently [@zhang2026; @chukkapalli2025]. We did not find the ISAC case for a LEO downlink array with
 a saturating amplifier per element and an emission limit. This statement is provisional: it rests on two
-search interfaces and on works that were read partly or at abstract level (Section 7).
+search interfaces and on works that were read partly or at abstract level (Section 8).
 
 This paper studies that case by numerical experiment under one hardware model. It asks:
 
@@ -33,7 +33,8 @@ This paper studies that case by numerical experiment under one hardware model. I
   backed-off linear precoding through the same amplifiers, at equal hardware and at equal DC power, after
   pulse shaping, and when the linear design is allowed crest-factor reduction?
 
-The answers are less favourable to elaborate designs than we expected, and we report them as found.
+The answers are less favourable to elaborate precoder designs than we expected, and we report them as
+found.
 
 **Contributions.**
 
@@ -46,33 +47,3 @@ The answers are less favourable to elaborate designs than we expected, and we re
 3. Numerical findings for a 600 km S-band scenario anchored on 3GPP parameters (Section 5): the size of that
    gain, the comparison of constant-envelope and linear transmission at symbol rate and after pulse shaping,
    against a clipping-and-filtering baseline, and at equal DC power in two senses that give opposite signs.
-
-# 7. Related work
-
-*Per-element power.* Per-antenna ISAC beamforming with a tight semidefinite relaxation is due to
-@liu2020joint; the max-min beampattern-gain objective that we call illumination is used by @hua2023. For LEO
-ISAC, @yin2022 impose equal per-feed power. The loss of a per-element limit against a total budget for a
-planar line-of-sight array is a baseline of this paper, not a contribution.
-
-*Amplifier non-linearity.* The Bussgang decomposition for arrays and the spatial structure of the distortion
-are established [@demir2021; @mollen2018]: in line of sight the distortion of steered beams is itself
-beamformed, towards a small set of directions. Distortion-aware precoding for communication uses polynomial
-models and gradient methods [@aghdam2020]; for LEO satellites @you2022 use a third-order polynomial and
-@qureshi2026 a modified Rapp model per antenna with a covariance series close to ours. In terrestrial ISAC,
-@zhang2026 design distortion-aware beamformers with a third-order polynomial and compare with a
-distortion-unaware version; @chukkapalli2025 maximise target illumination under SINDR constraints. None of
-these, as far as they were read, combines a saturating model, a per-element drive limit derived from an
-emission requirement, and a certified bound on what amplifier awareness can gain.
-
-*Constant envelope.* Constant-envelope multi-user precoding was introduced by @mohammed2013. The study closest
-to our second question is @mollen2016: with a Rapp amplifier, a class-B consumption law and an emission limit
-of $-45$ dB they find the consumed power of constant-envelope and linear precoding about equal in terrestrial
-massive MIMO. Our limit (24 dB), geometry (line of sight, few users) and sensing objective differ; our
-finding at equal DC power is consistent with theirs in kind. Symbol-level and constant-envelope precoding
-have been proposed for satellite forward links [@spano2018; @tsinos2020] and constant-modulus waveforms for
-ISAC [@liu2021cm; @wu2025]; in the parts read, the comparison with linear precoding uses ideal amplifiers on
-the linear side.
-
-*Distortion as illumination.* @dong2026wcl point out for a single antenna that amplifier distortion known to
-the sensing receiver is signal, not noise. Our illumination metric counts the whole output for that reason
-and reports the linear part separately.

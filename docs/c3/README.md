@@ -22,7 +22,8 @@ candidate yet, and every novelty statement is provisional.
 | 6 | `LITERATURE.md` | State of the art, nearest works with read levels, what was not found, reading list |
 | 7 | `VALIDATION.md` | What is verified, by which test, and what is not |
 | 8 | `REVIEW_RESPONSE.md` | The three reviews of the specification, finding by finding |
-| 9 | `paper/` | Paper draft and slides |
+| 9 | `paper/paper.pdf` | Paper draft (12 pages). Every number in its results is inserted from `results/c3/summary.json` |
+| 10 | Slides | Turkish deck of 15 slides, kept as an artifact outside the repository: https://claude.ai/artifact/ED2fa3WfN1MpmsS6QQnqBH (private to the candidate). Its figures are in `results/c3/slides/` |
 
 Background material: `literature/` (eight cluster notes with bibliography files; five re-checked by a second
 agent, three not) and `review/` (the three review reports as delivered).
@@ -36,10 +37,14 @@ agent, three not) and `review/` (the three review reports as delivered).
 | `src/satisac/pa.py` | Amplifier models; output covariance of Gaussian inputs (Bussgang part and distortion) |
 | `src/satisac/scenario.py`, `scenarios.py` | Normalised scenario; 3GPP-anchored payloads, terminals, cell layouts |
 | `src/satisac/metrics.py`, `evaluate.py` | SINDR, illumination, Fisher information; analytical and time-domain evaluation |
-| `src/satisac/symbols.py`, `waveform.py` | Symbol alphabets; pulse shaping, leakage ratio, compliant drive |
+| `src/satisac/symbols.py`, `waveform.py` | Symbol alphabets; pulse shaping, leakage ratio, compliant drive, iterative clipping and filtering |
 | `src/satisac/designs/` | `sdr.py` (semidefinite reference), `firstorder.py` (D0, D1, D3), `certificate.py` (dual bound), `backoff.py` (D2), `constant_envelope.py` (D4) |
-| `src/satisac/study.py` | All designs at one operating point, as plain numbers |
-| `scripts/c3_experiments.py`, `scripts/c3_report.py` | Experiments E1–E5 and their report |
+| `src/satisac/study.py` | All designs at one operating point, as plain numbers; drive limits; the clipping-and-filtering baseline D2c |
+| `scripts/c3_experiments.py`, `scripts/c3_report.py` | Experiments E1–E5, the D2c stage (`cfr`) and their report |
+| `scripts/c3_notes.py` | Write `results/c3/RESULTS_NOTES.md` (interpretation in Turkish) from the stored results; stops if a fixed sentence is no longer supported by the numbers |
+| `scripts/c3_paper.py`, `docs/c3/paper/build.sh` | Assemble `paper.md` from the section files and the results; build `paper.html` and `paper.pdf` (pandoc and headless Chromium, no LaTeX) |
+| `scripts/c3_slide_figures.py` | Single-panel figures with large type for the slides |
+| `scripts/c3_mutation_trial.py` | Deliberate errors applied to a temporary copy of the package, to see whether the tests notice |
 | `tests/test_satisac_*.py` | Tests (the verification ladder of `FORMULATION.md`, Section 5) |
 
 ## Run
@@ -49,7 +54,12 @@ uv sync
 uv run pytest tests/test_satisac_*.py
 uv run python scripts/c3_experiments.py all --quick     # smoke run, about four minutes
 uv run python scripts/c3_experiments.py all             # full run, about an hour and a half on 4 cores
+uv run python scripts/c3_experiments.py pattern         # radiation maps only (10 MB, not in the repository), 90 s
 uv run python scripts/c3_report.py                      # writes results/c3/RESULTS.md and figures
+uv run python scripts/c3_notes.py                       # writes results/c3/RESULTS_NOTES.md
+uv run python scripts/c3_paper.py && docs/c3/paper/build.sh   # paper.md, paper.html, paper.pdf
+uv run python scripts/c3_slide_figures.py               # results/c3/slides/*.png
+uv run python scripts/c3_mutation_trial.py              # about half an hour
 ```
 
 The experiment script keeps one process per case and one thread per process; interrupted front runs continue

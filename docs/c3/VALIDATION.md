@@ -64,6 +64,24 @@ All tests are in `tests/test_satisac_*.py` and run in CI on Python 3.12 and 3.13
 ## 3. Checks made once by the assistant (not automated)
 
 - Mutation trial (deliberately wrong code, to see whether the tests notice): see Section 5.
+- The continuous search of D2 (back-off and margin) was compared with a dense grid (0.1 dB in back-off, 0.1 dB
+  in margin, 4970 designs per target) on a 4 × 4 case with the 24 dB drive cap, at SINDR targets of 0, 5 and
+  8 dB, with and without a DC cap of 0.45. Illumination of the search minus that of the best grid point:
+
+  | target [dB] | no DC cap | DC cap 0.45 |
+  |---|---|---|
+  | 0 | +0.001 dB | +0.081 dB |
+  | 5 | +0.031 dB | +0.131 dB |
+  | 8 | +0.169 dB | not run |
+
+  The search is nowhere below the grid; it is above it because it is continuous in both variables. One case
+  and three targets are a sample. The script is not in the repository (it took about 40 minutes).
+- The consistency table of the final run was read by the assistant: 0 of 230 D2 or D3 points above `D1g`,
+  0 of 358 amplifier-limited points above `D1c`, D3 below D2 at 0 of 108 points, largest dual gap 6.3e-4 dB.
+- The operating points chosen for D2c were read: at low and middle rates the search picks the hardest clip
+  level of its grid (−6 dB relative to the rms amplitude), i.e. a grid edge, and on the reporting block 5 of
+  31 D2c points of the emission-limited cases miss the 24 dB limit by more than 0.3 dB (worst 23.5 dB), all
+  at the low-rate end. Both facts are stated wherever D2c is interpreted.
 - The 24 dB leakage-ratio limit was read in the text of TS 38.108 V20.0.0, Table 6.6.3.2-2.
 - The reviewers' two main objections were reproduced by measurement before the model was changed (leakage
   ratio against drive; DC law against Monte Carlo).

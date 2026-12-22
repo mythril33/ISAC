@@ -27,7 +27,7 @@ of element $n$, $p_n = \mathrm{E}|x_n|^2$, is its *drive*.
 partly outside the channel. We take the adjacent-channel leakage ratio (ACLR) as the limit: a pulse-shaped
 signal (root-raised cosine, roll-off 0.25) at the amplifier output must keep a ratio of at least 24 dB between
 the power in its channel and the power in either adjacent channel. The value is the one 3GPP specifies for
-LEO satellite access nodes; its use for our carrier is an extrapolation (Section 6). The limit translates into
+LEO satellite access nodes; its use for our carrier is an extrapolation (Section 7). The limit translates into
 two numbers that depend on the statistics of the signal an element carries:
 
 - a Gaussian signal, as produced by linear precoding of Gaussian streams, may have a mean drive of at most
