@@ -18,7 +18,8 @@ The findings hold inside the following model, and each item could change them.
   shaping, whereas the 3GPP downlink uses CP-OFDM, with which a constant envelope is not compatible. The
   constant-envelope design needs all symbols of a block in advance and one non-convex optimisation per block.
 - *Optimisation.* D3 and D4 are stationary points of non-convex problems. For D3 the bound D1g limits what a
-  better optimiser could gain; for D4 only D1c does. D2c is a grid search over three parameters.
+  better optimiser could gain; for D4 only D1c does. D2c is a search over design margin, clip
+  level and drive, without a guarantee that it finds the best point.
 - *Scenario.* Perfect channel knowledge, line of sight, one satellite, four users (two and seven in one
   variant each), one sensing direction. The mapping from 3GPP beam parameters to an array and the saturation
   power per element are assumptions.

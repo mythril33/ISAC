@@ -228,8 +228,11 @@ def drive_limit_values() -> dict:
     for key, amp in (("p2", pa.Rapp(2.0)), ("p3", pa.Rapp(3.0))):
         lim = study.drive_limits(amp, ACLR_DB)
         p_g = float(pa.output_power(amp, lim.p_gauss))
+        useful = float(abs(pa.bussgang_gain(amp, lim.p_gauss)) ** 2 * lim.p_gauss)
         out[key] = {
             "drive_db": db(lim.p_gauss),
+            "compression_db": -db(useful / lim.p_gauss),
+            "sdr_db": db(useful / (p_g - useful)),
             "p_g": p_g,
             "p_c": float(lim.a_out**2),
             "ce_obo_db": -db(lim.a_out**2),
@@ -1053,7 +1056,9 @@ def discussion(r: Results, lim: dict) -> str:
             f"{at_most(lowmid)} dB at low and middle rates and at most {at_most(whole)} dB at any common rate of the "
             f"{len(cases)} emission-limited cases, and the bound D1g limits what any other optimiser could add at "
             "these rates. The finding depends on the cap: a memoryless Rapp amplifier at a drive of "
-            f"{f(p2['drive_db'], 1)} dB is nearly linear for a Gaussian signal. A requirement that allowed "
+            f"{f(p2['drive_db'], 1)} dB compresses a Gaussian signal by {f(p2['compression_db'], 1)} dB and leaves "
+            f"its distortion {f(p2['sdr_db'], 1)} dB below the useful part at the element output: distortion is "
+            "present but not dominant. A requirement that allowed "
             "a harder drive, or an amplifier with memory or phase distortion, could change it"
             + (f"; without any limit D3 gains up to {at_most(max(free))} dB." if free else "."),
             "",

@@ -18,8 +18,8 @@ emission requirement, and a certified bound on what amplifier awareness can gain
 *Constant envelope.* Constant-envelope multi-user precoding was introduced by @mohammed2013. The study closest
 to our second question is @mollen2016: with a Rapp amplifier, a class-B consumption law and an emission limit
 of $-45$ dB they find the consumed power of constant-envelope and linear precoding about equal in terrestrial
-massive MIMO. Our limit (24 dB), geometry (line of sight, few users) and sensing objective differ; our
-finding at equal DC power is consistent with theirs in kind. Symbol-level and constant-envelope precoding
+massive MIMO. Our limit (24 dB), geometry (line of sight, few users) and sensing objective differ; we
+did not reproduce their setting, so our comparison at equal DC power neither confirms nor contradicts theirs. Symbol-level and constant-envelope precoding
 have been proposed for satellite forward links [@spano2018; @tsinos2020] and constant-modulus waveforms for
 ISAC [@liu2021cm; @wu2025]; in the parts read, the comparison with linear precoding uses ideal amplifiers on
 the linear side.

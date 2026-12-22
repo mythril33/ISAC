@@ -34,10 +34,12 @@ two numbers that depend on the statistics of the signal an element carries:
   $p_\mathrm{g}$ ($-1.52$ dB relative to the saturation input power for $s = 2$), at which it radiates
   $P_\mathrm{g} = 0.45\,P_\mathrm{sat}$;
 - a signal of constant envelope at the symbol instants may be driven harder, because its envelope after pulse
-  shaping fluctuates much less; it radiates $P_\mathrm{c} = a_\mathrm{out}^2 = 0.78\,P_\mathrm{sat}$ (1.08 dB of
-  output back-off for $s = 2$).
+  shaping fluctuates much less; the design value of its output power, which takes the envelope as constant at
+  all times, is $P_\mathrm{c} = a_\mathrm{out}^2 = 0.78\,P_\mathrm{sat}$ (1.08 dB of output back-off for
+  $s = 2$). The mean output power of the pulse-shaped signal is lower (Section 5.1).
 
-The ratio $P_\mathrm{c} / P_\mathrm{g} = 2.37$ dB will turn out to explain most of what follows. We also report
+The ratio of the two design values is $P_\mathrm{c} / P_\mathrm{g} = 2.37$ dB; the ratio of the mean output
+powers of the pulse-shaped signals is given in Section 5.1. We also report
 an idealised case without emission limit, in which a drive of up to 10 dB above saturation is allowed.
 
 *DC power.* We use the class-B law as a model: the supply current of an amplifier follows its output envelope,

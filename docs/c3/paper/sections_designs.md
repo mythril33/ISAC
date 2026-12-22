@@ -29,8 +29,10 @@ point with the largest achieved illumination among those that really meet the ta
 before the amplifier. D2c takes the precoder of an ideal per-element design, clips the pulse-shaped signal of
 each element at a chosen level, filters it, and drives the amplifiers at a chosen mean level. Precoder margin,
 clip level and drive are searched at waveform level; a point is admissible if the matched-filter SINDR meets
-the target and the measured leakage ratio meets the limit. The reported values of the chosen point are
-measured on a block of symbols that was not used for the search.
+the target and the measured leakage ratio meets the limit. The search uses one block of symbols. Its
+candidates are then measured on a second block, the best one that is also admissible there is taken, and its
+values on the second block are reported. The second block therefore takes part in the choice. If no candidate
+passes, the best point of the search block is reported and marked as not validated.
 
 **D3.** The amplifier statistics of Section 2.3 are differentiable in $W$. D3 maximises the illumination by
 $R_y$ subject to the SINDR targets and the drive cap $p_n \le p_\mathrm{g}$ with an augmented-Lagrangian method,

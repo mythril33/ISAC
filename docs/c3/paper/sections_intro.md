@@ -46,4 +46,4 @@ found.
    emission limit permits to a Gaussian signal, it bounds the gain of *any* amplifier-aware linear precoder.
 3. Numerical findings for a 600 km S-band scenario anchored on 3GPP parameters (Section 5): the size of that
    gain, the comparison of constant-envelope and linear transmission at symbol rate and after pulse shaping,
-   against a clipping-and-filtering baseline, and at equal DC power in two senses that give opposite signs.
+   against a clipping-and-filtering baseline, and at equal DC power, with given amplifiers and with amplifiers resized for the waveform.
