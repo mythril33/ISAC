@@ -42,6 +42,71 @@ def test_drive_limits_follow_the_leakage_limit():
         assert lim.p_out_max <= 1.0
 
 
+def test_drive_limits_name_the_rule_that_binds():
+    """S band (24 dB): leakage ratio for both signals. Ku band (16 dB): mask, modulation quality."""
+    amp = pa.Rapp(2.0)
+    s_band = study.drive_limits(amp, waveform.EmissionLimit(24.0, 3.0))
+    assert s_band is study.drive_limits(amp, waveform.EmissionLimit(24.0, 3.0))  # cached
+    assert (s_band.binding_gauss, s_band.binding_ce) == ("aclr", "aclr")
+    assert s_band.label == "ACLR >= 24 dB, mask (3 dB)"
+    # the mask does not move the 24 dB drives (the streams differ in length, hence the tolerance)
+    plain = study.drive_limits(amp, 24.0)
+    assert plain.emission == waveform.EmissionLimit(24.0) and plain.binding_gauss == "aclr"
+    assert s_band.p_gauss == pytest.approx(plain.p_gauss, rel=0.02)
+    assert s_band.a_out == pytest.approx(plain.a_out, rel=0.005)
+    # 16 dB: the leakage ratio lets a Gaussian signal far into saturation; the constant-envelope
+    # signal is stopped by the mask shortly before the overdrive cap
+    ku = study.drive_limits(amp, waveform.EmissionLimit(16.0, 3.0))
+    assert (ku.binding_gauss, ku.binding_ce) == ("aclr", "mask")
+    assert ku.p_gauss > 6.0 and ku.a_out**2 > 0.98
+    assert ku.evm_gauss > 0.3 > ku.evm_ce
+    # the modulation-quality rule then stops the Gaussian signal, at about the 24 dB drive
+    ku_evm = study.drive_limits(amp, waveform.EmissionLimit(16.0, 3.0, waveform.EVM_QPSK))
+    assert (ku_evm.binding_gauss, ku_evm.binding_ce) == ("evm", "mask")
+    assert ku_evm.evm_gauss == pytest.approx(0.175, rel=1e-3)
+    assert ku_evm.a_out == ku.a_out
+    assert 10 * np.log10(ku_evm.p_gauss / s_band.p_gauss) == pytest.approx(1.0, abs=0.5)
+    ratio_ku = 10 * np.log10(ku_evm.p_out_ce_shaped / ku_evm.p_out_gauss_shaped)
+    ratio_s = 10 * np.log10(s_band.p_out_ce_shaped / s_band.p_out_gauss_shaped)
+    assert ratio_ku > ratio_s + 0.5  # the constant envelope gains more where the mask is loose
+    # no rule: both signals at the overdrive cap
+    free = study.drive_limits(amp, None)
+    assert (free.binding_gauss, free.binding_ce, free.emission) == ("drive cap", "drive cap", None)
+    assert free.label == "drive <= 10 dB"
+
+
+def test_clip_and_filter_baseline_under_mask_and_modulation_quality():
+    """The waveform-level baseline meets every rule it is given, and a rule costs illumination."""
+    scn = _scenario()
+    gamma = 10 ** (3.0 / 10)
+    # the shapes are designed for the output power the spectral rules permit; the tighter rule
+    # is met some decibels below that drive, which takes a shape with that much more margin
+    margins = (0.0, 2.0, 4.0, 8.0)
+    kwargs = {"margins_db": margins, "clip_grid_db": (0.0,), "n_symbols": 512, "seed": 3}
+    loose = waveform.EmissionLimit(16.0, 3.0)
+    tight = waveform.EmissionLimit(16.0, 3.0, 0.12)
+    a = study.linear_cfr(scn, gamma, loose, **kwargs)["D2c"]
+    b = study.linear_cfr(scn, gamma, tight, **kwargs)["D2c"]
+    for rec in (a, b):
+        assert rec["feasible"] and rec["validated"]
+        assert rec["shaped"]["aclr_db"] >= 16.0 and rec["shaped"]["mask_margin_db"] >= 0.0
+        assert rec["selection"]["mask_margin_db"] >= 0.0
+    assert b["shaped"]["evm_max"] <= 0.12 < a["shaped"]["evm_max"]
+    assert b["shaped"]["gs_matched"] < a["shaped"]["gs_matched"]
+    assert b["mean_drive_db"] < a["mean_drive_db"]
+
+
+def test_shaped_records_carry_the_error_vector_magnitude_and_the_mask_margin():
+    scn = _scenario()
+    w = solve_first_order(scn, 10**0.3, "per_element", p_elem=0.3).w
+    plain = study.shaped_linear(scn, w, 512, 1)
+    limit = waveform.EmissionLimit(24.0, 3.0)
+    full = study.shaped_linear(scn, w, 512, 1, limit)
+    assert "mask_margin_db" not in plain and plain["evm_max"] > 0.0
+    assert full["mask_margin_db"] > 0.0 and full["evm_max"] == plain["evm_max"]
+    assert full["aclr_db"] == plain["aclr_db"]  # occupancy 1: the same filters
+
+
 def test_shaped_output_powers_at_the_compliant_drives():
     """What a measurement at the leakage limit shows, next to the symbol-rate design values."""
     amp = pa.Rapp(2.0)

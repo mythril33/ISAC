@@ -271,10 +271,21 @@ def test_evaluate_output_matches_the_waveform_evaluation_for_simulated_outputs()
     x_t, sym = _element_waves(scn, _rng(24))
     ref = waveform.evaluate_waveform(scn, x_t, sym)
     got = bench.evaluate_output(scn, x_t, pa.amplify(amp, x_t), sym)
-    for name in ("sindr", "illum_total", "illum_matched", "p_in", "p_out", "envelope"):
+    for name in ("sindr", "illum_total", "illum_matched", "p_in", "p_out", "envelope", "evm"):
         np.testing.assert_allclose(getattr(got, name), getattr(ref, name), rtol=1e-12)
     assert got.aclr_db == pytest.approx(ref.aclr_db, abs=1e-12)
     assert got.input_papr_db == pytest.approx(ref.input_papr_db, abs=1e-12)
+    # outputs that are not the model's: the measurements follow the outputs
+    # (with all streams given, interference between the users is not counted)
+    linear = bench.evaluate_output(scn, x_t, x_t, sym, streams=sym)
+    model = bench.evaluate_output(scn, x_t, pa.amplify(amp, x_t), sym, streams=sym)
+    assert np.all(linear.evm < 0.01) and np.all(model.evm > 5 * linear.evm)
+    limit = waveform.EmissionLimit(24.0, 3.0)
+    with_mask = bench.evaluate_output(scn, x_t, pa.amplify(amp, x_t), sym, emission=limit)
+    assert (
+        with_mask.mask_margin_db
+        == waveform.evaluate_waveform(scn, x_t, sym, emission=limit).mask_margin_db
+    )
 
 
 def test_sequential_captures_on_one_chain_reproduce_the_outputs_of_the_array():

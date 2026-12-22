@@ -48,6 +48,11 @@ class DriveLimits:
     would show: the mean output power of the pulse-shaped Gaussian and constant-envelope test
     signals from which the drives were found. The shaped constant-envelope signal fluctuates and
     radiates less than ``a_out**2``. The designs and bounds do not use these two values.
+
+    ``emission`` holds the rules the drives were found from. ``binding_gauss`` and ``binding_ce``
+    name the rule that stops each test signal ("aclr", "mask", "evm", or "drive cap" if none
+    does below the overdrive cap); ``evm_gauss`` and ``evm_ce`` are the error-vector magnitudes
+    (ratios) of the two test signals at their drives, measured whether or not it is a rule.
     """
 
     label: str
@@ -56,6 +61,11 @@ class DriveLimits:
     p_out_max: float
     p_out_gauss_shaped: float | None = None
     p_out_ce_shaped: float | None = None
+    emission: waveform.EmissionLimit | None = None
+    binding_gauss: str | None = None
+    binding_ce: str | None = None
+    evm_gauss: float | None = None
+    evm_ce: float | None = None
 
 
 def largest_gaussian_output(amp, p_cap: float) -> float:
@@ -68,42 +78,76 @@ def largest_gaussian_output(amp, p_cap: float) -> float:
     return float(np.max(pa.output_power(amp, drives)))
 
 
-def drive_limits(amp, aclr_min_db: float | None = ACLR_MIN_DB, overdrive: float = 10.0):
-    """Drive limits from a leakage limit, or (``aclr_min_db=None``) a plain overdrive cap.
+_DRIVE_LIMITS = {}  # (amplifier, rules, overdrive) -> DriveLimits; the search takes seconds
 
-    The amplifier must saturate: every power is in units of the saturation power and the bound
-    D1 assumes that no element radiates more than that.
+
+def drive_limits(amp, limit=ACLR_MIN_DB, overdrive: float = 10.0):
+    """Drive limits from emission rules, or (``limit=None``) a plain overdrive cap.
+
+    ``limit`` is a leakage ratio in dB or a :class:`satisac.waveform.EmissionLimit` (leakage
+    ratio, emission mask, error-vector magnitude; whichever are set). The amplifier must
+    saturate: every power is in units of the saturation power and the bound D1 assumes that no
+    element radiates more than that.
     """
     if not np.isfinite(amp.p_sat):
         raise ValueError(
             f"{type(amp).__name__} has no saturation power; the drive limits and the bounds D1, "
             "D1c and D1g need a saturating amplifier"
         )
-    if aclr_min_db is None:
-        p_gauss, p_ce, label = overdrive, overdrive, f"drive <= {_db(overdrive):.0f} dB"
-    else:
-        p_gauss = waveform.compliant_drive(amp, aclr_min_db, "gaussian", hi_db=_db(overdrive))
-        p_ce = waveform.compliant_drive(amp, aclr_min_db, "ce", hi_db=_db(overdrive))
-        label = f"ACLR >= {aclr_min_db:.0f} dB"
+    limit = waveform.as_limit(limit)
+    key = (amp, limit, float(overdrive))
+    if key in _DRIVE_LIMITS:
+        return _DRIVE_LIMITS[key]
+    hi_db = _db(overdrive)
+    found = {}
+    for kind in ("gaussian", "ce"):
+        if limit is None:
+            drive = float(overdrive)
+            margins = waveform.stream_margins(amp, drive, None, kind)
+        else:
+            drive = waveform.compliant_drive(amp, limit, kind, hi_db=hi_db)
+            margins = waveform.stream_margins(amp, drive, limit, kind)
+        at_cap = drive >= overdrive * (1 - 1e-9)
+        n = waveform._stream_length(limit or waveform.EmissionLimit(), None)
+        found[kind] = (
+            drive,
+            waveform.binding_rule(margins, at_cap),
+            margins["evm_value"],
+            waveform.shaped_output_power(amp, drive, kind, n_symbols=n),
+        )
+    (p_gauss, bind_g, evm_g, shaped_g), (p_ce, bind_c, evm_c, shaped_c) = (
+        found["gaussian"],
+        found["ce"],
+    )
+    label = f"drive <= {hi_db:.0f} dB" if limit is None else limit.label
     a_out = saturated_amplitude(amp, p_ce)
     p_out = largest_gaussian_output(amp, p_gauss)
-    p_out_max = float(max(p_out, a_out**2))
-    return DriveLimits(
+    out = DriveLimits(
         label,
         float(p_gauss),
         float(a_out),
-        p_out_max,
-        waveform.shaped_output_power(amp, p_gauss, "gaussian"),
-        waveform.shaped_output_power(amp, p_ce, "ce"),
+        float(max(p_out, a_out**2)),
+        shaped_g,
+        shaped_c,
+        limit,
+        bind_g,
+        bind_c,
+        evm_g,
+        evm_c,
     )
+    _DRIVE_LIMITS[key] = out
+    return out
 
 
-def _shaped(scn: Scenario, x_block: np.ndarray, sym: np.ndarray) -> dict:
-    return _shaped_record(scn, waveform.evaluate_block(scn, x_block, sym))
+def _shaped(scn: Scenario, x_block, sym, emission=None, streams=None) -> dict:
+    wf = waveform.evaluate_block(scn, x_block, sym, emission=emission, streams=streams)
+    return _shaped_record(scn, wf)
 
 
 def _shaped_record(scn: Scenario, wf) -> dict:
-    return {
+    mask = {} if wf.mask_margin_db is None else {"mask_margin_db": wf.mask_margin_db}
+    return mask | {
+        "evm_max": float(wf.evm.max()),
         "min_sindr_db": _db(wf.sindr.min()),
         "min_rate": float(np.log2(1.0 + wf.sindr.min())),
         "gs": wf.sensing_gain / scn.n**2,
@@ -133,7 +177,7 @@ def _normalised_block(n_streams: int, n_symbols: int, rng) -> np.ndarray:
 def linear_cfr(
     scn: Scenario,
     gamma,
-    aclr_min_db: float | None,
+    limit,
     dc_caps=(),
     margins_db=(0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 12.0),
     clip_grid_db=(-12.0, -9.0, -6.0, -3.0, -1.5, 0.0, 1.0, 2.0, 3.0, 4.0, 6.0),
@@ -150,9 +194,13 @@ def linear_cfr(
     A point is a precoder shape, a clipping level (none, or ``clip_grid_db`` relative to the
     root-mean-square amplitude of each element) and a mean drive over the array. Its pulse-shaped
     waveform is clipped and filtered, amplified and measured. It is admissible if every
-    matched-filter SINDR reaches ``gamma``, the measured leakage ratio is at least
-    ``aclr_min_db`` (if given), no element is driven above the upper end of ``drive_range_db``
-    (10 dB, the overdrive cap of the other designs) and the DC load is within the cap. Returns
+    matched-filter SINDR reaches ``gamma``, the measured waveform meets every rule of ``limit``
+    (None, a leakage ratio in dB, or an :class:`satisac.waveform.EmissionLimit` with leakage
+    ratio, emission mask and error-vector magnitude), no element is driven above the upper end
+    of ``drive_range_db`` (10 dB, the overdrive cap of the other designs) and the DC load is
+    within the cap. The mask margin of a block of ``n_symbols`` symbols reads low by its
+    sampling scatter (:func:`satisac.waveform.mask_margin_db`), so that a point near the mask
+    is found a little below it. Returns
     one record per operating region, keyed ``"D2c"`` (no DC cap) and ``"D2c@dc0.60"``; the
     largest in-band illumination wins.
 
@@ -210,6 +258,8 @@ def linear_cfr(
     symbol-rate values: this design exists at waveform level only.
     """
     t0 = time.perf_counter()
+    limit = waveform.as_limit(limit)
+    spectral = limit is not None and bool(set(limit.rules) & {"aclr", "mask"})
     gamma = np.broadcast_to(np.asarray(gamma, dtype=float), (scn.k,))
     margins = sorted(float(m) for m in margins_db)
     clips = (None, *sorted((float(c) for c in clip_grid_db), reverse=True))
@@ -256,11 +306,20 @@ def linear_cfr(
     def measure(unit, drive_db, block):
         nonlocal tried
         tried += 1
-        wf = waveform.evaluate_waveform(scn, unit * 10.0 ** (drive_db / 20.0), block[: scn.k])
+        wf = waveform.evaluate_waveform(
+            scn, unit * 10.0 ** (drive_db / 20.0), block[: scn.k], emission=limit, streams=block
+        )
         ok = bool(np.all(wf.sindr >= gamma * (1 - SINDR_SLACK)))
         ok = ok and bool(wf.p_in.max() <= 10.0 ** (drive_hi / 10.0) * (1 + 1e-9))
-        ok = ok and (aclr_min_db is None or wf.aclr_db >= aclr_min_db)
+        ok = ok and wf.complies(limit)
         return ok, wf
+
+    def quality(wf):
+        """Smallest reserve (as a power ratio) of the limits that distortion works against."""
+        worst = np.min(wf.sindr / gamma)
+        if limit is not None and limit.evm_max is not None:
+            worst = min(worst, (limit.evm_max / wf.evm.max()) ** 2)
+        return worst
 
     def admissible(ok, wf, cap):
         return ok and (cap is None or wf.dc_load <= cap * (1 + 1e-9))
@@ -271,7 +330,7 @@ def linear_cfr(
         return drive_hi - _db(np.max(np.mean(np.abs(unit) ** 2, axis=1))) - 1e-9
 
     def permitted_drive(unit, cap, guess):
-        """Largest mean drive within the leakage limit, the DC cap and the drive cap.
+        """Largest mean drive within the spectral rules, the DC cap and the drive cap.
 
         Secant steps inside a bracket on the reserve to the nearest limit, which falls with the
         drive (expressed in roughly decibels of drive); stops at a reserve below 0.02 dB.
@@ -279,7 +338,7 @@ def linear_cfr(
         """
         nonlocal checks
         end = drive_top(unit)
-        if aclr_min_db is None and cap is None:
+        if not spectral and cap is None:
             return end
         below = above = None  # (drive, reserve) known to respect / to violate the limits
         d = min(max(guess, drive_lo), end)
@@ -287,8 +346,8 @@ def linear_cfr(
             checks += 1
             y = pa.amplify(scn.amp, unit * 10.0 ** (d / 20.0))
             reserve = np.inf
-            if aclr_min_db is not None:
-                reserve = (waveform.aclr_db(y, 8, 0.25) - aclr_min_db) / 2.5
+            if spectral:
+                reserve = min(waveform.spectral_margins(y, 8, 0.25, limit).values()) / 2.5
             if cap is not None:
                 reserve = min(reserve, 2.0 * _db(cap / np.mean(np.abs(y))))
             if reserve >= 0.0:
@@ -351,15 +410,15 @@ def linear_cfr(
         ok, wf = look(p, margin, clip_db, top)
         if admissible(ok, wf, cap):
             return row(top, wf)
-        worst, d, found = np.min(wf.sindr / gamma), top, None
+        worst, d, found = quality(wf), top, None
         while found is None and d - 1.0 >= drive_lo:
             d -= 1.0
             ok, wf = look(p, margin, clip_db, d)
             if admissible(ok, wf, cap):
                 found = row(d, wf)
-            elif np.min(wf.sindr / gamma) <= worst:
+            elif quality(wf) <= worst:
                 return None  # noise, not distortion, keeps the SINDR below the target
-            worst = np.min(wf.sindr / gamma)
+            worst = quality(wf)
         if found is None:
             return None
         width = 1.0
@@ -476,8 +535,8 @@ def linear_cfr(
             "sindr": _db(np.min(wf.sindr / gamma) / (1 - SINDR_SLACK)),
             "drive": drive_hi - _db(wf.p_in.max()),
         }
-        if aclr_min_db is not None:
-            out["aclr"] = wf.aclr_db - aclr_min_db
+        if limit is not None:
+            out.update(wf.margins(limit))
         if cap is not None:
             out["dc"] = _db(cap / wf.dc_load)
         return out
@@ -549,18 +608,23 @@ def linear_cfr(
     return out
 
 
-def shaped_linear(scn: Scenario, w: np.ndarray, n_symbols: int, seed: int) -> dict:
-    """Pulse-shaped evaluation of a linear precoder driven by Gaussian symbol streams."""
+def shaped_linear(scn: Scenario, w: np.ndarray, n_symbols: int, seed: int, emission=None) -> dict:
+    """Pulse-shaped evaluation of a linear precoder driven by Gaussian symbol streams.
+
+    With ``emission`` (an :class:`satisac.waveform.EmissionLimit`) the record also holds the
+    margin to its mask, and the leakage ratio is measured with its occupancy. ``"evm_max"`` is
+    the largest error-vector magnitude over the users, fitted on all streams of the precoder.
+    """
     s = symbols.draw("gaussian", (w.shape[1], n_symbols), np.random.default_rng(seed))
-    return _shaped(scn, w @ s, s[: scn.k])
+    return _shaped(scn, w @ s, s[: scn.k], emission, s)
 
 
-def shaped_blocks(scn: Scenario, pooled) -> dict:
+def shaped_blocks(scn: Scenario, pooled, emission=None) -> dict:
     """Pulse-shaped evaluation of the blocks of a constant-envelope design."""
     y = np.concatenate([b.y for b in pooled.blocks], axis=1)
     sym = np.concatenate([b.symbols for b in pooled.blocks], axis=1)
     r_in = drive_for_amplitude(scn.amp, pooled.a_out)
-    return _shaped(scn, r_in * y / pooled.a_out, sym)
+    return _shaped(scn, r_in * y / pooled.a_out, sym, emission)
 
 
 def _evaluated(scn, ev: Evaluation, w, gamma, limits, seconds, shaped_symbols, seed, **extra):
@@ -579,7 +643,7 @@ def _evaluated(scn, ev: Evaluation, w, gamma, limits, seconds, shaped_symbols, s
         "dc_load_rms": ev.dc_load_rms,
         "radiated": float(ev.radiated) / scn.n,
         "distortion_share": float(ev.radiated_distortion / ev.radiated),
-        "shaped": shaped_linear(scn, w, shaped_symbols, seed),
+        "shaped": shaped_linear(scn, w, shaped_symbols, seed, limits.emission),
         "seconds": seconds,
         **extra,
     }
@@ -735,7 +799,7 @@ def _amplifier_aware(scn, gamma, starts, limits, shaped_symbols, seed, dc_cap=No
     return rec, best[0].w
 
 
-def _constant_envelope(scn, gamma, a_out, w_init, ce_blocks, ce_symbols, seed):
+def _constant_envelope(scn, gamma, a_out, w_init, ce_blocks, ce_symbols, seed, emission=None):
     start = time.perf_counter()
     pooled = solve_blocks(
         scn, gamma, ce_blocks, ce_symbols, np.random.default_rng(seed), a_out=a_out, w_init=w_init
@@ -755,7 +819,7 @@ def _constant_envelope(scn, gamma, a_out, w_init, ce_blocks, ce_symbols, seed):
         "n_symbols": ce_symbols,
         "block_sindr_db": [_db(b.sindr.min()) for b in pooled.blocks],
         "violation": float(max(b.info["violation"] for b in pooled.blocks)),
-        "shaped": shaped_blocks(scn, pooled),
+        "shaped": shaped_blocks(scn, pooled, emission),
         "seconds": time.perf_counter() - start,
     }
 
@@ -873,7 +937,7 @@ def point(
         if "D4" in designs:
             a_out = limits.a_out if cap is None else min(cap, limits.a_out)
             rec["D4" + tag] = _constant_envelope(
-                scn, gamma, a_out, w1c, ce_blocks, ce_symbols, seed
+                scn, gamma, a_out, w1c, ce_blocks, ce_symbols, seed, limits.emission
             )
     return out
 

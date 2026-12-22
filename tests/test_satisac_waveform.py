@@ -250,3 +250,227 @@ def test_clipping_and_filtering_lowers_the_peak_and_stays_in_the_channel():
     plain = waveform.aclr_db(pa.amplify(amp, x[:1] / rms[0]), sps, rolloff)
     clipped = y[:1] / np.sqrt(np.mean(np.abs(y[:1]) ** 2))
     assert waveform.aclr_db(pa.amplify(amp, clipped), sps, rolloff) > plain + 1.0
+
+
+def _wave_with_spectrum(density, sps=8, n=8192, seed=5):
+    """A waveform whose periodogram is exactly ``density(f)`` (f in symbol rates), random phases."""
+    f = np.fft.fftfreq(n, 1.0 / sps)
+    phases = np.exp(2j * np.pi * np.random.default_rng(seed).random(n))
+    return np.fft.ifft(np.sqrt(density(f)) * phases)[None, :]
+
+
+def test_leakage_ratio_with_a_guard_between_the_channels():
+    """occupancy < 1: the adjacent filters keep their width and move one channel spacing away."""
+    sps, rolloff = 8, 0.25  # occupied band 1.25, edge at 0.625
+    n = 800
+    t = np.arange(n) / sps
+
+    def tone(f, power):
+        return np.sqrt(power) * np.exp(2j * np.pi * f * t)
+
+    # occupancy 0.8: spacing 1.5625, upper adjacent filter from 0.9375 to 2.1875
+    wave = tone(0.1, 1.0) + tone(0.8, 1.0) + tone(1.0, 1e-2) + tone(2.1, 1e-2) + tone(2.3, 1.0)
+    assert waveform.aclr_db(wave, sps, rolloff, 0.8) == pytest.approx(
+        10 * np.log10(1 / 2e-2), abs=1e-6
+    )
+    # with touching channels (0.625 to 1.875) the tone in the guard counts and the one at 2.1 not
+    assert waveform.aclr_db(wave, sps, rolloff) == pytest.approx(10 * np.log10(1 / 1.01), abs=1e-6)
+    with pytest.raises(ValueError):
+        waveform.aclr_db(wave, sps, rolloff, 0.0)
+    with pytest.raises(ValueError):
+        waveform.aclr_db(wave, sps, rolloff, 0.3)  # the adjacent channel no longer fits
+
+
+@pytest.mark.parametrize("occupancy", [1.0, 0.9])
+def test_mask_margin_of_a_flat_pedestal(occupancy):
+    """Flat channel, flat floor 40 dB below: the smallest margin is at the far end of the mask."""
+    bw = 1.25 / occupancy
+
+    def density(f):
+        return np.where(np.abs(f) <= bw / 2, 1.0, 1e-4)
+
+    wave = _wave_with_spectrum(density)
+    margin, at = waveform.mask_margin_db(wave, 8, 0.25, 3.0, occupancy)
+    # rated power = channel power + floor over the rest of the band, as a density over the channel
+    reference = 1.0 + 1e-4 * (8.0 - bw) / bw
+    centre = 1.99  # last window of the default resolution, in channel bandwidths
+    expected = -(3.0 + 40 * np.log10(2 * centre + 1)) - 10 * np.log10(1e-4 / reference)
+    assert margin == pytest.approx(expected, abs=0.02)
+    assert abs(at) == pytest.approx(centre, abs=1e-9)
+    # GEO class: 3 dB more room everywhere
+    assert waveform.mask_margin_db(wave, 8, 0.25, 0.0, occupancy)[0] == pytest.approx(
+        expected + 3.0, abs=0.02
+    )
+
+
+def test_a_spectrum_on_the_mask_has_no_margin_and_the_leakage_ratio_of_the_mask():
+    """Density exactly on the LEO mask: margin 0 (plus the share of the rated power out of band)."""
+    bw = 1.25
+
+    def density(f):
+        off = (np.abs(f) - bw / 2) / bw
+        skirt = 10**-0.3 * (2 * np.clip(off, 0.0, None) + 1) ** -4.0
+        return np.where(off <= 0, 1.0, np.where(off < 2.0, skirt, 0.0))
+
+    wave = _wave_with_spectrum(density, n=1 << 16)
+    skirt_power = 10**-0.3 * (1 - 5.0**-3) / 6  # integral of the skirt over both channel widths
+    share_db = 10 * np.log10(1 + 2 * skirt_power)  # rated power over channel power
+    margin, _ = waveform.mask_margin_db(wave, 8, 0.25, 3.0, resolution=0.005)
+    assert margin == pytest.approx(share_db, abs=0.03)
+    # only the upper side filled to the mask: the lower side has room, the result is unchanged
+    one_sided = _wave_with_spectrum(lambda f: np.where(f < -bw / 2, 0.0, density(f)), n=1 << 16)
+    margin, at = waveform.mask_margin_db(one_sided, 8, 0.25, 3.0, resolution=0.005)
+    assert margin == pytest.approx(10 * np.log10(1 + skirt_power), abs=0.03)
+    assert at > 0
+    # leakage ratio of the mask itself: 1 / (10^-0.3 * (1 - 3^-3) / 6) = 10.95 dB
+    assert waveform.aclr_db(wave, 8, 0.25) == pytest.approx(
+        -10 * np.log10(10**-0.3 * (1 - 3.0**-3) / 6), abs=0.02
+    )
+    with pytest.raises(ValueError):
+        waveform.mask_margin_db(wave, 6, 0.25, 3.0)  # two channel widths beyond the edge do not fit
+    with pytest.raises(ValueError):
+        waveform.mask_margin_db(wave[:, :64], 8, 0.25, 3.0, resolution=0.001)
+
+
+def test_rows_add_in_power_for_the_mask():
+    def density(f):
+        return np.where(np.abs(f) <= 0.625, 1.0, 1e-3)
+
+    one = _wave_with_spectrum(density, seed=1)
+    clean = _wave_with_spectrum(lambda f: np.where(np.abs(f) <= 0.625, 1.0, 0.0), seed=2)
+    alone = waveform.mask_margin_db(one, 8, 0.25, 3.0)[0]
+    both = waveform.mask_margin_db(np.vstack([one, clean]), 8, 0.25, 3.0)[0]
+    # the second element doubles the channel power and adds nothing out of band
+    reference = 1.0 + 1e-3 * 6.75 / 1.25
+    # (to 1e-4 dB: the bins on the channel edges make the ratio of the two bandwidths inexact)
+    assert both - alone == pytest.approx(10 * np.log10((2.0 + 1e-3 * 5.4) / reference), abs=1e-4)
+
+
+def test_error_vector_magnitude_of_a_stream():
+    rng = np.random.default_rng(12)
+    taps = waveform.rrc_taps(8, 12, 0.25)
+    s = symbols.draw("gaussian", 4096, rng)
+    x = waveform.shape(s[None, :], 8, taps)
+    # an ideal chain: only the intersymbol interference of the truncated pulse is left
+    assert waveform.stream_evm((0.3 - 0.4j) * x, s, 8, taps) < 1e-3
+    # an added stream of independent symbols with 1 % of the power: 10 % error
+    e = 0.1 * symbols.draw("gaussian", 4096, rng)
+    evm = waveform.stream_evm(x + waveform.shape(e[None, :], 8, taps), s, 8, taps)
+    assert evm == pytest.approx(0.1, rel=0.03)
+    # an amplifier: grows with the drive and stays below the element-level value of the Bussgang
+    # decomposition, because the matched filter removes the distortion that falls out of band
+    amp = pa.Rapp(2.0)
+    values = []
+    for drive_db in (-9.0, -3.0, 3.0):
+        p = 10 ** (drive_db / 10)
+        gain = pa.bussgang_gain(amp, p)
+        sdr = abs(gain) ** 2 * p / (float(pa.output_power(amp, p)) - abs(gain) ** 2 * p)
+        values.append(waveform.stream_evm(pa.amplify(amp, np.sqrt(p) * x), s, 8, taps))
+        assert 0.6 / np.sqrt(sdr) < values[-1] < 1.0 / np.sqrt(sdr)
+    assert values[0] < values[1] < values[2]
+
+
+def test_emission_limit_record():
+    limit = waveform.EmissionLimit(24.0, 3.0, 0.175)
+    assert limit.rules == ("aclr", "mask", "evm")
+    assert limit.label == "ACLR >= 24 dB, mask (3 dB), EVM <= 17.5 %"
+    assert waveform.as_limit(None) is None
+    assert waveform.as_limit(waveform.EmissionLimit()) is None  # no rule set
+    assert waveform.as_limit(24) == waveform.EmissionLimit(24.0)
+    assert waveform.as_limit(limit) is limit
+    for bad in ({"occupancy": 0.0}, {"occupancy": 1.2}, {"resolution": 0.0}, {"evm_max": 0.0}):
+        with pytest.raises(ValueError):
+            waveform.EmissionLimit(24.0, **bad)
+    assert waveform.binding_rule({"aclr": 0.0, "mask": 2.0, "evm_value": 0.3}, False) == "aclr"
+    assert waveform.binding_rule({"aclr": 1.0, "mask": 0.02, "evm": 4.0}, False) == "mask"
+    assert waveform.binding_rule({"aclr": 1.0, "evm_value": 0.3}, True) == "drive cap"
+    assert waveform.binding_rule({"evm_value": 0.3}, True) == "drive cap"
+    assert waveform.binding_rule({"aclr": 1.0}, False) == "none"
+
+
+def test_compliant_drive_under_the_three_rules():
+    """Which rule stops which test signal (Rapp, s = 2; short streams, so loose tolerances)."""
+    amp = pa.Rapp(2.0)
+    kw = {"n_symbols": 16384}
+    # a number and a record with the leakage ratio alone are the same limit
+    p24 = waveform.compliant_drive(amp, 24.0, **kw)
+    assert waveform.compliant_drive(amp, waveform.EmissionLimit(24.0), **kw) == p24
+    assert waveform.compliant_drive(amp, None) == pytest.approx(10.0)
+    # 24 dB: the mask has room, the leakage ratio decides for both signals
+    s_band = waveform.EmissionLimit(24.0, 3.0)
+    for kind in ("gaussian", "ce"):
+        drive = waveform.compliant_drive(amp, s_band, kind, **kw)
+        assert drive == waveform.compliant_drive(amp, 24.0, kind, **kw)
+        margins = waveform.stream_margins(amp, drive, s_band, kind, **kw)
+        assert margins["aclr"] == pytest.approx(0.0, abs=0.01) and margins["mask"] > 5.0
+        assert waveform.binding_rule(margins, False) == "aclr"
+    # 16 dB: the Gaussian signal is stopped by the leakage ratio far in saturation, the
+    # constant-envelope signal by the mask
+    ku = waveform.EmissionLimit(16.0, 3.0)
+    p_g, p_c = (waveform.compliant_drive(amp, ku, kind, **kw) for kind in ("gaussian", "ce"))
+    m_g = waveform.stream_margins(amp, p_g, ku, "gaussian", **kw)
+    m_c = waveform.stream_margins(amp, p_c, ku, "ce", **kw)
+    assert 10 * np.log10(p_g) == pytest.approx(9.0, abs=0.3)
+    assert waveform.binding_rule(m_g, False) == "aclr" and m_g["mask"] > 1.5
+    assert 7.0 < 10 * np.log10(p_c) < 10.0
+    assert waveform.binding_rule(m_c, False) == "mask" and m_c["aclr"] > 1.0
+    # with the modulation-quality rule the Gaussian signal stops more than 8 dB earlier, at the
+    # limit itself; the constant-envelope signal keeps its drive
+    ku_evm = waveform.EmissionLimit(16.0, 3.0, waveform.EVM_QPSK)
+    p_ge = waveform.compliant_drive(amp, ku_evm, "gaussian", **kw)
+    m_ge = waveform.stream_margins(amp, p_ge, ku_evm, "gaussian", **kw)
+    assert 10 * np.log10(p_g / p_ge) > 8.0
+    assert m_ge["evm_value"] == pytest.approx(0.175, rel=1e-3) and m_ge["evm"] == pytest.approx(
+        0, abs=0.01
+    )
+    assert waveform.binding_rule(m_ge, False) == "evm"
+    assert waveform.compliant_drive(amp, ku_evm, "ce", **kw) == p_c
+    assert m_c["evm_value"] < 0.175
+    # at 24 dB the Gaussian signal already meets the QPSK limit; the 16QAM limit is tighter
+    at_24 = waveform.stream_margins(amp, p24, waveform.EmissionLimit(24.0, evm_max=0.175), **kw)
+    assert 0.0 < at_24["evm"] < 2.5
+    tight = waveform.EmissionLimit(24.0, 3.0, waveform.EVM_16QAM)
+    assert waveform.compliant_drive(amp, tight, **kw) < p24
+    with pytest.raises(ValueError):
+        waveform.compliant_drive(amp, waveform.EmissionLimit(evm_max=1e-9))
+
+
+def test_waveform_evaluation_reports_error_vector_magnitude_and_mask_margin():
+    arr = UPA(4, 4)
+    bw = arr.beamwidth_u()[0]
+    users = np.array([[0.0, 0.0], [1.4 * bw, 0.0]])
+    scn = Scenario(arr, users, np.full(2, 0.5), np.array([[0.4 * bw, -bw]]), pa.Rapp(2.0))
+    rng = np.random.default_rng(8)
+    s = symbols.draw("gaussian", (2, 2048), rng)
+    w = np.linalg.pinv(scn.hh)  # zero forcing: no interference between the users
+    w = w / np.sqrt(np.mean(np.sum(np.abs(w) ** 2, axis=1)))
+    limit = waveform.EmissionLimit(24.0, 3.0, 0.175)
+    low = waveform.evaluate_block(scn, 0.05 * w @ s, s, emission=limit)
+    high = waveform.evaluate_block(scn, 1.5 * w @ s, s, emission=limit)
+    plain = waveform.evaluate_block(scn, 1.5 * w @ s, s)
+    assert plain.mask_margin_db is None and plain.aclr_db == high.aclr_db
+    with pytest.raises(ValueError):
+        plain.margins(limit)
+    assert plain.complies(None) and plain.complies(waveform.EmissionLimit(10.0))
+    assert np.all(low.evm < 0.01) and np.all(high.evm > 0.1)
+    # without ``streams``: SINDR = S / (E + 1) and EVM^2 = E / S, i.e. 1 / SINDR - EVM^2 = 1 / S > 0
+    assert np.all(1.0 / high.sindr > high.evm**2)
+    # interference a precoder leaves between its streams is no transmitter error: with all
+    # streams given, a precoder that does not separate the users has the same error-vector
+    # magnitude at a low drive as one that does, and without them it shows the interference
+    mixed = np.linalg.pinv(scn.hh) @ np.array([[1.0, 0.5], [0.0, 1.0]])
+    mixed = mixed / np.sqrt(np.mean(np.sum(np.abs(mixed) ** 2, axis=1)))
+    own = waveform.evaluate_block(scn, 0.05 * mixed @ s, s)
+    fitted = waveform.evaluate_block(scn, 0.05 * mixed @ s, s, streams=s)
+    assert own.evm[0] == pytest.approx(0.5, rel=0.05) and np.all(fitted.evm < 0.01)
+    assert np.array_equal(own.sindr, fitted.sindr)
+    # one stream on one element: the same number as the single-stream measure
+    one = Scenario(UPA(1, 1), np.zeros((1, 2)), np.ones(1), np.zeros((1, 2)), pa.Rapp(2.0), 0)
+    wf = waveform.evaluate_block(one, 1.2 * s[:1], s[:1])
+    taps = waveform.rrc_taps(8, 12, 0.25)
+    y = pa.amplify(pa.Rapp(2.0), 1.2 * waveform.shape(s[:1], 8, taps))
+    assert wf.evm[0] == pytest.approx(waveform.stream_evm(y, s[0], 8, taps), rel=1e-9)
+    assert low.complies(limit) and not high.complies(limit)
+    assert set(high.margins(limit)) == {"aclr", "mask", "evm"}
+    assert high.margins(limit)["evm"] == pytest.approx(20 * np.log10(0.175 / high.evm.max()))
+    assert low.mask_margin_db > high.mask_margin_db

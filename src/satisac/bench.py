@@ -1179,29 +1179,12 @@ def evaluate_output(
     sps: int = 8,
     span: int = 12,
     rolloff: float = 0.25,
+    emission: waveform.EmissionLimit | None = None,
+    streams: np.ndarray | None = None,
 ) -> waveform.WaveformEvaluation:
     """The measurements of :func:`satisac.waveform.evaluate_waveform` for given amplifier outputs.
 
     ``x_t`` and ``y_t`` (N, T) are amplifier inputs and outputs in model units; the outputs may
     come from a simulation or from :func:`sequential_array`.
     """
-    taps = waveform.rrc_taps(sps, span, rolloff)
-    r = waveform.matched_samples(scn.hh @ y_t, sps, taps)
-    energy = np.sum(np.abs(symbols) ** 2, axis=1)
-    gain = np.sum(r * symbols.conj(), axis=1) / energy
-    resid = r - gain[:, None] * symbols
-    signal = np.abs(gain) ** 2 * np.mean(np.abs(symbols) ** 2, axis=1)
-    sindr = signal / (np.mean(np.abs(resid) ** 2, axis=1) + 1.0)
-    f_t = scn.a_target.conj() @ y_t
-    p_inst = np.abs(x_t) ** 2
-    p_in = p_inst.mean(axis=1)
-    return waveform.WaveformEvaluation(
-        sindr=sindr,
-        illum_total=np.mean(np.abs(f_t) ** 2, axis=1),
-        illum_matched=np.mean(np.abs(waveform.matched_samples(f_t, sps, taps)) ** 2, axis=1),
-        p_in=p_in,
-        p_out=np.mean(np.abs(y_t) ** 2, axis=1),
-        envelope=np.mean(np.abs(y_t), axis=1),
-        aclr_db=waveform.aclr_db(y_t, sps, rolloff),
-        input_papr_db=float(10 * np.log10(np.max(p_inst.max(axis=1) / p_in))),
-    )
+    return waveform.evaluate_outputs(scn, x_t, y_t, symbols, sps, span, rolloff, emission, streams)
