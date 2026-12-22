@@ -415,3 +415,16 @@ Entries DEC-08 to DEC-13 were taken on 9 and 10 Dec 2026, after a four-lens revi
 - **Reason:** The candidate's choice; the advisor asked for an experimental component and for novelty together with feasibility (DEC-24).
 - **Cost:** The scenario of the study changes (20 MHz main case, a Ku-band case with its own link budget, two sensitivity points), a detection model must be specified, implemented and reviewed, and all experiments rerun. With about 10 hours a week and C1 in parallel the schedule of DEC-11 no longer holds; a new estimate is due with the next plan.
 - **Replaces:** The scenario "2 GHz, 30 MHz" of DEC-25 and the default answers of K1 to K6, K8 and K10 in `docs/c3/QUESTIONS.md`.
+
+### DEC-33 — K9 and the GitHub items of K10: the candidate's answers confirmed
+
+- **Decision (22 Dec 2026):** The candidate confirmed the two answers that DEC-32 had left open.
+  - *K9.* The candidate decided that the use of AI tools need not be declared and need not be mentioned in the texts. From this record on, new and revised texts meant for readers (paper draft, thesis chapters, advisor documents) do not describe who produced a piece of work. Two things are kept, because they are about evidence and not about authorship: every literature statement keeps its read level (full text, part, abstract only) and whether the candidate has read the source, and nothing is attributed to a person who did not do it. Earlier records in this log are not changed (append-only).
+  - *K10, issue 7.* Title and list updated to the eight-item minimum reading list of DEC-20, with the three suggested extras.
+  - *K10, pull request 32.* Not changed: it was merged on 13 Dec 2026 and describes what was merged then. The branch is now 30 commits ahead of `main` (the C3 study, the novelty assessment, the review fixes); bringing them to `main` needs a new pull request, which is opened only if the candidate asks.
+  - *K10, issues 13 and 16.* Stay open.
+- **Evidence and its level.** The candidate's answers in the question dialog and the confirmation that followed. Whether the institution or a target venue requires a declaration was not established; the candidate was told that this depends on their rules.
+- **Alternatives:** Ask the advisor first and keep stating who did what (the assistant's recommendation; not chosen).
+- **Reason:** The candidate's decision.
+- **Cost:** If the institution or a venue requires a declaration, it has to be added then.
+- **Replaces:** The working rule of earlier records that documents state who did which part of the work.

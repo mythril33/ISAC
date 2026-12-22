@@ -21,8 +21,8 @@ adayın yanıtları şunlar:
 | K6 | 5 dB varsayım olarak kalır; 3 ve 7 dB duyarlılık noktaları eklenecek. |
 | K7 | K1 ile karara bağlandı: deneysel ayak tezin çekirdeği. Donanım soruları açık. |
 | K8 | Ölçümü beklemeyen, yalnızca benzetimle yayımlanabilir bir katkı aranacak. |
-| K9 | Açık. |
-| K10 | C1 paralel sürecek. GitHub maddeleri (issue 7, 13, 16; PR 32) açık. |
+| K9 | Beyan yazılmayacak, metinlerde anılmayacak (DEC-33). Okuma düzeyi etiketleri kalır. |
+| K10 | C1 paralel sürecek. Issue 7 sekiz kalemlik listeye göre güncellendi; 13 ve 16 açık kalıyor; PR 32 birleştirilmiş olduğu için değiştirilmedi (DEC-33). |
 
 
 Her madde: soru, neden önemli, şimdilik varsayılan, yanıt değişirse ne değişir.
