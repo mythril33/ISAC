@@ -318,3 +318,100 @@ def test_pick_uses_the_rows_of_the_search_for_that_cap():
     assert pick(table, 0.55)["sensing_gain"] == 2.0
     assert pick(table, 0.58)["sensing_gain"] == 2.0  # not searched for: all rows count
     assert pick(table, 0.1) is None
+
+
+# ---- limit on the error-vector magnitude
+
+
+@pytest.mark.parametrize(("target_db", "evm_max"), [(2.0, 0.15), (5.0, 0.10)])
+def test_limit_on_the_error_vector_magnitude_against_a_dense_grid(target_db, evm_max):
+    """Every row that counts meets the limit, and the search finds the best of a dense grid."""
+    scn, p_max = _scenario(), 10**0.1
+    memo = {}
+    _, free, _ = _search(scn, target_db, p_max, memo=memo)
+    made = len(memo)
+    res, ev, table = _search(scn, target_db, p_max, memo=memo, evm_max=evm_max)
+    assert len(memo) > made  # further designs next to those of the first search
+    gamma = 10 ** (target_db / 10)
+    for row in table:
+        if row["designed"]:
+            seen = row["evaluation"]
+            meets = seen.evm.max() <= evm_max and seen.sindr.min() >= gamma * (1 - TOL)
+            assert row["meets_target"] == meets
+            assert (row["excess_db"] >= 0.0) == meets
+    assert free.evm.max() > evm_max  # the limit binds
+    assert 0.98 * evm_max <= ev.evm.max() <= evm_max
+    assert ev.sensing_gain < free.sensing_gain
+    np.testing.assert_allclose(evaluate(scn, res.w).evm, ev.evm, rtol=1e-12)
+    # dense grid around the point found: back-offs 0.2 dB apart, margins 0.25 dB
+    found = pick(table)
+    backoffs = found["backoff_db"] + 0.2 * np.arange(-3, 4)
+    best = -np.inf
+    for backoff_db in backoffs[backoffs >= _start(p_max)]:
+        top = design_with_backoff(scn, None, backoff_db, p_drive_max=p_max)
+        largest_db = _db(top.value / gamma)
+        for margin_db in np.arange(0.0, min(largest_db, found["margin_db"] + 2.0), 0.25):
+            trial = design_with_backoff(
+                scn,
+                gamma * 10 ** (margin_db / 10),
+                backoff_db,
+                p_drive_max=p_max,
+                w0=top.info["w_design"],
+            )
+            seen = evaluate(scn, trial.w)
+            if trial.feasible and seen.evm.max() <= evm_max:
+                if seen.sindr.min() >= gamma * (1 - TOL):
+                    best = max(best, seen.sensing_gain)
+    assert _db(ev.sensing_gain) >= _db(best) - 0.02
+
+
+def test_limit_met_below_the_largest_margin_only():
+    """For close users the error-vector magnitude rises again towards the largest margin.
+
+    There the design with the largest margin misses the limit by about 2 dB, more than
+    ``NEAR_DB``, while designs 1 to 3 dB below it meet the limit.
+    """
+    scn, offsets = _close_users(), (3.0,)
+    top = design_with_backoff(scn, None, _start(10.0) + offsets[0])
+    top_db, w = _db(top.value), top.info["w_design"]
+    evm = {
+        below: evaluate(
+            scn,
+            design_with_backoff(
+                scn, 10 ** ((top_db - below) / 10), _start(10.0) + offsets[0], w0=w
+            ).w,
+        ).evm.max()
+        for below in (6.0, 4.0, 2.0, 1.0, 0.2)
+    }
+    evm[0.0] = evaluate(scn, top.w).evm.max()
+    values = list(evm.values())
+    assert values[0] > values[1] > values[2] < values[3] < values[4] < values[5]
+    limit = 1.01 * evm[2.0]
+    assert 2 * _db(evm[0.0] / limit) > 2.0
+    for below in (6.0, 3.0):  # the target; the second one leaves little room for a margin
+        res, ev, table = _search(
+            scn, top_db - below, 10.0, offsets, backoff_refine=0, evm_max=limit
+        )
+        assert res is not None and ev.evm.max() <= limit
+        assert not table[0]["meets_target"]
+        assert 1.0 < below - pick(table)["margin_db"] < 3.0
+    # a limit below the minimum is given up after a few designs
+    res, _, table = _search(
+        scn, top_db - 6.0, 10.0, offsets, backoff_refine=0, evm_max=0.9 * evm[2.0]
+    )
+    assert res is None and len(table) <= 5
+
+
+def test_earlier_designs_do_not_change_a_search_under_the_limit():
+    scn, p_max, evm_max = _scenario(), 10**0.1, 0.12
+    offsets = (0.0, 0.75, 1.5, 2.25, 3.0)
+    memo = {}
+    _search(scn, 3.0, p_max, offsets, memo=memo, refine_dc_caps=(0.6,))
+    kwargs = {"evm_max": evm_max, "dc_cap": 0.6}
+    _, again, _ = _search(scn, 3.0, p_max, offsets, memo=memo, only_dc_cap=True, **kwargs)
+    _, fresh, table = _search(scn, 3.0, p_max, offsets, **kwargs)
+    assert again.sensing_gain == pytest.approx(fresh.sensing_gain, rel=1e-3)
+    assert again.dc_load <= 0.6 * (1 + 1e-9) and again.evm.max() <= evm_max
+    assert {c for r in table for c in r["caps"]} == {None, 0.6}
+    _, _, alone = _search(scn, 3.0, p_max, offsets, memo=memo, only_dc_cap=True, **kwargs)
+    assert {c for r in alone for c in r["caps"]} <= {0.6}

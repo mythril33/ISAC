@@ -17,6 +17,10 @@ and two problem forms:
 - rate form (``gamma=None``): maximise the smallest SINDR, optionally subject to a minimum
   illumination ``sensing_min``.
 
+With the amplifier in the loop both forms can also limit the error-vector magnitude of every
+user, ``sqrt(distortion_k / signal_k)`` as in :attr:`satisac.evaluate.Evaluation.evm`
+(``evm_max``).
+
 The problems are non-convex in the precoder ``W`` (N x (K + M)). For linear amplifiers the same
 problems are solved to global optimality by :mod:`satisac.designs.sdr`, which is how this solver
 is validated. With the amplifier in the loop the result is a stationary point; the convex
@@ -39,9 +43,13 @@ from .common import DesignResult, conjugate_beams
 
 jax.config.update("jax_enable_x64", True)
 
+# added to the distortion power (noise power one) so that its logarithm stays finite
+DISTORTION_FLOOR = 1e-9
+
 
 def _model(w, hh, a_t, amp, hardware: str, qmax: int, order: int):
-    """SINDR (K,), total and linear illumination (T,) and input powers (N,) of a precoder."""
+    """SINDR (K,), total and linear illumination (T,), input and output powers (N,) of a
+    precoder, and the ratio (K,) of the distortion a user receives to its own signal."""
     r_x = w @ jnp.conj(w).T
     p_in = jnp.real(jnp.diagonal(r_x))
     k = hh.shape[0]
@@ -59,7 +67,8 @@ def _model(w, hh, a_t, amp, hardware: str, qmax: int, order: int):
     sindr = signal / (jnp.sum(power, axis=1) - signal + dist + 1.0)
     illum = jnp.real(jnp.sum(jnp.conj(a_t) * (a_t @ r_y.T), axis=1))
     illum_lin = jnp.real(jnp.sum(jnp.conj(a_t) * (a_t @ r_lin.T), axis=1))
-    return sindr, illum, illum_lin, p_in, jnp.real(jnp.diagonal(r_y))
+    evm_power = (dist + DISTORTION_FLOOR) / signal
+    return sindr, illum, illum_lin, p_in, jnp.real(jnp.diagonal(r_y)), evm_power
 
 
 @lru_cache(maxsize=64)
@@ -73,13 +82,16 @@ def _compiled(
     order: int,
     n: int,
     s: int,
+    evm: bool = False,
 ):
     """Jitted augmented Lagrangian (value and gradient) and constraint function."""
 
-    def constraints(x, hh, a_t, log_gamma, sens_min, p_lim, scale, dc_cap):
+    def constraints(x, hh, a_t, log_gamma, sens_min, p_lim, scale, dc_cap, log_evm_power):
         w = (x[: n * s] + 1j * x[n * s : 2 * n * s]).reshape(n, s)
         tau = x[-1]
-        sindr, illum, illum_lin, p_in, p_out = _model(w, hh, a_t, amp, hardware, qmax, order)
+        sindr, illum, illum_lin, p_in, p_out, evm_power = _model(
+            w, hh, a_t, amp, hardware, qmax, order
+        )
         sens = (illum if sensing_part == "total" else illum_lin) / scale
         comm = jnp.log(sindr)
         if form == "sensing":
@@ -96,6 +108,8 @@ def _compiled(
             else:
                 load = jnp.mean(jnp.sqrt(p_out + 1e-12))
             g.append(jnp.atleast_1d(load / dc_cap - 1.0))
+        if evm:  # in the logarithm of a power ratio, as the SINDR rows
+            g.append(jnp.log(evm_power) - log_evm_power)
         return jnp.concatenate(g)
 
     def lagrangian(x, lam, rho, *data):
@@ -115,6 +129,7 @@ def solve_first_order(
     sensing_part: str = "total",
     p_drive_max: float = 10.0,
     dc_cap: float | None = None,
+    evm_max: float | None = None,
     w0: np.ndarray | None = None,
     n_sense: int | None = None,
     tol: float = 1e-5,
@@ -131,12 +146,19 @@ def solve_first_order(
     ``tol`` is the largest constraint violation accepted: SINDR targets are met within a factor
     ``exp(tol)`` and power limits within a relative ``tol``. ``dc_cap`` (optional) limits the mean
     over the elements of the mean output envelope ``E|y_n|``, which is the DC power of the array
-    relative to all elements at saturation under the class-B law.
+    relative to all elements at saturation under the class-B law. ``evm_max`` (optional, only with
+    ``hardware="amplifier"``) limits the error-vector magnitude of every user at symbol rate, a
+    ratio; it is met within a factor ``exp(tol / 2)``.
     """
     if hardware not in ("amplifier", "per_element", "total"):
         raise ValueError("hardware must be 'amplifier', 'per_element' or 'total'")
     if sensing_part not in ("total", "linear"):
         raise ValueError("sensing_part must be 'total' or 'linear'")
+    if evm_max is not None:
+        if hardware != "amplifier":
+            raise ValueError("evm_max needs hardware='amplifier': ideal amplifiers do not distort")
+        if not evm_max > 0.0:
+            raise ValueError("evm_max must be positive")
     form = "rate" if gamma is None else "sensing"
     if w0 is None:
         m = scn.n_sense if n_sense is None else n_sense
@@ -165,9 +187,19 @@ def solve_first_order(
         p_lim,
         scale,
         float(1.0 if dc_cap is None else dc_cap),
+        float(0.0 if evm_max is None else 2.0 * np.log(evm_max)),
     )
     value_and_grad, constraints = _compiled(
-        scn.amp, hardware, form, sensing_part, dc_cap is not None, qmax, order, n, s
+        scn.amp,
+        hardware,
+        form,
+        sensing_part,
+        dc_cap is not None,
+        qmax,
+        order,
+        n,
+        s,
+        evm_max is not None,
     )
 
     def fun(x, lam, rho):
@@ -230,6 +262,7 @@ def solve_first_order(
         "p_elem": p_elem,
         "p_drive_max": p_drive_max,
         "dc_cap": dc_cap,
+        "evm_max": evm_max,
     }
     label = name or {"amplifier": "D3", "per_element": "D1-fo", "total": "D0-fo"}[hardware]
     return DesignResult(label, w, violation <= 10 * tol, value, info)

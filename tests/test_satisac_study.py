@@ -43,7 +43,7 @@ def test_drive_limits_follow_the_leakage_limit():
 
 
 def test_drive_limits_name_the_rule_that_binds():
-    """S band (24 dB): leakage ratio for both signals. Ku band (16 dB): mask, modulation quality."""
+    """S band (24 dB): leakage ratio for both signals. Ku band (16 dB): leakage ratio and mask."""
     amp = pa.Rapp(2.0)
     s_band = study.drive_limits(amp, waveform.EmissionLimit(24.0, 3.0))
     assert s_band is study.drive_limits(amp, waveform.EmissionLimit(24.0, 3.0))  # cached
@@ -60,15 +60,16 @@ def test_drive_limits_name_the_rule_that_binds():
     assert (ku.binding_gauss, ku.binding_ce) == ("aclr", "mask")
     assert ku.p_gauss > 6.0 and ku.a_out**2 > 0.98
     assert ku.evm_gauss > 0.3 > ku.evm_ce
-    # the modulation-quality rule then stops the Gaussian signal, at about the 24 dB drive
-    ku_evm = study.drive_limits(amp, waveform.EmissionLimit(16.0, 3.0, waveform.EVM_QPSK))
-    assert (ku_evm.binding_gauss, ku_evm.binding_ce) == ("evm", "mask")
-    assert ku_evm.evm_gauss == pytest.approx(0.175, rel=1e-3)
-    assert ku_evm.a_out == ku.a_out
-    assert 10 * np.log10(ku_evm.p_gauss / s_band.p_gauss) == pytest.approx(1.0, abs=0.5)
-    ratio_ku = 10 * np.log10(ku_evm.p_out_ce_shaped / ku_evm.p_out_gauss_shaped)
-    ratio_s = 10 * np.log10(s_band.p_out_ce_shaped / s_band.p_out_gauss_shaped)
-    assert ratio_ku > ratio_s + 0.5  # the constant envelope gains more where the mask is loose
+    # the modulation-quality rule is kept with the limits but has no say in the caps
+    for rule in (waveform.EVM_QPSK, 0.01):
+        with_evm = waveform.EmissionLimit(16.0, 3.0, rule)
+        ku_evm = study.drive_limits(amp, with_evm)
+        assert ku_evm.emission == with_evm
+        assert dataclasses.replace(ku_evm, emission=ku.emission) == ku
+        assert "EVM" not in ku_evm.label
+    alone = study.drive_limits(amp, waveform.EmissionLimit(evm_max=0.1))
+    assert alone.p_gauss == 10.0 and alone.binding_gauss == "drive cap"
+    assert alone.label == "drive <= 10 dB" and alone.emission.evm_max == 0.1
     # no rule: both signals at the overdrive cap
     free = study.drive_limits(amp, None)
     assert (free.binding_gauss, free.binding_ce, free.emission) == ("drive cap", "drive cap", None)
@@ -712,3 +713,226 @@ def test_clip_and_filter_measures_no_point_below_the_drive_range(monkeypatch):
     )["D2c@dc0.61"]
     assert rec["feasible"]
     assert -2.4 - 1e-9 <= min(drives) < -2.0  # the lower end is active here
+
+
+# ---- the rule on the error-vector magnitude
+
+
+def _synthetic(measured, gs=lambda limit: limit, found=lambda limit: True, model=0.3):
+    """A design whose own value sits at its limit; ``measured(limit)`` follows a given law."""
+    seen = []
+
+    def design(limit):
+        seen.append(limit)
+        at = model if limit is None else limit
+        if not found(at):
+            return None
+        return {"ok": True, "model_max": at, "measured": measured(at), "gs": gs(at), "tag": at}
+
+    return design, seen
+
+
+def test_calibration_keeps_the_free_design_if_the_rule_does_not_bind():
+    design, seen = _synthetic(lambda x: 0.5 * x)
+    kept, rec = study._meet_evm_rule(0.15, design)  # measures exactly the rule
+    assert seen == [None] and kept["tag"] == 0.3
+    assert rec == {
+        "rule": 0.15,
+        "binding": False,
+        "design_limit": None,
+        "model_max": 0.3,
+        "calibration_measured": 0.15,
+        "trials": [
+            {
+                "design_limit": None,
+                "model_max": 0.3,
+                "measured": 0.15,
+                "gs": 0.3,
+                "admissible": True,
+            }
+        ],
+    }
+
+
+def test_calibration_converges_and_never_returns_a_violation():
+    # proportional: the first design with a limit ends it, 1 % below the rule
+    design, seen = _synthetic(lambda x: 0.8 * x)
+    kept, rec = study._meet_evm_rule(0.12, design)
+    assert len(seen) == 2 and seen[1] == pytest.approx(0.99 * 0.12 / 0.8)
+    assert rec["binding"] and rec["calibration_measured"] == pytest.approx(0.99 * 0.12)
+    assert rec["design_limit"] == rec["model_max"] == kept["tag"] == seen[1]
+    # an error power that does not depend on the limit: the line through the squares finds it
+    design, seen = _synthetic(lambda x: np.sqrt(x**2 + 0.06**2), model=1.3)
+    kept, rec = study._meet_evm_rule(0.12, design)
+    assert len(seen) == 3 and rec["trials"][1]["measured"] > 0.12
+    assert rec["calibration_measured"] == pytest.approx(0.99 * 0.12)
+    # other laws need more steps; whatever they are, the kept design meets the rule
+    laws = {
+        "offset up": lambda x: 0.05 + 0.6 * x,
+        "offset down": lambda x: 1.3 * x - 0.08,
+        "concave": lambda x: 0.4 * np.sqrt(x),
+        "noisy": lambda x: 0.8 * x * (1 + 0.04 * np.sin(5e4 * x)),
+    }
+    for law in laws.values():
+        design, seen = _synthetic(law)
+        kept, rec = study._meet_evm_rule(0.12, design)
+        assert 2 <= len(seen) <= 4 and len(rec["trials"]) == len(seen)
+        good = [t for t in rec["trials"] if t["measured"] <= 0.12]
+        assert all(t["admissible"] == (t["measured"] <= 0.12) for t in rec["trials"])
+        if kept is None:
+            assert not good
+        else:
+            assert law(kept["tag"]) <= 0.12
+            assert kept["gs"] == max(t["gs"] for t in good)  # the largest illumination
+            if len(seen) < 4:
+                assert rec["calibration_measured"] >= 0.98 * 0.12
+
+
+def test_calibration_keeps_the_largest_illumination():
+    """Two designs measure well below the rule; the first of them illuminates more."""
+    measured = iter((0.24, 0.10, 0.09, 0.13))
+    gains = iter((1.0, 0.8, 0.5, 0.9))
+    kept, rec = study._meet_evm_rule(
+        0.12,
+        lambda limit: {"ok": True, "model_max": 0.3, "measured": next(measured), "gs": next(gains)},
+    )
+    assert kept["gs"] == 0.8 and rec["calibration_measured"] == 0.10
+    assert [t["admissible"] for t in rec["trials"]] == [False, True, True, False]
+
+
+def test_calibration_without_an_admissible_design():
+    # the measured value never comes below the rule
+    design, seen = _synthetic(lambda x: 0.2 + 0.1 * x)
+    kept, rec = study._meet_evm_rule(0.12, design)
+    assert kept is None and len(seen) == 4 and rec["binding"]
+    assert not any(t["admissible"] for t in rec["trials"])
+    assert rec["calibration_measured"] == min(t["measured"] for t in rec["trials"])
+    # no design under the limit: the calibration stops there
+    design, seen = _synthetic(lambda x: 0.8 * x, found=lambda x: x > 0.2)
+    kept, rec = study._meet_evm_rule(0.12, design)
+    assert kept is None and len(seen) == 2
+    assert rec["trials"][1]["measured"] is None and rec["trials"][1]["design_limit"] == seen[1]
+    # no design at all: the rule has nothing to do with it
+    kept, rec = study._meet_evm_rule(0.12, lambda limit: None)
+    assert kept is None and not rec["binding"] and len(rec["trials"]) == 1
+    # a design that misses another requirement is kept as it is and not repeated
+    miss = {"ok": False, "model_max": 0.3, "measured": 0.25, "gs": 0.1}
+    kept, rec = study._meet_evm_rule(0.12, lambda limit: miss)
+    assert kept is miss and not rec["binding"] and not rec["trials"][0]["admissible"]
+
+
+POINT = {
+    "backoff_points": 6,
+    "margin_grid_db": (0.0, 2.0),
+    "ce_blocks": 2,
+    "ce_symbols": 64,
+    "shaped_symbols": 512,
+}
+
+
+def _with_rule(evm_max):
+    return dataclasses.replace(LIMITS, emission=waveform.EmissionLimit(evm_max=evm_max))
+
+
+def test_designs_meet_the_rule_on_the_error_vector_magnitude(monkeypatch):
+    """D2, D3 and D4 at one target, free and under a DC cap; measurements recomputed here."""
+    scn, rule, seed = _scenario(), 0.15, 7
+    designs = {}
+    record = study._evaluated
+
+    def keep(scn_, ev, w, *args, **kwargs):
+        designs[len(designs)] = w
+        return record(scn_, ev, w, *args, **kwargs)
+
+    monkeypatch.setattr(study, "_evaluated", keep)
+    kwargs = POINT | {"dc_caps": (0.55,), "seed": seed}
+    free = study.point(scn, 0.0, LIMITS, **kwargs)["designs"]
+    assert not any("evm" in rec for rec in free.values())  # no rule, no calibration
+    other = study.point(scn, 0.0, _with_rule(None), designs=("D2",), **kwargs)["designs"]
+    assert "evm" not in other["D2"]
+    designs.clear()
+    out = study.point(scn, 0.0, _with_rule(rule), **kwargs)["designs"]
+    json.dumps(out)
+    names = ["D2", "D3", "D2@dc0.55", "D3@dc0.55"]  # in the order in which they are recorded
+    assert len(designs) == len(names)
+    for name in (*names, "D4", "D4@dc0.55"):
+        rec, evm = out[name], out[name]["evm"]
+        assert rec["feasible"] and evm["rule"] == rule
+        assert set(evm) == {
+            "rule",
+            "binding",
+            "design_limit",
+            "model_max",
+            "calibration_measured",
+            "trials",
+        }
+        assert evm["binding"] == (evm["trials"][0]["measured"] > rule)
+        assert 1 <= len(evm["trials"]) <= 4 and evm["calibration_measured"] <= rule
+        assert evm["trials"][0]["gs"] == pytest.approx(free[name]["gs"], rel=1e-9)
+        good = [t for t in evm["trials"] if t["admissible"]]
+        assert rec["gs"] == pytest.approx(max(t["gs"] for t in good), rel=1e-12)
+        assert rec["min_sindr_db"] >= 0.0 - 0.01
+        if evm["binding"]:
+            assert rec["gs"] < free[name]["gs"]
+            assert evm["model_max"] <= evm["design_limit"] * (1 + 2e-3)
+        else:
+            assert evm["design_limit"] is None and len(evm["trials"]) == 1
+        for bound in ("D1", "D1c"):
+            assert out[bound] | {"seconds": 0} == free[bound] | {"seconds": 0}
+    for name in ("D2", "D3", "D4"):
+        assert out[name]["evm"]["binding"]
+    assert not out["D2@dc0.55"]["evm"]["binding"]  # every cap is calibrated on its own
+    # the calibration block of D2 and D3 is not the block of the report
+    for w, name in zip(designs.values(), names, strict=True):
+        rng = np.random.default_rng([seed, 20261223])
+        long_block = symbols.draw("gaussian", (w.shape[1], 4096), rng)
+        long_block = np.linalg.solve(sqrtm(long_block @ long_block.conj().T / 4096), long_block)
+        block = symbols.draw("gaussian", (w.shape[1], 512), np.random.default_rng(seed))
+        for s, value in (
+            (long_block, out[name]["evm"]["calibration_measured"]),
+            (block, out[name]["shaped"]["evm_max"]),
+        ):
+            measured = waveform.evaluate_block(scn, w @ s, s[: scn.k], streams=s).evm.max()
+            assert value == pytest.approx(measured, rel=1e-9)
+        assert out[name]["evm"]["model_max"] == pytest.approx(
+            float(evaluate(scn, w).evm.max()), rel=1e-9
+        )
+    # D4 is measured on the blocks it consists of
+    for name in ("D4", "D4@dc0.55"):
+        assert out[name]["evm"]["calibration_measured"] == out[name]["shaped"]["evm_max"]
+
+
+def test_rule_that_does_not_bind_changes_no_design():
+    scn = _scenario()
+    free = study.point(scn, 3.0, LIMITS, **POINT)["designs"]
+    out = study.point(scn, 3.0, _with_rule(0.9), **POINT)["designs"]
+    for name in ("D2", "D3", "D4"):
+        evm = out[name].pop("evm")
+        assert not evm["binding"] and len(evm["trials"]) == 1
+        for key in free[name].keys() - {"seconds", "sensing"}:
+            assert out[name][key] == free[name][key]
+
+
+def test_rule_out_of_reach_is_the_reason():
+    scn = _scenario()
+    out = study.point(scn, 3.0, _with_rule(1e-3), designs=("D2", "D3"), **POINT)["designs"]
+    limit = _with_rule(0.05).emission
+    # the pulse shaping of the constant-envelope blocks alone gives more than 5 % at this drive
+    w = solve_first_order(scn, 10**0.3, "per_element").w
+    d4 = study._constant_envelope(scn, 10**0.3, 0.88, w, 1, 32, 0, limit)
+    for rec in (out["D2"], out["D3"], d4):
+        assert not rec["feasible"] and rec["reason"] == "error-vector magnitude rule"
+        assert rec["evm"]["binding"] and not any(t["admissible"] for t in rec["evm"]["trials"])
+        assert "shaped" not in rec and rec["seconds"] > 0
+
+
+def test_amplifier_aware_result_beyond_the_design_limit_is_rejected(monkeypatch):
+    scn = _scenario()
+    w = solve_first_order(scn, 10**0.3, "amplifier", p_drive_max=LIMITS.p_gauss).w
+    evm = float(evaluate(scn, w).evm.max())
+    monkeypatch.setattr(
+        study, "solve_first_order", lambda *a, **k: DesignResult("D3", w, True, 1.0, {})
+    )
+    for factor, accepted in ((1.0005, True), (1.003, False)):
+        best, _ = study._best_amplifier_aware(scn, 1.0, [("x", w)], LIMITS, evm_max=evm / factor)
+        assert (best is not None) is accepted

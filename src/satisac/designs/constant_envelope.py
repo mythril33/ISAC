@@ -21,6 +21,18 @@ Both are solved by an augmented Lagrangian over the ``N * L`` phases (non-convex
 stationary point). The per-element design for linear amplifiers with ``p_elem = a_out**2`` is an
 upper bound (see :meth:`ConstantEnvelopeResult.equivalent_linear`).
 
+*Error-vector magnitude.* Both forms can also limit the error-vector magnitude of every user
+(``evm_max``). It is taken from the received block without noise: a real, positive scaling ``v_k``
+gives the noise-free error ``MSE0_k = mean |v_k r_k - s_k|**2 / mean |s_k|**2``, and the
+constrained quantity is ``EVM_k = (1 / MSE0_k - 1)**-0.5``, the counterpart of
+``SINDR_k = 1 / MSE_k - 1`` for a receiver without noise. With the best real scaling of the block,
+``v_k = Re<s_k, r_k> / |r_k|**2``, it is the root of the residual power over the power of the
+part of ``r_k`` that is a real multiple of ``s_k``. The transmit vector is no linear function of
+the symbols, so the residual holds the interference between the users as well as every other
+deviation; for the linear designs the error-vector magnitude counts the distortion alone. As for
+the SINDR, the first block of a design chooses ``v_k`` and the others keep it, so that the value
+of the pooled blocks is at most the largest value of a block.
+
 Limitations: symbol-rate model without pulse shaping (the envelope is constant at the symbol
 instants only), no control of the spectrum of the phase sequence, and Gaussian user symbols.
 
@@ -55,6 +67,8 @@ class ConstantEnvelopeResult:
     y: np.ndarray  # (N, L) radiated block
     symbols: np.ndarray  # (K, L)
     info: dict
+    evm: np.ndarray | None = None  # (K,) error-vector magnitude without noise (ratio)
+    evm_gain: np.ndarray | None = None  # (K,) real scalings v_k behind ``evm``
 
     @property
     def min_rate(self) -> float:
@@ -82,8 +96,9 @@ class ConstantEnvelopeResult:
         return coef @ (vecs * np.sqrt(vals)) @ vecs.conj().T, e @ e.conj().T / n_sym
 
 
-def _block_metrics(theta, hh, a_t, symbols, a_out, scaling, fixed):
-    """Block rate (K,) in nats and block-average illumination (T,) of a phase block (N, L).
+def _block_metrics(theta, hh, a_t, symbols, a_out, scaling, evm_scaling, fixed):
+    """Block rate (K,) in nats, block-average illumination (T,) and noise-free error (K,) of a
+    phase block (N, L).
 
     The receiver of user k forms ``u_k r_k`` with a real, positive scaling ``u_k`` and the rate
     is ``-log(MSE_k)``, ``MSE_k`` being the mean squared error of that estimate relative to the
@@ -92,29 +107,54 @@ def _block_metrics(theta, hh, a_t, symbols, a_out, scaling, fixed):
     otherwise it is the best real scaling of this block, for which ``MSE = 1 / (1 + SINDR)``.
     A received component in quadrature with the wanted symbols counts as interference, so the
     receiver needs no per-block phase or amplitude reference.
+
+    The noise-free error is the same mean squared error without the noise, with the scaling
+    ``evm_scaling`` (``fixed``) or the best real scaling of the block for a receiver without
+    noise; see the module docstring.
     """
     y = a_out * jnp.exp(1j * theta)
     r = hh @ y  # (K, L)
     n_sym = theta.shape[1]
     sym_energy = jnp.sum(jnp.real(symbols) ** 2 + jnp.imag(symbols) ** 2, axis=1)
     cross = jnp.real(jnp.sum(r * jnp.conj(symbols), axis=1))
-    rx_energy = jnp.sum(jnp.real(r) ** 2 + jnp.imag(r) ** 2, axis=1) + n_sym
+    clean_energy = jnp.sum(jnp.real(r) ** 2 + jnp.imag(r) ** 2, axis=1)
+    rx_energy = clean_energy + n_sym
     if fixed:
         mse = (sym_energy - 2.0 * scaling * cross + scaling**2 * rx_energy) / sym_energy
+        mse0 = sym_energy - 2.0 * evm_scaling * cross + evm_scaling**2 * clean_energy
+        mse0 = mse0 / sym_energy
     else:
         mse = 1.0 - jnp.maximum(cross, 0.0) ** 2 / (sym_energy * rx_energy)
+        mse0 = 1.0 - jnp.maximum(cross, 0.0) ** 2 / (sym_energy * clean_energy)
     f = jnp.conj(a_t) @ y
     illum = jnp.sum(jnp.real(f) ** 2 + jnp.imag(f) ** 2, axis=1) / n_sym
-    return -jnp.log(mse), illum
+    return -jnp.log(mse), illum, mse0
 
 
 @lru_cache(maxsize=8)
-def _compiled(form: str, fixed: bool):
-    def constraints(x, tau, hh, a_t, symbols, a_out, scaling, rate_min, sens_min, scale):
-        rate, illum = _block_metrics(x, hh, a_t, symbols, a_out, scaling, fixed)
+def _compiled(form: str, fixed: bool, evm: bool = False):
+    def constraints(
+        x,
+        tau,
+        hh,
+        a_t,
+        symbols,
+        a_out,
+        scaling,
+        rate_min,
+        sens_min,
+        scale,
+        evm_scaling,
+        log_mse0_max,
+    ):
+        rate, illum, mse0 = _block_metrics(x, hh, a_t, symbols, a_out, scaling, evm_scaling, fixed)
         if form == "sensing":
-            return jnp.concatenate([tau - illum / scale, rate_min - rate])
-        return jnp.concatenate([sens_min / scale - illum / scale, tau - rate])
+            g = [tau - illum / scale, rate_min - rate]
+        else:
+            g = [sens_min / scale - illum / scale, tau - rate]
+        if evm:  # in nats, as the rate rows
+            g.append(jnp.log(mse0) - log_mse0_max)
+        return jnp.concatenate(g)
 
     def lagrangian(z, lam, rho, shape, *data):
         g = constraints(z[:-1].reshape(shape), z[-1], *data)
@@ -145,10 +185,12 @@ def solve_constant_envelope(
     kind: str = "gaussian",
     gain: np.ndarray | None = None,
     sensing_min: float = 0.0,
+    evm_max: float | None = None,
+    evm_gain: np.ndarray | None = None,
     tol: float = 1e-5,
     value_tol: float = 1e-5,
     outer_iters: int = 30,
-    inner_iters: int = 200,
+    inner_iters: int | None = None,
     rho0: float = 10.0,
 ) -> ConstantEnvelopeResult:
     """Design a constant-envelope block of ``n_symbols`` symbol vectors; see the module docstring.
@@ -167,7 +209,23 @@ def solve_constant_envelope(
     ``_block_metrics``). With ``gain`` this scaling is fixed to the given values (use those of a
     first block for all later blocks of the same design, see :func:`solve_blocks`); without it
     the best real scaling of the block is used. The reported SINDR is ``1 / MSE - 1``.
+
+    ``evm_max`` (a ratio) limits the noise-free error-vector magnitude of every user defined in
+    the module docstring. Together with ``gain`` it needs ``evm_gain``, the ``evm_gain`` of the
+    block that ``gain`` comes from. The result reports the value (``evm``) with or without the
+    limit; without ``evm_gain`` it is that of the best real scaling of the block.
+
+    ``inner_iters`` is the largest number of steps of the inner solver between two updates of the
+    multipliers: 200 by default, and 1000 with ``evm_max``, where 200 steps leave the multipliers
+    unsettled (64 elements, 256 symbols: 0.004 dB less illumination in twice the time).
     """
+    if inner_iters is None:
+        inner_iters = 200 if evm_max is None else 1000
+    if evm_max is not None:
+        if not evm_max > 0.0:
+            raise ValueError("evm_max must be positive")
+        if (gain is None) != (evm_gain is None):
+            raise ValueError("with evm_max, gain and evm_gain must be given together")
     rng = np.random.default_rng(0) if rng is None else rng
     if a_out is None:
         a_out = saturated_amplitude(scn.amp)
@@ -201,8 +259,10 @@ def solve_constant_envelope(
         rate_min,
         float(sensing_min),
         scale,
+        jnp.zeros(scn.k) if evm_gain is None else jnp.asarray(evm_gain, dtype=float),
+        0.0 if evm_max is None else float(-np.log1p(evm_max**-2.0)),
     )
-    value_and_grad, constraints = _compiled(form, gain is not None)
+    value_and_grad, constraints = _compiled(form, gain is not None, evm_max is not None)
 
     def fun(z, lam, rho):
         v, g = value_and_grad(jnp.asarray(z), lam, rho, shape, *data)
@@ -246,13 +306,19 @@ def solve_constant_envelope(
     r = scn.hh @ y
     energy = np.sum(np.abs(symbols) ** 2, axis=1)
     cross = np.real(np.sum(r * symbols.conj(), axis=1))
-    rx_energy = np.sum(np.abs(r) ** 2, axis=1) + n_symbols
+    clean_energy = np.sum(np.abs(r) ** 2, axis=1)
+    rx_energy = clean_energy + n_symbols
     if gain is None:
         gain_used = np.maximum(cross, 0.0) / rx_energy
     else:
         gain_used = np.broadcast_to(np.asarray(gain, dtype=float), (scn.k,)).copy()
     mse = (energy - 2.0 * gain_used * cross + gain_used**2 * rx_energy) / energy
     sindr = 1.0 / mse - 1.0
+    if evm_gain is None:
+        v = np.maximum(cross, 0.0) / clean_energy
+    else:
+        v = np.broadcast_to(np.asarray(evm_gain, dtype=float), (scn.k,)).copy()
+    mse0 = (energy - 2.0 * v * cross + v**2 * clean_energy) / energy
     illum = np.mean(np.abs(scn.a_target.conj() @ y) ** 2, axis=1)
     info = {
         "form": form,
@@ -265,8 +331,26 @@ def solve_constant_envelope(
         "seconds": time.perf_counter() - start,
     }
     return ConstantEnvelopeResult(
-        sindr, np.log2(1.0 + sindr), illum, float(a_out), gain_used, y, symbols, info
+        sindr,
+        np.log2(1.0 + sindr),
+        illum,
+        float(a_out),
+        gain_used,
+        y,
+        symbols,
+        info,
+        _evm(mse0),
+        v,
     )
+
+
+def _evm(mse0) -> np.ndarray:
+    """Error-vector magnitude that belongs to a noise-free error: ``(1 / MSE0 - 1)**-0.5``.
+
+    Infinite where nothing of the block is explained by the symbols (``MSE0 >= 1``).
+    """
+    mse0 = np.maximum(mse0, 0.0)
+    return np.sqrt(np.divide(mse0, 1.0 - mse0, out=np.full_like(mse0, np.inf), where=mse0 < 1.0))
 
 
 @dataclass(frozen=True)
@@ -280,6 +364,7 @@ class PooledBlocks:
     gain: np.ndarray  # (K,) receiver scalings shared by the blocks
     blocks: tuple
     feasible: bool
+    evm: np.ndarray | None = None  # (K,) noise-free residual of that regression over its signal
 
     @property
     def sensing_gain(self) -> float:
@@ -297,8 +382,8 @@ def pool(scn: Scenario, blocks) -> PooledBlocks:
     r = scn.hh @ y
     c = np.sum(r * sym.conj(), axis=1) / np.sum(np.abs(sym) ** 2, axis=1)
     resid = r - c[:, None] * sym
-    sindr = np.abs(c) ** 2 * np.mean(np.abs(sym) ** 2, axis=1)
-    sindr = sindr / (np.mean(np.abs(resid) ** 2, axis=1) + 1.0)
+    signal = np.abs(c) ** 2 * np.mean(np.abs(sym) ** 2, axis=1)
+    sindr = signal / (np.mean(np.abs(resid) ** 2, axis=1) + 1.0)
     illum = np.mean(np.abs(scn.a_target.conj() @ y) ** 2, axis=1)
     return PooledBlocks(
         sindr,
@@ -308,6 +393,7 @@ def pool(scn: Scenario, blocks) -> PooledBlocks:
         np.asarray(blocks[0].gain),
         tuple(blocks),
         all(b.info["feasible"] for b in blocks),
+        np.sqrt(np.mean(np.abs(resid) ** 2, axis=1) / signal),
     )
 
 
@@ -324,11 +410,15 @@ def solve_blocks(
     The first block chooses the scalings; the others are designed with them fixed, so a
     receiver that knows one number per user (not one per block) decodes all of them. The
     result is evaluated by one regression over all blocks; its SINDR is at least the smallest
-    block value, because the pooled mean squared error is the average of the block errors.
+    block value, because the pooled mean squared error is the average of the block errors. The
+    same holds for a limit ``evm_max`` on the error-vector magnitude: the pooled value is at most
+    the largest block value.
     """
     rng = np.random.default_rng(0) if rng is None else rng
     first = solve_constant_envelope(scn, gamma, n_symbols, rng, **kwargs)
     blocks = [first]
+    if kwargs.get("evm_max") is not None:
+        kwargs = kwargs | {"evm_gain": first.evm_gain}
     for _ in range(n_blocks - 1):
         blocks.append(
             solve_constant_envelope(scn, gamma, n_symbols, rng, gain=first.gain, **kwargs)
