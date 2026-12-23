@@ -1,187 +1,187 @@
 1
-00:00:00,600 --> 00:00:07,100
+00:00:00,600 --> 00:00:05,754
 Teze kısa bir bakış: fikir, problem ve neyin sınanacağı.
 
 2
-00:00:08,400 --> 00:00:16,052
+00:00:07,054 --> 00:00:15,854
 Bazı uydular yalnızca birkaç yüz kilometre yükseklikte uçar. Buna alçak Dünya yörüngesi (LEO) denir.
 
 3
-00:00:16,052 --> 00:00:21,510
+00:00:15,854 --> 00:00:20,254
 Oradan bir uydu, verileri doğrudan yerdeki cihazlara gönderebilir.
 
 4
-00:00:21,510 --> 00:00:27,548
+00:00:20,254 --> 00:00:25,740
 Soru şu: Aynı radyo sinyali bir şeyi gözlemlemek için de kullanılabilir mi?
 
 5
-00:00:28,848 --> 00:00:35,597
+00:00:27,040 --> 00:00:35,360
 Uydunun anteni küçük antenlerden oluşan bir ızgaradır: ana senaryoda 8 × 8 = 64 anten.
 
 6
-00:00:35,597 --> 00:00:43,765
+00:00:35,360 --> 00:00:42,720
 Tek bir hüzme oluşturmak için her biri aynı dalgayı küçük bir zaman kaymasıyla, yani kendi fazıyla gönderir.
 
 7
-00:00:43,765 --> 00:00:52,061
+00:00:42,720 --> 00:00:50,240
 Dalgalar bir yönde üst üste binip güçlenir, diğer yönlerde büyük ölçüde söner. Buna hüzme şekillendirme denir.
 
 8
-00:00:52,061 --> 00:00:56,939
+00:00:50,240 --> 00:00:54,607
 Fazlar değişince hüzme döner; hiçbir parça hareket etmez.
 
 9
-00:00:58,239 --> 00:01:02,239
+00:00:55,907 --> 00:00:59,107
 Birinci görev: kullanıcılara veri taşımak.
 
 10
-00:01:02,239 --> 00:01:08,148
+00:00:59,107 --> 00:01:04,707
 İkinci görev: bir hedefi aydınlatmak. Hedef çok zayıf bir yankı yansıtır.
 
 11
-00:01:08,148 --> 00:01:13,735
+00:01:04,707 --> 00:01:09,587
 Yankıyı yerdeki ayrı bir alıcı dinler. Buna bistatik algılama denir.
 
 12
-00:01:13,735 --> 00:01:18,290
+00:01:09,587 --> 00:01:14,627
 Bu fikrin adı ISAC: birleşik algılama ve haberleşme.
 
 13
-00:01:18,290 --> 00:01:23,426
+00:01:14,627 --> 00:01:19,060
 Hedefe giden güç kullanıcılara gitmez. Temel ödünleşim budur.
 
 14
-00:01:24,726 --> 00:01:28,829
+00:01:20,360 --> 00:01:23,560
 Her küçük anteni kendi güç yükselteci besler.
 
 15
-00:01:28,829 --> 00:01:34,610
+00:01:23,560 --> 00:01:29,320
 Girişi artırdıkça çıkış da artar, ama yalnızca bir sınıra kadar: doyum.
 
 16
-00:01:34,610 --> 00:01:39,423
+00:01:29,320 --> 00:01:33,560
 Bu sınıra yaklaşınca tepeler ezilir. Buna bozulma denir.
 
 17
-00:01:39,423 --> 00:01:46,042
+00:01:33,560 --> 00:01:39,594
 Çalışma bunu yaygın bir model eğrisiyle, Rapp modeliyle anlatır. Bu bir varsayımdır.
 
 18
-00:01:47,342 --> 00:01:53,832
+00:01:40,894 --> 00:01:46,654
 Bozulmanın tamamı kendi frekans kanalında kalmaz; bir kısmı komşu kanallara taşar.
 
 19
-00:01:53,832 --> 00:02:01,290
+00:01:46,654 --> 00:01:53,894
 Haberleşme standardına göre komşuya, kendi gücünün en çok 250'de biri sızabilir: 24 dB (desibel).
 
 20
-00:02:01,290 --> 00:02:07,135
+00:01:53,894 --> 00:01:59,084
 Yani bir yükselteç ancak sızıntısı bu sınıra ulaşana kadar zorlanabilir.
 
 21
-00:02:08,435 --> 00:02:13,958
+00:02:00,384 --> 00:02:05,344
 Tavana ilk yüksek tepeler çarpar. Üç sinyal türü karşılaştırılıyor.
 
 22
-00:02:13,958 --> 00:02:19,932
+00:02:05,344 --> 00:02:10,944
 Gauss benzeri: gürültüyü andıran olağan sinyal; seyrek ama yüksek tepeler.
 
 23
-00:02:19,932 --> 00:02:25,906
+00:02:10,944 --> 00:02:16,224
 Kırpılmış ve süzülmüş: tepeler bilerek kesilir, ama sinyal kalitesi düşer.
 
 24
-00:02:25,906 --> 00:02:32,913
+00:02:16,224 --> 00:02:22,988
 Sabit zarf: semboller yalnızca fazda farklıdır. Sinyali yumuşatmak biraz dalgalanma katar.
 
 25
-00:02:34,213 --> 00:02:39,800
+00:02:24,288 --> 00:02:29,328
 24 dB sınırının içinde kalarak her sinyal ne kadar güç kullanabilir?
 
 26
-00:02:39,800 --> 00:02:45,839
+00:02:29,328 --> 00:02:37,408
 Gauss benzeri: doyumun 3,5 dB altında. Sabit zarf: yalnızca 1,5 dB altında.
 
 27
-00:02:45,839 --> 00:02:52,716
+00:02:37,408 --> 00:02:45,194
 Sabit zarf yaklaşık 2 dB, yani %60 daha fazla güç kullanabiliyor. Benzetim, ölçüm değil.
 
 28
-00:02:54,016 --> 00:03:00,377
+00:02:46,494 --> 00:02:52,334
 Dört kullanıcılı, 64 antenli uydunun tamamı için benzetim bu ödünleşimi çiziyor.
 
 29
-00:03:00,377 --> 00:03:05,513
+00:02:52,334 --> 00:02:56,654
 Her kullanıcıya verilen hız arttıkça hedefe kalan güç azalır.
 
 30
-00:03:05,513 --> 00:03:12,197
+00:02:56,654 --> 00:03:02,974
 Sabit zarf ve çok sert kırpma, sade (gri) tasarımın belirgin biçimde üstünde kalıyor.
 
 31
-00:03:12,197 --> 00:03:19,010
+00:03:02,974 --> 00:03:08,734
 Bu ikisi yakın. Burada gri tasarımda bozulmayı hesaba katmak pek bir şey kazandırmıyor.
 
 32
-00:03:19,010 --> 00:03:25,435
+00:03:08,734 --> 00:03:14,734
 Noktalılar: güç tavanlı ideal yükselteçlerden üst sınırlar. Kırpmayı kapsamazlar.
 
 33
-00:03:25,435 --> 00:03:32,313
+00:03:14,734 --> 00:03:20,334
 Ancak aynı yükselteçlerin elektrik gücüne sıkı bir sınır konursa bu üstünlük kayboluyor.
 
 34
-00:03:32,313 --> 00:03:39,061
+00:03:20,334 --> 00:03:26,783
 Ön sonuç: kullanıcılar için tek yerleşim, tek rastgele deneme, yükselteç yerine model.
 
 35
-00:03:40,361 --> 00:03:47,561
+00:03:28,083 --> 00:03:34,883
 Benzetim kanıt değildir. Plan, bu güç farkını küçük bir laboratuvar yükseltecinde sınamaktır.
 
 36
-00:03:47,561 --> 00:03:53,665
+00:03:34,883 --> 00:03:40,003
 Yazılım tanımlı bir radyo, üç sinyali kabloyla tek bir yükselteçten geçirir.
 
 37
-00:03:53,665 --> 00:03:59,961
+00:03:40,003 --> 00:03:45,603
 Radyo, yükseltecin çıkışını kaydeder; sızıntı ve kalite bu kayıttan hesaplanır.
 
 38
-00:03:59,961 --> 00:04:05,226
+00:03:45,603 --> 00:03:49,956
 Beklenen sonuç ve başarı ölçütleri ilk ölçümden önce yazılacak.
 
 39
-00:04:06,526 --> 00:04:13,403
+00:03:51,256 --> 00:03:57,656
 Planlanan ikinci kısım: yazılımda kaydın zayıf, gecikmeli bir kopyasına gürültü eklenir.
 
 40
-00:04:13,403 --> 00:04:22,168
+00:03:57,656 --> 00:04:04,376
 Dedektör, gönderilen sinyalin kopyasını kayıt üzerinde kaydırır. Kayıt uzadıkça tepe netleşir.
 
 41
-00:04:22,168 --> 00:04:28,787
+00:04:04,376 --> 00:04:10,333
 Soru: Tepenin ne kadar belirgin çıkacağı, yankısız ölçümlerden tahmin edilebilir mi?
 
 42
-00:04:30,087 --> 00:04:36,384
+00:04:11,633 --> 00:04:17,793
 Önce temel hazırlık ve genişletilmiş benzetim, sonra yükselteç, ardından yankı.
 
 43
-00:04:36,384 --> 00:04:42,939
+00:04:17,793 --> 00:04:24,311
 Önerilen iki karar noktası: Radyo yeterince temiz mi ve yükselteç ölçülebiliyor mu?
 
 44
-00:04:44,239 --> 00:04:51,181
+00:04:25,611 --> 00:04:31,771
 İki iş gören tek sinyal, gerçek yükselteçlerle ve sızıntı sınırıyla baş etmek zorundadır.
 
 45
-00:04:51,181 --> 00:04:56,897
+00:04:31,771 --> 00:04:36,411
 Benzetimde sinyal seçimi, kullanılabilecek güç miktarını değiştiriyor.
 
 46
-00:04:56,897 --> 00:05:02,871
+00:04:36,411 --> 00:04:41,531
 Tez şunu soruyor: Bu fark ve yankı tahmini gerçek donanımda da tutuyor mu?
 
 47
-00:05:02,871 --> 00:05:06,871
+00:04:41,531 --> 00:04:44,688
 Henüz hiçbir ölçüm yapılmadı. Teşekkürler.
