@@ -469,6 +469,14 @@ def test_constant_envelope_design_continues_from_an_earlier_one(monkeypatch):
     # from its own result: with the phases alone this takes over a thousand evaluations
     again, n_again, _ = solve(GAMMA, start=first, evm_max=limit)
     assert n_again < 100 and again.sensing_gain == pytest.approx(first.sensing_gain, rel=1e-5)
+    # the same blocks without their multipliers give the phases only
+    bare = first.phases()
+    for a, b in zip(bare.blocks, first.blocks, strict=True):
+        assert a.y is b.y and a.symbols is b.symbols and b.info["multipliers"].size == scn.t + 6
+        assert a.info["multipliers"].size == 0 and a.info["violation"] == b.info["violation"]
+    from_phases, n_phases, inner = solve(GAMMA, start=bare, evm_max=limit)
+    assert inner == {1000} and n_phases > n_again
+    assert from_phases.sensing_gain == pytest.approx(first.sensing_gain, rel=1e-3)
     # another aim, limit and amplitude
     knobs = {"evm_max": 0.95 * limit, "a_out": 0.95}
     cold, n_cold, _ = solve(1.03 * GAMMA, **knobs)
@@ -485,6 +493,8 @@ def test_constant_envelope_design_continues_from_an_earlier_one(monkeypatch):
         solve(GAMMA, start=first, seed=6)
     with pytest.raises(ValueError, match="2 blocks instead of 3"):
         solve_blocks(scn, GAMMA, 3, 64, np.random.default_rng(5), start=first, w_init=d1.w)
+    with pytest.raises(ValueError, match="2 blocks instead of 1"):
+        solve_blocks(scn, GAMMA, 1, 64, np.random.default_rng(5), start=first, w_init=d1.w)
     # the multipliers of the other form belong to other constraints: only the phases are used
     bare = replace(first.blocks[0], info=first.blocks[0].info | {"multipliers": np.zeros(0)})
     found = [

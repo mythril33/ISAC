@@ -40,7 +40,7 @@ Importing this module switches JAX to double precision.
 """
 
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 
 import jax
@@ -388,6 +388,11 @@ class PooledBlocks:
     @property
     def min_rate(self) -> float:
         return float(np.min(self.rate))
+
+    def phases(self) -> "PooledBlocks":
+        """The same blocks without their multipliers: as a ``start`` they give the phases only."""
+        bare = {"multipliers": np.zeros(0)}
+        return replace(self, blocks=tuple(replace(b, info=b.info | bare) for b in self.blocks))
 
 
 def pool(scn: Scenario, blocks) -> PooledBlocks:

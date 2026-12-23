@@ -731,7 +731,7 @@ def _calibration_records(gamma, rule, trials, shown, kept: bool, seconds: float)
     values stand for the record (None: there is none). A point without an admissible design has the
     reason ``EVM_REASON`` if some design meets everything but the rule and ``SINDR_REASON`` if
     the best measured SINDR falls short of the target. It has none if no design met even the
-    requirements of its own model.
+    requirements of its own model or came close to the target (:meth:`_Calibration.counts`).
     """
     at = _db(gamma)
     level = {
@@ -800,7 +800,7 @@ def _closest(trials):
 
     Designs that meet everything but the rule come first (smallest error-vector magnitude), then
     those that miss the measured target (largest SINDR). One that is not ``ok``, or that has
-    neither converged nor reached the measured target, is never shown.
+    neither converged nor reached the measured target, nor missed it narrowly, is never shown.
     """
     good = [i for i, t in enumerate(trials) if _Calibration.counts(t)]
     on = [i for i in good if _Calibration.on_target(trials[i])]
@@ -830,9 +830,14 @@ class _Calibration:
 
     *Convergence.* The aim and the limit are knobs, not requirements: a design that measures
     admissible is admissible whether it converged or not. Convergence steers the search: a design
-    that missed its knobs and measures below the target counts as one that could not be made
-    (:meth:`counts`). One that missed them but measures on the target is used like any other. If
-    it lies above the rule, a higher limit would only bring it further away from it.
+    that missed its knobs and measures ``SINDR_WINDOW_DB`` or more below the target counts as one
+    that could not be made (:meth:`counts`). One that missed them but measures on the target is
+    used like any other, and so is a near miss (:meth:`near_miss`): it is not admissible, but the
+    aim is raised from the one it was given. After a design above the rule the limit is raised only
+    if a design below the rule is known, or if no design counts yet. The own value of a design that
+    missed its limit is larger than the limit. The next limit is then the last one times the wanted
+    own value over the reached one, and at most ``STEP`` times the last one if the design lies above
+    the rule (but not below a limit that is known to meet the rule).
 
     *Steps.* Both knobs are set from the last design. The measured SINDR is taken to follow the
     design's own one at a constant distance in dB. The square of the measured error-vector
@@ -904,9 +909,16 @@ class _Calibration:
 
     @classmethod
     def counts(cls, t):
-        """The values of this design steer the search and may stand for the point; it converged or
-        measures on the target. Any other counts as not made."""
-        return t["ok"] and (t["converged"] or cls.on_target(t))
+        """The values of this design steer the search and may stand for the point: it converged,
+        measures on the target or misses it narrowly. Any other counts as not made."""
+        return t["ok"] and (t["converged"] or cls.on_target(t) or cls.near_miss(t))
+
+    @classmethod
+    def near_miss(cls, t):
+        """It did not converge and measures below the target by less than the window."""
+        if not t["ok"] or t["converged"] or cls.on_target(t):
+            return False
+        return t["excess_db"] > -SINDR_WINDOW_DB
 
     def above(self, t):
         return self.rule is not None and t["evm"] > self.rule
@@ -935,12 +947,22 @@ class _Calibration:
         """Limit that gives this design: its own value where no limit acts or it was missed."""
         return t["limit"] if self.limited(t) and t["converged"] else t["model"]
 
+    @staticmethod
+    def missed(t):
+        """The design did not converge and its own error-vector magnitude exceeds its limit."""
+        return t["limit"] is not None and not t["converged"] and t["model"] > t["limit"]
+
+    def as_limit(self, own, t):
+        """Limit to ask for to get the own value ``own``, judged by the design ``t``."""
+        return own * t["limit"] / t["model"] if self.missed(t) else own
+
     # --- the next pair of knobs ---------------------------------------------------------------
 
     def next_aim(self, t):
         """``(aim, whether it has to change)`` after the design ``t``."""
         if self.on_target(t) and not self.at_aim(t):
             return t["aim_db"], False
+        base = max(t["model_db"], t["aim_db"]) if self.near_miss(t) else t["model_db"]
         slope = 1.0
         for other in reversed(self.trials):
             if self.counts(other) and abs(other["model_db"] - t["model_db"]) > 0.02:
@@ -948,12 +970,12 @@ class _Calibration:
                 slope = rise / (other["model_db"] - t["model_db"])
                 slope = slope if 0.5 <= slope <= 1.5 else 1.0
                 break
-        aim = t["model_db"] + (SINDR_AIM_DB - t["excess_db"]) / slope
+        aim = base + (SINDR_AIM_DB - t["excess_db"]) / slope
         lost = [f for f in self.trials if not self.counts(f)]
         failed = [f["aim_db"] for f in lost if f["limit"] == t["limit"]]
-        room = min(failed, default=np.inf) - t["model_db"]
-        if aim > t["model_db"] + 0.75 * room:
-            aim = t["model_db"] + 0.5 * room
+        room = min(failed, default=np.inf) - base
+        if aim > base + 0.75 * room:
+            aim = base + 0.5 * room
             if not self.on_target(t) and self.too_little(room, t):
                 return aim, None
         return aim, not self.on_target(t) or t["excess_db"] > SINDR_WINDOW_DB
@@ -986,13 +1008,17 @@ class _Calibration:
             if hi / lo < self.CLOSED:  # the scatter is larger than what the limit changes
                 if any(o["admissible"] for o in known):
                     return t["limit"], False
-                return 0.97 * lo, True
+                return self.as_limit(0.97 * lo, under), True
             share = (aim2 - under["evm"] ** 2) / (over["evm"] ** 2 - under["evm"] ** 2)
             new2 = lo**2 + share * (hi**2 - lo**2)
             # not too close to either end; a design far above the rule is no end to stay close to
             top = self.TOP_LIMIT * self.rule
             span = (min(hi, top) if lo < top else hi) ** 2 - lo**2
-            return float(np.sqrt(np.clip(new2, lo**2 + 0.1 * span, lo**2 + 0.9 * span))), True
+            least = lo**2 + 0.1 * span
+            new = self.as_limit(np.sqrt(np.clip(new2, least, lo**2 + 0.9 * span)), t)
+            if self.missed(t) and self.above(t):
+                new = min(new, max(self.STEP * t["limit"], self.as_limit(np.sqrt(least), t)))
+            return float(new), True
         if under is not None:
             t = under  # a design below the rule at a higher limit than all those above it
         x = self.at(t)
@@ -1009,16 +1035,19 @@ class _Calibration:
         else:
             new = float(np.sqrt(max(x**2 + (aim2 - t["evm"] ** 2) / slope, 0.6**2 * x**2)))
         if not self.above(t):
-            return min(new, 1.4 * x), True
+            return self.as_limit(min(new, 1.4 * x), t), True
         row = 0  # designs with a limit above the rule in a row
         for other in reversed(known):
             if not (self.limited(other) and self.above(other)):
                 break
             row += 1
-        new = min(new, x * self.STEP ** max(row - 1, 0))
+        new, top = self.as_limit(min(new, x * self.STEP ** max(row - 1, 0)), t), x
+        if self.missed(t):
+            top = self.STEP * t["limit"]
+            new = min(new, top)
         failed = self.failed_limit(t)
         if new <= failed * self.CLOSED:
-            top = min(x, self.TOP_LIMIT * self.rule)
+            top = min(top, self.TOP_LIMIT * self.rule)
             if top <= failed * self.CLOSED**2:
                 return t["limit"], None  # nothing left between the last two
             new = self.higher(failed, top)
@@ -1067,6 +1096,9 @@ class _Calibration:
                 return None
             return t["aim_db"], self.higher(t["limit"], np.inf)
         last = good[-1]
+        if t["limit"] is not None and t["evm"] is not None:
+            if self.above(t) and all(self.above(o) for o in good):
+                return None  # too little SINDR and above the rule: neither knob helps
         if t["limit"] is not None and not any(self.on_target(o) for o in good):
             tried = [o["aim_db"] for o in self.trials if o["limit"] is None]
             if max(tried, default=-np.inf) < t["aim_db"]:
@@ -1370,32 +1402,43 @@ def _constant_envelope(
     (``"amplitude_resolution"``, None at the full amplitude); both are None for an infeasible
     record. That one says that no admissible design was found at these amplitudes within the
     calibration budget. The lower amplitudes are left out if no design converged or measured on
-    the target, because less power cannot help there.
+    the target or close to it, because less power cannot help there.
 
     *Starting point.* A design with a limit starts from the blocks of the last converged one that
-    had a limit (``start``: of an earlier call for the same blocks), all others from the phases of
-    the linear precoder ``w_init`` or, without a limit, from the last converged design. The blocks
-    returned are those a next design with a limit would start from.
+    had a limit (``start``: of an earlier call for the same blocks). While there is none, it starts
+    from the phases, not the multipliers, of the design with a limit whose largest violation over
+    the blocks is smallest. All others start from the phases of the linear precoder ``w_init`` or,
+    without a limit, from the last converged design. The blocks returned are the last converged ones
+    that had a limit (None: there are none).
     """
     begin = time.perf_counter()
     rule = None if emission is None else emission.evm_max
     latest = {"free": None, "limited": start}
+    rough = None  # (largest violation, design with a limit) while none of these has converged
 
     def design(factor, aim, evm_max):
+        nonlocal rough
         kind = "free" if evm_max is None else "limited"
+        first = latest[kind]
+        if first is None and kind == "limited" and rough is not None:
+            first = rough[1].phases()
         pooled = solve_blocks(
             scn,
             aim,
             ce_blocks,
             ce_symbols,
             np.random.default_rng(seed),
-            start=latest[kind],
+            start=first,
             a_out=factor * a_out,
             w_init=w_init,
             evm_max=evm_max,
         )
         if pooled.feasible:
             latest[kind] = pooled
+        elif kind == "limited":
+            violation = max(b.info["violation"] for b in pooled.blocks)
+            if rough is None or violation <= rough[0]:
+                rough = violation, pooled
         wf = waveform.evaluate_block(scn, *_block_drive(scn, pooled))
         return {
             "pooled": pooled,
@@ -1509,10 +1552,13 @@ def point(
     the latter lies below the target where pulse shaping raises the SINDR (D2, D3), above it for
     D4. ``"calibration"`` holds the target, the aim and the measured value of the design (dB), and
     one entry per design made, and whether the design lies in the windows of the calibration
-    (``"in_window"``); ``"evm"``, with the rule, the counterpart for the error-vector
-    magnitude. Infeasible records have the reason ``"error-vector magnitude rule"`` or ``"SINDR
-    target after pulse shaping"``, or none if the designs do not even reach the target in their own
-    model; they mean that no admissible design was found within the budget. The kept D2 is a
+    (``"in_window"``). A window counts only where its knob acts: a design that exceeds its own aim
+    is in the window however far above the target it measures (D2 under the rule can lie several
+    decibels above it), and one that stays below its own limit however far below the rule.
+    ``"evm"``, with the rule, is the counterpart for the error-vector magnitude. Infeasible records
+    have the reason ``"error-vector magnitude rule"`` or ``"SINDR target after pulse shaping"``, or
+    none if the designs neither reach the target in their own model nor come close to it as
+    measured; they mean that no admissible design was found within the budget. The kept D2 is a
     candidate of D3, whose record is that of the admissible design with the largest illumination:
     ``"taken"`` says whether it is one of its own ("D3") or that D2 ("D2"). In the second case
     ``"calibration"`` and ``"evm"`` hold the aim, the limit and the measured values of the D2, but
