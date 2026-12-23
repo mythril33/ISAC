@@ -11,12 +11,13 @@ Run after ``c3_report.py``.
 from __future__ import annotations
 
 import argparse
-import json
 import re
 import sys
 from pathlib import Path
 
 import c3_paper as cp
+
+from satisac import study
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -48,6 +49,9 @@ def three(g: dict, sign: bool = False) -> str:
 
 def tr_case(case: str) -> str:
     """Turkish name of a case."""
+    if case.startswith(f"{cp.SWEEP}@"):
+        limit = case.partition("@")[2]
+        return "sınır taraması, " + ("sınır yok" if limit == "none" else f"{limit} dB sınırı")
     text = cp.CASE_TEXT.get(case, case).replace(" (main case)", "")
     for a, b in (
         ("no emission limit", "yayın sınırı yok"),
@@ -100,7 +104,8 @@ def evm_notes(r: cp.Results, cases, designs=("D2", "D3", "D4"), bounds: bool = T
     ``bounds``: whether the section quotes distances to D1c or D1g.
     """
     counts = cp.evm_counts(r, cases, designs)
-    if not counts:
+    unknown = cp.evm_unknown(r, cases, counts)
+    if not counts and not unknown:
         return []
     parts = [
         f"{tr_design(d)}: {c['found']} noktanın {c['binding']} tanesinde"
@@ -113,13 +118,18 @@ def evm_notes(r: cp.Results, cases, designs=("D2", "D3", "D4"), bounds: bool = T
     stopped = [f"{tr_design(d)}: {c['stopped']}" for d, c in counts.items() if c["stopped"]]
     if stopped:
         out.append(
-            f"- EVM kuralını tutan tasarımı olmayan hedef sayısı. {'; '.join(stopped)}. Bu noktalar aramanın "
-            "değil kuralın sonucudur (tablolarda `EVM`)."
+            f"- EVM kuralını tutan tasarımı bütçe içinde bulunmayan hedef sayısı. {'; '.join(stopped)}. Buralarda "
+            "SINDR hedefini tutan tasarım var, kuralı tutan bulunmadı (tablolarda `EVM`)."
         )
     if bounds and cp.evm_binds(counts):
         out.append(
             "- D1c ve D1g sınırları bu kuralı bilmez. Kuralın bağladığı yerde tasarımın sınırına uzaklığı "
             "kuralın bedelini de içerir."
+        )
+    elif bounds and unknown:
+        out.append(
+            "- D1c ve D1g sınırları EVM kuralını bilmez; saklanan sonuçlar kuralın nerede bağladığını söylemiyor. "
+            "Tasarımın sınırına uzaklığı kuralın bedelini de içerebilir."
         )
     if any(d.startswith("D4") for d in designs):
         out.append(f"- {D4_EVM_NOTE}")
@@ -140,66 +150,119 @@ def bound_note(r: cp.Results, cases) -> str:
     return ""
 
 
-def cause_notes(a: dict) -> str:
-    """Sentence for an advantage of D4 that the power ratio alone does not explain."""
-    reasons = []
-    if a["binds"]:
-        parts = [
+def _cause(a: dict, names: list[str], again: bool = False) -> str:
+    """Clause that says where the entries ``names`` of :func:`c3_paper.causes` act."""
+    parts, rule = [], {d: a["rule"][d] for d in names if d in a["rule"]}
+    if rule:
+        seen = [
             f"{d}: {c['found']} noktanın {c['binding']} tanesinde"
-            for d, c in a["counts"].items()
-            if c["binding"] is not None
+            for d, c in rule.items()
+            if c["binding"]
         ]
-        parts += [
-            f"{d}: tasarımsız {c['stopped']} hedef" for d, c in a["counts"].items() if c["stopped"]
+        seen += [
+            f"{d}: kuralı tutan tasarım bulunmayan {c['stopped']} hedef"
+            for d, c in rule.items()
+            if c["stopped"]
         ]
-        reasons.append(
-            f"bu oranın içermediği EVM kuralı ana durumda bağlıyor ({'; '.join(parts)}) ve ikinci bir "
-            "nedendir"
+        rule_name = "kural" if again else "bu oranın içermediği EVM kuralı"
+        parts.append(f"{rule_name} ana durumda bağlıyor ({'; '.join(seen)})")
+    if "unknown" in names:
+        parts.append(
+            "saklanan sonuçlar, bu oranın içermediği EVM kuralının nerede bağladığını söylemiyor"
         )
-    elif a["unknown"]:
-        reasons.append(
-            "bu oranın içermediği EVM kuralı ikinci bir neden olabilir; saklanan sonuçlar kuralın nerede "
-            "bağladığını söylemiyor"
-        )
-    if a["lowered"]:
-        reasons.append(f"D4 {a['lowered']} noktada izin verilen genliğin altında gönderiyor")
-    head = (
-        f"Düşük ve orta hızlarda fark bu orandan {up(a['off'])} dB'ye kadar sapıyor"
-        if a["off"] > cp.POWER_TOL_DB
-        else f"Düşük ve orta hızlarda fark bu orana {up(a['off'])} dB içinde eşit, ama tek neden bu oran "
-        "olmayabilir"
-    )
-    return head + (": " + "; ".join(reasons) if reasons else "; oran tek başına farkı açıklamıyor")
+    if "lowered" in names:
+        parts.append(f"D4 {a['lowered']} noktada izin verilen genliğin altında gönderiyor")
+    return "; ".join(parts)
 
 
-def calibration_notes(r: cp.Results, cases) -> list[str]:
-    """At which measured SINDR the designs are compared; empty without a stored calibration."""
+def cause_notes(a: dict) -> str:
+    """Sentences for an advantage of D4 that is not put down to the power ratio alone, without the
+    last full stop."""
+    fits, rest = cp.causes(a)
+    if a["off"] <= cp.POWER_TOL_DB:
+        return (
+            f"Düşük ve orta hızlarda fark bu orana {up(a['off'])} dB içinde eşit. Öte yandan {_cause(a, rest)}; "
+            "bu hızlarda farkın üzerinde net bir etkisi görünmüyor"
+        )
+    sides = [
+        f"en çok {up(a[side])} dB {name}"
+        for side, name in (("above", "üstünde"), ("below", "altında"))
+        if a[side] > cp.POWER_TOL_DB
+    ]
+    text = f"Düşük ve orta hızlarda fark bu oranın {' ve '.join(sides)}"
+    if not fits:
+        text += "; oran tek başına farkı açıklamıyor"
+    if fits:
+        text += f". Sapmaya katkısı olabilecekler: {_cause(a, fits)}"
+    if rest:
+        text += f". Ters yönde etkileyenler: {_cause(a, rest, any(d in a['rule'] for d in fits))}"
+    return text
+
+
+def calibration_notes(r: cp.Results, cases, fronts: bool = True) -> list[str]:
+    """At which measured SINDR the designs are compared, and what the calibration leaves open; empty
+    without a stored calibration. ``fronts``: the cases are fronts, not targets of the sweep."""
     c, out = cp.calibration_facts(r, cases), []
     if c["n"]:
-        n = c["designs"]
+        n, worth = c["designs"], c["worth"]
         text = (
             "- Ayarlama: D2, D3 ve D4 darbe biçimlendirilmiş sinyalde ölçülen SINDR ve EVM değerine göre "
-            "ayarlanır. Aynı hedefteki tasarımlar bu yüzden aynı ölçülen SINDR değerinde, "
-            f"{t(cp.CAL_WINDOW_DB, 1)} dB'lik pencere içinde karşılaştırılır"
+            "ayarlanır. Aynı hedef için yapılan tasarımların ölçülen SINDR değerleri ayarlamanın "
+            f"{t(cp.CAL_WINDOW_DB, 1)} dB'lik penceresi içinde eşittir"
         )
         if c["over"]:
-            text += f"; {c['n']} noktanın {c['over']} tanesi hedefini bundan fazla aşıyor"
+            which = ", ".join(f"{d}: {k}" for d, k in c["over"].items())
+            text += f"; {c['n']} noktanın {sum(c['over'].values())} tanesi hedefini bundan fazla aşıyor ({which})"
         text += (
             f". Ayar ölçümünde en küçük SINDR ile hedef arasındaki fark {t(c['below'], 2, True)} ile "
-            f"{t(c['above'], 2, True)} dB arasında ({c['n']} nokta, DC sınırlılar dahil). Bu kadarlık bir "
-            f"SINDR farkının yol açacağı aydınlatma farkı ayırt edilemez. Nokta başına tasarım sayısı: "
-            f"{rng((n[0], n[-1]), 0)}."
+            f"{t(c['above'], 2, True)} dB arasında ({c['n']} nokta{', DC sınırlılar dahil' if c['capped'] else ''}). "
+            "Aynı hedefteki bir karşılaştırmada pencere içindeki bir SINDR farkının yol açacağı aydınlatma farkı "
+            "ayırt edilemez"
         )
+        if worth["sindr"] is not None:
+            text += f" (bu cephelerde en çok {up(worth['sindr'])} dB)"
+        text += (
+            "; hedefini bundan fazla aşan nokta başka bir SINDR değerindedir." if c["over"] else "."
+        )
+        if fronts:
+            text += (
+                " Cepheler ise hedefte değil, ulaşılan eşit hızda karşılaştırılır; hedefini aşan nokta kendi "
+                "cephesi boyunca kayar."
+            )
+        if worth["evm"] is not None:
+            text += (
+                f" EVM kuralının bağladığı yerde ayarlama kuralın en çok %{100 * study.EVM_CLOSE:g} altında "
+                f"bitebilir; bunun karşılığı bu cephelerde en çok {up(worth['evm'])} dB aydınlatmadır ve tasarımlar "
+                "arasında bu büyüklükteki farklar ayırt edilemez."
+            )
+        text += f" Nokta başına tasarım sayısı: {rng((n[0], n[-1]), 0)}."
         if c["block"] is not None:
             text += (
-                " D2 ve D3 için gösterilen değerler daha kısa bir bloktandır; oradaki en küçük SINDR "
-                f"ayarlanandan {up(c['block'])} dB'ye kadar farklı."
+                " D2 ve D3 için darbe biçimlendirmeden sonra gösterilen değerler daha kısa bir bloktandır; "
+                f"oradaki en küçük SINDR ayarlanandan {up(c['block'])} dB'ye kadar farklı."
             )
         out.append(text)
+    if c["outside"]:
+        out.append(
+            f"- Ayarlama penceresinin dışında biten tasarım: {c['n']} noktanın {c['outside']} tanesi. Oralarda aynı "
+            "türden daha iyi bir tasarım bulunabilir."
+        )
+    if c["taken"]:
+        out.append(
+            f"- D2, D3'ün adaylarından biridir; {c['d3']} D3 noktasının {c['taken']} tanesi aynı noktanın D2 "
+            "tasarımıdır."
+        )
     if c["short"]:
         parts = "; ".join(f"{tr_design(d)}: {n}" for d, n in c["short"].items())
         out.append(
-            f"- Darbe biçimlendirmeden sonra SINDR hedefini tutan tasarımı olmayan hedef sayısı. {parts}."
+            "- Darbe biçimlendirmeden sonra SINDR hedefini tutan tasarımı bütçe içinde bulunmayan hedef sayısı. "
+            f"{parts}."
+        )
+    if c["silent"]:
+        parts = "; ".join(f"{tr_design(d)}: {n}" for d, n in c["silent"].items())
+        out.append(
+            "- Kendi simge hızı modelinin koşullarını bile tutan tasarımı bulunmayan hedef sayısı. "
+            f"{parts}."
         )
     if c["lowered"]:
         parts = "; ".join(
@@ -207,11 +270,21 @@ def calibration_notes(r: cp.Results, cases) -> list[str]:
             + ", ".join(f"{t(g)} dB ({f'{factor:g}'.replace('.', ',')})" for g, factor in points)
             for (case, name), points in cp.by_front(c["lowered"]).items()
         )
+        text = (
+            "- İzin verilen genlikte bütçe içinde kabul edilebilir D4 tasarımı bulunmayan, daha düşük genlikte "
+            f"saklanan noktalar (hedef, parantezde genliğin payı). {parts}."
+        )
+        if step := cp.step_db(c["lowered"]):
+            text += (
+                f" Denenen bir üst genlik çıkış gücünde {rng(step)} dB yukarıdadır; D4 orada ancak bu adım kadar "
+                "çözünürlükle bilinir."
+            )
+        out.append(text)
+    if c["loose"]:
         out.append(
-            "- D4'ün izin verilen genlikte tasarımı olmayan, daha düşük genlikte bulunan noktaları (hedef, "
-            f"parantezde genliğin payı). {parts}. "
-            "Genlik adımı yaklaşık 0,9 dB'dir; böyle bir nokta, daha ince bir aramanın bulacağının en çok "
-            "o kadar altında olabilir."
+            f"- {c['d4']} D4 noktasının {c['loose']} tanesinde blok çözücüsü bir blokta kendi nişanını ya da sınırını "
+            "tutturamadı. Bunlar ayarlamanın düğmeleridir, koşul değildir; noktalar ölçülen değerleriyle kabul "
+            "edilebilir."
         )
     return out
 
@@ -331,6 +404,7 @@ def _linear_notes(r: cp.Results, lim: dict, cases: list, lowmid: float) -> list[
         return text + (", DC sınırı altında" if key.endswith(", DC cap") else "")
 
     others = {k: v for k, v in chk["d3_by_group"].items() if k != "emission limit"}
+    own = cp.calibration_facts(r, cases, capped=False)
     bounds = r.cases(cp.LIMITED, "D1g - D2")
     small = lowmid < 0.05
     head = (
@@ -352,6 +426,12 @@ def _linear_notes(r: cp.Results, lim: dict, cases: list, lowmid: float) -> list[
             else ""
         )
         + "."
+        + (
+            " D2 aynı hedefte D3'ün adaylarından biridir, bu yüzden D3 orada D2'nin altında olamaz; bu durumlarda "
+            f"{own['d3']} noktanın {own['taken']} tanesinde D3, D2 tasarımının kendisidir."
+            if own["d3"]
+            else ""
+        )
         + (
             f" Bunların dışında bütün durumlarda toplam {chk['d3_below_d2_evm']} noktada D3, D2'nin altında ya "
             "da yok, ama orada EVM kuralı bağlıyor; ayarlama iki tasarıma orada farklı sınırlar verir."
@@ -398,10 +478,16 @@ def _linear_notes(r: cp.Results, lim: dict, cases: list, lowmid: float) -> list[
     return out
 
 
+def _ahead(r: cp.Results, cases) -> bool:
+    """D4 lies above D3 at every common rate of the cases, at symbol rate and after pulse shaping."""
+    labels = ("D4 - D3", "D4 - D3, shaped")
+    return min(r.need(c, x)["min"] for x in labels for c in r.cases(cases, x)) > 0
+
+
 def _envelope_notes(r: cp.Results, lim: dict, cases: list) -> list[str]:
     m = cp.MAIN
     d4, d4s, design = r.need(m, "D4 - D3"), r.need(m, "D4 - D3, shaped"), lim["p2"]["ratio_db"]
-    ahead = min(r.need(c, "D4 - D3")["min"] for c in cases) > 0
+    ahead = _ahead(r, cases)
     line = f"- Ana durumda, simge hızında D4 − D3: {three(d4, True)}."
     if abs(d4["low"] - design) < 0.05:
         line += (
@@ -539,8 +625,8 @@ def _clipping_notes(r: cp.Results) -> list[str]:
     out += [
         "- Uyarılar. " + " ".join(f"({i}) {w}" for i, w in enumerate(warn, 1)),
         "- Bakılacak yer: `RESULTS.md`, D2c için seçilen çalışma noktaları ve arama sağlığı tabloları; "
-        f"`fig_fronts_shaped.png` (içi boş işaret: sızıntı oranını ya da EVM kuralını {t(cp.ACLR_TOL_DB, 1)} "
-        "dB'den fazla kaçıran nokta).",
+        f"`fig_fronts_shaped.png` (içi boş işaret: SINDR hedefini ya da EVM kuralını kaçıran, ya da sızıntı "
+        f"oranını {t(cp.ACLR_TOL_DB, 1)} dB'den fazla kaçıran nokta).",
         "",
     ]
     return out
@@ -584,6 +670,8 @@ def _dc_notes(r: cp.Results) -> list[str]:
     if unit and s["low"] and s["middle"]:
         resized = r.need(m, "D4 - D3 resized, noise-limited, shaped")
 
+        apart = s["middle"][1] - s["middle"][0] > s["low"][1] - s["low"][0]
+
         def two(g):
             return f"{t(g['low'], 2, True)} / {t(g['middle'], 2, True)} dB"
 
@@ -594,8 +682,9 @@ def _dc_notes(r: cp.Results) -> list[str]:
             f"hız: D4 − D3 = {two(resized)}.",
             "- Birinci ölçüt yalnızca aydınlatmayı ölçekler; yeniden boyutlanmış yükselteç karşılaştırması "
             "değildir. İkincisi kullanıcıların SINDR değerini de aynı oranda ölçekler. Buradaki bağlantılar ne "
-            "yalnız gürültüyle ne yalnız girişimle sınırlı; gerçek değer ikisinin arasındadır. Hız arttıkça "
-            "ikisi ayrışıyor; yüksek hız için ne değer ne işaret veriyoruz. Bunun için yeniden boyutlanmış "
+            "yalnız gürültüyle ne yalnız girişimle sınırlı; gerçek değer ikisinin arasındadır. "
+            + ("Hız arttıkça ikisi ayrışıyor; y" if apart else "Y")
+            + "üksek hız için ne değer ne işaret veriyoruz. Bunun için yeniden boyutlanmış "
             "yükselteçlerle bir tasarım koşusu gerekir.",
         ]
     out.append(
@@ -619,7 +708,7 @@ def _limit_notes(r: cp.Results) -> list[str]:
     cells = s.get("limits_cells")
     if not cells:
         return []
-    sweep = json.loads((r.root / "data" / "limits.json").read_text())
+    sweep = r.sweep
     labels = ["sınır yokken" if a is None else f"{a:g} dB sınırında" for a in sweep["aclr_db"]]
     g = max(sweep["gamma_db"])
     d3, d4 = (s["limits"][f"{n}@{g:g}"] for n in ("D3", "D4"))
@@ -642,7 +731,7 @@ def _limit_notes(r: cp.Results) -> list[str]:
         + ", ".join(f"{x} {t(y, 2, True)} dB" for x, y in gain)
         + ".",
     ]
-    for d in ("D2", "D3"):
+    for d in ("D2", "D3", "D4"):
         row = cells[f"{d}@{g:g}"]
         lost = [x for x, c in zip(labels, row, strict=True) if c == cp.NOT_FOUND]
         none = [x for x, c in zip(labels, row, strict=True) if c == "–"]
@@ -652,13 +741,20 @@ def _limit_notes(r: cp.Results) -> list[str]:
             )
         stopped = [x for x, c in zip(labels, row, strict=True) if c == cp.NOT_ALLOWED]
         if stopped:
-            out.append(f"- {d}: {', '.join(stopped)} EVM kuralını tutan tasarım yok.")
+            out.append(f"- {d}: {', '.join(stopped)} EVM kuralını tutan tasarım bulunmadı.")
+        short = [x for x, c in zip(labels, row, strict=True) if c == cp.NOT_REACHED]
+        if short:
+            out.append(
+                f"- {d}: {', '.join(short)} yapılan tasarımların hiçbiri darbe biçimlendirmeden sonra hedefi "
+                "tutmadı."
+            )
         if lost:
             out.append(
                 f"- {d}: {', '.join(lost)} arama nokta bulamadı, ama üst sınır noktaya izin veriyor. Bu, "
                 f"{d}'nin hedefi tutamadığını göstermez."
             )
-    out += evm_notes(r, ["limit sweep"])
+    out += evm_notes(r, [cp.SWEEP])
+    out += calibration_notes(r, [cp.SWEEP], fronts=False)
     for c in r.cases(cp.FREE, "D1g - D2"):
         a, b = r.need(c, "D3 - D2"), r.need(c, "D1g - D2")
         out.append(
@@ -746,17 +842,17 @@ def _sensitivity_notes(r: cp.Results) -> list[str]:
 def _answers(r: cp.Results, cases: list, lowmid: float) -> list[str]:
     m = cp.MAIN
     bounds = r.cases(cp.LIMITED, "D1g - D2")
-    mid = r.span(bounds, "D1g - D2", "middle")[1]
+    mid, most = (r.span(bounds, "D1g - D2", k)[1] for k in ("middle", "max"))
     free = [r.need(c, "D3 - D2")["max"] for c in r.cases(cp.FREE, "D3 - D2")]
     one = (
         f"yayın sınırı altında, hesaplanan {len(cases)} durumda, düşük ve orta hızlarda en çok {up(lowmid)} "
         f"dB; sertifikalı sınıra göre orta hızda en çok {up(mid)} dB kazanılabilir"
-        f"{bound_note(r, bounds)}. Cephenin ucunda pay daha "
-        "büyük ve hız aralığının uzaması dışlanmıyor."
+        f"{bound_note(r, bounds)}. Ortak hız aralığının tamamında bu pay en çok {up(most)} dB; hız aralığının "
+        "uzaması dışlanmıyor."
     )
     if free:
         one += f" Yayın sınırı yokken D3 en çok {up(max(free))} dB kazandırıyor."
-    ahead = min(r.need(c, "D4 - D3")["min"] for c in cases) > 0
+    ahead = _ahead(r, cases)
     two = (
         "aynı donanımda ve aynı yayın sınırında, hesaplanan durumlarda "
         + ("evet" if ahead else "her hızda değil")
