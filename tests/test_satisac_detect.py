@@ -263,7 +263,10 @@ def test_bins_hold_the_frequencies_between_their_edges():
     scn = _scenario(pa.Linear())
     length = 512
     t = np.arange(length * SPS) / SPS
-    lines = {-0.625: 0, -300 / 512: 1, 5 / 512: 20, 0.625: 39, 1.0: None}  # frequency: bin
+    # frequency: bin; a bin is 16 lines wide and starts at the line 16 i - 320. The inner tones are
+    # in the lower quarter and in the upper half of a bin and on an edge between two bins.
+    lines = {-0.625: 0, -300 / 512: 1, -292 / 512: 1, 5 / 512: 20, 12 / 512: 20, 0.03125: 21}
+    lines |= {0.625: 39, 1.0: None}
     x = np.zeros((scn.n, t.size), dtype=complex)
     expected = np.zeros(detect.N_BINS)
     for level, (f, i) in enumerate(lines.items(), start=1):
@@ -272,7 +275,19 @@ def test_bins_hold_the_frequencies_between_their_edges():
             expected[i] += level**2
     d = detect.sensing_record(scn, x, scn.a_target.conj() @ x, x[:1])["directions"][0]
     np.testing.assert_allclose(d["spectrum"], expected, atol=1e-9)
-    assert d["illum_total"] - d["i_ch"] == pytest.approx(25.0)
+    assert d["illum_total"] - d["i_ch"] == pytest.approx(64.0)
+
+
+@pytest.mark.parametrize("length", [96, 512, 768, 2048])
+def test_lines_on_a_bin_edge_belong_to_the_upper_bin(length):
+    """An impulse has the same power in every line: the spectrum counts the lines of the bins."""
+    scn = _scenario(pa.Linear())
+    x = np.zeros((scn.n, length * SPS), dtype=complex)
+    x[:, 0] = length * SPS / scn.n * scn.a_target[0]
+    d = detect.sensing_record(scn, x, scn.a_target.conj() @ x, x[:1])["directions"][0]
+    expected = np.full(detect.N_BINS, length / 32)  # 1.25 length lines and one more
+    expected[-1] += 1
+    np.testing.assert_allclose(d["spectrum"], expected, rtol=1e-12)
 
 
 def test_amplifier_model_as_reference():

@@ -24,6 +24,7 @@ from ..array import element_gain
 from ..scenarios import T0_K, Payload
 
 MU_EARTH = 3.986004418e14  # m^3/s^2, gravitational parameter
+_ROUNDING = 1e-24  # share of the power of q below which an unexplained part is rounding error
 
 
 @dataclass(frozen=True)
@@ -147,7 +148,11 @@ def _shape(powers) -> np.ndarray:
 
 
 def _reference(record, direction, name, a_ref):
-    """``eta`` and the normalised binned spectra of the reference and of what it leaves of ``q``.
+    """``eta`` and the binned spectra of the reference and of what it leaves of ``q``.
+
+    The first spectrum is scaled to unit sum, the second is in units of ``I_ch``: it sums to
+    ``1 - eta``. It is taken from the stored spectrum and not from the stored ``eta``, of which a
+    record with rounded numbers keeps few digits of the difference to one.
 
     For R3n, ``p = q + w`` with the white noise ``w`` of power ``I_ch / rho``. The fit gives
     ``kappa = eta = rho / (1 + rho)`` and leaves ``e = (1 - eta) q - eta w``: of the power
@@ -161,25 +166,38 @@ def _reference(record, direction, name, a_ref):
         rho = np.asarray(reference_snr(record, direction, a_ref))
         r = rho[..., None]
         white = np.full_like(q, 1.0 / q.size)
-        return rho / (1.0 + rho), (r * q + white) / (1.0 + r), (q + r * white) / (1.0 + r)
+        return rho / (1.0 + rho), (r * q + white) / (1.0 + r), (q + r * white) / (1.0 + r) ** 2
     ref = d["references"][name]
-    return ref["eta"], _shape(ref["explained"]), _shape(ref["unexplained"])
+    left = np.asarray(ref["unexplained"], dtype=float) / d["i_ch"]
+    if left.sum() <= _ROUNDING:
+        left = np.zeros_like(left)
+    return ref["eta"], _shape(ref["explained"]), left
 
 
 def unexplained_overlap(record, direction: int, detector: str, canceller: str, a_ref=0.0):
     """``(1 - eta(p_c)) xi``: what the canceller leaves, as the correlator sees it.
 
     ``xi = R_s integral S_p S_e df / (P_p P_e)`` between the detector reference ``p`` and the
-    residual ``e`` of the canceller reference. If both are the same stored reference, this is the
-    stored ``xi`` of the block; for every other pair it follows from the binned spectra.
+    residual ``e`` of the canceller reference, from the binned spectra for every pair. It holds
+    for cells more than about five symbols or a few Doppler cells away from the direct path.
+
+    The overlap stored with a reference, :func:`stored_overlap`, is not used: it is the mean over
+    all delays of the block, those near the direct path included, and so it is too large where the
+    residual is correlated with the reference at short delays.
     """
-    eta, _, e = _reference(record, direction, canceller, a_ref)
-    if detector == canceller and detector not in ("R3", "R3n"):
-        xi = record["directions"][direction]["references"][detector]["xi"]
-    else:
-        p = _reference(record, direction, detector, a_ref)[1]
-        xi = np.sum(p * e, axis=-1) / _bin_width(record)
-    return (1.0 - eta) * xi
+    p = _reference(record, direction, detector, a_ref)[1]
+    e = _reference(record, direction, canceller, a_ref)[2]
+    return np.sum(p * e, axis=-1) / _bin_width(record)
+
+
+def stored_overlap(record, direction: int, reference: str) -> float:
+    """Overlap ``xi`` of a stored reference with its own residual, from unsmoothed periodograms.
+
+    A diagnostic: see :func:`satisac.detect.split`. Where it exceeds the overlap of the binned
+    spectra by more than its scatter, the residual is correlated with the reference at short
+    delays. It is 0 if the reference explains the waveform up to rounding errors.
+    """
+    return record["directions"][direction]["references"][reference]["xi"]
 
 
 # ---- detection signal-to-noise ratio
@@ -212,6 +230,14 @@ def gamma(
     ``p`` is the detector reference, ``p_c`` the canceller reference; ``xi'`` is taken between
     ``p`` and its own unexplained part. For the mixed receiver the canceller is ``"R3n"`` and the
     detector ``"R1u"`` or ``"R1s"``.
+
+    The ratio holds for cells more than about five symbols or a few Doppler cells away from the
+    direct path and from strong stationary clutter; closer in, the residual is not spread evenly.
+
+    The third term of the denominator is a check quantity. At the delay of the echo ``p`` and its
+    unexplained part are aligned, and the term is exact only if that part is Gaussian and
+    independent of ``p``. For other signals it can be wrong by more than a factor of ten. It is
+    negligible at the echo levels of the study, and no result relies on it.
     """
     i_ch = record["directions"][direction]["i_ch"]
     own = unexplained_overlap(record, direction, detector, detector, terms.a_ref)
@@ -317,7 +343,8 @@ def smallest_cross_section(
 
     ``terms`` holds one :class:`LinkTerms` per sensing direction, computed for 1 m^2; ``R_r`` and
     the losses are part of them. Solves the formula of :func:`gamma` for ``a_e``. The result is
-    infinite if the unexplained part of the echo itself keeps the ratio below ``required``.
+    infinite if the unexplained part of the echo itself keeps the ratio below ``required``; this
+    rests on the third term of the denominator, which is a check quantity only.
     """
     out = 0.0
     for t, term in _per_direction(record, terms):
@@ -348,8 +375,11 @@ def doppler_rate_limit(payload: Payload, slant_range_m: float, baseline_m: float
 
     A satellite that passes at the distance ``R`` with the speed ``v`` has the Doppler rate
     ``v^2 / (R lambda)``. The direct path removes the common part; between two ground points whose
-    distances to the satellite differ by ``b`` at most ``v^2 b / (R^2 lambda)`` is left, and the
-    baseline is used for ``b``. ``v`` is the speed on a circular orbit; the rotation of the Earth
+    distances to the satellite differ by ``b`` about ``v^2 b / (R^2 lambda)`` is left, and the
+    baseline is used for ``b``. Off nadir the rate can be higher: over a flat Earth, for an
+    along-track baseline seen at the angle ``theta`` from nadir, it is ``3 cos^2(theta)
+    sin(theta)`` times this value, at most ``2 / sqrt(3) = 1.155`` (at 35 degrees), which makes
+    the time up to 7 % shorter. ``v`` is the speed on a circular orbit; the rotation of the Earth
     and any motion of the target are ignored, and the residual rate is not compensated.
     """
     v2 = MU_EARTH / (link.R_EARTH + payload.altitude_m)

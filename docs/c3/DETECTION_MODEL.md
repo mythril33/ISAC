@@ -1,9 +1,20 @@
 # C3 detection model: specification
 
-Version 0.1, 22 December 2026. Decision record: DEC-35 (and DEC-32, K2: a detection model is
-added to the simulation). This file is the specification the code is written against. Status
-of every number in it: computed by prototypes of design agents unless marked otherwise; none
-is a result of the study yet.
+Version 0.2, 22 December 2026. Decision records: DEC-35 and DEC-37 (and DEC-32, K2: a detection
+model is added to the simulation). This file is the specification the code is written against.
+Status of every number in it: computed by prototypes of design agents unless marked otherwise;
+none is a result of the study yet.
+
+Changes from version 0.1 (DEC-37, items 4 to 6):
+
+- The signal-to-noise ratio of the recorded reference is `rho_r = a_ref I_ch / (1 + rolloff)`,
+  the ratio in the occupied band (Sections 4 and 5). Version 0.1 left out the factor.
+- The overlap `xi` is taken from the binned spectra for every pair of references. The value of
+  the unsmoothed periodograms, stored with each reference, is a diagnostic (Section 5).
+- Section 5 states for which delay and Doppler cells the formula holds.
+- The third term of the denominator of `Gamma` is a check quantity (Section 5).
+- The residual Doppler rate off nadir is stated (Section 6), and the verification steps 9, 11
+  and 12 follow these changes (Section 8).
 
 ## 1. Purpose and the one thing it adds
 
@@ -82,7 +93,7 @@ References:
 | R1x | `a^H x(t)`, the amplifier inputs towards the target, clipping included | the transmitter's digital signal |
 | R2 | `a^H A_model(x(t))` with an amplifier model that may be wrong | R1x and an amplifier model |
 | R3 | `q` itself | everything (not realisable; the matched bound) |
-| R3n | `q` plus white noise, reference signal-to-noise ratio `rho_r = a_ref I_ch` | nothing; a reference antenna |
+| R3n | `q` plus white noise, reference signal-to-noise ratio `rho_r = a_ref I_ch / (1 + rolloff)` in the occupied band | nothing; a reference antenna |
 
 For a constant-envelope design the waveform is no linear function of the data; what R1u leaves
 unexplained there is mainly the symbol-level design, not amplifier distortion, and it is not
@@ -96,14 +107,34 @@ called distortion.
 - numerator: matched-filter value times the loss of coherent gain;
 - second term of the denominator: the floor left by the part of the direct path (and clutter)
   that the canceller reference does not explain; it is spread over all delay and Doppler cells
-  and Doppler filtering does not remove it; `xi` is taken between `p` and the residual of the
-  canceller;
-- third term: the unexplained part of the echo itself; kept for checks, negligible at the
-  echo levels of the study.
+  and Doppler filtering does not remove it, away from the direct path (see below); `xi` is
+  taken between `p` and the residual of the canceller;
+- third term: the unexplained part of the echo itself, `xi'` between `p` and its own residual.
+  It is a check quantity. At the delay of the echo the two are aligned, and the term is exact
+  only for a residual that is Gaussian and independent of the reference; for
+  other signals, clipped and constant-envelope ones among them, it can be wrong by more than a
+  factor of ten. It is negligible at the echo levels of the study, and no result relies on it.
 
-Recorded reference R3n: `eta = rho_r / (1 + rho_r)` for detector and canceller; `xi` for the
-residual, which consists of the filtered reference noise and a share of `q`. Without direct
-path its loss is `1 + 1 / rho_r`.
+Overlap. `xi` is computed from the binned spectra for every pair of detector and canceller
+reference, also when both are the same. The value of the unsmoothed periodograms of a block,
+which is stored with every reference, equals the mean correlator output over all delays of the
+block. It includes the delays next to the direct path, where the residual can still be
+correlated with the reference, and is then too large for a target. In one simulated
+constant-envelope waveform with the reference R1x it was 0.85, the binned value 0.74 and the
+value at the delays of a target 0.74. The stored value is a diagnostic of this correlation and
+does not enter `Gamma`.
+
+Where the formula holds. The tested cell is more than about five symbols, or a few Doppler
+cells, away from the direct path and from every strong stationary clutter path. Five symbols
+are a path difference of about 100 m in S band and 20 m in Ku band. Closer in and at zero
+Doppler the residual is not spread evenly: it leaves a peak that grows with `T` relative to the
+floor, and a canceller with several delay taps would be needed there.
+
+Recorded reference R3n: `a_ref I_ch` is the ratio to the noise of one symbol rate. The recording
+is filtered over the occupied band and collects `1 + rolloff` times that noise, so that
+`rho_r = a_ref I_ch / (1 + rolloff)`. Then `eta = rho_r / (1 + rho_r)` for detector and
+canceller; `xi` for the residual, which consists of the filtered reference noise and a share of
+`q`. Without direct path its loss is `1 + 1 / rho_r`.
 
 Limits that are tests (Section 8): R3 gives `Gamma = a_e T I_ch`; a strong direct path makes
 `Gamma` independent of illumination, `(a_e T / (a_d (1 + chi))) * eta(p) / ((1 - eta(p_c)) xi)`.
@@ -130,7 +161,9 @@ a test).
   a noisy recorded direct path), per frequency `nu` in the channel:
   `G = [S_L + mu^2 S_D rho / (1 + rho)] (1 + rho_0) / (1 + rho_0 + rho_1)`, with `S_L` the
   spectrum of the explained and `S_D` of the unexplained part of `q`, `rho_0` and `rho_1` the
-  ratios of `S_D` to noise in the reference and the echo antenna, `rho = rho_0 + rho_1`,
+  ratios of `S_D` to noise in the reference and the echo antenna, `rho = rho_0 + rho_1`
+  (ratios of densities per symbol rate at one frequency, `a_ref S_D` and `a_d S_D`, which need
+  no factor `1 + rolloff`),
   `mu^2 = 1` for a co-located receiver; `Gamma_level = (a_e T / R_s) * integral G dnu` in the
   normalisation above. It is used only after the discretised Fisher-matrix check of Section 8
   passes, and it is called a level, not a bound, for clipped and constant-envelope signals
@@ -138,7 +171,9 @@ a test).
 - Smallest detectable cross section at given `R_r`, `T`, losses.
 - Limits on the coherent interval from range walk and residual Doppler rate, printed with
   every budget table (design value: 38 ms at 20 MHz and 8 ms at 100 MHz for 400 m/s without
-  motion compensation; to be recomputed).
+  motion compensation; to be recomputed). The residual Doppler rate is about
+  `v^2 b / (R^2 lambda)` for a baseline `b`; off nadir, over a flat Earth, it is up to
+  `2 / sqrt(3) = 1.155` times this value, which shortens the time by up to 7 %.
 
 ## 7. Code structure
 
@@ -181,14 +216,15 @@ records must stay outside the hashed part.
 9. Monte Carlo of the full receiver (direct path, noise, delayed echo, least-squares
    canceller, correlator) against the formula, for a linear, a clipped and a constant-envelope
    waveform, with R1u, R1x and R3n. Tolerance from the scatter of noise-only runs, fixed
-   before the comparison.
+   before the comparison. Also a constant-envelope waveform with R1x at a direct path of 33 dB
+   per symbol: the formula agrees with the binned overlap and not with the stored one.
 10. Detection probability: `Gamma = 0` gives `P_d = P_fa`; the two required values of
     Section 5; a Monte Carlo at `P_fa = 1e-3`.
-11. R3n with `rho_r` to infinity tends to R3; without direct path its loss is `1 + 1 / rho_r`;
-    at `rho_r = 1` the loss is 3.01 dB.
+11. R3n, with `rho_r` in the occupied band: with `rho_r` to infinity it tends to R3; without
+    direct path its loss is `1 + 1 / rho_r`; at `rho_r = 1` the loss is 3.01 dB.
 12. Second-order level: for white spectra and no reference antenna its first term equals the
-    known-waveform formula; it is never below the simulated receiver; discretised
-    Fisher-matrix check.
+    known-waveform formula; it is never below the simulated receiver, nor below the formula
+    with binned overlaps for any receiver it covers; discretised Fisher-matrix check.
 13. The sensing record does not change any existing number of a record (regression on stored
     keys), and `I_ch <= ` total illumination.
 
@@ -231,6 +267,8 @@ The statement is the map.
 ## 11. Limits of the model
 
 - The floor depends on `G_d`, clutter and the canceller reference, all assumptions.
+- The formula describes cells more than about five symbols or a few Doppler cells away from the
+  direct path and from strong stationary clutter (Section 5).
 - R1u and R1s need the users' data from the network: a cooperating receiver, not a passive
   one.
 - Single carrier with Gaussian symbols; the 3GPP downlink is CP-OFDM.

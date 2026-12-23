@@ -28,6 +28,19 @@ def _in_band(n: int, sps: float, rolloff: float):
     return f, np.abs(f) <= (1.0 + rolloff) / 2
 
 
+def _bins(n: int, sps: float, rolloff: float, n_bins: int) -> np.ndarray:
+    """Bin of every in-band line of ``n`` samples, in the order of :func:`_lines`.
+
+    Line ``k`` is at ``k sps / n`` symbol rates. With integer ``k`` a line on the edge between two
+    bins is recognised exactly; it belongs to the upper bin. The upper band edge belongs to the
+    last bin.
+    """
+    _, keep = _in_band(n, sps, rolloff)
+    line = np.fft.ifftshift(np.arange(n) - n // 2)[keep]
+    band = (1.0 + rolloff) * n / sps  # width of the occupied band in lines
+    return np.clip((2 * line + band) * n_bins // (2 * band), 0, n_bins - 1).astype(int)
+
+
 def in_channel(wave: np.ndarray, sps: float, rolloff: float) -> np.ndarray:
     """Rows of ``wave`` after an ideal filter over the occupied band.
 
@@ -88,8 +101,14 @@ def split(q: np.ndarray, p: np.ndarray, sps: float) -> Split:
       integrals. It is 1 if both spectra are flat over one symbol rate. The densities are the
       periodograms of the block, without smoothing: ``xi`` is then exactly the mean over all
       circular delays of ``|<p(t - tau), e(t)>|^2``, multiplied by the number of symbols and
-      divided by ``|p|^2 |e|^2``, which is what a correlator with the reference ``p`` sees of
-      ``e``. If ``q`` is explained up to rounding errors, ``xi`` is undefined and returned as 0.
+      divided by ``|p|^2 |e|^2``. If ``q`` is explained up to rounding errors, ``xi`` is undefined
+      and returned as 0.
+
+    The mean over all delays is a diagnostic of the block. It is not what a correlator sees at the
+    delay of a target: the mean includes the delays within a few symbols of zero, at which ``e``
+    can still be correlated with ``p`` (constant-envelope signals and their amplifier inputs),
+    and it scatters from block to block. The detection formula takes the overlap from binned
+    spectra instead (:func:`satisac.post.detection.unexplained_overlap`).
     """
     n = q.shape[-1]
     return _split_lines(np.fft.fft(q) / n, np.fft.fft(p) / n, n / sps)[0]
@@ -132,7 +151,8 @@ def sensing_record(
     - ``"illum_total"``: mean ``|f|^2``, all frequencies;
     - ``"i_ch"``: mean ``|q|^2``, the in-channel illumination;
     - ``"spectrum"``: power of ``q`` in each bin; the bins sum to ``i_ch``;
-    - ``"references"``: for every reference ``"eta"`` and ``"xi"`` (:func:`split`) and the binned
+    - ``"references"``: for every reference ``"eta"`` and ``"xi"`` (:func:`split`; ``"xi"`` is a
+      diagnostic of the block and does not enter the detection formula) and the binned
       powers ``"explained"`` (of ``kappa p``) and ``"unexplained"`` (of ``e``). Their sums are
       ``eta i_ch`` and ``(1 - eta) i_ch``. In a single bin the two need not add up to
       ``"spectrum"``: ``e`` and ``p`` are orthogonal over the whole band, not in every bin.
@@ -153,9 +173,8 @@ def sensing_record(
     (streams) / (occupied band times ``n_symbols``) of what is unexplained.
     """
     a = scn.a_target.conj()
-    freq, keep = _in_band(x_t.shape[-1], sps, rolloff)
     width = 1.0 + rolloff
-    bins = np.clip(((freq[keep] / width + 0.5) * n_bins).astype(int), 0, n_bins - 1)
+    bins = _bins(x_t.shape[-1], sps, rolloff, n_bins)
     n_symbols = x_t.shape[-1] / sps
 
     def binned(lines):

@@ -112,6 +112,37 @@ def test_link_terms_against_the_link_module(key):
     assert near.a_e == pytest.approx(1e4 * terms.a_e, rel=1e-12) and near.a_d == terms.a_d
 
 
+def test_losses_lower_the_echo_the_direct_path_and_the_recording():
+    payload, u = scenarios.S8, np.array([0.2, -0.25])
+    r_t = float(link.slant_range(payload.altitude_m, link.nadir_angle(u)))
+    rx = dataclasses.replace(det.S_BAND_RECEIVER, direct_gain_dbi=-10.0, reference_gain_dbi=7.0)
+    lossy = det.link_terms(payload, dataclasses.replace(rx, losses_db=2.0), u, 5e3)
+    for got, gain_dbi in ((lossy.a_d, -10.0), (lossy.a_ref, 7.0)):
+        expected = link.element_snr(
+            payload.p_sat_w,
+            float(element_gain(u)),
+            r_t,
+            payload.wavelength,
+            link.undb(gain_dbi),
+            rx.t_sys_k,
+            payload.symbol_rate_hz,
+            link.undb(2.0),
+        )
+        assert got == pytest.approx(float(expected), rel=1e-12)
+    clear = det.link_terms(payload, rx, u, 5e3)
+    for name in ("a_e", "a_d", "a_ref"):
+        assert getattr(clear, name) == pytest.approx(10**0.2 * getattr(lossy, name), rel=1e-12)
+
+
+def test_receiver_constants_follow_from_their_description():
+    rx = det.S_BAND_RECEIVER
+    # 12 x 12 elements half a wavelength apart: 36 square wavelengths, aperture efficiency 0.6;
+    # the specification gives the gain to a tenth of a decibel
+    assert rx.gain_dbi == pytest.approx(10 * np.log10(4 * np.pi * 36 * 0.6), abs=0.05)
+    assert rx.t_sys_k == pytest.approx(290.0 * 10**0.3, rel=1e-12)  # 3 dB, antenna at 290 K
+    assert (rx.direct_gain_dbi, rx.reference_gain_dbi, rx.losses_db) == (0.0, None, 0.0)
+
+
 def test_direct_path_is_the_signal_of_a_user_terminal():
     """The dish of the Ku band pointed at the satellite: the user gain per symbol of the study."""
     payload, terminal, _ = scenarios.REFERENCE["k8_vsat"]
@@ -146,6 +177,18 @@ def test_matched_receiver_and_the_bound_it_sets(waveforms):
                     assert det.gamma(rec, t, detector, canceller, TERMS, 0.1) <= same
 
 
+def test_detection_loss_is_the_distance_to_the_matched_bound(waveforms):
+    """With clutter; the echo itself is negligible (5e-8 of the noise per symbol)."""
+    for rec, _ in waveforms.values():
+        matched = TERMS.a_e * 0.1 * rec["directions"][0]["i_ch"]
+        for pair in (("R1u", "R1u"), ("R1x", "R3n"), ("R3n", "R3n")):
+            losses = [det.detection_loss_db(rec, 0, *pair, TERMS, chi) for chi in (0.0, 2.0)]
+            for loss, chi in zip(losses, (0.0, 2.0), strict=True):
+                ratio = det.gamma(rec, 0, *pair, TERMS, 0.1, chi)
+                assert loss == pytest.approx(10 * np.log10(matched / ratio), abs=1e-6)
+            assert losses[1] > losses[0]
+
+
 def test_the_smallest_ratio_is_taken_over_the_directions(waveforms):
     rec, _ = waveforms["linear"]
     terms = [TERMS, dataclasses.replace(TERMS, a_e=2.0, a_d=0.5)]
@@ -178,9 +221,17 @@ def test_strong_direct_path_cancels_the_illumination(waveforms):
         louder = {**rec, "directions": [_scaled(d, 7.0) for d in rec["directions"]]}
         ref = rec["directions"][0]["references"]["R1u"]
         limit = strong.a_e * t_int / (strong.a_d * (1 + chi))
-        limit *= ref["eta"] / ((1 - ref["eta"]) * ref["xi"])
+        limit *= ref["eta"] / _floor_per_direct(rec, "R1u")
         for r in (rec, louder):
             assert det.gamma(r, 0, "R1u", "R1u", strong, t_int, chi) == pytest.approx(limit, 1e-6)
+
+
+def _floor_per_direct(rec, name):
+    """``(1 - eta) xi`` of a stored reference in the first direction, from its binned spectra."""
+    d = rec["directions"][0]
+    p, e = (np.array(d["references"][name][part]) for part in ("explained", "unexplained"))
+    width = 1.25 / detect.N_BINS  # symbol rates
+    return np.sum(p * e) / p.sum() / d["i_ch"] / width
 
 
 def _scaled(direction, factor):
@@ -224,6 +275,25 @@ def test_recorded_reference_limits(waveforms):
         none = dataclasses.replace(TERMS, a_ref=0.0)
         assert det.gamma(rec, 0, "R3n", "R3n", none, 0.1) == 0.0
         assert det.coherence(rec, 0, "R3n", 0.0) == 0.0
+
+
+def test_overlap_comes_from_the_binned_spectra_for_every_pair(waveforms):
+    for rec, _ in waveforms.values():
+        d = rec["directions"][0]
+        for name in STORED:
+            ref = d["references"][name]
+            assert det.stored_overlap(rec, 0, name) == ref["xi"]
+            if name == "R2":  # exact: nothing is left
+                assert ref["xi"] == 0.0 and det.unexplained_overlap(rec, 0, name, name) == 0.0
+                assert det.critical_direct_level(rec, 0, name, name) == np.inf
+                continue
+            got = det.unexplained_overlap(rec, 0, name, name)
+            assert got == pytest.approx(_floor_per_direct(rec, name), rel=1e-12)
+            # the diagnostic does not enter, nor does the rounding of a stored eta near one
+            changed = {**ref, "xi": 9.0, "eta": round(ref["eta"], 4)}
+            other = {**d, "references": {**d["references"], name: changed}}
+            other = {**rec, "directions": [other]}
+            assert det.unexplained_overlap(other, 0, name, name) == got
 
 
 def test_residual_of_a_recorded_reference_has_the_stated_spectrum():
@@ -351,6 +421,27 @@ def test_full_receiver_against_the_formula(waveforms, name, direct, recorded):
             assert simulated < level * 10 ** (tolerance / 10)
 
 
+def test_strong_direct_path_with_a_residual_correlated_at_short_delays(waveforms):
+    """Step 9 at 33 dB of direct path: constant envelope, amplifier inputs as the reference.
+
+    What the inputs leave is correlated with them within a few symbols of zero delay. The stored
+    overlap averages over these delays too; the target is at least 16 symbols away. The tolerance
+    is that of step 9 with the term for binned spectra.
+    """
+    rec, lines = waveforms["constant envelope"]
+    d, matched, direct = rec["directions"][0], 50.0, 10**3.3
+    pair = ("R1x", "R1x")
+    terms = det.LinkTerms(matched / d["i_ch"], direct / d["i_ch"], 0.0, 1e9)
+    z0, z1 = _receiver_outputs(lines, [pair], terms.a_d, 0.0, terms.a_e, TRIALS, 22)[pair]
+    simulated = np.abs(np.mean(z1)) ** 2 / np.mean(np.abs(z0) ** 2)
+    binned = det.gamma(rec, 0, *pair, terms, 1.0)
+    ref = d["references"]["R1x"]
+    stored = matched * ref["eta"] / (1.0 + direct * (1.0 - ref["eta"]) * ref["xi"])
+    tolerance = _tolerance_db(binned, True)
+    assert abs(10 * np.log10(simulated / binned)) < tolerance
+    assert 10 * np.log10(simulated / stored) > tolerance
+
+
 # ---- step 10: detection probability
 
 
@@ -455,11 +546,9 @@ def test_level_is_the_fisher_information_of_the_echo_amplitude(a_ref, a_d):
 def test_level_is_not_below_the_formula_of_any_receiver_it_covers(waveforms):
     """Receivers with the data, a noisy recording, or both, over 60 dB of direct path.
 
-    With binned spectra throughout this is a Cauchy-Schwarz inequality. The stored overlap of R1u
-    is that of one block and scatters around the binned one by about the inverse square root of
-    the number of independent spectral lines, 1.25 symbols: 2 % here, SIGMAS times that allowed.
+    With binned spectra this is a Cauchy-Schwarz inequality; it holds up to rounding errors.
     """
-    slack = 1.0 + SIGMAS / np.sqrt(1.25 * LENGTH)
+    slack = 1.0 + 1e-9
     levels = 10.0 ** np.arange(-3.0, 3.1, 0.5)
     for rec, _ in waveforms.values():
         i_ch = rec["directions"][0]["i_ch"]
@@ -530,11 +619,16 @@ def test_cache_key_skips_the_post_processing_only(tmp_path):
         with (copy / "post" / name).open("a") as f:
             f.write("# changed\n")
     assert code_hash(copy) == before
-    for name in ("detect.py", "designs/backoff.py"):
-        with (copy / name).open("a") as f:
+    hashed = [p for p in sorted(copy.rglob("*.py")) if p.relative_to(copy).parts[0] != "post"]
+    names = {p.relative_to(copy).as_posix() for p in hashed}
+    assert {"pa.py", "detect.py", "designs/backoff.py"} <= names and len(names) > 10
+    # every source file counts, and so does a new one, even with "post" in its path further down
+    for path in (*hashed, copy / "designs" / "post" / "new.py", copy / "post_new.py"):
+        path.parent.mkdir(exist_ok=True)
+        with path.open("a") as f:
             f.write("# changed\n")
         after = code_hash(copy)
-        assert after != before
+        assert after != before, path
         before = after
 
 
