@@ -1,0 +1,187 @@
+1
+00:00:00,600 --> 00:00:07,100
+A short tour of the thesis: the idea, the problem and what will be tested.
+
+2
+00:00:08,400 --> 00:00:15,148
+Some satellites fly only a few hundred kilometres up. This is low Earth orbit, or LEO.
+
+3
+00:00:15,148 --> 00:00:20,994
+From there, a satellite can send data straight to devices on the ground.
+
+4
+00:00:20,994 --> 00:00:26,968
+The question: can the same radio signal also be used to observe something?
+
+5
+00:00:28,268 --> 00:00:34,565
+The satellite antenna is a grid of small antennas: 8 × 8 = 64 in the main case.
+
+6
+00:00:34,565 --> 00:00:41,184
+To form one beam, each sends the same wave with its own small time shift: its phase.
+
+7
+00:00:41,184 --> 00:00:47,803
+The waves add up in one direction and largely cancel in others. This is beamforming.
+
+8
+00:00:47,803 --> 00:00:52,745
+Change the phases and the beam turns, with no moving part.
+
+9
+00:00:54,045 --> 00:00:58,045
+Job one: carry data to the users.
+
+10
+00:00:58,045 --> 00:01:03,052
+Job two: illuminate a target. It reflects a very weak echo.
+
+11
+00:01:03,052 --> 00:01:09,477
+A separate receiver on the ground listens for the echo. This is bistatic sensing.
+
+12
+00:01:09,477 --> 00:01:15,258
+The combined idea is called ISAC: integrated sensing and communication.
+
+13
+00:01:15,258 --> 00:01:21,555
+Power sent to the target is not sent to the users. That is the basic trade-off.
+
+14
+00:01:22,855 --> 00:01:27,539
+Every small antenna is fed by its own power amplifier.
+
+15
+00:01:27,539 --> 00:01:33,965
+Push the input harder and the output follows, but only up to a limit: saturation.
+
+16
+00:01:33,965 --> 00:01:38,971
+Near that limit the peaks get squashed. This is distortion.
+
+17
+00:01:38,971 --> 00:01:45,848
+The study describes this with a common model curve, the Rapp model. It is an assumption.
+
+18
+00:01:47,148 --> 00:01:53,961
+Not all distortion stays in your own frequency channel. Some spills into the next ones.
+
+19
+00:01:53,961 --> 00:02:00,903
+A radio standard caps it: a neighbour gets at most 1/250 of your power (24 dB, decibels).
+
+20
+00:02:00,903 --> 00:02:06,748
+So an amplifier may only be driven until its leakage reaches that limit.
+
+21
+00:02:08,048 --> 00:02:13,700
+Tall peaks hit the ceiling first. Three kinds of signal are compared.
+
+22
+00:02:13,700 --> 00:02:19,029
+Gaussian-like, the usual noise-like signal: rare but tall peaks.
+
+23
+00:02:19,029 --> 00:02:25,584
+Clipped and filtered: the peaks are cut on purpose, at the price of signal quality.
+
+24
+00:02:25,584 --> 00:02:32,397
+Constant envelope: symbols differ only in phase. Smoothing the signal adds some ripple.
+
+25
+00:02:33,697 --> 00:02:39,542
+How much power may each signal use while staying inside the 24 dB limit?
+
+26
+00:02:39,542 --> 00:02:45,710
+Gaussian-like: 3.5 dB below saturation. Constant envelope: only 1.5 dB below.
+
+27
+00:02:45,710 --> 00:02:52,071
+Constant envelope gets about 2 dB, or 60 %, more power. Simulated, not measured.
+
+28
+00:02:53,371 --> 00:03:00,313
+For the whole 64-antenna satellite serving four users, the simulation maps the trade-off.
+
+29
+00:03:00,313 --> 00:03:06,352
+The higher the rate every user gets, the less power is left for the target.
+
+30
+00:03:06,352 --> 00:03:13,100
+Constant envelope and very hard clipping both stay well above the plain (grey) design.
+
+31
+00:03:13,100 --> 00:03:19,848
+Those two are close. Here, teaching the grey design about distortion adds very little.
+
+32
+00:03:19,848 --> 00:03:26,532
+Dotted: upper bounds from ideal amplifiers with a power cap. Clipping is not covered.
+
+33
+00:03:26,532 --> 00:03:33,668
+But with a tight cap on the electrical power of those amplifiers, that advantage disappears.
+
+34
+00:03:33,668 --> 00:03:39,706
+Preliminary: one user layout, one random run, and a model of the amplifier.
+
+35
+00:03:41,006 --> 00:03:47,755
+Simulation is not proof. The plan is to check that power gap on a small lab amplifier.
+
+36
+00:03:47,755 --> 00:03:54,245
+A software-defined radio plays the three signals into one amplifier, all by cable.
+
+37
+00:03:54,245 --> 00:04:01,187
+The radio records the output; leakage and signal quality are computed from the recording.
+
+38
+00:04:01,187 --> 00:04:07,871
+The expected result and pass rules will be written down before the first measurement.
+
+39
+00:04:09,171 --> 00:04:15,919
+Planned second part: software makes a weak, late copy of the recording and adds noise.
+
+40
+00:04:15,919 --> 00:04:24,361
+A detector slides a copy of the sent signal along it. Longer records give a clearer peak.
+
+41
+00:04:24,361 --> 00:04:31,303
+The question: can measurements made without any echo predict how clear that peak will be?
+
+42
+00:04:32,603 --> 00:04:39,223
+First the groundwork and the extended simulation, then the amplifier, then the echo.
+
+43
+00:04:39,223 --> 00:04:46,487
+Two proposed checkpoints: is the radio itself clean enough, and can the amplifier be measured?
+
+44
+00:04:47,787 --> 00:04:53,955
+One signal for two jobs has to live with real amplifiers and a leakage limit.
+
+45
+00:04:53,955 --> 00:04:59,735
+In simulation, the choice of signal changes how much power may be used.
+
+46
+00:04:59,735 --> 00:05:06,613
+The thesis asks whether this gap, and an echo-detection forecast, hold on real hardware.
+
+47
+00:05:06,613 --> 00:05:10,613
+Nothing has been measured yet. Thank you.

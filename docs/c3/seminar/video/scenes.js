@@ -215,7 +215,7 @@ SCENES.satellite = (S) => {
     text(T(L().height), x + 24, (y1 + y2) / 2 + 10, 30, C.text);
   });
   alpha(ramp(t, 0.3), () => {
-    text(T(L().orbit) + " (LEO)", 250, 380, 34, C.blue, "left", 600);
+    text(T(L().orbit) + " (LEO)", 1800, 330, 34, C.blue, "right", 600);   // right of the satellite path
     text(T(L().notScale), 1800, 880, 26, C.mute, "right");
   });
 };
