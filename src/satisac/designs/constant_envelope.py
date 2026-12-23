@@ -192,6 +192,7 @@ def solve_constant_envelope(
     outer_iters: int = 30,
     inner_iters: int | None = None,
     rho0: float = 10.0,
+    start: ConstantEnvelopeResult | None = None,
 ) -> ConstantEnvelopeResult:
     """Design a constant-envelope block of ``n_symbols`` symbol vectors; see the module docstring.
 
@@ -217,10 +218,16 @@ def solve_constant_envelope(
 
     ``inner_iters`` is the largest number of steps of the inner solver between two updates of the
     multipliers: 200 by default, and 1000 with ``evm_max``, where 200 steps leave the multipliers
-    unsettled (64 elements, 256 symbols: 0.004 dB less illumination in twice the time).
+    unsettled (64 elements, 256 symbols: 0.004 dB less illumination in twice the time) unless
+    they come from ``start``.
+
+    ``start`` is an earlier result for the same symbols (same ``w_init``, ``kind``, size and state
+    of ``rng``), made for another target, limit or amplitude. The search then begins at its phases
+    and with its multipliers instead of those of ``w_init``.
     """
     if inner_iters is None:
-        inner_iters = 200 if evm_max is None else 1000
+        settled = start is not None and start.info["multipliers"].size > scn.t + scn.k
+        inner_iters = 200 if evm_max is None or settled else 1000
     if evm_max is not None:
         if not evm_max > 0.0:
             raise ValueError("evm_max must be positive")
@@ -242,7 +249,11 @@ def solve_constant_envelope(
         q, _ = np.linalg.qr(s_all.conj().T)
         s_all = np.sqrt(n_symbols) * q.conj().T
     symbols = s_all[: scn.k]
-    theta = np.angle(w_init @ s_all)
+    theta = np.angle(w_init @ s_all if start is None else start.y)
+    if start is not None and not (
+        start.symbols.shape == symbols.shape and np.allclose(start.symbols, symbols)
+    ):
+        raise ValueError("start must be a design for the same symbols")
     shape = theta.shape
     scale = float((scn.n * a_out) ** 2)
     rate_min = (
@@ -271,12 +282,15 @@ def solve_constant_envelope(
     g0 = np.asarray(constraints(jnp.asarray(theta), 0.0, *data))
     rows = slice(0, scn.t) if form == "sensing" else slice(scn.t, scn.t + scn.k)
     z = np.concatenate([theta.ravel(), [-np.max(g0[rows])]])
-    lam = jnp.zeros(g0.size)
-    rho = rho0
+    lam, rho = np.zeros(g0.size), rho0
+    if start is not None and start.info["form"] == form:
+        known = start.info["multipliers"][: g0.size]  # the rows of evm_max come last
+        lam[: known.size] = known
+    lam = jnp.asarray(lam)
     violation = np.inf
     previous_tau = np.inf
     n_eval = 0
-    start = time.perf_counter()
+    begin = time.perf_counter()
     n_outer = 0
     for _ in range(outer_iters):
         n_outer += 1
@@ -328,7 +342,8 @@ def solve_constant_envelope(
         "feasible": violation <= 10 * tol,
         "outer_iterations": n_outer,
         "evaluations": n_eval,
-        "seconds": time.perf_counter() - start,
+        "multipliers": np.asarray(lam),
+        "seconds": time.perf_counter() - begin,
     }
     return ConstantEnvelopeResult(
         sindr,
@@ -403,6 +418,7 @@ def solve_blocks(
     n_blocks: int = 3,
     n_symbols: int = 256,
     rng: np.random.Generator | None = None,
+    start: PooledBlocks | None = None,
     **kwargs,
 ) -> PooledBlocks:
     """Design ``n_blocks`` independent blocks that share one real receiver scaling per user.
@@ -413,15 +429,21 @@ def solve_blocks(
     block value, because the pooled mean squared error is the average of the block errors. The
     same holds for a limit ``evm_max`` on the error-vector magnitude: the pooled value is at most
     the largest block value.
+
+    ``start`` are the blocks of an earlier design with the same symbols (same ``rng`` state,
+    ``w_init`` and sizes); every block then starts from its counterpart there.
     """
     rng = np.random.default_rng(0) if rng is None else rng
-    first = solve_constant_envelope(scn, gamma, n_symbols, rng, **kwargs)
+    starts = [None] * n_blocks if start is None else start.blocks
+    first = solve_constant_envelope(scn, gamma, n_symbols, rng, start=starts[0], **kwargs)
     blocks = [first]
     if kwargs.get("evm_max") is not None:
         kwargs = kwargs | {"evm_gain": first.evm_gain}
-    for _ in range(n_blocks - 1):
+    for begin in starts[1:]:
         blocks.append(
-            solve_constant_envelope(scn, gamma, n_symbols, rng, gain=first.gain, **kwargs)
+            solve_constant_envelope(
+                scn, gamma, n_symbols, rng, gain=first.gain, start=begin, **kwargs
+            )
         )
     return pool(scn, blocks)
 

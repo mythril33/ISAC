@@ -441,6 +441,48 @@ def test_constant_envelope_blocks_meet_a_limit_on_the_residual(form):
         solve_constant_envelope(scn, GAMMA, 64, gain=first.gain, evm_max=0.2)
 
 
+def test_constant_envelope_design_continues_from_an_earlier_one(monkeypatch):
+    """Phases and multipliers of a neighbouring design: the same result in fewer evaluations."""
+    scn = _scenario()
+    d1 = solve_first_order(scn, GAMMA, "per_element")
+    steps, minimize = set(), constant_envelope.minimize
+
+    def spy(*args, options, **kwargs):
+        steps.add(options["maxiter"])
+        return minimize(*args, options=options, **kwargs)
+
+    monkeypatch.setattr(constant_envelope, "minimize", spy)
+
+    def solve(aim, start=None, seed=5, **kwargs):
+        steps.clear()
+        rng = np.random.default_rng(seed)
+        out = solve_blocks(scn, aim, 2, 64, rng, start=start, w_init=d1.w, **kwargs)
+        return out, sum(b.info["evaluations"] for b in out.blocks), set(steps)
+
+    free, _, inner = solve(GAMMA)
+    assert inner == {200}
+    limit = 0.6 * free.evm.max()
+    first, _, inner = solve(GAMMA, evm_max=limit)
+    assert inner == {1000}  # the multipliers of the limit are not known yet
+    # from its own result: with the phases alone this takes over a thousand evaluations
+    again, n_again, _ = solve(GAMMA, start=first, evm_max=limit)
+    assert n_again < 100 and again.sensing_gain == pytest.approx(first.sensing_gain, rel=1e-5)
+    # another aim, limit and amplitude
+    knobs = {"evm_max": 0.95 * limit, "a_out": 0.95}
+    cold, n_cold, _ = solve(1.03 * GAMMA, **knobs)
+    warm, n_warm, inner = solve(1.03 * GAMMA, start=first, **knobs)
+    assert inner == {200} and n_warm < 0.5 * n_cold
+    assert cold.feasible and warm.feasible and np.all(warm.sindr >= 1.03 * GAMMA * (1 - 1e-3))
+    assert np.all(warm.evm <= knobs["evm_max"] * (1 + 1e-3))
+    assert 10 * np.log10(warm.sensing_gain / cold.sensing_gain) > -0.01
+    for a, b in zip(warm.blocks, cold.blocks, strict=True):
+        np.testing.assert_array_equal(a.symbols, b.symbols)
+    # a design without a limit knows no multiplier for it
+    assert solve(GAMMA, start=free, evm_max=limit)[2] == {1000}
+    with pytest.raises(ValueError, match="same symbols"):
+        solve(GAMMA, start=first, seed=6)
+
+
 @pytest.mark.parametrize("fixed", [False, True])
 @pytest.mark.parametrize("form", ["sensing", "rate"])
 def test_gradient_of_the_residual_constraint_of_the_constant_envelope_design(form, fixed):

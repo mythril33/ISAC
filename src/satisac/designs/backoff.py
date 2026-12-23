@@ -177,6 +177,7 @@ class _Search:
             "meets_target": False,
             "w_design": None if res is None else res.info["w_design"],
             "max_min": max_min,
+            "within_evm": True,
         }
         if row["designed"]:
             key = ("evaluation", backoff_db, margin_db, max_min)
@@ -188,7 +189,8 @@ class _Search:
             meets = bool(np.all(ev.sindr >= self.gamma * (1 - self.rel_tol)))
             if self.evm_max is not None:
                 evm = float(np.max(ev.evm))
-                meets = meets and evm <= self.evm_max
+                row["within_evm"] = evm <= self.evm_max
+                meets = meets and row["within_evm"]
                 excess_db = min(excess_db, 20.0 * np.log10(self.evm_max / max(evm, 1e-300)))
             row |= {
                 "meets_target": meets,
@@ -308,8 +310,12 @@ class _Search:
         can rise again, by up to 3 dB for users less than a beamwidth apart, because the designs
         there separate the users at the cost of their received power. The minimum is broad and was
         found up to 2 dB below the largest margin. A few margins tell whether the limit is within
-        reach; if so, :meth:`_probe_below_top` looks more closely.
+        reach; if so, :meth:`_probe_below_top` looks more closely. A back-off none of whose designs
+        misses the limit is searched as without one.
         """
+        if self._within_evm(backoff_db):
+            self._probe_below_top(backoff_db)
+            return
         low, top = self.margins[0], self.rows[backoff_db][0]["margin_db"]
         for distance in EVM_PROBES_DB:
             if top - distance > low and self.run(backoff_db, top - distance)["meets_target"]:
@@ -317,6 +323,9 @@ class _Search:
         best = max(r["excess_db"] for r in self.rows[backoff_db] if r["designed"])
         if best >= -EVM_GIVE_UP_DB:
             self._probe_below_top(backoff_db)
+
+    def _within_evm(self, backoff_db):
+        return all(r["within_evm"] for r in self.rows[backoff_db])
 
     def _probe_below_top(self, backoff_db):
         """Look for a hit where the design with the largest margin misses the target.
@@ -326,6 +335,7 @@ class _Search:
         """
         low, top = self.margins[0], self.rows[backoff_db][0]["margin_db"]
         tried = [r for r in self.rows[backoff_db] if r["designed"]]
+        plain = self._within_evm(backoff_db)  # the SINDR alone keeps the designs from a hit
 
         def attempt(margin_db):
             row = self.run(backoff_db, margin_db)
@@ -334,14 +344,14 @@ class _Search:
             return row["meets_target"]
 
         for distance in (1.0, 0.5, 0.2, 0.05, 0.01, 2.0):
-            if self.evm_max is not None and distance in EVM_PROBES_DB:
+            if not plain and distance in EVM_PROBES_DB:
                 continue  # tried already
             if top - distance > low and attempt(top - distance):
                 return
         for _ in range(3):
             tried.sort(key=lambda r: r["margin_db"])
             k = max(range(len(tried)), key=lambda i: tried[i]["excess_db"])
-            if tried[k]["excess_db"] < (-0.1 if self.evm_max is None else -EVM_GIVE_UP_DB):
+            if tried[k]["excess_db"] < (-0.1 if plain else -EVM_GIVE_UP_DB):
                 return  # the maximum is not that sharp
             for other in (
                 tried[k - 1] if k else None,
@@ -436,7 +446,11 @@ class _Search:
             self.advance(backoff_db)
 
     def nearest_miss(self, backoffs, cap):
-        """Row with the largest achieved SINDR under ``cap``, or None if all are far off."""
+        """Row that misses by least under ``cap``, or None if all are far off.
+
+        The miss is that of the SINDR target or, if it is larger, that of the limit on the
+        error-vector magnitude (``excess_db``).
+        """
         rows = [
             r
             for b in backoffs

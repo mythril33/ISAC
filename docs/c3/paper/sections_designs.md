@@ -23,7 +23,9 @@ weak duality, without a semidefinite solver.
 per-element limit (the back-off) gives the wanted output of each element; each element is driven so that the
 linear part of its output equals the design, which compensates the gain compression. The design aims a margin
 above the target to leave room for the distortion. Back-off and margin are searched continuously, and the
-point with the largest achieved illumination among those that really meet the target is kept.
+point with the largest achieved illumination among those that really meet the target is kept. The margin
+concerns the symbol-rate model; the pulse-shaped signal is held to the target by the calibration described
+below.
 
 **D2c.** The standard remedy against envelope peaks is to clip the signal and filter it back into the channel
 before the amplifier. D2c takes the precoder of an ideal per-element design, clips the pulse-shaped signal of
@@ -43,14 +45,34 @@ amplitude $a_\mathrm{out}$ so that the users receive their symbols and the block
 directions. It needs all symbols of a block in advance and one non-convex optimisation per block. It is
 included as an upper reference for symbol-level transmission, not as a real-time scheme.
 
-**The error-vector magnitude in D2, D3 and D4.** Leakage ratio and mask reach these designs through the drive
-caps. The error-vector magnitude is enforced on the design itself. A point is designed without it at the start.
-If the pulse-shaped signal exceeds the rule at a user, the design is repeated with a limit on the value that the
-symbol-rate model predicts: D2 accepts only back-offs and margins that respect it, D3 and D4 have it as a
-constraint. The limit is set from the ratio of the measured to the predicted value, with at most three such
-designs per point. D2 and D3 are set on one block of symbols and reported on another; D4 is reported on the
-blocks it was designed for. A target at which no design meets the rule is reported as infeasible for that
-reason. The largest common SINDR of a design is computed without the rule.
+**Calibration of D2, D3 and D4.** These designs are made with the symbol-rate model, but a point counts only if
+its pulse-shaped signal meets the requirements. Leakage ratio and mask reach the designs through the drive caps.
+The other two requirements are measured on the pulse-shaped signal: the smallest SINDR over the users must reach
+the target, and the largest error-vector magnitude over the users must stay within the rule where one is set. For
+D2 and D3 the measurement uses a long block of 16384 symbols; for D4 it uses the blocks that were designed.
+
+Two settings of the design are adjusted from these measurements: the SINDR it aims at, and a limit on the
+error-vector magnitude that the symbol-rate model predicts. A point starts with the target as aim and without a
+limit. D2 respects the limit by accepting only back-offs and margins that keep it, D3 and D4 have it as a
+constraint. The settings are changed until both requirements hold and the design keeps no more than a small
+margin to them, the window of the calibration. The search brackets each setting: if the measured value does not
+follow a change as predicted, a larger change is made; if the solver finds no design at a setting, one between
+it and the last setting that had a design is tried. The number of designs per point is limited. The design with the largest illumination among those that
+meet every requirement as measured is kept, and a design that misses one is never reported as a point.
+
+A target without such a design is reported as infeasible, with the requirement that rules it out if there is one:
+the SINDR target after pulse shaping, or the error-vector magnitude rule. D2 and D3 lower their drive as part of
+their own search. If D4 has no admissible design at the amplitude that its cap allows, 0.9 and then 0.8 times
+that amplitude are tried, and the largest of the three with an admissible design is reported together with its
+factor. One such step is about 0.9 dB, so a D4 point at a lower amplitude can lie up to that much below what a
+finer search would find.
+
+Two consequences matter for reading the results. First, designs at one target are compared at the same measured
+SINDR, to within the window of the calibration; the baseline D2c is likewise held to the target as measured.
+Second, whether a point meets the requirements is judged on the calibration measurement. The values shown for D2
+and D3 come from another, shorter block of 2048 symbols, on which SINDR and error-vector magnitude scatter around
+the calibrated values and can lie slightly on the wrong side of a limit. The largest common SINDR of a design is
+computed without the error-vector magnitude rule.
 
 **Proposition 1 (upper bound).** Consider any transmission scheme whose amplifier outputs satisfy
 $\mathrm{E}|y_n|^2 \le P$ for every element, and let $v_k = \mathrm{E}[y\, s_k^*]$ for unit-power, mutually

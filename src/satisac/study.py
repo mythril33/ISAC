@@ -8,15 +8,18 @@ eight samples per symbol (matched-filter SINDR, in-band illumination, leakage ra
 ``"sensing"`` holds the record of :func:`satisac.detect.sensing_record`: what a sensing receiver
 can explain of the waveform, per sensing direction; powers there are not divided by ``N**2``.
 
-*Modulation quality.* If the rules of the drive limits hold an error-vector magnitude, the designs
-D2, D3 and D4 of :func:`point` meet it as measured after pulse shaping. The designs know a
-symbol-rate value of it only, which reads higher for D2 and D3 because part of the distortion falls
-outside the matched filter; the limit on that value is therefore calibrated for every operating
-point (:func:`_meet_evm_rule`), and the record holds the calibration under ``"evm"``.
+*Calibration.* The designs D2, D3 and D4 of :func:`point` meet the SINDR target, and the
+error-vector magnitude if the rules of the drive limits hold one, as measured after pulse shaping.
+They know symbol-rate values only. For D2 and D3 these read worse, because part of the distortion
+falls outside the matched filter; for D4 they read better, because its envelope is constant at
+the symbol instants only. The SINDR a design aims at and its limit on the symbol-rate error-vector
+magnitude are therefore calibrated for every operating point (:class:`_Calibration`); the record
+holds the calibration under ``"calibration"`` and, with the rule, ``"evm"``.
 """
 
 import time
 from dataclasses import dataclass, replace
+from functools import partial
 
 import numpy as np
 from scipy.optimize import nnls
@@ -34,12 +37,20 @@ SINDR_SLACK = 2e-3  # relative shortfall of an achieved SINDR that still counts 
 D3_AIM_SHARE = 0.75  # share of that tolerance the amplifier-aware design aims to use
 ACLR_MIN_DB = 24.0  # reference leakage limit (see docs/c3/PARAMETERS.md)
 EVM_SLACK = 1e-3  # relative excess over a design limit on the error-vector magnitude D3 may have
-EVM_AIM = 0.99  # share of the error-vector-magnitude rule the calibration aims at
-EVM_CLOSE = 0.02  # a design this close (relative) below the rule ends the calibration
-EVM_DESIGNS = 3  # largest number of designs with a limit on the error-vector magnitude
 EVM_STREAM = 20261223  # second entry of the seed of the calibration block of D2 and D3
 EVM_BLOCK = 8  # length of that block in units of the block of the report
 EVM_REASON = "error-vector magnitude rule"  # of a record without an admissible design
+SINDR_REASON = "SINDR target after pulse shaping"  # the same, if the target is out of reach
+
+# Calibration on the pulse-shaped values (:class:`_Calibration`), the same for D2, D3 and D4
+SINDR_WINDOW_DB = 0.1  # a measured SINDR this far above the target ends the calibration
+SINDR_AIM_DB = 0.04  # measured SINDR aimed at, above the target
+EVM_CLOSE = 0.03  # a measured error-vector magnitude this close (relative) below the rule ends it
+EVM_AIM = 0.985  # share of the rule aimed at
+CAL_DESIGNS = 10  # largest number of designs (for D4: per amplitude)
+CAL_PROBES = 2  # further designs that may be made to find the reason of a failure
+CAL_POLISH = 3  # designs made at most after the first admissible one
+AMPLITUDE_FACTORS = (1.0, 0.9, 0.8)  # output amplitudes of D4, relative to that of the drive cap
 
 
 def _db(x) -> float:
@@ -676,108 +687,403 @@ def shaped_blocks(scn: Scenario, pooled, emission=None) -> dict:
     return _shaped(scn, *_block_drive(scn, pooled), emission)
 
 
-def calibration_evm(scn: Scenario, w: np.ndarray, n_symbols: int, seed: int) -> float:
-    """Pulse-shaped error-vector magnitude (largest over the users) on the calibration block.
+def calibration_values(scn: Scenario, w: np.ndarray, n_symbols: int, seed: int):
+    """``(sindr, evm)`` of a linear precoder after pulse shaping, on the calibration block.
 
-    The block has ``EVM_BLOCK * n_symbols`` symbols from the seed ``[seed, EVM_STREAM]``,
-    normalised as those of :func:`linear_cfr`; the reported record of :func:`shaped_linear` has
-    ``n_symbols`` symbols from ``seed``. The distortion has heavy tails: over blocks of 2048
-    symbols the value scatters by 2 to 4 % (standard deviation, 64 elements), more than the
-    calibration tolerates, and over the longer block by less than 1 %.
+    The smallest SINDR and the largest error-vector magnitude over the users (ratios). The block
+    has ``EVM_BLOCK * n_symbols`` symbols from the seed ``[seed, EVM_STREAM]``, normalised as those
+    of :func:`linear_cfr`; the reported record of :func:`shaped_linear` has ``n_symbols`` symbols
+    from ``seed``. The distortion has heavy tails: over blocks of 2048 symbols the error-vector
+    magnitude scatters by 2 to 4 % (standard deviation, 64 elements), and over the longer block by
+    less than 1 %.
     """
     rng = np.random.default_rng([seed, EVM_STREAM])
     s = _normalised_block(w.shape[1], EVM_BLOCK * n_symbols, rng)
-    return float(waveform.evaluate_block(scn, w @ s, s[: scn.k], streams=s).evm.max())
+    wf = waveform.evaluate_block(scn, w @ s, s[: scn.k], streams=s)
+    return float(wf.sindr.min()), float(wf.evm.max())
 
 
-def _next_evm_limit(points, aim: float) -> float:
-    """Design limit expected to give the measured value ``aim``.
+def _calibration_records(gamma, rule, trials, shown, kept: bool, seconds: float):
+    """The entries ``"calibration"``, ``"evm"`` (with a rule) and ``"reason"`` of a record.
 
-    ``points`` are the pairs (design limit, measured value) so far, the first one with the value of
-    the free design in place of a limit. After one design the measured value is taken as
-    proportional to the limit. After more, a straight line through the squares (error powers) of
-    the last two is used: pulse shaping adds an error power to a constant-envelope design that does
-    not fall with the limit, and proportional steps would approach the rule too slowly from above.
-    A line whose slope is not within a factor of two of the proportional one is not trusted, and
-    the proportional step is taken.
+    ``trials`` are those of :class:`_Calibration` and ``shown`` is the index of the one whose
+    values stand for the record (None: there is none). A point without an admissible design has the
+    reason ``EVM_REASON`` if some design meets everything but the rule and ``SINDR_REASON`` if
+    the best measured SINDR falls short of the target. It has none if there was no design at all.
     """
-    (limit, measured) = points[-1]
-    if len(points) > 1:
-        before, measured_before = points[-2]
-        run, rise = limit**2 - before**2, measured**2 - measured_before**2
-        slope = rise / run if run != 0.0 else 0.0
-        if 0.5 <= slope * (limit / measured) ** 2 <= 2.0:
-            square = limit**2 + (aim**2 - measured**2) / slope
-            if square > 0.0:
-                return float(np.sqrt(square))
-    return float(limit * aim / measured)
-
-
-def _meet_evm_rule(rule: float, design) -> tuple[dict | None, dict]:
-    """Design under a rule on the pulse-shaped error-vector magnitude (a ratio).
-
-    ``design(limit)`` makes a design whose own value of the error-vector magnitude is at most
-    ``limit`` (None: no limit) and returns None if it finds none, or a dictionary with ``ok``
-    (it meets the other requirements), ``model_max`` (its own value), ``measured`` (the value
-    after pulse shaping), both the largest over the users, and ``gs`` (its illumination).
-
-    The first design has no limit; if it meets the rule it is kept, and the rule does not bind.
-    Otherwise the limit is set to the design's own value times ``EVM_AIM * rule / measured`` and
-    the design is repeated with new limits (:func:`_next_evm_limit`). This ends with a design that
-    measures within ``EVM_CLOSE`` below the rule, when no design is found, or after
-    ``EVM_DESIGNS`` designs. The design with the largest illumination among those that measure at
-    most ``rule`` is kept.
-
-    Returns ``(design or None, record)``. The record holds ``rule``, ``binding``, the
-    ``design_limit``, ``model_max`` and ``calibration_measured`` of the kept design, and one entry
-    per design under ``trials``. If no design is kept, the three values are those of the design
-    with the smallest measured value (None if there is no design at all).
-    """
-    trials, made = [], []
-
-    def attempt(limit):
-        got = design(limit)
-        trial = {"design_limit": limit, "model_max": None, "measured": None, "gs": None}
-        if got is not None:
-            trial |= {k: float(got[k]) for k in ("model_max", "measured", "gs")}
-        fine = got is not None and bool(got["ok"])
-        trial["admissible"] = fine and trial["measured"] <= rule
-        trials.append(trial)
-        made.append(got)
-        return trial if fine else None
-
-    trial = attempt(None)
-    binding = trial is not None and not trial["admissible"]
-    if binding:
-        points = [(trial["model_max"], trial["measured"])]
-        for _ in range(EVM_DESIGNS):
-            limit = _next_evm_limit(points, EVM_AIM * rule)
-            trial = attempt(limit)
-            if trial is None:
-                break
-            if trial["admissible"] and trial["measured"] >= (1.0 - EVM_CLOSE) * rule:
-                break
-            points.append((limit, trial["measured"]))
-    admissible = [i for i, t in enumerate(trials) if t["admissible"]]
-    if admissible:
-        shown = max(admissible, key=lambda i: trials[i]["gs"])
-        kept = made[shown]
-    else:
-        there = [i for i, t in enumerate(trials) if t["measured"] is not None]
-        shown = min(there, key=lambda i: trials[i]["measured"], default=0)
-        kept = None if binding else made[0]
-    record = {
-        "rule": float(rule),
-        "binding": binding,
-        "design_limit": trials[shown]["design_limit"],
-        "model_max": trials[shown]["model_max"],
-        "calibration_measured": trials[shown]["measured"],
-        "trials": trials,
+    at = _db(gamma)
+    level = {
+        "sindr_aim_db": "aim_db",
+        "sindr_model_db": "model_db",
+        "sindr_measured_db": "excess_db",
     }
-    return kept, record
+    same = {
+        "evm_limit": "limit",
+        "evm_model": "model",
+        "evm_measured": "evm",
+        "gs": "gs",
+        "ok": "ok",
+        "admissible": "admissible",
+        "seconds": "seconds",
+    }
+    rows = []
+    for t in trials:
+        row = {name: None if t[key] is None else t[key] + at for name, key in level.items()}
+        row |= {name: t[key] for name, key in same.items()}
+        if "amplitude_factor" in t:
+            row["amplitude_factor"] = t["amplitude_factor"]
+        rows.append(row)
+    best = dict.fromkeys(rows[0]) if shown is None else rows[shown]
+    out = {
+        "calibration": {
+            "sindr_target_db": at,
+            "sindr_aim_db": best["sindr_aim_db"],
+            "sindr_measured_db": best["sindr_measured_db"],
+            "designs": len(rows),
+            "seconds": float(seconds),
+            "trials": rows,
+        }
+    }
+    good = [t for t in trials if t["ok"]]
+    if rule is not None:
+        names = {
+            "design_limit": "evm_limit",
+            "model_max": "evm_model",
+            "measured": "evm_measured",
+            "gs": "gs",
+            "ok": "ok",
+            "admissible": "admissible",
+        }
+        out["evm"] = {
+            "rule": float(rule),
+            "binding": best["evm_limit"] is not None
+            if kept
+            else any(t["evm"] > rule for t in good),
+            "design_limit": best["evm_limit"],
+            "model_max": best["evm_model"],
+            "calibration_measured": best["evm_measured"],
+            "trials": [{name: row[key] for name, key in names.items()} for row in rows],
+        }
+    if not kept and good:
+        on_target = any(_Calibration.on_target(t) for t in good)
+        out["reason"] = EVM_REASON if on_target else SINDR_REASON
+    return out
+
+
+def _closest(trials):
+    """Index of the design shown for a point without an admissible one, or None.
+
+    Designs that meet everything but the rule come first (smallest error-vector magnitude), then
+    those that miss the measured target (largest SINDR). One that is not ``ok`` is never shown.
+    """
+    good = [i for i, t in enumerate(trials) if t["ok"]]
+    on = [i for i in good if _Calibration.on_target(trials[i])]
+    if on:
+        return min(on, key=lambda i: trials[i]["evm"])
+    return max(good, key=lambda i: trials[i]["excess_db"], default=None)
+
+
+class _Calibration:
+    """Search for a design that meets the SINDR target and a rule as measured after pulse shaping.
+
+    ``design(aim, limit)`` makes a design for the SINDR ``aim`` (a ratio) whose own error-vector
+    magnitude is at most ``limit`` (None: no limit). It returns None if it finds none, or a
+    dictionary with ``ok`` (the design meets its other requirements: solver, drive cap, DC cap), its
+    own values ``sindr_model`` and ``evm_model``, the measured ``sindr`` and ``evm`` (smallest and
+    largest over the users) and ``gs``, its illumination.
+
+    A design is *admissible* if it is ``ok``, measures at least ``target * (1 - SINDR_SLACK)`` and,
+    with a ``rule``, at most that error-vector magnitude. The search ends with an admissible design
+    that measures at most ``SINDR_WINDOW_DB`` above the target and, if it has a limit, at most
+    ``EVM_CLOSE`` below the rule. A window counts only where its knob acts: the SINDR of a design
+    that exceeds its own aim cannot be lowered by the aim. The search also ends after ``budget``
+    designs, ``CAL_POLISH`` designs after the first admissible one, or when nothing is left to try.
+    ``kept`` is the admissible design with the largest illumination, None if there is none.
+
+    *Steps.* Both knobs are set from the last design. The measured SINDR is taken to follow the
+    design's own one at a constant distance in dB. The square of the measured error-vector
+    magnitude is taken as a straight line in the square of the design's own one: through two
+    earlier designs of about the same SINDR if they give a plausible slope, else with the slope of
+    a proportional law, but at most ``SLOPE``, because pulse shaping adds an error power
+    that does not fall with the limit. The limit is introduced when a design measures above the
+    rule: from the ratio of the design's own value to the measured one if that is above one, else
+    at ``FIRST`` times the rule. The measured value scatters by some per cent from design to
+    design, so that such a step can fail near the rule; with every further design above it in a
+    row the limit falls by a larger factor. Between a design above the rule and one below it the
+    limit is interpolated.
+    After a design that is not ``ok`` a limit (or an aim, if the limit is not the cause) between it
+    and the last one that was is tried; if no design has reached the target yet, one without a
+    limit tells which of the two is the cause.
+    """
+
+    SLOPE = 0.8  # slope of the squares assumed when no pair of designs gives one
+    FIRST = 0.8  # first limit over the rule if a design measures no less than its own value
+    TOP_SLOPE = 1.25  # above the largest slope seen (1.1): decides that no limit can help
+    SAME_DB = 0.15  # designs whose SINDRs differ by less are compared in their second value
+    TOP_LIMIT = 1.5  # limits above this multiple of the rule were never seen to meet it
+    STEP = 0.92  # factor on the limit, to the power of the designs above the rule in a row
+    LOWER_DB = (-0.5, -1.0)  # aims tried if there is no design for the target itself
+    CLOSED = 1.02  # two limits closer than this are not divided further
+    CLOSED_DB = 0.03  # two aims closer than this are not divided further
+
+    def __init__(self, target, rule, design, budget=None, probe=True):
+        self.target, self.rule, self.design = float(target), rule, design
+        self.budget = CAL_DESIGNS if budget is None else budget
+        self.probe = probe
+        self.trials = []  # plain numbers, one entry per design
+        self.made = []  # what ``design`` returned
+        self.kept = None
+
+    # --- one design ---------------------------------------------------------------------------
+
+    def attempt(self, aim_db, limit):
+        """One design, ``aim_db`` being relative to the target."""
+        start = time.perf_counter()
+        got = self.design(self.target * 10.0 ** (aim_db / 10.0), limit)
+        trial = {
+            "aim_db": float(aim_db),
+            "limit": None if limit is None else float(limit),
+            "ok": got is not None and bool(got["ok"]),
+            "admissible": False,
+            **dict.fromkeys(("model_db", "excess_db", "model", "evm", "gs")),
+        }
+        if got is not None:
+            trial |= {
+                "model_db": _db(got["sindr_model"] / self.target),
+                "excess_db": _db(got["sindr"] / self.target),
+                "model": float(got["evm_model"]),
+                "evm": float(got["evm"]),
+                "gs": float(got["gs"]),
+            }
+            trial["admissible"] = trial["ok"] and self.on_target(trial) and not self.above(trial)
+        trial["seconds"] = time.perf_counter() - start
+        self.trials.append(trial)
+        self.made.append(got)
+        return trial
+
+    @staticmethod
+    def on_target(t):
+        return t["ok"] and t["excess_db"] >= _db(1.0 - SINDR_SLACK)
+
+    def above(self, t):
+        return self.rule is not None and t["evm"] > self.rule
+
+    @staticmethod
+    def limited(t):
+        """The limit acts: the design is at it (up to a few per cent between its blocks)."""
+        return t["limit"] is not None and t["model"] >= 0.96 * t["limit"]
+
+    def at(self, t):
+        """Limit that gives this design: its own value where no limit acts."""
+        return t["limit"] if self.limited(t) else t["model"]
+
+    # --- the next pair of knobs ---------------------------------------------------------------
+
+    def next_aim(self, t):
+        """``(aim, whether it has to change)`` after the design ``t``."""
+        acts = t["model_db"] <= t["aim_db"] + 0.05
+        if self.on_target(t) and not acts:
+            return t["aim_db"], False
+        slope = 1.0
+        for other in reversed(self.trials):
+            if other["ok"] and abs(other["model_db"] - t["model_db"]) > 0.02:
+                rise = other["excess_db"] - t["excess_db"]
+                slope = rise / (other["model_db"] - t["model_db"])
+                slope = slope if 0.5 <= slope <= 1.5 else 1.0
+                break
+        aim = t["model_db"] + (SINDR_AIM_DB - t["excess_db"]) / slope
+        failed = [f["aim_db"] for f in self.trials if not f["ok"] and f["limit"] == t["limit"]]
+        room = min(failed, default=np.inf) - t["model_db"]
+        if aim > t["model_db"] + 0.75 * room:
+            aim = t["model_db"] + 0.5 * room
+            if not self.on_target(t) and self.too_little(room, t):
+                return aim, None
+        return aim, not self.on_target(t) or t["excess_db"] > SINDR_WINDOW_DB
+
+    def comparable(self, t):
+        return [
+            o for o in self.trials if o["ok"] and abs(o["model_db"] - t["model_db"]) <= self.SAME_DB
+        ]
+
+    def next_limit(self, t):
+        """``(limit, whether it has to change)`` after the design ``t``."""
+        if self.rule is None or (t["limit"] is None and not self.above(t)):
+            return None, False
+        if t["limit"] is None and not self.on_target(t) and self.failed_free():
+            return None, False  # the aim comes first: it is out of reach even without a limit
+        low = (1.0 - EVM_CLOSE) * self.rule
+        if not self.above(t) and (t["evm"] >= low or not self.limited(t)):
+            return t["limit"], False
+        aim2 = (EVM_AIM * self.rule) ** 2
+        known = self.comparable(t)
+        under = max((o for o in known if not self.above(o)), key=self.at, default=None)
+        if under is not None and not under["admissible"] and self.above(t):
+            if self.at(t) <= self.at(under):
+                under = None  # below the rule by chance
+        over = min(
+            (o for o in known if self.above(o) and (under is None or self.at(o) > self.at(under))),
+            key=self.at,
+            default=None,
+        )
+        if under is not None and over is not None:
+            lo, hi = self.at(under), self.at(over)
+            if hi / lo < self.CLOSED:  # the scatter is larger than what the limit changes
+                if any(o["admissible"] for o in known):
+                    return t["limit"], False
+                return 0.97 * lo, True
+            share = (aim2 - under["evm"] ** 2) / (over["evm"] ** 2 - under["evm"] ** 2)
+            return float(np.sqrt(lo**2 + np.clip(share, 0.1, 0.9) * (hi**2 - lo**2))), True
+        if under is not None:
+            t = under  # a design below the rule at a higher limit than all those above it
+        x = self.at(t)
+        slope = min((t["evm"] / x) ** 2, self.SLOPE)
+        for other in reversed(known):
+            run = self.at(other) ** 2 - x**2
+            if abs(run) > 0.05 * x**2:
+                seen = (other["evm"] ** 2 - t["evm"] ** 2) / run
+                slope = seen if 0.3 <= seen <= self.TOP_SLOPE else slope
+                break
+        if t["limit"] is None:  # far away: a share of the rule
+            share = x / t["evm"] if x > t["evm"] else self.FIRST
+            new = float(np.sqrt(aim2)) * share
+        else:
+            new = float(np.sqrt(max(x**2 + (aim2 - t["evm"] ** 2) / slope, 0.6**2 * x**2)))
+        if not self.above(t):
+            return min(new, 1.4 * x), True
+        row = 0  # designs with a limit above the rule in a row
+        for other in reversed(known):
+            if not (self.limited(other) and self.above(other)):
+                break
+            row += 1
+        new = min(new, x * self.STEP ** max(row - 1, 0))
+        failed = self.failed_limit(t)
+        if new <= failed * self.CLOSED:
+            top = min(x, self.TOP_LIMIT * self.rule)
+            if top <= failed * self.CLOSED**2:
+                return t["limit"], None  # nothing left between the last two
+            new = self.higher(failed, top)
+        return float(new), True
+
+    def failed_limit(self, t):
+        """Largest limit that left no design at about the SINDR of ``t`` or less (0: none did).
+
+        Aims that are out of reach without a limit as well say nothing about the limit.
+        """
+        top = min(t["model_db"] + self.SAME_DB, min(self.failed_free(), default=np.inf) - 1e-9)
+        failed = [f for f in self.trials if not f["ok"] and f["limit"] and f["aim_db"] <= top]
+        return max((f["limit"] for f in failed), default=0.0)
+
+    def failed_free(self):
+        """Aims (dB) of the designs without a limit that could not be made."""
+        return [f["aim_db"] for f in self.trials if not f["ok"] and f["limit"] is None]
+
+    def hopeless(self, t, aim_db):
+        """Even the smallest possible limit would leave this design above the rule."""
+        if self.rule is None or not (self.above(t) and self.limited(t)):
+            return False
+        run = self.at(t) ** 2 - self.failed_limit(t) ** 2
+        settled = abs(aim_db - t["model_db"]) <= self.SAME_DB
+        return settled and t["evm"] ** 2 - self.TOP_SLOPE * run > self.rule**2
+
+    def after_success(self, t):
+        aim, move_aim = self.next_aim(t)
+        limit, move_limit = self.next_limit(t)
+        if move_aim is None or move_limit is None or self.hopeless(t, aim):
+            return None
+        if not (move_aim or move_limit):
+            return None
+        return aim, limit
+
+    def after_failure(self, t):
+        good = [o for o in self.trials if o["ok"]]
+        if any(o["admissible"] for o in good):
+            return None
+        if not good:
+            if t["limit"] is None:
+                return self.lower_start(t)
+            if t["limit"] >= self.TOP_LIMIT * self.rule:
+                return None
+            return t["aim_db"], self.higher(t["limit"], np.inf)
+        last = good[-1]
+        if t["limit"] is not None and not any(self.on_target(o) for o in good):
+            tried = [o["aim_db"] for o in self.trials if o["limit"] is None]
+            if max(tried, default=-np.inf) < t["aim_db"]:
+                return t["aim_db"], None  # is it the aim or the limit?
+        if t["limit"] is not None:
+            top = min((self.at(o) for o in good), default=np.inf)
+            top = min(top, self.TOP_LIMIT * self.rule)
+            if top > t["limit"] * self.CLOSED:
+                return t["aim_db"], self.higher(t["limit"], top)
+        room = t["aim_db"] - last["model_db"]
+        if self.too_little(room, last):
+            return None
+        return 0.5 * (t["aim_db"] + last["model_db"]), t["limit"]
+
+    def too_little(self, room, t):
+        """An aim less than ``room`` dB above ``t`` is not worth a try: the interval is closed, or
+        the measured SINDR would have to rise much faster than the aim to reach the target."""
+        return room < self.CLOSED_DB or 1.25 * room < _db(1.0 - SINDR_SLACK) - t["excess_db"]
+
+    def lower_start(self, t):
+        """Next step if not even the first design exists.
+
+        The measured SINDR of D2 and D3 lies up to about 1 dB above their own one, so that a target
+        above the end of their own range can still be met. If the design left values behind, they
+        show the difference, and it is not tried when they are below the design's own.
+        """
+        if t["evm"] is not None and t["excess_db"] <= t["model_db"]:
+            return None
+        lower = [d for d in self.LOWER_DB if d < t["aim_db"] - 1e-9]
+        return (lower[0], None) if lower else None
+
+    @staticmethod
+    def higher(limit, top):
+        return float(min(np.sqrt(limit * top), 1.25 * limit))
+
+    # --- the search ---------------------------------------------------------------------------
+
+    def run(self, aim_db=0.0, limit=None):
+        step, good = (aim_db, limit), 0
+        while step is not None and len(self.trials) < self.budget and good <= CAL_POLISH:
+            t = self.attempt(*step)
+            good += good > 0 or t["admissible"]
+            step = self.after_success(t) if t["ok"] else self.after_failure(t)
+        if self.probe:
+            self.look_for_the_reason()
+        found = [i for i, t in enumerate(self.trials) if t["admissible"]]
+        if found:
+            self.shown = max(found, key=lambda i: self.trials[i]["gs"])
+            self.kept = self.made[self.shown]
+        else:
+            self.shown = _closest(self.trials)
+        return self
+
+    def look_for_the_reason(self):
+        """Without a design on the target: is it out of reach also without a limit?"""
+        good = [t for t in self.trials if t["ok"]]
+        if self.rule is None or not good or any(self.on_target(t) for t in good):
+            return
+        if self.failed_free():
+            return  # tried already
+        top = max(good, key=lambda t: t["excess_db"])
+        step = (top["model_db"] + SINDR_AIM_DB - top["excess_db"], None)
+        for _ in range(CAL_PROBES):
+            t = self.attempt(*step)
+            if t["ok"]:
+                return
+            step = (0.5 * (step[0] + top["model_db"]), None)
+
+    def last_good(self):
+        """``(aim in dB, limit)`` to continue with: those after the last ``ok`` design, preferably
+        one with a limit."""
+        good = [i for i, t in enumerate(self.trials) if t["ok"]]
+        with_limit = [i for i in good if self.limited(self.trials[i])]
+        i = (with_limit or good)[-1]
+        return self.next_aim(self.trials[i])[0], self.trials[i]["limit"]
 
 
 def _evaluated(scn, ev: Evaluation, w, gamma, limits, seconds, shaped_symbols, seed, **extra):
+    """Record of a linear precoder; feasible if its symbol-rate SINDRs reach ``gamma``."""
     return {
         "feasible": bool(np.all(ev.sindr >= np.asarray(gamma) * (1 - SINDR_SLACK))),
         "gs": ev.sensing_gain / scn.n**2,
@@ -945,8 +1251,8 @@ def _amplifier_aware(scn, gamma, starts, limits, shaped_symbols, seed, dc_cap=No
 
     ``solver_feasible`` in the record of a failed point tells a point no start could reach
     (possibly infeasible) from one the solver reached but the evaluator rejected
-    (:func:`_best_amplifier_aware`). ``evm_max`` limits the symbol-rate error-vector magnitude;
-    the rule of ``limits`` on the measured one is not enforced here but in :func:`point`.
+    (:func:`_best_amplifier_aware`). ``gamma`` and ``evm_max`` hold for the symbol-rate values;
+    the pulse-shaped ones are not calibrated here but in :func:`point`.
     """
     start_time = time.perf_counter()
     best, tried = _best_amplifier_aware(scn, gamma, starts, limits, dc_cap, evm_max)
@@ -972,69 +1278,98 @@ def _amplifier_aware_record(scn, gamma, best, tried, limits, seconds, shaped_sym
     return rec, best[0].w
 
 
-def _constant_envelope(scn, gamma, a_out, w_init, ce_blocks, ce_symbols, seed, emission=None):
-    """Record of D4. An error-vector magnitude among the rules of ``emission`` is enforced.
+def _constant_envelope(
+    scn, gamma, a_out, w_init, ce_blocks, ce_symbols, seed, emission=None, start=None
+):
+    """``(record, blocks)`` of D4, calibrated on the pulse-shaped values of its own blocks.
 
-    It is measured on the designed blocks themselves: they are the design, and there is no other
-    block to calibrate or to report it on. The amplitude stays at ``a_out``. Close to saturation
-    the pulse-shaped envelope alone can then give more than the rule allows, whatever the residual
-    at symbol rate is: "infeasible" is a statement about this amplitude, and a smaller one (a DC cap
-    in :func:`point`) can meet the rule at the same target.
+    They are the design, and there is no other block to calibrate or to report it on.
+
+    *Amplitude.* Close to saturation the pulse-shaped envelope can give more error than the rule
+    allows, whatever the residual at symbol rate is. If the calibration finds no admissible design
+    at ``a_out``, it is repeated at the next of ``AMPLITUDE_FACTORS`` times ``a_out``; the record
+    holds the factor of the largest amplitude with an admissible design (``"amplitude_factor"``;
+    None without one). A lower amplitude continues with the aim, the limit and the blocks of the
+    one above. An infeasible record says that no admissible design was found at these amplitudes
+    within the calibration budget. The lower ones are left out if not even the symbol-rate target
+    is met, because less power cannot help there.
+
+    *Starting point.* A design with a limit starts from the blocks of the last one that had a
+    limit (``start``: of an earlier call for the same blocks), all others from the phases of the
+    linear precoder ``w_init`` or, without a limit, from the last design.
     """
-    start = time.perf_counter()
+    begin = time.perf_counter()
+    rule = None if emission is None else emission.evm_max
+    latest = {"free": None, "limited": start}
 
-    def design(evm_max=None):
+    def design(factor, aim, evm_max):
+        kind = "free" if evm_max is None else "limited"
         pooled = solve_blocks(
             scn,
-            gamma,
+            aim,
             ce_blocks,
             ce_symbols,
             np.random.default_rng(seed),
-            a_out=a_out,
+            start=latest[kind],
+            a_out=factor * a_out,
             w_init=w_init,
             evm_max=evm_max,
         )
-        ok = pooled.feasible
-        if gamma is not None:
-            ok = ok and bool(np.all(pooled.sindr >= gamma * (1 - SINDR_SLACK)))
-        return pooled, bool(ok)
-
-    def attempt(evm_max):
-        pooled, ok = design(evm_max)
+        ok = pooled.feasible and bool(np.all(pooled.sindr >= aim * (1 - SINDR_SLACK)))
+        if ok:
+            latest[kind] = pooled
+        wf = waveform.evaluate_block(scn, *_block_drive(scn, pooled))
         return {
             "pooled": pooled,
             "ok": ok,
-            "model_max": pooled.evm.max(),
-            "measured": waveform.evaluate_block(scn, *_block_drive(scn, pooled)).evm.max(),
+            "sindr_model": pooled.sindr.min(),
+            "sindr": wf.sindr.min(),
+            "evm_model": pooled.evm.max(),
+            "evm": wf.evm.max(),
             "gs": pooled.sensing_gain / scn.n**2,
         }
 
-    evm = {}
-    if emission is None or emission.evm_max is None:
-        pooled, ok = design()
+    trials, knobs, search, factor = [], (0.0, None), None, None
+    for factor in AMPLITUDE_FACTORS:
+        offset = len(trials)
+        search = _Calibration(gamma, rule, partial(design, factor), probe=offset == 0)
+        search.run(*knobs)
+        trials += [t | {"amplitude_factor": factor} for t in search.trials]
+        if search.kept is not None or not any(t["ok"] for t in search.trials):
+            break
+        knobs = search.last_good()
+    kept = search.kept
+    if kept is None:
+        shown = _closest(trials)
     else:
-        kept, record = _meet_evm_rule(emission.evm_max, attempt)
-        evm = {"evm": record}
-        if kept is None:
-            seconds = time.perf_counter() - start
-            return {"feasible": False, "reason": EVM_REASON, "seconds": seconds} | evm
-        pooled, ok = kept["pooled"], kept["ok"]
+        shown = offset + search.shown
+    seconds = time.perf_counter() - begin
+    blocks = _calibration_records(gamma, rule, trials, shown, kept is not None, seconds)
+    if kept is None:
+        return {
+            "feasible": False,
+            "amplitude_factor": None,
+            "seconds": seconds,
+            **blocks,
+        }, latest["limited"]
+    pooled = kept["pooled"]
     return {
-        "feasible": ok,
+        "feasible": True,
         "gs": pooled.sensing_gain / scn.n**2,
         "min_sindr_db": _db(pooled.sindr.min()),
         "min_rate": pooled.min_rate,
-        "obo_db": _db(1.0 / a_out**2),
-        "dc_load": float(a_out),
-        "dc_load_rms": float(a_out),
+        "amplitude_factor": factor,
+        "obo_db": _db(1.0 / pooled.a_out**2),
+        "dc_load": float(pooled.a_out),
+        "dc_load_rms": float(pooled.a_out),
         "blocks": ce_blocks,
         "n_symbols": ce_symbols,
         "block_sindr_db": [_db(b.sindr.min()) for b in pooled.blocks],
         "violation": float(max(b.info["violation"] for b in pooled.blocks)),
         "shaped": shaped_blocks(scn, pooled, emission),
-        "seconds": time.perf_counter() - start,
-        **evm,
-    }
+        "seconds": time.perf_counter() - begin,
+        **blocks,
+    }, latest["limited"]
 
 
 def point(
@@ -1065,15 +1400,21 @@ def point(
     ``{"gamma_db", "limits", "designs": {name: record}}``; records of capped points are named
     like ``"D3@dc0.70"``.
 
-    *Error-vector magnitude.* If it is among the rules (``limits.emission.evm_max``), D2, D3 and
-    D4 are made to meet it as measured after pulse shaping, separately for every DC cap
-    (:func:`_meet_evm_rule`), and their records hold the calibration under ``"evm"``. D2 and D3
-    are measured for this on a block of ``EVM_BLOCK * shaped_symbols`` symbols drawn from the seed
-    ``[seed, EVM_STREAM]`` (:func:`calibration_evm`) and reported on the shorter block of the seed
-    ``seed``, so that the reported ``"evm_max"`` can exceed the rule by the scatter of that
-    block; D4 is measured on the blocks it consists of. A target that no design meets together
-    with the rule has the reason ``"error-vector magnitude rule"``. The bounds D0, D1, D1c and
-    D1g do not know the rule.
+    *Calibration.* D2, D3 and D4 are made to meet the target, and an error-vector magnitude among
+    the rules (``limits.emission.evm_max``), as measured after pulse shaping, separately for every
+    DC cap (:class:`_Calibration`). ``"feasible"`` means that they do in the calibration
+    measurement: for D2 and D3 on a block of ``EVM_BLOCK * shaped_symbols`` symbols drawn from
+    the seed ``[seed, EVM_STREAM]`` (:func:`calibration_values`), for D4 on the blocks it consists
+    of, where its amplitude may be lowered (:func:`_constant_envelope`). ``"shaped"`` of D2 and D3
+    is the shorter block of the seed ``seed``; its values scatter around those of the calibration
+    and can miss the target or the rule. ``"gs"`` and ``"min_sindr_db"`` are symbol-rate values:
+    the latter lies below the target where pulse shaping raises the SINDR (D2, D3), above it for
+    D4. ``"calibration"`` holds the target, the aim and the measured value of the design (dB), and
+    one entry per design made; ``"evm"``, with the rule, the counterpart for the error-vector
+    magnitude. Infeasible records have the reason ``"error-vector magnitude rule"`` or ``"SINDR
+    target after pulse shaping"``, or none if the designs do not even reach the target in their own
+    model. The bounds D0, D1, D1c and D1g know neither the rule nor the pulse shaping: they hold
+    for the target at symbol rate.
     """
     limits = drive_limits(scn.amp) if limits is None else limits
     gamma = float(10.0 ** (gamma_db / 10.0))
@@ -1112,130 +1453,129 @@ def point(
                 rec[name] = {"feasible": False, "reason": reason}
         return out
     rule = None if limits.emission is None else limits.emission.evm_max
-    table, seconds, memo = None, 0.0, {}
+    table, seconds, memos = None, 0.0, {}
     if "D2" in designs or "D3" in designs:
         start = time.perf_counter()
         grid = backoff_grid(scn.amp, limits.p_gauss, backoff_points)
 
-        def search(**kwargs):
+        def search(aim, **kwargs):
             return best_backoff(
                 scn,
-                gamma,
+                aim,
                 grid,
                 margin_grid_db,
                 rel_tol=SINDR_SLACK,
                 p_drive_max=limits.p_gauss,
-                memo=memo,
+                memo=memos.setdefault(aim, {}),
                 **kwargs,
             )[2]
 
-        table = search(refine_dc_caps=dc_caps)
+        table = search(gamma, refine_dc_caps=dc_caps)
         seconds = time.perf_counter() - start
 
-    def backoff_under_rule(cap, row):
-        """D2 under the rule, from the row of the search without it: ``(row, record, seconds)``."""
+    def measured(w, ev):
+        sindr, evm = calibration_values(scn, w, shaped_symbols, seed)
+        return {
+            "ok": True,
+            "sindr_model": ev.sindr.min(),
+            "sindr": sindr,
+            "evm_model": ev.evm.max(),
+            "evm": evm,
+            "gs": ev.sensing_gain / scn.n**2,
+        }
+
+    def calibrated(design):
+        """``(kept design or None, entries of its record)``."""
         start = time.perf_counter()
+        found = _Calibration(gamma, rule, design).run()
+        spent = time.perf_counter() - start
+        kept = found.kept
+        return kept, _calibration_records(
+            gamma, rule, found.trials, found.shown, kept is not None, spent
+        )
 
-        def attempt(evm_max):
-            got = row
-            if evm_max is not None:
-                got = pick(search(dc_cap=cap, only_dc_cap=True, evm_max=evm_max), cap)
-            if got is None:
-                return None
-            return {
-                "row": got,
-                "ok": True,
-                "model_max": got["evaluation"].evm.max(),
-                "measured": calibration_evm(scn, got["result"].w, shaped_symbols, seed),
-                "gs": got["sensing_gain"] / scn.n**2,
-            }
+    def backoff_calibrated(cap):
+        """D2 after calibration; its first design is that of the search for all caps."""
 
-        kept, record = _meet_evm_rule(rule, attempt)
-        seconds = time.perf_counter() - start
-        return None if kept is None else kept["row"], record, seconds
+        def design(aim, evm_max):
+            if aim == gamma and evm_max is None:
+                got = pick(table, cap)
+            else:
+                own = search(aim, dc_cap=cap, only_dc_cap=cap is not None, evm_max=evm_max)
+                got = pick(own, cap)
+            return got and measured(got["result"].w, got["evaluation"]) | {"row": got}
 
-    def aware_under_rule(cap, starts, d2_row):
-        """D3 under the rule: ``(record, precoder of the design without the rule)``."""
-        start = time.perf_counter()
-        made, last_tried = [], []
+        return calibrated(design)
 
-        def attempt(evm_max):
-            nonlocal last_tried
+    def aware_calibrated(cap, starts, d2):
+        """D3 after calibration, its record and the precoder of its first design.
+
+        The first design starts from ``starts``, the others from the last one, the calibrated D2
+        and the scaled bounds.
+        """
+        made, tries = [], []
+
+        def design(aim, evm_max):
             begin = starts
-            if evm_max is not None:
-                begin = [("D3", made[-1][0].w)]
-                begin += [("D2", d2_row["result"].w)] if d2_row is not None else []
-                begin += starts[1:] if d2_row is not None else starts
-            best, tried = _best_amplifier_aware(scn, gamma, begin, limits, cap, evm_max)
-            last_tried = tried
+            if made:
+                begin = [("D3", made[-1][0].w), *starts[1:]]
+                begin[1:1] = [] if d2 is None else [("D2", d2["row"]["result"].w)]
+            best, tried = _best_amplifier_aware(scn, aim, begin, limits, cap, evm_max)
+            tries.append(tried)
             if best is None:
                 return None
             made.append(best)
-            return {
-                "best": best,
-                "tried": tried,
-                "ok": True,
-                "model_max": best[1].evm.max(),
-                "measured": calibration_evm(scn, best[0].w, shaped_symbols, seed),
-                "gs": best[1].sensing_gain / scn.n**2,
-            }
+            return measured(best[0].w, best[1]) | {"best": best, "tried": tried}
 
-        kept, record = _meet_evm_rule(rule, attempt)
-        seconds = time.perf_counter() - start
+        kept, entries = calibrated(design)
+        spent = entries["calibration"]["seconds"]
         free = made[0][0].w if made else None
         if kept is None:
-            rec = {"feasible": False, "starts": last_tried, "seconds": seconds}
-            return rec | ({"reason": EVM_REASON} if made else {}) | {"evm": record}, free
+            return {"feasible": False, "starts": tries[-1], "seconds": spent} | entries, free
         rec, _ = _amplifier_aware_record(
-            scn, gamma, kept["best"], kept["tried"], limits, seconds, shaped_symbols, seed
+            scn, gamma, kept["best"], kept["tried"], limits, spent, shaped_symbols, seed
         )
-        return rec | {"evm": record}, free
+        return rec | {"feasible": True} | entries, free
 
-    w3_free = None
+    w3_free = blocks = None
     for cap in [None, *dc_caps]:
         tag = "" if cap is None else f"@dc{cap:.2f}"
-        row = pick(table, cap) if table is not None else None
-        kept, evm, more = row, {}, 0.0  # the row D2 keeps, with the calibration if there is a rule
-        if table is not None and rule is not None:
-            kept, record, more = backoff_under_rule(cap, row)
-            evm = {"evm": record}
+        kept = None
+        if table is not None:
+            kept, entries = backoff_calibrated(cap)
+            spent = seconds + entries["calibration"]["seconds"]
         if "D2" in designs:
-            if kept is None:
-                why = {} if row is None else {"reason": EVM_REASON}
-                rec["D2" + tag] = {"feasible": False, "seconds": seconds + more} | why | evm
-            else:
+            rec["D2" + tag] = {"feasible": False, "seconds": spent} | entries
+            if kept is not None:
+                row = kept["row"]
                 rec["D2" + tag] = _evaluated(
                     scn,
-                    kept["evaluation"],
-                    kept["result"].w,
+                    row["evaluation"],
+                    row["result"].w,
                     gamma,
                     limits,
-                    seconds + more,
+                    spent,
                     shaped_symbols,
                     seed,
-                    design_backoff_db=kept["backoff_db"],
-                    design_margin_db=kept["margin_db"],
-                    **evm,
-                )
+                    design_backoff_db=row["backoff_db"],
+                    design_margin_db=row["margin_db"],
+                    **entries,
+                ) | {"feasible": True}
         if "D3" in designs:
+            row = pick(table, cap)
             starts = [("D2", None if row is None else row["result"].w), ("D1c", w1c)]
             if cap is None:
                 starts.append(("D1c x 0.7", 0.7 * w1c))
             else:
                 starts.append(("D3 scaled", None if w3_free is None else cap * w3_free))
                 starts.append(("D1c scaled", cap * w1c))
-            if rule is None:
-                rec["D3" + tag], w3 = _amplifier_aware(
-                    scn, gamma, starts, limits, shaped_symbols, seed, cap
-                )
-            else:
-                rec["D3" + tag], w3 = aware_under_rule(cap, starts, kept)
+            rec["D3" + tag], w3 = aware_calibrated(cap, starts, kept)
             if cap is None:
                 w3_free = w3
         if "D4" in designs:
             a_out = limits.a_out if cap is None else min(cap, limits.a_out)
-            rec["D4" + tag] = _constant_envelope(
-                scn, gamma, a_out, w1c, ce_blocks, ce_symbols, seed, limits.emission
+            rec["D4" + tag], blocks = _constant_envelope(
+                scn, gamma, a_out, w1c, ce_blocks, ce_symbols, seed, limits.emission, blocks
             )
     return out
 

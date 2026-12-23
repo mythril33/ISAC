@@ -4,7 +4,7 @@ One error at a time is applied to a temporary COPY of the package and the tests 
 are run against that copy. A mutation that no test notices ("SURVIVED") points to a gap in the
 tests, not to an error in the code. The repository itself is never modified.
 
-    uv run python scripts/c3_mutation_trial.py            # all mutations (about half an hour)
+    uv run python scripts/c3_mutation_trial.py            # all mutations (some hours)
     uv run python scripts/c3_mutation_trial.py pa-05,wf-01  # selected ones
 """
 
@@ -129,8 +129,8 @@ MUT = [
     (
         "ce-03 later blocks choose their own scaling",
         C,
-        "solve_constant_envelope(scn, gamma, n_symbols, rng, gain=first.gain, **kwargs)",
-        "solve_constant_envelope(scn, gamma, n_symbols, rng, **kwargs)",
+        "scn, gamma, n_symbols, rng, gain=first.gain, start=begin, **kwargs",
+        "scn, gamma, n_symbols, rng, start=begin, **kwargs",
         T("designs"),
     ),
     (
@@ -442,8 +442,8 @@ MUT = [
     (
         "bo-08 limit on the error-vector magnitude not applied to a candidate",
         B,
-        "meets = meets and evm <= self.evm_max",
-        "meets = meets and evm <= 1.1 * self.evm_max",
+        'row["within_evm"] = evm <= self.evm_max',
+        'row["within_evm"] = evm <= 1.1 * self.evm_max',
         T("backoff_search"),
     ),
     (
@@ -503,6 +503,48 @@ MUT = [
         T("study"),
     ),
     (
+        "st-11 aware design accepted beyond its limit on the error-vector magnitude",
+        S,
+        "ev.evm.max() <= evm_max * (1 + EVM_SLACK)",
+        "ev.evm.max() <= evm_max * (1 + 0.1)",
+        T("study"),
+    ),
+    (
+        "bo-11 no finer search of the margins under the limit",
+        B,
+        "if best >= -EVM_GIVE_UP_DB:",
+        "if best >= 99.0:",
+        T("backoff_search"),
+    ),
+    (
+        "bo-12 limit that no design misses still changes the search",
+        B,
+        "        if self._within_evm(backoff_db):\n",
+        "        if False:\n",
+        T("backoff_search"),
+    ),
+    (
+        "ce-08 multipliers of the earlier design not used",
+        C,
+        "lam[: known.size] = known",
+        "lam[: known.size] = 0.0",
+        T("designs"),
+    ),
+    (
+        "ce-09 phases of the earlier design not used",
+        C,
+        "w_init @ s_all if start is None else start.y",
+        "w_init @ s_all",
+        T("designs"),
+    ),
+    (
+        "ce-10 few inner steps for a limit without known multipliers",
+        C,
+        "200 if evm_max is None or settled else 1000",
+        "200",
+        T("designs"),
+    ),
+    (
         "st-08 calibration on the block of the report",
         S,
         "rng = np.random.default_rng([seed, EVM_STREAM])",
@@ -512,29 +554,106 @@ MUT = [
     (
         "st-09 design kept although it measures above the rule",
         S,
-        'fine and trial["measured"] <= rule',
-        'fine and trial["measured"] <= 1.05 * rule',
+        't["evm"] > self.rule\n',
+        't["evm"] > 1.0004 * self.rule\n',
         T("study"),
     ),
     (
         "st-10 last admissible design kept, not the one with the largest illumination",
         S,
-        'shown = max(admissible, key=lambda i: trials[i]["gs"])',
-        "shown = max(admissible)",
+        'self.shown = max(found, key=lambda i: self.trials[i]["gs"])',
+        "self.shown = max(found)",
         T("study"),
     ),
     (
-        "st-11 aware design accepted beyond its limit on the error-vector magnitude",
+        "st-12 slope of two designs not used in the calibration",
         S,
-        "ev.evm.max() <= evm_max * (1 + EVM_SLACK)",
-        "ev.evm.max() <= evm_max * (1 + 0.1)",
+        "slope = seen if 0.3 <= seen <= self.TOP_SLOPE else slope",
+        "slope = slope",
         T("study"),
     ),
     (
-        "st-12 proportional steps only in the calibration",
+        "st-13 design kept although it measures below the SINDR target",
         S,
-        "    if len(points) > 1:\n",
-        "    if len(points) > 99:\n",
+        'return t["ok"] and t["excess_db"] >= _db(1.0 - SINDR_SLACK)',
+        'return t["ok"] and t["excess_db"] >= _db(1.0 - 1.2 * SINDR_SLACK)',
+        T("study"),
+    ),
+    (
+        "st-14 design kept although it misses another requirement",
+        S,
+        'return t["ok"] and t["excess_db"] >=',
+        'return t["excess_db"] >=',
+        T("study"),
+    ),
+    (
+        "st-15 aim of the calibration not lowered",
+        S,
+        ' or t["excess_db"] > SINDR_WINDOW_DB',
+        "",
+        T("study"),
+    ),
+    (
+        "st-16 no step back after a limit without a design",
+        S,
+        'if top > t["limit"] * self.CLOSED:',
+        "if False:",
+        T("study"),
+    ),
+    (
+        "st-17 rule blamed for a missed SINDR target",
+        S,
+        "EVM_REASON if on_target else SINDR_REASON",
+        "EVM_REASON",
+        T("study"),
+    ),
+    (
+        "st-18 reason given without any design",
+        S,
+        "if not kept and good:",
+        "if not kept:",
+        T("study"),
+    ),
+    (
+        "st-19 values of a design that misses other requirements shown",
+        S,
+        'good = [i for i, t in enumerate(trials) if t["ok"]]',
+        'good = [i for i, t in enumerate(trials) if t["evm"] is not None]',
+        T("study"),
+    ),
+    (
+        "st-20 calibration goes on after the first admissible design without end",
+        S,
+        " and good <= CAL_POLISH",
+        "",
+        T("study"),
+    ),
+    (
+        "st-21 amplitude of the constant envelope not lowered",
+        S,
+        "AMPLITUDE_FACTORS = (1.0, 0.9, 0.8)",
+        "AMPLITUDE_FACTORS = (1.0,)",
+        T("study"),
+    ),
+    (
+        "st-22 constant-envelope designs always start afresh",
+        S,
+        "            latest[kind] = pooled\n",
+        "            pass\n",
+        T("study"),
+    ),
+    (
+        "st-23 constant envelope judged by its best user",
+        S,
+        '"evm_model": pooled.evm.max()',
+        '"evm_model": pooled.evm.min()',
+        T("study"),
+    ),
+    (
+        "st-24 targets below that of the design itself not tried",
+        S,
+        "return self.lower_start(t)",
+        "return None",
         T("study"),
     ),
     (

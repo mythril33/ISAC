@@ -1,9 +1,14 @@
 # C3 detection model: specification
 
-Version 0.2, 22 December 2026. Decision records: DEC-35 and DEC-37 (and DEC-32, K2: a detection
-model is added to the simulation). This file is the specification the code is written against.
+Version 0.3, 23 December 2026. Decision records: DEC-35, DEC-37, DEC-38 and DEC-39 (and DEC-32,
+K2: a detection model is added to the simulation). This file is the specification the code is written against.
 Status of every number in it: computed by prototypes of design agents unless marked otherwise;
 none is a result of the study yet.
+
+Changes from version 0.2 (DEC-38, items 4 and 5; DEC-39, items 5 to 7): Sections 5 and 11 state
+where the formula holds in delay and Doppler; Section 9 compares designs at stored operating
+points with the same target, without reading values between points, and states which designs
+are ranked and when two are told apart.
 
 Changes from version 0.1 (DEC-37, items 4 to 6):
 
@@ -234,10 +239,17 @@ records must stay outside the hashed part.
 
 ## 9. What is reported, and how it is worded
 
-- Main figure: for the S-band case (20 MHz, 24 dB), at equal emission rules and equal
-  achieved shaped user SINDR, the detection signal-to-noise ratio of D2, D3, D2c and D4 (and
-  the bound D1c on illumination) as a map over the direct-path level in the echo antenna and
-  the gain of the reference antenna, with the perfect-reference case next to it.
+- Main figure: for the S-band case (20 MHz, 24 dB), at equal emission rules and at stored
+  operating points with the same SINDR target, the detection signal-to-noise ratio of D2, D3,
+  D2c and D4 (and the bound D1c on illumination) as a map over the direct-path level in the
+  echo antenna and the gain of the reference antenna, with the perfect-reference case next to
+  it. Values are not read between operating points (DEC-38). Each design's measured SINDR is
+  printed; a design that is off its target by more than the stated tolerance, or that misses
+  an emission rule, is marked and not ranked, and with fewer than two ranked designs no order
+  is given (DEC-39).
+- Two ranked designs are told apart only if their difference exceeds the larger of 0.5 dB and
+  the difference of their measured SINDRs times the local slope of the detection ratio against
+  the SINDR between neighbouring stored targets (DEC-39).
 - What the receiver must know: loss with R1u, R1s, R1x, R2 (model errors), R3n; the mixed
   receiver.
 - Ku-band case as a contrast (its direct path is about 36 dB weaker relative to noise at
@@ -245,7 +257,9 @@ records must stay outside the hashed part.
 - Echo budget: smallest cross section against `R_r` and `T`, both bands, with the
   integration-time limits and the 3, 5 and 7 dB saturation-power sensitivity.
 - Points are compared only where the shaped user SINDR meets the target, with D2c from its
-  full search and D4 converged, over several layouts and seeds, with the scatter shown.
+  full search and D4 admissible on its measured values, over several layouts and seeds, with
+  the scatter shown. Illumination, shares and detection values are those of the reported
+  block; for calibrated records the printed SINDR is that of the calibration measurement.
 
 Not claimed: that low-envelope designs "sense worse" or that "the ranking reverses". In the
 prototypes the ranking by illumination fails only for a receiver that knows the data and has
