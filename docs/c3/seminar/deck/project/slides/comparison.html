@@ -1,0 +1,32 @@
+<section id="comparison">
+<div class="head"><p class="eyebrow">PRELIMINARY RESULTS · NUMBERS</p><h2>What the numbers say so far</h2></div>
+<p class="pill sim" style="position:absolute; left:1432px; top:104px; width:360px; box-sizing:border-box; margin:0; text-align:center">SIMULATED</p>
+<table style="font-size:28px; line-height:1.3"><tr><th style="text-align:left; width:640px">Illumination in dB at a user rate of</th><th style="text-align:left">0.5 bit/s/Hz</th><th style="text-align:left">1 bit/s/Hz</th><th style="text-align:left">1.5 bit/s/Hz</th><th style="text-align:left">2 bit/s/Hz</th></tr><tr><td>Constant envelope (D4)</td><td>−1.9</td><td>−2.5</td><td>−3.4</td><td>−5.3</td></tr><tr><td>Linear + clipping (D2c)</td><td>−1.5</td><td>−2.3</td><td>−3.4</td><td>−5.3</td></tr><tr><td>Distortion-aware (D3)</td><td>−3.8</td><td>−4.5</td><td>−5.6</td><td>−8.0</td></tr><tr><td>Linear, unaware (D2)</td><td>−3.8</td><td>−4.5</td><td>−5.6</td><td>−8.0</td></tr><tr><td>Bound: linear, no clipping (D1g)</td><td>−3.7</td><td>−4.3</td><td>−5.3</td><td>−7.2</td></tr></table><div class="row"><div class="card" style="flex:1"><p><b>Awareness.</b> With no DC cap, distortion-aware precoding (D3) stays within 0.03 dB of the unaware design (D2)</p></div><div class="card" style="flex:1"><p><b>Signal.</b> With no DC cap, very hard clipping (D2c) and constant envelope (D4) are about 2 to 2.7 dB above D2, within 0.4 dB of each other</p></div><div class="card" style="flex:1"><p><b>Room left.</b> Without clipping, making the linear precoder amplifier-aware could gain at most about 0.8 dB over D2 (upper bound)</p></div></div>
+<div class="foot"><p>Preliminary: 8 × 8, 4 users, 24 dB, Rapp p = 2, no DC cap, one layout and seed. Interpolated; designs pulse-shaped, bound symbol-rate</p><p class="num"></p></div>
+<aside>**EN**
+The same curves as numbers. Each column is one data rate for every user; each row is one design; the entries are the illumination in dB (decibels). All are negative, so a value closer to zero is better. These are preliminary simulation values, read between computed points.
+
+Take the column at 1 bit per second per hertz. Constant envelope gives about −2.5 dB and very hard clipping about −2.3 dB. The two linear designs without any peak treatment give about −4.5 dB. A difference of 2 dB means roughly 1.6 times as much power on the target.
+
+The three boxes are what to remember.
+- **Awareness.** With no cap on electrical power, the design that knows the amplifier model, D3, is within 0.03 dB of the one that ignores it, D2. That is practically no difference. Every amplifier is already driven as hard as the leakage limit allows, so there is little left to optimise. Under a cap on electrical power D3 does gain a little, up to about 0.2 dB.
+- **Signal.** With no cap on electrical (DC) power, clipping and constant envelope are about 2 to 2.7 dB above the ordinary design, and close to each other. The clipping here is very hard, to a level that leaves the signal even steadier than this constant-envelope design after smoothing. So the fair statement is: clipping does as well as this constant-envelope design, which is designed only at the symbol instants.
+- **Room left.** The bound says that a linear design without clipping, at the power a Gaussian-like signal may use, could gain at most about 0.8 dB over D2, and much less at low rates.
+
+This does not settle everything: these numbers put no limit on the electrical power the amplifiers draw. The next slide shows that such a limit changes the picture.
+
+- Likely question: Why is clipping as good as constant envelope when it distorts the signal more? At these data rates noise and interference matter more than that distortion, and clipping lets the amplifier run at a higher output power.
+
+**TR**
+Aynı eğrilerin sayılarla hâli. Her sütun, her kullanıcıya verilen bir veri hızı; her satır bir tasarım; hücrelerdeki değerler dB (desibel) cinsinden aydınlatma. Hepsi eksi olduğu için sıfıra yakın olan daha iyi. Bunlar, hesaplanan noktalar arasından okunan ön simülasyon değerleri.
+
+Saniyede hertz başına 1 bit sütununa bakalım. Sabit zarf yaklaşık −2,5 dB, çok sert kırpma yaklaşık −2,3 dB veriyor. Tepelere hiç dokunmayan iki doğrusal tasarım ise yaklaşık −4,5 dB. 2 dB’lik fark, hedefe kabaca 1,6 kat daha fazla güç demek.
+
+Akılda kalması gerekenler üç kutuda.
+- **Farkındalık.** Elektrik gücüne sınır yokken yükselteç modelini bilen tasarım D3, onu yok sayan D2’nin 0,03 dB yakınında. Pratikte fark yok. Her yükselteç zaten sızıntı sınırının izin verdiği kadar sürülüyor, yani eniyilenecek pek bir şey kalmıyor. Elektrik gücüne sınır konduğunda D3 biraz kazandırıyor: en çok yaklaşık 0,2 dB.
+- **Sinyal.** Elektrik (DC) gücüne sınır yokken kırpma ve sabit zarf, olağan tasarımın yaklaşık 2 ile 2,7 dB üstünde ve birbirine yakın. Buradaki kırpma çok sert: yumuşatmadan sonra sinyali bu sabit zarf tasarımından bile daha düz bırakıyor. O yüzden doğru ifade şu: kırpma, yalnızca sembol anlarında tasarlanan bu sabit zarf tasarımı kadar iyi.
+- **Kalan pay.** Üst sınıra göre, Gauss benzeri sinyalin kullanabildiği güçte kırpmasız bir doğrusal tasarım D2’ye en fazla yaklaşık 0,8 dB ekleyebilir; düşük hızlarda bu pay çok daha küçük.
+
+Bu her şeyi çözmüyor: bu sayılarda yükselteçlerin çektiği elektrik gücüne hiçbir sınır yok. Sıradaki slayt böyle bir sınırın tabloyu değiştirdiğini gösteriyor.
+
+- Olası soru: Sinyali daha çok bozduğu hâlde kırpma neden sabit zarf kadar iyi? Bu veri hızlarında gürültü ve girişim o bozulmadan daha baskın; kırpma da yükseltecin daha yüksek çıkış gücünde çalışmasına izin veriyor.</aside></section>

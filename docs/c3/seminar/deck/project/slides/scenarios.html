@@ -1,0 +1,27 @@
+<section id="scenarios">
+<div class="head"><p class="eyebrow">MODEL AND METHOD · SCENARIOS</p><h2>Which cases are studied</h2></div>
+<table style="font-size:28px; line-height:1.3"><tr><th style="text-align:left; width:460px"></th><th style="text-align:left; width:400px">Current runs</th><th style="text-align:left; width:400px">Planned main case</th><th style="text-align:left">Planned second case</th></tr><tr><td>Frequency band</td><td>S band (2 GHz)</td><td>S band</td><td>Ku band</td></tr><tr><td>Channel bandwidth</td><td>30 MHz</td><td>20 MHz</td><td>100 MHz</td></tr><tr><td>Leakage limit (ACLR)</td><td>24 dB (extrapolated)</td><td>24 dB</td><td>16 dB</td></tr><tr><td>Emission mask</td><td>not modelled</td><td>to be modelled</td><td>to be modelled</td></tr><tr><td>Array and link budget</td><td>8 × 8 and 16 × 16</td><td>to be confirmed</td><td>to be built</td></tr><tr><td>Status</td><td><b>8 × 8 rerun; 16 × 16 to redo</b></td><td><b>planned</b></td><td><b>planned</b></td></tr></table><div class="row"><div class="card" style="flex:1"><p><b>Assumption to be tested:</b> amplifiers are sized with a 5 dB reference back-off; 3 dB and 7 dB will be run as well</p></div><div class="card" style="flex:1"><p><b>Standard:</b> the limits come from 3GPP TS 38.108, the radio specification for satellite base stations (LEO class)</p></div></div>
+<div class="foot"><p>Limits: TS 38.108 V19.3.0, Tables 6.6.3.2-2 and 9.7.3.2a-2</p><p class="num"></p></div>
+<aside>**EN**
+Before any numbers: which cases do they belong to? Three columns: runs computed so far, a planned main case, a planned second case.
+
+S band is around 2 GHz (gigahertz), Ku band above 10 GHz. Bandwidth is the width of the slice of spectrum the signal occupies. The leakage limit, ACLR (adjacent channel leakage ratio), says how much stronger the signal must be inside its own channel than what spills next door: 24 dB (decibels) means about 250 times, 16 dB about 40 times. An emission mask is a further curve that limits the power at each frequency outside the channel. Arrays of 8 × 8 and 16 × 16 are square grids of 64 and 256 antenna elements; the link budget is the bookkeeping of gains and losses from satellite to user.
+
+So far only the first column has been simulated, and those results are preliminary; the result slides coming up show the 8 × 8 array. The standard's 24 dB table stops at 20 MHz channels, so using it at 30 MHz is a stretch; the planned main case fixes that.
+
+Below: the limits come from TS 38.108, a document of 3GPP, the body that writes mobile standards; LEO class means values for low-orbit satellites. Back-off is how far below its maximum an amplifier runs. An assumed 5 dB puts that maximum about three times above the power that gives the 3GPP reference signal strength; 3 and 7 dB will be tried too.
+
+Next: how hard each signal may drive an amplifier.
+- Likely question: Will moving to 20 MHz change the results? The curves, which are drawn relative to the array’s maximum, should not, if carrier, array and geometry stay the same and the mask does not become the tighter rule; values in watts fall by about a third. The rerun is still needed.
+
+**TR**
+Sayılardan önce, bu sayıların hangi durumlara ait olduğunu söyleyeyim. Tabloda üç sütun var: şu ana kadar simüle edilen durum, planlanan ana durum ve planlanan ikinci durum.
+
+Frekans bandı: S bandı 2 GHz (gigahertz) civarında, Ku bandı ise 10 GHz’in üzerinde. Kanal bant genişliği, sinyalin spektrumda kapladığı dilimin genişliği. Sızıntı sınırı, yani komşu kanal sızıntı oranı (ACLR), sinyalin kendi kanalındaki gücünün yan kanala taşan güçten kaç kat büyük olması gerektiğini söyler: 24 dB (desibel) yaklaşık 250 kat, 16 dB yaklaşık 40 kat demek. Yayın maskesi, kanal dışındaki her frekansta gücü sınırlayan ek bir eğri. 8 × 8, 64 elemanlı; 16 × 16 ise 256 elemanlı kare bir anten dizisi demek. Bağlantı bütçesi de uydudan kullanıcıya kadarki kazanç ve kayıpların hesabı.
+
+Şimdiye kadar yalnızca ilk sütundaki durum simüle edildi; o sonuçlar da ön sonuç. Birazdan göreceğiniz sonuç slaytları 8’e 8’lik diziye ait. Bir de şu var: standardın 24 dB tablosu en fazla 20 MHz’lik kanalları kapsıyor; dolayısıyla bunu 30 MHz’te kullanmak tablonun dışına taşmak demek. Planlanan ana durum bunu giderecek.
+
+Alttaki kutular: sınırlar, mobil haberleşme standartlarını yazan 3GPP kuruluşunun TS 38.108 belgesinden geliyor; “LEO sınıfı”, alçak yörünge uyduları için verilen değerler demek. Geri çekilme ise bir yükseltecin en yüksek gücünün ne kadar altında çalıştırıldığı. 5 dB varsaymak, bu en yüksek gücü 3GPP’nin referans sinyal şiddetini veren gücün yaklaşık üç katına koyuyor; 3 ve 7 dB de denenecek.
+
+Sırada şu var: her sinyal türü yükselteci ne kadar zorlayabilir?
+- Olası soru: 20 MHz’e geçince sonuçlar değişir mi? Taşıyıcı, dizi ve geometri aynı kalırsa ve maske daha sıkı kural hâline gelmezse, dizinin en yüksek değerine göre çizilen eğriler değişmemeli; watt cinsinden değerler yaklaşık üçte bir azalır. Yine de simülasyonu yeniden çalıştırmak gerekiyor.</aside></section>

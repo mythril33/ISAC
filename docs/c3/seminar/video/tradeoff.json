@@ -1,0 +1,279 @@
+{
+ "curves": [
+  {
+   "name": "D2",
+   "cap": 0,
+   "delay": 0.6,
+   "color": "#94A3B8",
+   "dash": null,
+   "label": [
+    "plain linear, tuned headroom",
+    "sade do\u011frusal, ayarl\u0131 g\u00fc\u00e7 pay\u0131"
+   ],
+   "x": [
+    0.033,
+    0.1114,
+    0.2661,
+    0.4868,
+    0.7744,
+    1.0917,
+    1.3799,
+    1.5943,
+    1.8219,
+    2.0156
+   ],
+   "y": [
+    -3.548,
+    -3.602,
+    -3.646,
+    -3.808,
+    -4.128,
+    -4.622,
+    -5.246,
+    -5.878,
+    -6.833,
+    -8.122
+   ]
+  },
+  {
+   "name": "D3",
+   "cap": 2,
+   "delay": 0.0,
+   "color": "#60A5FA",
+   "dash": [
+    12,
+    14
+   ],
+   "label": [
+    "distortion-aware",
+    "bozulma fark\u0131ndal\u0131kl\u0131"
+   ],
+   "x": [
+    0.033,
+    0.1086,
+    0.2616,
+    0.4825,
+    0.7744,
+    1.0922,
+    1.3804,
+    1.5937,
+    1.8221,
+    2.0157
+   ],
+   "y": [
+    -3.547,
+    -3.6,
+    -3.645,
+    -3.804,
+    -4.126,
+    -4.62,
+    -5.244,
+    -5.876,
+    -6.828,
+    -8.1
+   ]
+  },
+  {
+   "name": "D2c",
+   "cap": 2,
+   "delay": 0.8,
+   "color": "#2DD4BF",
+   "dash": null,
+   "label": [
+    "linear + hard clipping",
+    "do\u011frusal + sert k\u0131rpma"
+   ],
+   "x": [
+    0.0603,
+    0.1208,
+    0.2743,
+    0.497,
+    0.7992,
+    1.1257,
+    1.405,
+    1.5968,
+    1.8272,
+    2.0193,
+    2.1709,
+    2.2844
+   ],
+   "y": [
+    -1.254,
+    -1.274,
+    -1.346,
+    -1.515,
+    -1.934,
+    -2.504,
+    -3.139,
+    -3.675,
+    -4.485,
+    -5.406,
+    -6.5,
+    -8.384
+   ]
+  },
+  {
+   "name": "D4",
+   "cap": 2,
+   "delay": 1.4,
+   "color": "#FB923C",
+   "dash": null,
+   "label": [
+    "constant envelope (idealised)",
+    "sabit zarf (idealle\u015ftirilmi\u015f)"
+   ],
+   "x": [
+    0.0323,
+    0.0984,
+    0.2353,
+    0.4415,
+    0.713,
+    1.0074,
+    1.2791,
+    1.4817,
+    1.7039,
+    1.8964,
+    2.0478,
+    2.1545
+   ],
+   "y": [
+    -1.515,
+    -1.547,
+    -1.638,
+    -1.828,
+    -2.101,
+    -2.486,
+    -2.96,
+    -3.39,
+    -4.002,
+    -4.723,
+    -5.563,
+    -6.559
+   ]
+  },
+  {
+   "name": "D1g",
+   "cap": 4,
+   "delay": 0.3,
+   "color": "#60A5FA",
+   "dash": [
+    3,
+    11
+   ],
+   "label": [
+    "bound: linear, no clipping",
+    "s\u0131n\u0131r: k\u0131rpmas\u0131z do\u011frusal"
+   ],
+   "x": [
+    0.0362,
+    0.1114,
+    0.2649,
+    0.4877,
+    0.7783,
+    1.0932,
+    1.3791,
+    1.5924,
+    1.8227,
+    2.0182,
+    2.1708
+   ],
+   "y": [
+    -3.46,
+    -3.491,
+    -3.568,
+    -3.724,
+    -4.005,
+    -4.426,
+    -4.96,
+    -5.502,
+    -6.31,
+    -7.316,
+    -8.703
+   ]
+  },
+  {
+   "name": "D1c",
+   "cap": 4,
+   "delay": 0.9,
+   "color": "#FB923C",
+   "dash": [
+    3,
+    11
+   ],
+   "label": [
+    "upper bound for constant envelope",
+    "\u00fcst s\u0131n\u0131r, sabit zarf"
+   ],
+   "x": [
+    0.0362,
+    0.1114,
+    0.2649,
+    0.4877,
+    0.7783,
+    1.0932,
+    1.3791,
+    1.5924,
+    1.8227,
+    2.0182,
+    2.1708,
+    2.2752
+   ],
+   "y": [
+    -1.081,
+    -1.097,
+    -1.14,
+    -1.22,
+    -1.368,
+    -1.587,
+    -1.852,
+    -2.105,
+    -2.449,
+    -2.818,
+    -3.174,
+    -3.462
+   ]
+  }
+ ],
+ "xmax": 2.5,
+ "ymin": -10,
+ "caps": [
+  [
+   "For the whole 64-antenna satellite serving four users, the simulation maps the trade-off.",
+   "D\u00f6rt kullan\u0131c\u0131l\u0131, 64 antenli uydunun tamam\u0131 i\u00e7in benzetim bu \u00f6d\u00fcnle\u015fimi \u00e7iziyor."
+  ],
+  [
+   "The higher the rate every user gets, the less power is left for the target.",
+   "Her kullan\u0131c\u0131ya verilen h\u0131z artt\u0131k\u00e7a hedefe kalan g\u00fc\u00e7 azal\u0131r."
+  ],
+  [
+   "Constant envelope and very hard clipping both stay well above the plain (grey) design.",
+   "Sabit zarf ve \u00e7ok sert k\u0131rpma, sade (gri) tasar\u0131m\u0131n belirgin bi\u00e7imde \u00fcst\u00fcnde kal\u0131yor."
+  ],
+  [
+   "Those two are close. Here, teaching the grey design about distortion adds very little.",
+   "Bu ikisi yak\u0131n. Burada gri tasar\u0131mda bozulmay\u0131 hesaba katmak pek bir \u015fey kazand\u0131rm\u0131yor."
+  ],
+  [
+   "Dotted: upper bounds from ideal amplifiers with a power cap. Clipping is not covered.",
+   "Noktal\u0131lar: g\u00fc\u00e7 tavanl\u0131 ideal y\u00fckselte\u00e7lerden \u00fcst s\u0131n\u0131rlar. K\u0131rpmay\u0131 kapsamazlar."
+  ],
+  [
+   "But with a tight cap on the electrical power of those amplifiers, that advantage disappears.",
+   "Ancak ayn\u0131 y\u00fckselte\u00e7lerin elektrik g\u00fcc\u00fcne s\u0131k\u0131 bir s\u0131n\u0131r konursa bu \u00fcst\u00fcnl\u00fck kayboluyor."
+  ],
+  [
+   "Preliminary: one user layout, one random run, and a model of the amplifier.",
+   "\u00d6n sonu\u00e7: kullan\u0131c\u0131lar i\u00e7in tek yerle\u015fim, tek rastgele deneme, y\u00fckselte\u00e7 yerine model."
+  ]
+ ],
+ "ce_gain_db": [
+  1.93,
+  2.74
+ ],
+ "clip_gain_db": [
+  2.16,
+  2.73
+ ],
+ "clip_minus_ce_max_db": 0.37,
+ "aware_max_db": 0.023
+}

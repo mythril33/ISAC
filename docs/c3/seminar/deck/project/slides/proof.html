@@ -1,0 +1,29 @@
+<section id="proof">
+<div class="head"><p class="eyebrow">BACKUP · UPPER BOUND</p><h2>Why the bound holds</h2></div>
+<div class="col" style="gap:14px"><div style="display:flex; flex-direction:row; gap:28px; align-items:center; background:#EEF2F7; border-radius:14px; padding:18px 28px"><p style="font-family:'Space Grotesk'; font-size:40px; line-height:1; font-weight:600; color:#1D4ED8; width:40px">1</p><p style="font-size:28px; line-height:1.4; color:#14213D; flex:1">Take any scheme with element outputs y, E|y<sub>n</sub>|<sup>2</sup> ≤ P, and unit-power, uncorrelated user symbols s<sub>k</sub>. Let R = E[y y<sup>H</sup>], v<sub>k</sub> = E[y s<sub>k</sub><sup>*</sup>]</p></div><div style="display:flex; flex-direction:row; gap:28px; align-items:center; background:#EEF2F7; border-radius:14px; padding:18px 28px"><p style="font-family:'Space Grotesk'; font-size:40px; line-height:1; font-weight:600; color:#1D4ED8; width:40px">2</p><p style="font-size:28px; line-height:1.4; color:#14213D; flex:1">Write y = V s + e, V = [v<sub>1</sub> … v<sub>K</sub>], with e uncorrelated with s. Then R − Σ v<sub>k</sub> v<sub>k</sub><sup>H</sup> is positive semidefinite</p></div><div style="display:flex; flex-direction:row; gap:28px; align-items:center; background:#EEF2F7; border-radius:14px; padding:18px 28px"><p style="font-family:'Space Grotesk'; font-size:40px; line-height:1; font-weight:600; color:#1D4ED8; width:40px">3</p><p style="font-size:28px; line-height:1.4; color:#14213D; flex:1">So R<sub>k</sub> = v<sub>k</sub> v<sub>k</sub><sup>H</sup> and R are a legal ideal-amplifier design with [R]<sub>nn</sub> = E|y<sub>n</sub>|<sup>2</sup> ≤ P</p></div><div style="display:flex; flex-direction:row; gap:28px; align-items:center; background:#EEF2F7; border-radius:14px; padding:18px 28px"><p style="font-family:'Space Grotesk'; font-size:40px; line-height:1; font-weight:600; color:#1D4ED8; width:40px">4</p><p style="font-size:28px; line-height:1.4; color:#14213D; flex:1">For user k: h<sub>k</sub><sup>H</sup> v<sub>k</sub> = c<sub>k</sub>, the part carrying its own symbol. So its SINR in the ideal model equals the true SINDR<sub>k</sub></p></div><div style="display:flex; flex-direction:row; gap:28px; align-items:center; background:#EEF2F7; border-radius:14px; padding:18px 28px"><p style="font-family:'Space Grotesk'; font-size:40px; line-height:1; font-weight:600; color:#1D4ED8; width:40px">5</p><p style="font-size:28px; line-height:1.4; color:#14213D; flex:1">The illumination a<sup>H</sup> R a is the same expression in both</p></div><div style="display:flex; flex-direction:row; gap:28px; align-items:center; background:#EEF2F7; border-radius:14px; padding:18px 28px"><p style="font-family:'Space Grotesk'; font-size:40px; line-height:1; font-weight:600; color:#1D4ED8; width:40px">6</p><p style="font-size:28px; line-height:1.4; color:#14213D; flex:1">So the scheme is feasible for the ideal-amplifier problem at the same SINR targets: that maximum is at least as large. ∎</p></div></div>
+<div class="foot"><p></p><p class="num"></p></div>
+<aside>**EN**
+Why does the upper bound, a ceiling on sensing power at equal user quality, hold? Key condition: no antenna element puts out more than P on average.
+
+**Step 1:** y is what the amplifiers put out; s_k, user k’s data symbol, has unit power and is uncorrelated with the others. E means average, the star complex conjugate, H conjugate transpose. R describes output strengths and how they move together; v_k, how much of the output follows user k.
+
+**Steps 2 and 3:** split the output into a symbol-carrying part and a leftover e. “Positive semidefinite” means the leftover never has negative power. So these pieces form a legal design for perfect amplifiers, still within P.
+
+**Steps 4 and 5:** h_k is the path to user k. Each user keeps its SINDR (signal against interference, noise and distortion), and power toward the sensing direction a is unchanged.
+
+**Step 6:** so the best perfect-amplifier design does at least as well as the real scheme. Next, the distortion model.
+
+- Likely question: Is this a new theory? No, a small step from known results, used as a tool, in a model with one sample per symbol. With P set to the Gaussian signal’s permitted power, it covers only linear Gaussian precoding.
+
+**TR**
+Bu yedek slayt, üst sınırın, yani aynı kullanıcı kalitesinde algılama gücüne konan tavanın neden geçerli olduğunu gösteriyor. Temel koşul: hiçbir anten elemanı ortalamada P gücünden fazlasını vermeyecek.
+
+**Adım 1:** y yükselteçlerin çıkışı; s_k, k numaralı kullanıcının birim güçlü ve diğerleriyle ilintisiz veri sembolü. E ortalama, yıldız karmaşık eşlenik, üstteki H eşlenik devrik demek. R çıkışların ne kadar güçlü olduğunu ve birlikte nasıl değiştiğini tutar; v_k ise çıkışın ne kadarının k kullanıcısını izlediğini.
+
+**Adım 2 ve 3:** çıkışı, sembolleri taşıyan kısım ve kalan e olarak ikiye ayırıyoruz. “Pozitif yarı tanımlı”, kalan kısmın hiçbir zaman negatif güç taşımaması demek. Yani bu parçalar, her elemanın ortalama gücü yine en fazla P olmak üzere, kusursuz yükselteçler için geçerli bir tasarım oluşturur.
+
+**Adım 4 ve 5:** h_k, k kullanıcısına giden yol. Her kullanıcının SINDR’si (sinyalin girişim, gürültü ve bozulmaya oranı) aynen korunur; algılama yönüne (a) giden güç de değişmez.
+
+**Adım 6:** demek ki kusursuz yükselteçli en iyi tasarım, başta aldığımız gerçek yöntemden daha kötü olamaz. Sırada bozulma modeli.
+
+- Olası soru: Bu yeni bir kuram mı? Hayır; sembol başına tek örnek alan bir modelde, bilinen sonuçlardan çıkan küçük bir adım ve araç olarak kullanılıyor. P için Gauss sinyalinin izinli gücü seçilirse sınır yalnızca doğrusal Gauss ön kodlamayı kapsar.</aside></section>

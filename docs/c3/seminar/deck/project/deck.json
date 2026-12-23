@@ -1,0 +1,94 @@
+{
+ "v": 5,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-23T16:11:17Z"
+ },
+ "lists": "css",
+ "format": {
+  "v": 1,
+  "shared": [
+   "project/deck.css"
+  ]
+ },
+ "title": "Payload-aware ISAC from LEO satellites \u2013 Thesis seminar",
+ "order": [
+  "cover",
+  "agenda",
+  "leo",
+  "arrays",
+  "isac",
+  "amplifier",
+  "leakage",
+  "signals",
+  "problem",
+  "questions",
+  "literature",
+  "contribution",
+  "roadmap",
+  "system",
+  "model",
+  "designs",
+  "bound",
+  "detection",
+  "scenarios",
+  "power",
+  "fronts",
+  "comparison",
+  "dc",
+  "setup",
+  "tests",
+  "dryrun",
+  "echo",
+  "plan",
+  "risks",
+  "outcomes",
+  "summary",
+  "glossary",
+  "proof",
+  "bussgang",
+  "budget",
+  "refs"
+ ],
+ "sections": {
+  "s1": {
+   "description": "Background for a newcomer: satellites, arrays, sensing, amplifiers",
+   "start": "cover"
+  },
+  "s2": {
+   "description": "Problem, research questions, related work and contribution",
+   "start": "problem"
+  },
+  "s3": {
+   "description": "Model and method",
+   "start": "system"
+  },
+  "s4": {
+   "description": "Preliminary simulation results",
+   "start": "power"
+  },
+  "s5": {
+   "description": "Planned conducted measurement",
+   "start": "setup"
+  },
+  "s6": {
+   "description": "Plan, risks and summary",
+   "start": "plan"
+  },
+  "s7": {
+   "description": "Backup slides",
+   "start": "glossary"
+  }
+ },
+ "faces": {
+  "inter": {
+   "family": "Inter",
+   "href": "https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap"
+  },
+  "space-grotesk": {
+   "family": "Space Grotesk",
+   "href": "https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&display=swap"
+  }
+ },
+ "designSystems": []
+}

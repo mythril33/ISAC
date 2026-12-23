@@ -26,6 +26,7 @@ candidate yet, and every novelty statement is provisional.
 | 8b | `PARTS_LIST.md` | Turkish proposal of the parts for the bench measurement (DEC-29): staged purchase, level plan of each amplifier candidate, radio limits with their read level, checklist before ordering. Part values and prices come from search summaries, not from opened data sheets. |
 | 9 | `paper/paper.pdf` | Paper draft (12 pages). Every number in its results is inserted from `results/c3/summary.json` |
 | 10 | Slides | Turkish deck of 15 slides, kept as an artifact outside the repository: https://claude.ai/artifact/ED2fa3WfN1MpmsS6QQnqBH (private to the candidate). Its figures are in `results/c3/slides/` |
+| 11 | `seminar/` | Seminar deck (English slides, English and Turkish notes) and the sources of the explanatory video; its numbers are a preliminary rerun of the main case only (see its `README.md`) |
 
 Background material: `literature/` (eight cluster notes with bibliography files; five re-checked by a second
 agent, three not) and `review/` (the three review reports as delivered).
