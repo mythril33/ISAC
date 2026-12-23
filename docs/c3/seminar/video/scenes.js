@@ -208,12 +208,12 @@ SCENES.satellite = (S) => {
   const q = ramp(t, S.at(2), 1.0);
   cone(sx, sy + 30, 1520, 640, 50, C.orangeD, q);
   alpha(q, () => { targetMark(1520, 640, 1.2); text("?", 1610, 610, 90, C.orange, "center", 700, HEAD); });
-  satellite(sx, sy, 1.15, ang);
-  alpha(ramp(t, 0.6) * (1 - beam), () => {
-    const x = sx + 190, y1 = sy + 40, y2 = gy(x) - 6;
+  alpha(ramp(t, 0.6) * (1 - beam), () => {   // fixed, left of the phones; behind the satellite
+    const x = 420, y1 = cy - Math.sqrt(Ro * Ro - (x - cx) ** 2), y2 = gy(x) - 6;
     arrow(x, (y1 + y2) / 2, x, y1, C.mute, 3); arrow(x, (y1 + y2) / 2, x, y2, C.mute, 3);
     text(T(L().height), x + 24, (y1 + y2) / 2 + 10, 30, C.text);
   });
+  satellite(sx, sy, 1.15, ang);
   alpha(ramp(t, 0.3), () => {
     text(T(L().orbit) + " (LEO)", 1800, 330, 34, C.blue, "right", 600);   // right of the satellite path
     text(T(L().notScale), 1800, 880, 26, C.mute, "right");
@@ -356,10 +356,14 @@ SCENES.amplifier = (S) => {
   text(T(L().ideal), X(1.3) + 10, Y(1.3) + 6, 26, C.mute);
   const n = Math.max(2, Math.round(R.r.length * ramp(t, S.at(1) - 0.2, 2.2)));
   poly(R.r.slice(0, n).map((v) => X(Math.min(v, 2.5))), R.g.slice(0, n).map(Y), C.blue, 6);
-  alpha(ramp(t, S.at(3)), () => text(T(L().real), X(2.5), Y(0.62), 28, C.blue, "right", 700));
   const A = 0.35 + 0.55 * ramp(t, S.at(1) + 0.3, 3.0) + 1.1 * ramp(t, S.at(2), 2.0);
   const gain = (v) => { const i = clamp(v / 2.6) * (R.r.length - 1), j = Math.floor(i); return lerp(R.g[j], R.g[Math.min(j + 1, R.g.length - 1)], i - j); };
   alpha(ramp(t, S.at(1) + 0.3), () => { dot(X(A), Y(gain(A)), 13, C.orange); line(X(A), Y(0), X(A), Y(gain(A)), C.orange, 2, [6, 8]); });
+  alpha(ramp(t, S.at(3)), () => {   // drawn last, on its own patch, so the drop line passes behind it
+    font(28, 700); const w = g.measureText(T(L().real)).width;
+    box(X(2.5) - w - 10, Y(0.62) - 30, w + 16, 40, C.panel, 8);
+    text(T(L().real), X(2.5), Y(0.62), 28, C.blue, "right", 700);
+  });
   // right: one antenna chain (first caption), then the two waveforms
   alpha(1 - ramp(t, S.at(1) - 0.3, 0.6), () => {
     for (let i = 0; i < 4; i++) {
@@ -504,7 +508,7 @@ SCENES.tradeoff = (S) => {
       if (c.x[i] <= xmaxNow) { xs.push(X(c.x[i])); ys.push(Y(c.y[i])); }
       else { const f = (xmaxNow - c.x[i - 1]) / (c.x[i] - c.x[i - 1]); xs.push(X(xmaxNow)); ys.push(Y(lerp(c.y[i - 1], c.y[i], f))); break; }
     }
-    g.save(); g.beginPath(); g.rect(px, py, pw, ph); g.clip(); poly(xs, ys, c.color, c.dash ? 4 : 6, c.dash); g.restore();
+    g.save(); g.beginPath(); g.rect(px, py, pw, ph); g.clip(); poly(xs, ys, c.color, c.dash ? 4 : c.name === "D2" ? 11 : 6, c.dash); g.restore();
     alpha(ramp(t, t0, 0.5), () => {
       line(1330, ly - 9, 1400, ly - 9, c.color, c.dash ? 4 : 7, c.dash);
       const n = para(T(c.label), 1420, ly, 390, 28, C.text, "left");
