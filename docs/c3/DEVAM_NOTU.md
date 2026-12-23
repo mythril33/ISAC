@@ -1,4 +1,4 @@
-# C3: devam notu (23 Aralık 2026, 23:00 UTC)
+# C3: devam notu (23 Aralık 2026, 22:35 UTC)
 
 Çalışma yarıda kesilirse buradan sürdürülür. Kararların tam metni `docs/thesis-audit/DECISION_LOG.md`
 içinde (DEC-36 … DEC-40).
