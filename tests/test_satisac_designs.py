@@ -1,10 +1,13 @@
 """Designs D0-D4: agreement between independent solvers, bounds, and limiting cases."""
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
 from satisac import pa
 from satisac.array import UPA
+from satisac.designs import constant_envelope, firstorder
 from satisac.designs.backoff import (
     best_backoff,
     compensate_drive,
@@ -317,3 +320,228 @@ def test_back_off_search_reaches_a_binding_dc_cap():
     # a cap that does not bind changes nothing
     _, ev_loose, _ = best_backoff(scn, GAMMA, grid, dc_cap=2.0, **kwargs)
     assert ev_loose.sensing_gain == pytest.approx(ev_free.sensing_gain, rel=1e-9)
+
+
+# ---- limit on the error-vector magnitude
+
+
+def test_amplifier_aware_design_meets_a_limit_on_the_error_vector_magnitude():
+    scn = _scenario()
+    start = solve_first_order(scn, GAMMA, "per_element", p_elem=0.5)
+    kwargs = {"w0": start.w, "p_drive_max": 1.5}
+    free = solve_first_order(scn, GAMMA, "amplifier", **kwargs)
+    evm_free = evaluate(scn, free.w).evm.max()
+    limit = 0.7 * evm_free
+    bound = solve_first_order(scn, GAMMA, "amplifier", evm_max=limit, **kwargs)
+    assert free.feasible and bound.feasible
+    ev = evaluate(scn, bound.w)
+    assert limit * (1 - 1e-3) <= ev.evm.max() <= limit * (1 + 1e-4)  # met and active
+    assert np.all(ev.sindr >= GAMMA * (1 - 1e-3))
+    assert ev.sensing_gain < 0.98 * free.value
+    # a limit the free design meets already changes nothing
+    loose = solve_first_order(scn, GAMMA, "amplifier", evm_max=1.05 * evm_free, **kwargs)
+    assert loose.value == pytest.approx(free.value, rel=2e-3)
+    # rate form
+    rate_free = solve_first_order(scn, None, "amplifier", sensing_min=0.5 * free.value, **kwargs)
+    limit = 0.8 * evaluate(scn, rate_free.w).evm.max()
+    rate = solve_first_order(
+        scn, None, "amplifier", sensing_min=0.5 * free.value, evm_max=limit, **kwargs
+    )
+    assert rate.feasible and rate.value < rate_free.value
+    assert evaluate(scn, rate.w).evm.max() == pytest.approx(limit, rel=1e-3)
+    with pytest.raises(ValueError, match="amplifier"):
+        solve_first_order(scn, GAMMA, "per_element", evm_max=0.1)
+    with pytest.raises(ValueError, match="positive"):
+        solve_first_order(scn, GAMMA, "amplifier", evm_max=0.0)
+
+
+def _central_differences(fun, x, directions, step=1e-5):
+    return np.array([(fun(x + step * d) - fun(x - step * d)) / (2 * step) for d in directions])
+
+
+def test_gradient_of_the_error_vector_constraint_of_the_amplifier_aware_design():
+    """The last rows of the compiled constraints: value from the evaluator, gradient by
+    differences."""
+    scn, limit, rng = _scenario(), 0.12, np.random.default_rng(4)
+    w = 0.3 * (rng.standard_normal((16, 5)) + 1j * rng.standard_normal((16, 5)))
+    value_and_grad, constraints = firstorder._compiled(
+        scn.amp, "amplifier", "sensing", "total", False, 16, 96, 16, 5, True
+    )
+    data = (scn.hh, scn.a_target, np.zeros(3), 0.0, 10.0, 256.0, 1.0, 2 * np.log(limit))
+
+    def log_excess(x):
+        w = (x[:80] + 1j * x[80:160]).reshape(16, 5)
+        return 2 * np.log(evaluate(scn, w).evm / limit)
+
+    x = np.concatenate([w.real.ravel(), w.imag.ravel(), [0.0]])
+    rows = np.asarray(constraints(x, *data))
+    np.testing.assert_allclose(rows[-3:], log_excess(x), atol=1e-6)
+    # with a multiplier on one of these rows alone the Lagrangian is that row's penalty
+    lam = np.zeros(rows.size)
+    lam[-3:] = 50.0  # keeps the rows active
+    shift = 1e3 * np.ones(3)  # low targets and a high tau limit keep all other rows inactive
+    data = (*data[:2], -shift, *data[3:])
+    x[-1] = -1e3
+    directions = rng.standard_normal((6, x.size))
+    directions[:, -1] = 0.0
+    rho = 2.0
+
+    def penalty(x):
+        shifted = np.maximum(0.0, 50.0 + rho * log_excess(x))
+        return np.sum(shifted**2) / (2 * rho)
+
+    _, grad = value_and_grad(x, lam, rho, *data)
+    np.testing.assert_allclose(
+        directions @ np.asarray(grad), _central_differences(penalty, x, directions), rtol=1e-5
+    )
+
+
+def _noise_free_evm(scn, block, scaling=None):
+    """Error-vector magnitude of a block from its definition, with a real receiver scaling."""
+    r, s = scn.hh @ block.y, block.symbols
+    out = []
+    for k in range(scn.k):
+        v = np.vdot(s[k], r[k]).real / np.sum(np.abs(r[k]) ** 2)
+        v = v if scaling is None else scaling[k]
+        mse = np.sum(np.abs(v * r[k] - s[k]) ** 2) / np.sum(np.abs(s[k]) ** 2)
+        out.append(1 / np.sqrt(1 / mse - 1))
+    return np.array(out)
+
+
+@pytest.mark.parametrize("form", ["sensing", "rate"])
+def test_constant_envelope_blocks_meet_a_limit_on_the_residual(form):
+    """Both forms; the first block with its own scaling, the second with that of the first."""
+    scn = _scenario()
+    d1 = solve_first_order(scn, GAMMA, "per_element")
+    gamma, sens = (GAMMA, 0.0) if form == "sensing" else (None, 0.5 * d1.value)
+    kwargs = {"w_init": d1.w, "a_out": 0.9, "sensing_min": sens}
+    free = solve_blocks(scn, gamma, 2, 64, np.random.default_rng(5), **kwargs)
+    limit = 0.6 * free.evm.max()
+    tight = solve_blocks(scn, gamma, 2, 64, np.random.default_rng(5), evm_max=limit, **kwargs)
+    assert free.feasible and tight.feasible
+    first, second = tight.blocks
+    np.testing.assert_allclose(_noise_free_evm(scn, first), first.evm, rtol=1e-9)
+    np.testing.assert_array_equal(second.evm_gain, first.evm_gain)
+    np.testing.assert_allclose(_noise_free_evm(scn, second, first.evm_gain), second.evm, rtol=1e-9)
+    for block in tight.blocks:
+        assert limit * (1 - 2e-3) <= block.evm.max() <= limit * (1 + 1e-3)  # met and active
+    assert np.all(tight.evm <= limit * (1 + 1e-3))
+    if form == "sensing":
+        assert tight.sensing_gain < free.sensing_gain
+        assert np.all(tight.sindr >= GAMMA * (1 - 1e-3))
+    else:
+        assert tight.sensing_gain >= sens * (1 - 1e-3)
+    # the pooled value: one complex gain per user over both blocks, residual over signal
+    y = np.concatenate([b.y for b in tight.blocks], axis=1)
+    s = np.concatenate([b.symbols for b in tight.blocks], axis=1)
+    r = scn.hh @ y
+    for k in range(scn.k):
+        c = np.vdot(s[k], r[k]) / np.vdot(s[k], s[k])
+        error = np.linalg.norm(r[k] - c * s[k]) / np.linalg.norm(c * s[k])
+        assert tight.evm[k] == pytest.approx(error, rel=1e-9)
+    with pytest.raises(ValueError, match="together"):
+        solve_constant_envelope(scn, GAMMA, 64, gain=first.gain, evm_max=0.2)
+
+
+def test_constant_envelope_design_continues_from_an_earlier_one(monkeypatch):
+    """Phases and multipliers of a neighbouring design: the same result in fewer evaluations."""
+    scn = _scenario()
+    d1 = solve_first_order(scn, GAMMA, "per_element")
+    steps, minimize = set(), constant_envelope.minimize
+
+    def spy(*args, options, **kwargs):
+        steps.add(options["maxiter"])
+        return minimize(*args, options=options, **kwargs)
+
+    monkeypatch.setattr(constant_envelope, "minimize", spy)
+
+    def solve(aim, start=None, seed=5, **kwargs):
+        steps.clear()
+        rng = np.random.default_rng(seed)
+        out = solve_blocks(scn, aim, 2, 64, rng, start=start, w_init=d1.w, **kwargs)
+        return out, sum(b.info["evaluations"] for b in out.blocks), set(steps)
+
+    free, _, inner = solve(GAMMA)
+    assert inner == {200}
+    limit = 0.6 * free.evm.max()
+    first, _, inner = solve(GAMMA, evm_max=limit)
+    assert inner == {1000}  # the multipliers of the limit are not known yet
+    # from its own result: with the phases alone this takes over a thousand evaluations
+    again, n_again, _ = solve(GAMMA, start=first, evm_max=limit)
+    assert n_again < 100 and again.sensing_gain == pytest.approx(first.sensing_gain, rel=1e-5)
+    # the same blocks without their multipliers give the phases only
+    bare = first.phases()
+    for a, b in zip(bare.blocks, first.blocks, strict=True):
+        assert a.y is b.y and a.symbols is b.symbols and b.info["multipliers"].size == scn.t + 6
+        assert a.info["multipliers"].size == 0 and a.info["violation"] == b.info["violation"]
+    from_phases, n_phases, inner = solve(GAMMA, start=bare, evm_max=limit)
+    assert inner == {1000} and n_phases > n_again
+    assert from_phases.sensing_gain == pytest.approx(first.sensing_gain, rel=1e-3)
+    # another aim, limit and amplitude
+    knobs = {"evm_max": 0.95 * limit, "a_out": 0.95}
+    cold, n_cold, _ = solve(1.03 * GAMMA, **knobs)
+    warm, n_warm, inner = solve(1.03 * GAMMA, start=first, **knobs)
+    assert inner == {200} and n_warm < 0.5 * n_cold
+    assert cold.feasible and warm.feasible and np.all(warm.sindr >= 1.03 * GAMMA * (1 - 1e-3))
+    assert np.all(warm.evm <= knobs["evm_max"] * (1 + 1e-3))
+    assert 10 * np.log10(warm.sensing_gain / cold.sensing_gain) > -0.01
+    for a, b in zip(warm.blocks, cold.blocks, strict=True):
+        np.testing.assert_array_equal(a.symbols, b.symbols)
+    # a design without a limit knows no multiplier for it
+    assert solve(GAMMA, start=free, evm_max=limit)[2] == {1000}
+    with pytest.raises(ValueError, match="same symbols"):
+        solve(GAMMA, start=first, seed=6)
+    with pytest.raises(ValueError, match="2 blocks instead of 3"):
+        solve_blocks(scn, GAMMA, 3, 64, np.random.default_rng(5), start=first, w_init=d1.w)
+    with pytest.raises(ValueError, match="2 blocks instead of 1"):
+        solve_blocks(scn, GAMMA, 1, 64, np.random.default_rng(5), start=first, w_init=d1.w)
+    # the multipliers of the other form belong to other constraints: only the phases are used
+    bare = replace(first.blocks[0], info=first.blocks[0].info | {"multipliers": np.zeros(0)})
+    found = [
+        solve_constant_envelope(
+            scn, None, 64, np.random.default_rng(5), w_init=d1.w, start=start, outer_iters=1
+        ).y
+        for start in (first.blocks[0], bare)
+    ]
+    np.testing.assert_array_equal(*found)
+
+
+@pytest.mark.parametrize("fixed", [False, True])
+@pytest.mark.parametrize("form", ["sensing", "rate"])
+def test_gradient_of_the_residual_constraint_of_the_constant_envelope_design(form, fixed):
+    scn, limit, rng = _scenario(), 0.2, np.random.default_rng(6)
+    n_sym, a_out = 12, 0.9
+    q = np.linalg.qr(rng.standard_normal((n_sym, 3)) + 1j * rng.standard_normal((n_sym, 3)))[0]
+    s = np.sqrt(n_sym) * q.conj().T
+    theta = np.angle(scn.hh.conj().T @ s) + 0.3 * rng.standard_normal((16, n_sym))
+    r = scn.hh @ (a_out * np.exp(1j * theta))
+    v = 1.1 * np.real(np.sum(r * s.conj(), axis=1)) / np.sum(np.abs(r) ** 2, axis=1)
+    value_and_grad, constraints = constant_envelope._compiled(form, fixed, True)
+    # targets far below what the block has: only the rows of the residual are active
+    data = (scn.hh, scn.a_target, s, a_out, 0.5 * v, -1e3 * np.ones(3), -1e6, 1.0, v)
+    data += (float(-np.log1p(limit**-2)),)
+
+    def log_excess(x):
+        r = scn.hh @ (a_out * np.exp(1j * x[:-1].reshape(16, n_sym)))
+        cross = np.real(np.sum(r * s.conj(), axis=1))
+        scaling = v if fixed else cross / np.sum(np.abs(r) ** 2, axis=1)
+        mse = np.sum(np.abs(scaling[:, None] * r - s) ** 2, axis=1) / n_sym
+        return np.log(mse) - np.log(limit**2 / (1 + limit**2))
+
+    x = np.append(theta.ravel(), -1e3)
+    rows = np.asarray(constraints(theta, -1e3, *data))
+    assert rows.size == 7
+    np.testing.assert_allclose(rows[-3:], log_excess(x), rtol=1e-9)
+    lam = np.zeros(7)
+    lam[-3:] = 50.0
+    rho = 2.0
+
+    def penalty(x):
+        return np.sum(np.maximum(0.0, 50.0 + rho * log_excess(x)) ** 2) / (2 * rho)
+
+    directions = rng.standard_normal((6, x.size))
+    directions[:, -1] = 0.0
+    _, grad = value_and_grad(x, lam, rho, theta.shape, *data)
+    np.testing.assert_allclose(
+        directions @ np.asarray(grad), _central_differences(penalty, x, directions), rtol=1e-5
+    )

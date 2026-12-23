@@ -41,6 +41,18 @@ class Evaluation:
         return float(np.sum(self.rate))
 
     @property
+    def evm(self) -> np.ndarray:
+        """Error-vector magnitude of every user at symbol rate (ratio), shape (K,).
+
+        Root of the distortion power over the power of the user's own symbols. Interference
+        between the streams and receiver noise are not counted. The value measured after pulse
+        shaping (:func:`satisac.waveform.evaluate_waveform`) is lower, because part of the
+        distortion falls outside the matched filter.
+        """
+        with np.errstate(divide="ignore", invalid="ignore"):
+            return np.sqrt(np.maximum(self.distortion, 0.0) / self.signal)
+
+    @property
     def sensing_gain(self) -> float:
         """Smallest illumination over the sensing directions, distortion included."""
         return float(np.min(self.illum_total))

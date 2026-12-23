@@ -33,6 +33,10 @@ CLIPS_DB = (-6.0, -3.0, 0.0, 3.0)
 X_SAT = 0.16  # saturation 16 dB below converter full scale: room for the peaks of every probe
 PILOT_DBFS = 20.0 * np.log10(X_SAT) - 20.0  # pilot 20 dB below the saturation drive
 PATH = 0.5 * np.exp(0.8j)
+# where the adjacent channels lie: the 20 MHz channel of the study's main case. Of its rules only
+# the leakage ratio is looked at here; the mask allows more drive for the two unclipped families
+OCCUPANCY = scenarios.S8.occupancy
+EMISSION = waveform.EmissionLimit(scenarios.ACLR_MIN_BELOW_10GHZ_DB, occupancy=OCCUPANCY)
 
 # pass thresholds of the dry run, set with version 0.3 of the plan, before any measurement
 TOL_FIT_P = 0.05  # relative error of the fitted smoothness, memoryless Rapp truth
@@ -85,15 +89,20 @@ def stream(name: str, index: int = 0) -> np.random.Generator:
     return np.random.default_rng([SEED, sum(ord(c) * (i + 1) for i, c in enumerate(name)), index])
 
 
+def probe_wave(*args, **kwargs) -> bench.ProbeWave:
+    """:func:`satisac.bench.probe_wave` with the leakage ratio measured as in the main case."""
+    return bench.probe_wave(*args, occupancy=OCCUPANCY, **kwargs)
+
+
 def radio_c3(alone_db: float, n_symbols: int = 2048) -> float:
     """Cubic coefficient with which the radio alone shows this leakage ratio for a Gaussian
     probe sent at the mean level of the saturation drive (X_SAT)."""
-    wave = bench.probe_wave("gaussian", n_symbols, stream("radio"))
+    wave = probe_wave("gaussian", n_symbols, stream("radio"))
     x = X_SAT * wave.x
 
     def ratio(c3):
         y = x / np.sqrt(1.0 + 2.0 * c3 * np.abs(x) ** 2)  # as in bench.Chain
-        return waveform.aclr_db(y[None, :], wave.sps, wave.rolloff)
+        return waveform.aclr_db(y[None, :], wave.sps, wave.rolloff, OCCUPANCY)
 
     lo, hi = 0.0, 1e3 / np.max(np.abs(x)) ** 2
     for _ in range(60):
@@ -160,13 +169,11 @@ AMPS = (
 
 def probes(n_symbols: int, name: str) -> dict:
     out = {
-        "gaussian": bench.probe_wave("gaussian", n_symbols, stream(name, 0)),
-        "ce": bench.probe_wave("ce", n_symbols, stream(name, 1)),
+        "gaussian": probe_wave("gaussian", n_symbols, stream(name, 0)),
+        "ce": probe_wave("ce", n_symbols, stream(name, 1)),
     }
     for clip in CLIPS_DB:
-        out[f"clip{clip:+.0f}"] = bench.probe_wave(
-            "gaussian", n_symbols, stream(name, 0), clip_db=clip
-        )
+        out[f"clip{clip:+.0f}"] = probe_wave("gaussian", n_symbols, stream(name, 0), clip_db=clip)
     return out
 
 
@@ -191,6 +198,7 @@ def section_a(n_symbols: int) -> dict:
             )
     return {
         "n_symbols": n_symbols,
+        "occupancy": OCCUPANCY,
         "papr_db": {k: w.papr_db for k, w in waves.items()},
         "rows": rows,
     }
@@ -201,9 +209,7 @@ def section_b(lengths, n_seeds: int, n_truth: int, truth_records: int) -> dict:
     chain = bench.Chain(pa.Rapp(2.0))
     truth, truth_se = {}, {}
     for i, k in enumerate(("gaussian", "ce")):
-        waves = (
-            bench.probe_wave(k, n_truth, stream("B-truth", 2 * j + i)) for j in range(truth_records)
-        )
+        waves = (probe_wave(k, n_truth, stream("B-truth", 2 * j + i)) for j in range(truth_records))
         values = [bench.predict(chain, w, 24.0)["p_out_db"] for w in waves]
         truth[k], truth_se[k] = bench.mean_and_error(values)
     rows = []
@@ -211,7 +217,7 @@ def section_b(lengths, n_seeds: int, n_truth: int, truth_records: int) -> dict:
         vals = {"gaussian": [], "ce": []}
         for seed in range(n_seeds):
             for i, kind in enumerate(vals):
-                wave = bench.probe_wave(kind, length, stream(f"B-{length}", 2 * seed + i))
+                wave = probe_wave(kind, length, stream(f"B-{length}", 2 * seed + i))
                 vals[kind].append(bench.predict(chain, wave, 24.0)["p_out_db"])
         g, c = np.asarray(vals["gaussian"]), np.asarray(vals["ce"])
         rows.append(
@@ -230,7 +236,7 @@ def section_b(lengths, n_seeds: int, n_truth: int, truth_records: int) -> dict:
     real = bench.Chain(pa.Rapp(2.0), x_sat=0.05, path=PATH)  # head room for +6 dB
     sat_out = 20 * np.log10(abs(PATH))
     for kind in ("gaussian", "ce"):
-        wave = bench.probe_wave(kind, lengths[-1], stream("B-step", 0))
+        wave = probe_wave(kind, lengths[-1], stream("B-step", 0))
         exact = bench.predict(real, wave, 24.0)
         for step in (2.0, 1.0, 0.5, 0.25):
             levels = 20 * np.log10(0.05) + exact["drive_db"] + 0.37 + np.arange(-6.0, 6.01, step)
@@ -299,9 +305,7 @@ def leak(level_db: float, phase: float) -> complex:
 
 
 def section_c(n_symbols: int, periods: int) -> dict:
-    waves = {
-        k: bench.probe_wave(k, n_symbols, stream("C", i)) for i, k in enumerate(("gaussian", "ce"))
-    }
+    waves = {k: probe_wave(k, n_symbols, stream("C", i)) for i, k in enumerate(("gaussian", "ce"))}
     base = dict(amp=pa.Rapp(2.0), x_sat=X_SAT, path=PATH)
     sat = abs(PATH)
 
@@ -422,12 +426,17 @@ TRUTHS = (
 )
 
 
+# main case in numbers: 20 MHz channel, 106 resource blocks of 180 kHz occupied (TS 38.101-5)
+HALF = 0.625  # half the occupied band, in symbol rates
+NEXT = 1.25 * 20.0 / (106 * 0.18)  # centre of the adjacent channel, in symbol rates
+
+
 def independent_truth(kw: dict, wave, limit: float) -> float:
     """Permitted output power of the bare amplifier, dB relative to the saturation drive.
 
     Written without the leakage, prediction and pilot code of :mod:`satisac.bench`: spectrum from
     scipy, band edges as numbers (channel up to 0.625 symbol rates from the centre, adjacent
-    channels from there to 1.875), reference gain by regression on a constant-envelope waveform
+    channels 0.685 to 1.935), reference gain by regression on a constant-envelope waveform
     20 dB below saturation, which is what the pilot is.
     """
     amp, turn = kw["amp"], np.deg2rad(kw.get("am_pm_deg", 0.0))
@@ -441,16 +450,16 @@ def independent_truth(kw: dict, wave, limit: float) -> float:
 
     def excess(drive_db):
         f, s = periodogram(output(drive_db), fs=8.0, return_onesided=False, detrend=False)
-        channel = np.sum(s[np.abs(f) <= 0.625])
-        up = np.sum(s[(f > 0.625) & (f <= 1.875)])
-        down = np.sum(s[(f < -0.625) & (f >= -1.875)])
+        channel = np.sum(s[np.abs(f) <= HALF])
+        up = np.sum(s[(f > NEXT - HALF) & (f <= NEXT + HALF)])
+        down = np.sum(s[(f < HALF - NEXT) & (f >= -NEXT - HALF)])
         return 10 * np.log10(channel / max(up, down)) - limit
 
     drives = np.arange(-16.0, 8.1, 1.0)
     ex = np.array([excess(x) for x in drives])
     i = int(np.nonzero((ex[:-1] >= 0) & (ex[1:] < 0))[0][0])
     drive = brentq(excess, drives[i], drives[i + 1], xtol=1e-3)
-    weak = 0.1 * bench.probe_wave("ce", 1024, stream("D-pilot")).x
+    weak = 0.1 * probe_wave("ce", 1024, stream("D-pilot")).x
     pilot_gain = abs(np.vdot(weak, respond(weak)) / np.vdot(weak, weak))
     return db(np.mean(np.abs(output(drive)) ** 2)) - 20 * np.log10(pilot_gain)
 
@@ -472,10 +481,8 @@ def predict_table(curve, wave, limit: float) -> dict | None:
 
 
 def section_d(n_symbols: int, periods: int) -> dict:
-    probe = bench.probe_wave("gaussian", n_symbols, stream("D-probe"))
-    waves = {
-        k: bench.probe_wave(k, n_symbols, stream("D", i)) for i, k in enumerate(("gaussian", "ce"))
-    }
+    probe = probe_wave("gaussian", n_symbols, stream("D-probe"))
+    waves = {k: probe_wave(k, n_symbols, stream("D", i)) for i, k in enumerate(("gaussian", "ce"))}
     rows = []
     for label, kw, kind in TRUTHS:
         chain = bench.Chain(**typical(**kw))
@@ -570,12 +577,13 @@ def element_waves(scn, limits, gamma_db: float, n_symbols: int, ce_blocks: int, 
     clipped = waveform.clip_and_filter(x_lin, 8, 0.25, -6.0)
 
     def ratio(scale_db):
-        return waveform.aclr_db(pa.amplify(scn.amp, 10 ** (scale_db / 20) * clipped), 8, 0.25)
+        y = pa.amplify(scn.amp, 10 ** (scale_db / 20) * clipped)
+        return waveform.aclr_db(y, 8, 0.25, OCCUPANCY)
 
     lo, hi = -10.0, 15.0
     for _ in range(30):
         mid = 0.5 * (lo + hi)
-        lo, hi = (mid, hi) if ratio(mid) >= study.ACLR_MIN_DB else (lo, mid)
+        lo, hi = (mid, hi) if ratio(mid) >= EMISSION.aclr_min_db else (lo, mid)
     out["clipped"] = (10 ** (lo / 20) * clipped, s[: scn.k])
     w_init = solve_first_order(scn, gamma, "per_element", p_elem=limits.p_out_max).w
     pooled = solve_blocks(
@@ -593,7 +601,7 @@ def section_e(
 ) -> dict:
     amp = pa.Rapp(2.0)
     scn = scenarios.build("s8_nadir", amp, n_users=4, spacing_bw=1.5, target_offset_bw=(0.75, -0.9))
-    limits = study.drive_limits(amp, study.ACLR_MIN_DB)
+    limits = study.drive_limits(amp, EMISSION)
     start = time.perf_counter()
     waves = element_waves(scn, limits, gamma_db, n_symbols, ce_blocks, ce_symbols)
     design_seconds = time.perf_counter() - start
@@ -610,7 +618,7 @@ def section_e(
         ),
         ("typical radio, other amplifier (Rapp s = 1.2, phase 10°)", typical(**other), True),
     )
-    probe = bench.probe_wave("gaussian", char_symbols, stream("E-probe"))
+    probe = probe_wave("gaussian", char_symbols, stream("E-probe"))
     rows = []
     for label, kw, checked in chains:
         chain = bench.Chain(**kw)
@@ -620,13 +628,17 @@ def section_e(
         independent = chain.am_pm_deg == 0.0
         for family, (x_t, sym) in waves.items():
             if independent:
-                direct = waveform.evaluate_waveform(replace(scn, amp=chain.amp), x_t, sym)
+                direct = waveform.evaluate_waveform(
+                    replace(scn, amp=chain.amp), x_t, sym, emission=EMISSION
+                )
             else:
-                direct = bench.evaluate_output(scn, x_t, chain.nonlinearity(x_t), sym)
+                direct = bench.evaluate_output(
+                    scn, x_t, chain.nonlinearity(x_t), sym, emission=EMISSION
+                )
             y_t = bench.sequential_array(
                 chain, x_t, x_sat, stream("E-" + label + family), periods=2
             )
-            emul = bench.evaluate_output(scn, x_t, y_t, sym)
+            emul = bench.evaluate_output(scn, x_t, y_t, sym, emission=EMISSION)
             rows.append(
                 {
                     "chain": label,
@@ -664,7 +676,7 @@ def _array_record(scn, ev) -> dict:
 
 # ----------------------------------------------------------------------------- F: acceptance
 RATIO_STD_DB = 0.054  # single-pair standard deviation of the ratio, 4096 symbols, if B has no row
-TRUE_RATIOS_DB = (1.25, 1.5, 1.6, 2.0)
+TRUE_RATIOS_DB = (1.25, 1.5, 1.6, 1.8, 2.0)
 
 
 def decision_probabilities(std_db: float, trials: int, n: int = 8) -> list[dict]:
@@ -700,14 +712,14 @@ def section_f(n_symbols: int, periods: int, n_records: int, std_db: float, trial
     out = []
     for label, kw, memoryless in cases:
         chain = bench.Chain(**typical(**(kw or dict(amp=pa.Rapp(2.0), pre_taps=ECHO))))
-        probe = bench.probe_wave("gaussian", max(n_symbols, 2048), stream("F-probe"))
+        probe = probe_wave("gaussian", max(n_symbols, 2048), stream("F-probe"))
         curve = characterise(chain, probe, "F-char-" + label, periods)
         diff = {f"{k}@{lim:.0f}": [] for k in names for lim in (24.0, 30.0)}
         measured, predicted, sdr = ({k: [] for k in diff} for _ in range(3))
         for rec in range(n_records):
             for i, (name, (kind, clip)) in enumerate(zip(names, families, strict=True)):
                 # the clipped probe carries the symbols of the Gaussian one of the same record
-                wave = bench.probe_wave(kind, n_symbols, stream("F-" + kind, rec), clip_db=clip)
+                wave = probe_wave(kind, n_symbols, stream("F-" + kind, rec), clip_db=clip)
                 pred = {lim: predict_table(curve, wave, lim) for lim in (24.0, 30.0)}
                 rows = bench.sweep(
                     chain,
@@ -770,7 +782,7 @@ def section_f(n_symbols: int, periods: int, n_records: int, std_db: float, trial
 # ----------------------------------------------------------------------------- G: refusals
 def section_g(n_symbols: int) -> dict:
     """Captures with a defect that the analysis does not correct: each must raise an error."""
-    wave = bench.probe_wave("gaussian", n_symbols, stream("G"))
+    wave = probe_wave("gaussian", n_symbols, stream("G"))
     fr = bench.sweep_frame(wave, 20 * np.log10(X_SAT) - 1.5, PILOT_DBFS)
     n, periods = fr.buffer.size, 5
 
@@ -849,7 +861,9 @@ def report(data: dict) -> tuple[str, list[str]]:
         "## A. Values to expect: permitted output power at a leakage limit",
         "",
         f"Noise-free memoryless amplifier, {a['n_symbols']} symbols, root-raised-cosine pulse",
-        "(roll-off 0.25), leakage ratio as in the study (worse adjacent channel). `SDR` is the",
+        "(roll-off 0.25), leakage ratio as in the study's main case: worse adjacent channel, occupied",
+        f"band {100 * a['occupancy']:.1f} % of the channel bandwidth. The study's other rules (emission mask,",
+        "error-vector magnitude) are not applied to the probes. `SDR` is the",
         "in-band signal-to-distortion ratio after the matched filter at the permitted power.",
         "Peak-to-average power ratio of the probes: "
         + ", ".join(f"{k} {v:.1f} dB" for k, v in a["papr_db"].items())
@@ -1265,7 +1279,7 @@ def report(data: dict) -> tuple[str, list[str]]:
     bad = next(r for r in f["rows"] if not r["memoryless"])
     check(
         TRUTH_CHECK,
-        "F: E1a supported (true ratio 2.0 dB)",
+        f"F: E1a supported (true ratio {b['truth']['ce'] - b['truth']['gaussian']:.1f} dB)",
         good["e1"]["24"]["advantage"] == "supported",
     )
     check(SELF_CHECK, "F: E1b agreement with the prediction", good["e1"]["24"]["agrees"])

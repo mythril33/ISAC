@@ -57,7 +57,7 @@ def _setup() -> None:
 def _front(front: dict, designs, path: Path, shaped: bool = False) -> None:
     """One front. ``designs`` in drawing order; bounds keep their symbol-rate values."""
     fig, ax = plt.subplots(figsize=(9.0, 6.0))
-    limit = front["spec"].get("aclr", 24.0)
+    limit = rep._aclr(front["spec"])
     for name in designs:
         st = rep.STYLE[name]
         pts = rep._series(front, name, shaped)
@@ -65,11 +65,11 @@ def _front(front: dict, designs, path: Path, shaped: bool = False) -> None:
             continue
         x, y = [p[0] for p in pts], [p[1] for p in pts]
         ax.plot(x, y, color=st["color"], ls=st["ls"], marker=st["marker"], label=LABEL[name])
-        if not (st["marker"] and shaped and limit is not None) or name in rep.BOUNDS:
+        if not (st["marker"] and shaped) or name in rep.BOUNDS:
             continue
-        # a shaped point whose measured leakage ratio misses the limit is drawn hollow
+        # hollow as in the report: misses its target, reads short of a rule or lacks a value for one
         for xi, yi, p in zip(x, y, pts, strict=True):
-            if p[3]["shaped"]["aclr_db"] < limit - rep.ACLR_TOL_DB:
+            if rep.marked_hollow(p[3], p[2], limit, front.get("limits")):
                 ax.plot(xi, yi, marker=st["marker"], color=st["color"], mfc="white", mew=2.0)
     ax.set_xlabel(X_LABEL)
     ax.set_ylabel(Y_LABEL)
@@ -101,7 +101,7 @@ def _limits(data: dict, gamma_db: float, path: Path) -> None:
                 ls=st["ls"],
                 label=LABEL[name],
             )
-    ax.axvline(24.0, color=rep.MUTED, lw=1.5, ls=":")
+    ax.axvline(rep._aclr(data["spec"]), color=rep.MUTED, lw=1.5, ls=":")
     ax.set_xticks(xs)
     ax.set_xticklabels(["sınır yok" if a is None else f"{a:g}" for a in sweep])
     ax.set_xlabel("komşu kanal sızıntı oranı sınırı [dB]")

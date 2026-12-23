@@ -77,8 +77,8 @@ planlanan güçte alıcı sınırı aşılır. Yetmezse verici ve alıcı ayrı 
 ### 1.2 Sürüş: adaylar radyodan −1 … +8 dBm tepe istiyor
 
 Karakteristik sinyalinin tepeleri doyum sürüşünün yaklaşık 12 dB üstüne çıkar. Ön zayıflatıcıyla
-birlikte radyonun kapısında −1,3 … +7,9 dBm tepe gerekir **[H]**. Önerilen iki parça 10 dB ön
-zayıflatıcıyla +2,7 dBm (ZKL-1R5+) ve +4,1 dBm (ZFL-500LN+) ister. B210'un özellik sayfası çıkışı
+birlikte radyonun kapısında −1,2 … +8,0 dBm tepe gerekir **[H]**. Önerilen iki parça 10 dB ön
+zayıflatıcıyla +2,8 dBm (ZKL-1R5+) ve +4,2 dBm (ZFL-500LN+) ister. B210'un özellik sayfası çıkışı
 "10 dBm'den fazla" diye verir **[Ö]**; bir liste yazısı kullanışlı aralığı bunun epey altında
 gösterir **[?]**. Radyonun bu seviyede yeterince temiz olup olmadığını Adım 1 ölçer.
 
@@ -155,7 +155,7 @@ gelen tipik değerlerdir **[Ö]**. Çıktının tamamı Ek A'da.
 | Doyum için giriş **[H]** | −17,7 dBm | −19,1 dBm | −14,0 dBm | −13,9 dBm |
 | Çıkış zayıflatması **[H]** | 40 dB | 50 dB | 50 dB | 40 dB |
 | Alıcıda tepe **[H]** | −29,8 dBm | −29,0 dBm | −33,1 dBm | −30,4 dBm |
-| Radyodan istenen tepe, ön zayıflatıcı 10 dB / 6 dB **[H]** | +4,1 / +0,1 dBm | +2,7 / −1,3 dBm | +7,8 / +3,8 dBm | +7,9 / +3,9 dBm |
+| Radyodan istenen tepe, ön zayıflatıcı 10 dB / 6 dB **[H]** | +4,2 / +0,2 dBm | +2,8 / −1,2 dBm | +7,9 / +3,9 dBm | +8,0 / +4,0 dBm |
 | Gereken yalıtım, 10 dB / 6 dB **[H]** | 52 / 48 dB | 50 / 46 dB | 59 / 55 dB | 56 / 52 dB |
 | Verici kapısında tam ölçekli tonun üst sınırı, 10 dB / 6 dB **[H]** | +12 / +8 dBm | +20 / +16 dBm | +17 / +13 dBm | +12 / +8 dBm |
 | Yanlış ayara karşı güvenli ön zayıflatıcı: B210 / Pluto | 15 dB / 6 dB | 7 dB / gerekmez | 10 dB / 1 dB | 15 dB / 6 dB |
@@ -241,7 +241,7 @@ E5 (DC akımının sinyal ailesine bağlılığı) ve daha gerçekçi bir yükse
 Araştırmanın sonucu: bu kademe düşünülenden zor.
 
 - **Her aday bir sürücü ister.** Aşağıdaki dört kartta doyum için giriş +4,9 … +12,4 dBm; tepeler
-  +16,7 … +24,2 dBm **[H]**. Radyolar bunu veremez.
+  +16,8 … +24,3 dBm **[H]**. Radyolar bunu veremez.
 - **Tepe sürüş bazı kartların giriş sınırını aşıyor.**
 - **Çıkış.** 1 dB sıkışmada 0,5–1,8 W, doyumda 0,9–2,9 W **[H]**. Betik ilk zayıflatıcı için doyum
   çıkışının iki katını ister. 5 W'lık bir parça (ör. BW-S30W5+, 77,96 USD **[Ö]**) üç karta yeter (en çok
@@ -251,10 +251,10 @@ Araştırmanın sonucu: bu kademe düşünülenden zor.
 
 | Kart | Frekans | Kazanç / 1 dB sıkışma | Giriş sınırı | Planlanan tepe sürüş **[H]** | Akım | Fiyat | Not |
 |---|---|---|---|---|---|---|---|
-| ADL5605-EVALZ (Analog Devices) | 943 MHz | 23 dB / +30,9 dBm | +20 dBm | +21,9 dBm (sınırın 1,9 dB üstünde) | 307 mA; 30 dBm çıkışta 560 mA'dan fazla | ≈ 144–170 | Akımın sürüşle arttığına dair en iyi kanıt |
-| ADL5606-EVALZ (Analog Devices) | 2140 MHz | 24,3 dB / +30,8 dBm | +18 dBm | +20,5 dBm (sınırın 2,5 dB üstünde) | 362 mA | ≈ 138–171 | Bir forumda Pluto kalibrasyonuyla bozulan örnek |
-| QPA9119-PCB2140 (Qorvo) | 2140 MHz | 17 dB / +27,2 dBm | +27 dBm | +24,2 dBm | 130 mA | ≈ 107–134 | Giriş payı 2,8 dB (betik uyarı verir); +24 dBm temiz sürücü ister |
-| TQP9111-PCB2140 (Qorvo) | 1,8–2,2 GHz | 29,8 dB / +32,5 dBm | +23 dBm | +16,7 dBm | 521–545 mA | ≈ 129–140 | En küçük sürücü; çıkış 2 W |
+| ADL5605-EVALZ (Analog Devices) | 943 MHz | 23 dB / +30,9 dBm | +20 dBm | +22,0 dBm (sınırın 2,0 dB üstünde) | 307 mA; 30 dBm çıkışta 560 mA'dan fazla | ≈ 144–170 | Akımın sürüşle arttığına dair en iyi kanıt |
+| ADL5606-EVALZ (Analog Devices) | 2140 MHz | 24,3 dB / +30,8 dBm | +18 dBm | +20,6 dBm (sınırın 2,6 dB üstünde) | 362 mA | ≈ 138–171 | Bir forumda Pluto kalibrasyonuyla bozulan örnek |
+| QPA9119-PCB2140 (Qorvo) | 2140 MHz | 17 dB / +27,2 dBm | +27 dBm | +24,3 dBm | 130 mA | ≈ 107–134 | Giriş payı 2,7 dB (betik uyarı verir); +24 dBm temiz sürücü ister |
+| TQP9111-PCB2140 (Qorvo) | 1,8–2,2 GHz | 29,8 dB / +32,5 dBm | +23 dBm | +16,8 dBm | 521–545 mA | ≈ 129–140 | En küçük sürücü; çıkış 2 W |
 
 Tepe sürüş dışındaki sütunların hepsi **[Ö]**. Akımın sürüşle değişimi yalnızca ADL5605 için
 sayıyla görüldü; QPA9119 ve TQP9111 için görülmedi **[?]**.
@@ -477,8 +477,8 @@ Her satırın başına `uv run python scripts/c3_bench_levels.py` konur:
   saturation output                                          +10.2 dBm
   input for saturation                                       -17.7 dBm
   probe at the amplifier input, mean / peak                  -16.7 / -5.9 dBm
-  Gaussian sweep at the amplifier input, highest peak        -6.4 dBm
-  radio port, peak                                           +4.1 dBm
+  Gaussian sweep at the amplifier input, highest peak        -5.8 dBm
+  radio port, peak                                           +4.2 dBm
   radio port, full-scale tone                                +8.3 dBm
   radio port, full-scale tone, largest allowed (cap)         +12.0 dBm
   attenuation after the amplifier                            40 dB
@@ -486,7 +486,7 @@ Her satırın başına `uv run python scripts/c3_bench_levels.py` konur:
   first attenuator, average power rating                     at least 21 mW
   isolation needed, transmit port to receive port            52 dB
   Step 1 without amplifier, attenuation / worst at receiver  at least 40 dB / -18.5 dBm
-  WARNING: radio must deliver peaks of +4.1 dBm: less than 10 dB below its maximum output (+10
+  WARNING: radio must deliver peaks of +4.2 dBm: less than 10 dB below its maximum output (+10
            dBm), expect distortion of its own
   WARNING: a wrong gain setting could put +10.0 dBm into the amplifier, above its maximum input
            (+5 dBm): use a larger pad or cap the gain
@@ -495,8 +495,8 @@ Her satırın başına `uv run python scripts/c3_bench_levels.py` konur:
   saturation output                                          +14.9 dBm
   input for saturation                                       -13.0 dBm
   probe at the amplifier input, mean / peak                  -12.0 / -1.2 dBm
-  Gaussian sweep at the amplifier input, highest peak        -1.7 dBm
-  radio port, peak                                           +8.8 dBm
+  Gaussian sweep at the amplifier input, highest peak        -1.1 dBm
+  radio port, peak                                           +8.9 dBm
   radio port, full-scale tone                                +13.0 dBm
   radio port, full-scale tone, largest allowed (cap)         +12.0 dBm
   attenuation after the amplifier                            39 dB
@@ -504,7 +504,7 @@ Her satırın başına `uv run python scripts/c3_bench_levels.py` konur:
   first attenuator, average power rating                     at least 61 mW
   isolation needed, transmit port to receive port            51 dB
   Step 1 without amplifier, attenuation / worst at receiver  at least 40 dB / -18.5 dBm
-  WARNING: radio must deliver peaks of +8.8 dBm: less than 10 dB below its maximum output (+10
+  WARNING: radio must deliver peaks of +8.9 dBm: less than 10 dB below its maximum output (+10
            dBm), expect distortion of its own
   WARNING: a wrong gain setting could put +10.0 dBm into the amplifier, above its maximum input
            (+5 dBm): use a larger pad or cap the gain
@@ -515,8 +515,8 @@ Her satırın başına `uv run python scripts/c3_bench_levels.py` konur:
   saturation output                                          +10.2 dBm
   input for saturation                                       -17.7 dBm
   probe at the amplifier input, mean / peak                  -16.7 / -5.9 dBm
-  Gaussian sweep at the amplifier input, highest peak        -6.4 dBm
-  radio port, peak                                           +0.1 dBm
+  Gaussian sweep at the amplifier input, highest peak        -5.8 dBm
+  radio port, peak                                           +0.2 dBm
   radio port, full-scale tone                                +4.3 dBm
   radio port, full-scale tone, largest allowed (cap)         +8.0 dBm
   attenuation after the amplifier                            40 dB
@@ -524,7 +524,7 @@ Her satırın başına `uv run python scripts/c3_bench_levels.py` konur:
   first attenuator, average power rating                     at least 21 mW
   isolation needed, transmit port to receive port            48 dB
   Step 1 without amplifier, attenuation / worst at receiver  at least 40 dB / -18.5 dBm
-  WARNING: radio must deliver peaks of +0.1 dBm: less than 10 dB below its maximum output (+10
+  WARNING: radio must deliver peaks of +0.2 dBm: less than 10 dB below its maximum output (+10
            dBm), expect distortion of its own
   WARNING: a wrong gain setting could put +14.0 dBm into the amplifier, above its maximum input
            (+5 dBm): use a larger pad or cap the gain
@@ -533,8 +533,8 @@ Her satırın başına `uv run python scripts/c3_bench_levels.py` konur:
   saturation output                                          +10.2 dBm
   input for saturation                                       -17.7 dBm
   probe at the amplifier input, mean / peak                  -16.7 / -5.9 dBm
-  Gaussian sweep at the amplifier input, highest peak        -6.4 dBm
-  radio port, peak                                           +4.1 dBm
+  Gaussian sweep at the amplifier input, highest peak        -5.8 dBm
+  radio port, peak                                           +4.2 dBm
   radio port, full-scale tone                                +8.3 dBm
   radio port, full-scale tone, largest allowed (cap)         +12.0 dBm
   attenuation after the amplifier                            40 dB
@@ -542,15 +542,15 @@ Her satırın başına `uv run python scripts/c3_bench_levels.py` konur:
   first attenuator, average power rating                     at least 21 mW
   isolation needed, transmit port to receive port            52 dB
   Step 1 without amplifier, attenuation / worst at receiver  at least 30 dB / -18.1 dBm
-  WARNING: radio must deliver peaks of +4.1 dBm: less than 10 dB below its maximum output (+7
+  WARNING: radio must deliver peaks of +4.2 dBm: less than 10 dB below its maximum output (+7
            dBm), expect distortion of its own
 
 5. ZKL-1R5+, B210, 10 dB
   saturation output                                          +21.0 dBm
   input for saturation                                       -19.1 dBm
   probe at the amplifier input, mean / peak                  -18.1 / -7.3 dBm
-  Gaussian sweep at the amplifier input, highest peak        -7.8 dBm
-  radio port, peak                                           +2.7 dBm
+  Gaussian sweep at the amplifier input, highest peak        -7.2 dBm
+  radio port, peak                                           +2.8 dBm
   radio port, full-scale tone                                +6.9 dBm
   radio port, full-scale tone, largest allowed (cap)         +20.0 dBm
   attenuation after the amplifier                            50 dB
@@ -558,15 +558,15 @@ Her satırın başına `uv run python scripts/c3_bench_levels.py` konur:
   first attenuator, average power rating                     at least 250 mW
   isolation needed, transmit port to receive port            50 dB
   Step 1 without amplifier, attenuation / worst at receiver  at least 40 dB / -18.5 dBm
-  WARNING: radio must deliver peaks of +2.7 dBm: less than 10 dB below its maximum output (+10
+  WARNING: radio must deliver peaks of +2.8 dBm: less than 10 dB below its maximum output (+10
            dBm), expect distortion of its own
 
 6. ZKL-1R5+, B210, 6 dB
   saturation output                                          +21.0 dBm
   input for saturation                                       -19.1 dBm
   probe at the amplifier input, mean / peak                  -18.1 / -7.3 dBm
-  Gaussian sweep at the amplifier input, highest peak        -7.8 dBm
-  radio port, peak                                           -1.3 dBm
+  Gaussian sweep at the amplifier input, highest peak        -7.2 dBm
+  radio port, peak                                           -1.2 dBm
   radio port, full-scale tone                                +2.9 dBm
   radio port, full-scale tone, largest allowed (cap)         +16.0 dBm
   attenuation after the amplifier                            50 dB
@@ -581,8 +581,8 @@ Her satırın başına `uv run python scripts/c3_bench_levels.py` konur:
   saturation output                                          +21.0 dBm
   input for saturation                                       -19.1 dBm
   probe at the amplifier input, mean / peak                  -18.1 / -7.3 dBm
-  Gaussian sweep at the amplifier input, highest peak        -7.8 dBm
-  radio port, peak                                           -1.3 dBm
+  Gaussian sweep at the amplifier input, highest peak        -7.2 dBm
+  radio port, peak                                           -1.2 dBm
   radio port, full-scale tone                                +2.9 dBm
   radio port, full-scale tone, largest allowed (cap)         +16.0 dBm
   attenuation after the amplifier                            50 dB
@@ -590,15 +590,15 @@ Her satırın başına `uv run python scripts/c3_bench_levels.py` konur:
   first attenuator, average power rating                     at least 250 mW
   isolation needed, transmit port to receive port            46 dB
   Step 1 without amplifier, attenuation / worst at receiver  at least 30 dB / -18.1 dBm
-  WARNING: radio must deliver peaks of -1.3 dBm: less than 10 dB below its maximum output (+7
+  WARNING: radio must deliver peaks of -1.2 dBm: less than 10 dB below its maximum output (+7
            dBm), expect distortion of its own
 
 8. ZX60-63GLN+, B210, 10 dB
   saturation output                                          +16.9 dBm
   input for saturation                                       -14.0 dBm
   probe at the amplifier input, mean / peak                  -13.0 / -2.2 dBm
-  Gaussian sweep at the amplifier input, highest peak        -2.7 dBm
-  radio port, peak                                           +7.8 dBm
+  Gaussian sweep at the amplifier input, highest peak        -2.1 dBm
+  radio port, peak                                           +7.9 dBm
   radio port, full-scale tone                                +12.0 dBm
   radio port, full-scale tone, largest allowed (cap)         +17.0 dBm
   attenuation after the amplifier                            50 dB
@@ -606,15 +606,15 @@ Her satırın başına `uv run python scripts/c3_bench_levels.py` konur:
   first attenuator, average power rating                     at least 99 mW
   isolation needed, transmit port to receive port            59 dB
   Step 1 without amplifier, attenuation / worst at receiver  at least 40 dB / -18.5 dBm
-  WARNING: radio must deliver peaks of +7.8 dBm: less than 10 dB below its maximum output (+10
+  WARNING: radio must deliver peaks of +7.9 dBm: less than 10 dB below its maximum output (+10
            dBm), expect distortion of its own
 
 9. ZX60-63GLN+, B210, 6 dB
   saturation output                                          +16.9 dBm
   input for saturation                                       -14.0 dBm
   probe at the amplifier input, mean / peak                  -13.0 / -2.2 dBm
-  Gaussian sweep at the amplifier input, highest peak        -2.7 dBm
-  radio port, peak                                           +3.8 dBm
+  Gaussian sweep at the amplifier input, highest peak        -2.1 dBm
+  radio port, peak                                           +3.9 dBm
   radio port, full-scale tone                                +8.0 dBm
   radio port, full-scale tone, largest allowed (cap)         +13.0 dBm
   attenuation after the amplifier                            50 dB
@@ -622,7 +622,7 @@ Her satırın başına `uv run python scripts/c3_bench_levels.py` konur:
   first attenuator, average power rating                     at least 99 mW
   isolation needed, transmit port to receive port            55 dB
   Step 1 without amplifier, attenuation / worst at receiver  at least 40 dB / -18.5 dBm
-  WARNING: radio must deliver peaks of +3.8 dBm: less than 10 dB below its maximum output (+10
+  WARNING: radio must deliver peaks of +3.9 dBm: less than 10 dB below its maximum output (+10
            dBm), expect distortion of its own
   WARNING: a wrong gain setting could put +14.0 dBm into the amplifier, above its maximum input
            (+10 dBm): use a larger pad or cap the gain
@@ -631,8 +631,8 @@ Her satırın başına `uv run python scripts/c3_bench_levels.py` konur:
   saturation output                                          +9.6 dBm
   input for saturation                                       -13.9 dBm
   probe at the amplifier input, mean / peak                  -12.9 / -2.1 dBm
-  Gaussian sweep at the amplifier input, highest peak        -2.6 dBm
-  radio port, peak                                           +7.9 dBm
+  Gaussian sweep at the amplifier input, highest peak        -2.0 dBm
+  radio port, peak                                           +8.0 dBm
   radio port, full-scale tone                                +12.1 dBm
   radio port, full-scale tone, largest allowed (cap)         +12.0 dBm
   attenuation after the amplifier                            40 dB
@@ -640,7 +640,7 @@ Her satırın başına `uv run python scripts/c3_bench_levels.py` konur:
   first attenuator, average power rating                     at least 18 mW
   isolation needed, transmit port to receive port            56 dB
   Step 1 without amplifier, attenuation / worst at receiver  at least 40 dB / -18.5 dBm
-  WARNING: radio must deliver peaks of +7.9 dBm: less than 10 dB below its maximum output (+10
+  WARNING: radio must deliver peaks of +8.0 dBm: less than 10 dB below its maximum output (+10
            dBm), expect distortion of its own
   WARNING: a wrong gain setting could put +10.0 dBm into the amplifier, above its maximum input
            (+5 dBm): use a larger pad or cap the gain
@@ -651,8 +651,8 @@ Her satırın başına `uv run python scripts/c3_bench_levels.py` konur:
   saturation output                                          +9.6 dBm
   input for saturation                                       -13.9 dBm
   probe at the amplifier input, mean / peak                  -12.9 / -2.1 dBm
-  Gaussian sweep at the amplifier input, highest peak        -2.6 dBm
-  radio port, peak                                           +3.9 dBm
+  Gaussian sweep at the amplifier input, highest peak        -2.0 dBm
+  radio port, peak                                           +4.0 dBm
   radio port, full-scale tone                                +8.1 dBm
   radio port, full-scale tone, largest allowed (cap)         +8.0 dBm
   attenuation after the amplifier                            40 dB
@@ -660,7 +660,7 @@ Her satırın başına `uv run python scripts/c3_bench_levels.py` konur:
   first attenuator, average power rating                     at least 18 mW
   isolation needed, transmit port to receive port            52 dB
   Step 1 without amplifier, attenuation / worst at receiver  at least 40 dB / -18.5 dBm
-  WARNING: radio must deliver peaks of +3.9 dBm: less than 10 dB below its maximum output (+10
+  WARNING: radio must deliver peaks of +4.0 dBm: less than 10 dB below its maximum output (+10
            dBm), expect distortion of its own
   WARNING: a wrong gain setting could put +14.0 dBm into the amplifier, above its maximum input
            (+5 dBm): use a larger pad or cap the gain
@@ -671,8 +671,8 @@ Her satırın başına `uv run python scripts/c3_bench_levels.py` konur:
   saturation output                                          +33.1 dBm
   input for saturation                                       +10.1 dBm
   probe at the amplifier input, mean / peak                  +11.1 / +21.9 dBm
-  Gaussian sweep at the amplifier input, highest peak        +21.4 dBm
-  radio port, peak                                           +21.9 dBm
+  Gaussian sweep at the amplifier input, highest peak        +22.0 dBm
+  radio port, peak                                           +22.0 dBm
   radio port, full-scale tone                                +26.1 dBm
   radio port, full-scale tone, largest allowed (cap)         +17.0 dBm
   attenuation after the amplifier                            60 dB
@@ -680,10 +680,10 @@ Her satırın başına `uv run python scripts/c3_bench_levels.py` konur:
   first attenuator, average power rating                     at least 4050 mW
   isolation needed, transmit port to receive port            67 dB
   Step 1 without amplifier, attenuation / worst at receiver  at least 40 dB / -18.5 dBm
-  WARNING: radio must deliver peaks of +21.9 dBm: less than 10 dB below its maximum output (+10
+  WARNING: radio must deliver peaks of +22.0 dBm: less than 10 dB below its maximum output (+10
            dBm), expect distortion of its own
   WARNING: radio cannot deliver the peaks at all: lower the pad or add a driver
-  WARNING: peak drive +21.9 dBm is within 3 dB of the amplifier's maximum input (+20 dBm)
+  WARNING: peak drive +22.0 dBm is within 3 dB of the amplifier's maximum input (+20 dBm)
   WARNING: a full-scale tone at the planned setting (+26.1 dBm) exceeds the cap of the port power
            (+17.0 dBm): lower the digital level or use a larger pad
 
@@ -691,8 +691,8 @@ Her satırın başına `uv run python scripts/c3_bench_levels.py` konur:
   saturation output                                          +33.0 dBm
   input for saturation                                       +8.7 dBm
   probe at the amplifier input, mean / peak                  +9.7 / +20.5 dBm
-  Gaussian sweep at the amplifier input, highest peak        +20.0 dBm
-  radio port, peak                                           +20.5 dBm
+  Gaussian sweep at the amplifier input, highest peak        +20.6 dBm
+  radio port, peak                                           +20.6 dBm
   radio port, full-scale tone                                +24.7 dBm
   radio port, full-scale tone, largest allowed (cap)         +15.0 dBm
   attenuation after the amplifier                            60 dB
@@ -700,10 +700,10 @@ Her satırın başına `uv run python scripts/c3_bench_levels.py` konur:
   first attenuator, average power rating                     at least 3958 mW
   isolation needed, transmit port to receive port            66 dB
   Step 1 without amplifier, attenuation / worst at receiver  at least 40 dB / -18.5 dBm
-  WARNING: radio must deliver peaks of +20.5 dBm: less than 10 dB below its maximum output (+10
+  WARNING: radio must deliver peaks of +20.6 dBm: less than 10 dB below its maximum output (+10
            dBm), expect distortion of its own
   WARNING: radio cannot deliver the peaks at all: lower the pad or add a driver
-  WARNING: peak drive +20.5 dBm is within 3 dB of the amplifier's maximum input (+18 dBm)
+  WARNING: peak drive +20.6 dBm is within 3 dB of the amplifier's maximum input (+18 dBm)
   WARNING: a wrong gain setting could put +20.0 dBm into the amplifier, above its maximum input
            (+18 dBm): use a larger pad or cap the gain
   WARNING: a full-scale tone at the planned setting (+24.7 dBm) exceeds the cap of the port power
@@ -713,8 +713,8 @@ Her satırın başına `uv run python scripts/c3_bench_levels.py` konur:
   saturation output                                          +29.4 dBm
   input for saturation                                       +12.4 dBm
   probe at the amplifier input, mean / peak                  +13.4 / +24.2 dBm
-  Gaussian sweep at the amplifier input, highest peak        +23.7 dBm
-  radio port, peak                                           +24.2 dBm
+  Gaussian sweep at the amplifier input, highest peak        +24.3 dBm
+  radio port, peak                                           +24.3 dBm
   radio port, full-scale tone                                +28.4 dBm
   radio port, full-scale tone, largest allowed (cap)         +24.0 dBm
   attenuation after the amplifier                            60 dB
@@ -722,10 +722,10 @@ Her satırın başına `uv run python scripts/c3_bench_levels.py` konur:
   first attenuator, average power rating                     at least 1728 mW
   isolation needed, transmit port to receive port            73 dB
   Step 1 without amplifier, attenuation / worst at receiver  at least 40 dB / -18.5 dBm
-  WARNING: radio must deliver peaks of +24.2 dBm: less than 10 dB below its maximum output (+10
+  WARNING: radio must deliver peaks of +24.3 dBm: less than 10 dB below its maximum output (+10
            dBm), expect distortion of its own
   WARNING: radio cannot deliver the peaks at all: lower the pad or add a driver
-  WARNING: peak drive +24.2 dBm is within 3 dB of the amplifier's maximum input (+27 dBm)
+  WARNING: peak drive +24.3 dBm is within 3 dB of the amplifier's maximum input (+27 dBm)
   WARNING: a full-scale tone at the planned setting (+28.4 dBm) exceeds the cap of the port power
            (+24.0 dBm): lower the digital level or use a larger pad
 
@@ -733,8 +733,8 @@ Her satırın başına `uv run python scripts/c3_bench_levels.py` konur:
   saturation output                                          +34.7 dBm
   input for saturation                                       +4.9 dBm
   probe at the amplifier input, mean / peak                  +5.9 / +16.7 dBm
-  Gaussian sweep at the amplifier input, highest peak        +16.2 dBm
-  radio port, peak                                           +16.7 dBm
+  Gaussian sweep at the amplifier input, highest peak        +16.8 dBm
+  radio port, peak                                           +16.8 dBm
   radio port, full-scale tone                                +20.9 dBm
   radio port, full-scale tone, largest allowed (cap)         +20.0 dBm
   attenuation after the amplifier                            60 dB
@@ -742,7 +742,7 @@ Her satırın başına `uv run python scripts/c3_bench_levels.py` konur:
   first attenuator, average power rating                     at least 5855 mW
   isolation needed, transmit port to receive port            60 dB
   Step 1 without amplifier, attenuation / worst at receiver  at least 40 dB / -18.5 dBm
-  WARNING: radio must deliver peaks of +16.7 dBm: less than 10 dB below its maximum output (+10
+  WARNING: radio must deliver peaks of +16.8 dBm: less than 10 dB below its maximum output (+10
            dBm), expect distortion of its own
   WARNING: radio cannot deliver the peaks at all: lower the pad or add a driver
   WARNING: a full-scale tone at the planned setting (+20.9 dBm) exceeds the cap of the port power

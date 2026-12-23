@@ -1,0 +1,319 @@
+# C3 detection model: specification
+
+Version 0.3, 23 December 2026. Decision records: DEC-35, DEC-37, DEC-38 and DEC-39 (and DEC-32,
+K2: a detection model is added to the simulation). This file is the specification the code is written against.
+Status of every number in it: computed by prototypes of design agents unless marked otherwise;
+none is a result of the study yet.
+
+Changes from version 0.2 (DEC-38, items 4 and 5; DEC-39, items 5 to 7): Sections 5 and 11 state
+where the formula holds in delay and Doppler; Section 9 compares designs at stored operating
+points with the same target, without reading values between points, and states which designs
+are ranked and when two are told apart.
+
+Changes from version 0.1 (DEC-37, items 4 to 6):
+
+- The signal-to-noise ratio of the recorded reference is `rho_r = a_ref I_ch / (1 + rolloff)`,
+  the ratio in the occupied band (Sections 4 and 5). Version 0.1 left out the factor.
+- The overlap `xi` is taken from the binned spectra for every pair of references. The value of
+  the unsmoothed periodograms, stored with each reference, is a diagnostic (Section 5).
+- Section 5 states for which delay and Doppler cells the formula holds.
+- The third term of the denominator of `Gamma` is a check quantity (Section 5).
+- The residual Doppler rate off nadir is stated (Section 6), and the verification steps 9, 11
+  and 12 follow these changes (Section 8).
+
+## 1. Purpose and the one thing it adds
+
+Until now the study measures sensing by illumination: the power radiated towards a sensing
+direction. Illumination is what a receiver with a perfect copy of the radiated waveform can
+use. A real receiver has a reference that explains only part of the waveform. The model
+measures what that costs, for each transmit design, at equal emission rules and equal user
+SINDR.
+
+With a perfect reference the detection signal-to-noise ratio is proportional to in-channel
+illumination and the model adds nothing. Everything new comes from the direct path and from
+the receiver's reference. Results are therefore always shown next to the perfect-reference
+case, and stated as a map over reference quality and direct-path level (Section 9).
+
+## 2. Geometry
+
+- Satellite array at altitude `h`; a point target in the sensing direction `u_t` at slant range
+  `R_t`.
+- A cooperative ground receiver at distance `R_r` from the target, `R_r` up to about 10 km. At
+  these distances receiver and target see the array under the same angle within a small part
+  of a beamwidth (5 km in 636 km is 0.008 in direction cosine, the beamwidth is 0.22), so the
+  direct path and the echo carry the same beam-space waveform. This is stated once and not
+  modelled further.
+- The receiver has an echo antenna with gain `G_r` towards the target and `G_d` towards the
+  satellite, and optionally a reference antenna with gain `G_ref` towards the satellite.
+  `G_ref` and `G_d` are separate parameters.
+
+## 3. Signals
+
+Per sensing direction, from the pulse-shaped amplifier outputs `y_n(t)` (units of the
+saturation power):
+
+- `f(t) = a(u_t)^H y(t)`: field towards the target.
+- `q(t)`: `f(t)` after an ideal filter over the occupied band, `(1 + rolloff)` symbol rates.
+- `I_ch = mean |q|^2`: in-channel illumination. One coherent saturated beam gives `N^2`.
+
+Received by the echo antenna, after alignment to the tested delay and Doppler cell:
+
+    r(t) = sqrt(A_d) q(t) + sqrt(A_e) exp(j phi) q(t - tau) exp(j 2 pi nu t) + n(t)
+
+with white noise `n` of density `N0 = k T_sys`. Normalised by the noise:
+
+- `a_e` [1/s]: echo power per unit illumination over `N0`,
+  `P_sat g_e G_r lambda^2 sigma / ((4 pi)^3 R_t^2 R_r^2 L N0)`.
+- `a_d`: direct-path signal-to-noise ratio per symbol per unit illumination,
+  `P_sat g_e G_d lambda^2 / ((4 pi)^2 R_d^2 L N0 R_s)`, `R_s` the symbol rate.
+- `a_ref`: the same with `G_ref`.
+- Stationary clutter, optional: a power `chi` times the direct path, cancelled with the same
+  reference. Moving clutter is not modelled.
+
+`P_sat` is the element saturation power in watts, `g_e` the element gain towards the target,
+`sigma` the bistatic cross section, `L` losses. The symbol rate and the powers in watts follow
+the bandwidth convention of DEC-35.
+
+## 4. Receiver and references
+
+The receiver removes the direct path (and clutter) by a least-squares fit of a canceller
+reference `p_c(t)`, then correlates over a coherent interval `T` with a detector reference
+`p(t)`, delayed and Doppler-shifted to the tested cell. Normally `p_c = p`; the mixed receiver
+of Section 6 uses two.
+
+For any reference `p`, split `q = kappa p + e` with `e` orthogonal to `p`:
+
+- coherence `eta(p) = |<p, q>|^2 / (|p|^2 |q|^2)`; `1 - eta` is the share of the waveform the
+  reference does not explain;
+- spectral overlap of the unexplained part with the detector reference,
+  `xi = R_s * integral S_p S_e df / (P_p P_e)`; it is 1 for spectra that are flat over one
+  symbol rate.
+
+References:
+
+| Name | Reference | What the receiver must know |
+|---|---|---|
+| R1u | least-squares combination of the pulse-shaped user symbol streams | the users' data |
+| R1s | the same with all streams (users and sensing) | all streams |
+| R1x | `a^H x(t)`, the amplifier inputs towards the target, clipping included | the transmitter's digital signal |
+| R2 | `a^H A_model(x(t))` with an amplifier model that may be wrong | R1x and an amplifier model |
+| R3 | `q` itself | everything (not realisable; the matched bound) |
+| R3n | `q` plus white noise, reference signal-to-noise ratio `rho_r = a_ref I_ch / (1 + rolloff)` in the occupied band | nothing; a reference antenna |
+
+For a constant-envelope design the waveform is no linear function of the data; what R1u leaves
+unexplained there is mainly the symbol-level design, not amplifier distortion, and it is not
+called distortion.
+
+## 5. Detection signal-to-noise ratio
+
+    Gamma(p, p_c) = a_e T I_ch eta(p)
+                    / ( 1 + (1 + chi) a_d I_ch (1 - eta(p_c)) xi + (a_e / R_s) I_ch (1 - eta(p)) xi' )
+
+- numerator: matched-filter value times the loss of coherent gain;
+- second term of the denominator: the floor left by the part of the direct path (and clutter)
+  that the canceller reference does not explain; it is spread over all delay and Doppler cells
+  and Doppler filtering does not remove it, away from the direct path (see below); `xi` is
+  taken between `p` and the residual of the canceller;
+- third term: the unexplained part of the echo itself, `xi'` between `p` and its own residual.
+  It is a check quantity. At the delay of the echo the two are aligned, and the term is exact
+  only for a residual that is Gaussian and independent of the reference; for
+  other signals, clipped and constant-envelope ones among them, it can be wrong by more than a
+  factor of ten. It is negligible at the echo levels of the study, and no result relies on it.
+
+Overlap. `xi` is computed from the binned spectra for every pair of detector and canceller
+reference, also when both are the same. The value of the unsmoothed periodograms of a block,
+which is stored with every reference, equals the mean correlator output over all delays of the
+block. It includes the delays next to the direct path, where the residual can still be
+correlated with the reference, and is then too large for a target. In one simulated
+constant-envelope waveform with the reference R1x it was 0.85, the binned value 0.74 and the
+value at the delays of a target 0.74. The stored value is a diagnostic of this correlation and
+does not enter `Gamma`.
+
+Where the formula holds. The tested cell is more than about five symbols of delay away from the
+direct path and from every strong stationary clutter path, at any Doppler shift; or at least one
+to two symbols and a few Doppler cells away. Below about one symbol of delay the reference and
+the residual come from the same signal samples, and in simulation the floor was up to two to
+three times the formula at every Doppler shift tested (5 to 100 cells). Five symbols
+are a path difference of about 100 m in S band and 20 m in Ku band. Closer in and at zero
+Doppler the residual is not spread evenly: it leaves a peak that grows with `T` relative to the
+floor, and a canceller with several delay taps would be needed there.
+
+Recorded reference R3n: `a_ref I_ch` is the ratio to the noise of one symbol rate. The recording
+is filtered over the occupied band and collects `1 + rolloff` times that noise, so that
+`rho_r = a_ref I_ch / (1 + rolloff)`. Then `eta = rho_r / (1 + rho_r)` for detector and
+canceller; `xi` for the residual, which consists of the filtered reference noise and a share of
+`q`. Without direct path its loss is `1 + 1 / rho_r`.
+
+Limits that are tests (Section 8): R3 gives `Gamma = a_e T I_ch`; a strong direct path makes
+`Gamma` independent of illumination, `(a_e T / (a_d (1 + chi))) * eta(p) / ((1 - eta(p_c)) xi)`.
+
+With several sensing directions, `Gamma` is computed per direction and the smallest is taken;
+the minimum is not taken factor by factor.
+
+Detection probability for one coherent interval, false-alarm probability `P_fa` per cell,
+unknown phase:
+
+- steady target: `P_d = Q_1(sqrt(2 Gamma), sqrt(-2 ln P_fa))`;
+- Swerling 1: `P_d = P_fa^(1 / (1 + Gamma))`.
+
+Required `Gamma` for `P_d = 0.9` at `P_fa = 1e-6`: 13.18 dB and 21.14 dB (to be reproduced by
+a test).
+
+## 6. Derived quantities
+
+- Detection loss against the matched bound: `-10 log10(eta / (1 + floor))`.
+- Critical direct-path level at which the floor equals thermal noise: `1 / ((1 - eta) xi)`.
+- Mixed receiver: cancel with R3n, correlate with R1u or R1s. It separates the loss of
+  coherent gain from the floor.
+- Second-order two-channel level (upper reference curve for a receiver that has the data and
+  a noisy recorded direct path), per frequency `nu` in the channel:
+  `G = [S_L + mu^2 S_D rho / (1 + rho)] (1 + rho_0) / (1 + rho_0 + rho_1)`, with `S_L` the
+  spectrum of the explained and `S_D` of the unexplained part of `q`, `rho_0` and `rho_1` the
+  ratios of `S_D` to noise in the reference and the echo antenna, `rho = rho_0 + rho_1`
+  (ratios of densities per symbol rate at one frequency, `a_ref S_D` and `a_d S_D`, which need
+  no factor `1 + rolloff`),
+  `mu^2 = 1` for a co-located receiver; `Gamma_level = (a_e T / R_s) * integral G dnu` in the
+  normalisation above. It is used only after the discretised Fisher-matrix check of Section 8
+  passes, and it is called a level, not a bound, for clipped and constant-envelope signals
+  (their unexplained part is a deterministic function of the data).
+- Smallest detectable cross section at given `R_r`, `T`, losses.
+- Limits on the coherent interval from range walk and residual Doppler rate, printed with
+  every budget table (design value: 38 ms at 20 MHz and 8 ms at 100 MHz for 400 m/s without
+  motion compensation; to be recomputed). The residual Doppler rate is about
+  `v^2 b / (R^2 lambda)` for a baseline `b`; off nadir, over a flat Earth, it is up to
+  `2 / sqrt(3) = 1.155` times this value, which shortens the time by up to 7 %.
+
+## 7. Code structure
+
+The result cache of the experiments is keyed on the source of the package. What is stored in
+a result record must therefore be final before the rerun; what is computed from stored
+records must stay outside the hashed part.
+
+- `src/satisac/detect.py` (hashed): the in-channel filter, the split (`eta`, `xi`, binned
+  spectra), the references R1u, R1s, R1x, R2 (model smoothness and drive error as
+  parameters), and one function that returns the sensing record of a waveform.
+- `waveform.evaluate_waveform`: optional argument that asks for the sensing record; the
+  result is unchanged without it. `bench` uses the same helper where it evaluates recorded
+  outputs.
+- `study`: the shaped records of D2, D2c (second block), D3 and D4 carry the sensing record
+  per sensing direction: `I_ch`, and for every reference `eta`, `xi` and the binned in-channel
+  spectra of the explained and the unexplained part (about 40 bins), so that R3n, the mixed
+  receiver, the second-order level and all budget sweeps are post-processing.
+- `src/satisac/post/detection.py` (not hashed; the experiment script's code hash skips
+  `satisac/post/`): link budget (`a_e`, `a_d`, `a_ref`, thin wrappers of `satisac.link`),
+  `Gamma` for any pair of references including R3n and the mixed receiver, the second-order
+  level, detection probabilities, required `Gamma`, smallest cross section, integration-time
+  limits.
+- Tests: `tests/test_satisac_detect.py` (steps 1, 3 to 6 and 13 of Section 8) and
+  `tests/test_satisac_post_detection.py` (steps 2 and 7 to 12).
+
+## 8. Verification ladder (each step is a test)
+
+1. Linear amplifier: `eta = 1` and no floor for R1s, R1x, R2 and R3; `Gamma` equals
+   illumination times the link value.
+2. R3 for any design: `Gamma = a_e T I_ch`; every other reference with the same canceller is
+   at or below it.
+3. One element, Gaussian signal, symbol rate: `eta = |b|^2 p / E|y|^2` from the Bussgang gain
+   and the output power of `satisac.pa`.
+4. Hard limiter: `eta` tends to `pi / 4`.
+5. Third-order polynomial amplifier: `eta` from its closed form.
+6. Symbol-rate array: `eta` from the stored linear and total illumination against the
+   time-domain fit, D2 and D3.
+7. No direct path and a strong echo, white spectra: the per-symbol ratio becomes
+   `eta SNR0 / (1 + (1 - eta) SNR0)`.
+8. Strong direct path: `Gamma` no longer depends on illumination.
+9. Monte Carlo of the full receiver (direct path, noise, delayed echo, least-squares
+   canceller, correlator) against the formula, for a linear, a clipped and a constant-envelope
+   waveform, with R1u, R1x and R3n. Tolerance from the scatter of noise-only runs, fixed
+   before the comparison. Also a constant-envelope waveform with R1x at a direct path of 33 dB
+   per symbol: the formula agrees with the binned overlap and not with the stored one.
+10. Detection probability: `Gamma = 0` gives `P_d = P_fa`; the two required values of
+    Section 5; a Monte Carlo at `P_fa = 1e-3`.
+11. R3n, with `rho_r` in the occupied band: with `rho_r` to infinity it tends to R3; without
+    direct path its loss is `1 + 1 / rho_r`; at `rho_r = 1` the loss is 3.01 dB.
+12. Second-order level: for white spectra and no reference antenna its first term equals the
+    known-waveform formula; it is never below the simulated receiver, nor below the formula
+    with binned overlaps for any receiver it covers; discretised Fisher-matrix check.
+13. The sensing record does not change any existing number of a record (regression on stored
+    keys), and `I_ch <= ` total illumination.
+
+## 9. What is reported, and how it is worded
+
+- Main figure: for the S-band case (20 MHz, 24 dB), at equal emission rules and at stored
+  operating points with the same SINDR target, the detection signal-to-noise ratio of D2, D3,
+  D2c and D4 (and the bound D1c on illumination) as a map over the direct-path level in the
+  echo antenna and the gain of the reference antenna, with the perfect-reference case next to
+  it. Values are not read between operating points (DEC-38). Each design's measured SINDR is
+  printed; a design that is off its target by more than the stated tolerance is marked and not
+  ranked, and with fewer than two ranked designs no order is given (DEC-39).
+- Emission rules (DEC-40, `satisac.post.emission`): a leakage ratio or mask margin read at or
+  above its rule is met, without a tolerance. One short of the rule is marked with the
+  shortfall and with the output power that removing it would cost: the drive of the test signal
+  behind the drive cap (constant envelope for D4, Gaussian for the others) is lowered until it
+  has gained the shortfall. The design stays ranked if this cost is below 0.5 dB, the smallest
+  difference by which two designs are told apart; otherwise it is not ranked. A design above the
+  error-vector magnitude rule, or without a measured value for an active rule, is not ranked.
+  The error-vector magnitude has no tolerance on a calibration measurement and 0.3 dB of error
+  power where only the reported block is stored. Per case the report prints how many designs read
+  short, the largest shortfall and its cost, and the lowest, median and highest reading of the
+  test signals at the cap in blocks of the size of the stored record (32 fixed seeds).
+- Two ranked designs are told apart only if their difference exceeds the larger of 0.5 dB and
+  the difference of their measured SINDRs times the local slope of the detection ratio against
+  the SINDR between neighbouring stored targets (DEC-39).
+- What the receiver must know: loss with R1u, R1s, R1x, R2 (model errors), R3n; the mixed
+  receiver.
+- Ku-band case as a contrast (its direct path is about 36 dB weaker relative to noise at
+  0 dBi: a link-budget input, not a finding).
+- Echo budget: smallest cross section against `R_r` and `T`, both bands, with the
+  integration-time limits and the 3, 5 and 7 dB saturation-power sensitivity.
+- Points are compared only where the shaped user SINDR meets the target, with D2c from its
+  full search and D4 admissible on its measured values, over several layouts and seeds, with
+  the scatter shown. Illumination, shares and detection values are those of the reported
+  block; for calibrated records the printed SINDR is that of the calibration measurement.
+
+Not claimed: that low-envelope designs "sense worse" or that "the ranking reverses". In the
+prototypes the ranking by illumination fails only for a receiver that knows the data and has
+no usable recording of the direct path, and a reference antenna of about 0 dBi restores it.
+The statement is the map.
+
+## 10. Parameters and their status
+
+| Parameter | Value | Status |
+|---|---|---|
+| Sensing receiver, S band | 24.3 dBi (12 x 12 half-wavelength array, aperture efficiency 0.6), noise figure 3 dB, 290 K | assumption with a precedent (arXiv:2611.20859, as reported by an agent; not read by the candidate) |
+| Sensing receiver, Ku band | the 60 cm dish of the communication case: 34.3 dBi, 2.5 dB, 150 K | 3GPP terminal values reused for sensing (assumption) |
+| Gain of the echo antenna towards the satellite, `G_d` | -10, 0, +10 dBi, swept | assumption; the decisive parameter |
+| Gain of the reference antenna, `G_ref` | none, 0, 10 dBi, and the receiver's own | assumption |
+| Clutter-to-direct ratio `chi` | 0; sweep 0, 1, 10 | assumption |
+| Target to receiver distance `R_r` | 0.5, 1, 5, 10 km | assumption |
+| Cross section | -12.81 dBsm (small UAV), 11.25 dBsm (vehicle), 30 dBsm | first two: 3GPP monostatic means (TR 38.901, as reported by an agent), used as bistatic values (assumption); third: assumption |
+| Coherent interval `T` | 10 ms, 0.1 s, 1 s | assumption; 1 s needs motion compensation |
+| Losses | 5 dB in detectability tables, 0 dB in raw budgets | assumption |
+| `P_fa` per cell, `P_d` | 1e-6, 0.9 | conventional |
+| Amplifier model of R2 | truth Rapp s = 2; model s = 2 or 3, drive error 0, 0.5, 1 dB | assumption |
+
+## 11. Limits of the model
+
+- The floor depends on `G_d`, clutter and the canceller reference, all assumptions.
+- The formula describes cells more than about five symbols of delay away from the direct path
+  and from strong stationary clutter, or one to two symbols and a few Doppler cells away
+  (Section 5). Below about one symbol of delay it can be too low by a factor of two to three.
+- R1u and R1s need the users' data from the network: a cooperating receiver, not a passive
+  one.
+- Single carrier with Gaussian symbols; the 3GPP downlink is CP-OFDM.
+- Memoryless, identical amplifiers make R2 almost perfect in simulation; only a measurement
+  can say what R2 is worth.
+- Point target, free space, one coherent interval, perfect alignment, no straddling or
+  polarisation loss, no spatial processing beyond the antenna gains, no moving clutter.
+- The least-squares canceller is ideal apart from its reference; converter dynamic range and
+  oscillator phase noise are not modelled.
+- Monostatic cross sections are used as bistatic values; forward scatter is ignored.
+
+## 12. Nearest prior work (read level)
+
+Reported by agents; abstract level unless stated; the candidate has read none: Liu, Li, Himed
+2015 (10.1109/radar.2015.7131100; detection probability with a noisy reference and
+direct-path interference); Searle, Lechner, Doğançay 2024 (10.1109/trs.2024.3462471); 
+arXiv:2110.10960 (forms of the detection probabilities); arXiv:2512.09803 (effective
+signal-to-noise ratio with distortion on a single link); arXiv:2611.20859 (LEO bistatic
+geometry and receiver values). They are to be obtained and read in full before any claim.

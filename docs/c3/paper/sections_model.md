@@ -16,31 +16,44 @@ $P_\mathrm{sat}$, and a coherent beam of all elements at saturation gives $N^2 g
 full-beam signal-to-noise ratio. The array also illuminates $T$ known sensing directions $u_t$. Sensing
 streams are not cancelled at the users.
 
-## 2.2 Amplifiers, drive limit and DC power
+## 2.2 Amplifiers, emission rules and DC power
 
 Every element has the same memoryless amplifier $y = x\,G(|x|^2)$. We use the Rapp model,
 $|y| = r / (1 + r^{2s})^{1/(2s)}$ for an input amplitude $r$, with smoothness $s = 2$ in the main case, $s = 3$
 as a variant, and the soft limiter ($s \to \infty$) as the ideally predistorted amplifier. The mean input power
 of element $n$, $p_n = \mathrm{E}|x_n|^2$, is its *drive*.
 
-*Emission limit.* An amplifier may not be driven arbitrarily hard, because the distortion it creates falls
-partly outside the channel. We take the adjacent-channel leakage ratio (ACLR) as the limit: a pulse-shaped
-signal (root-raised cosine, roll-off 0.25) at the amplifier output must keep a ratio of at least 24 dB between
-the power in its channel and the power in either adjacent channel. The value is the one 3GPP specifies for
-LEO satellite access nodes; its use for our carrier is an extrapolation (Section 7). The limit translates into
-two numbers that depend on the statistics of the signal an element carries:
+*Emission rules.* An amplifier may not be driven arbitrarily hard, because the distortion it creates falls
+partly outside the channel. Three rules apply, all with values from the 3GPP specification for satellite
+access nodes of the LEO class. They are checked on pulse-shaped signals (root-raised cosine, roll-off 0.25).
+The occupied band, 1.25 symbol rates wide, fills the channel up to the guard bands of the 3GPP channel.
+
+- *Adjacent-channel leakage ratio (ACLR).* The power in the occupied band must exceed the power in either
+  adjacent channel by at least {{aclr_db}} dB. The adjacent channels are measured with filters as wide as the
+  occupied band, centred one channel bandwidth away. Below, "leakage ratio" means this quantity.
+- *Out-of-band emission mask.* The power density outside the channel must stay below a mask that falls with
+  the offset from the channel edge.
+- *Error-vector magnitude (EVM).* At every served user, what the transmitter adds that is no linear function
+  of its symbol streams, taken after the matched filter and without receiver noise, must be at most
+  {{evm_max}} % of the user's own signal. For a constant-envelope design, which has no streams, the reference is
+  the user's own symbols, so interference between the users counts as well.
+
+The first two rules concern a single element. They cap its drive, and the cap depends on the statistics of the
+signal the element carries:
 
 - a Gaussian signal, as produced by linear precoding of Gaussian streams, may have a mean drive of at most
-  $p_\mathrm{g}$ ($-1.52$ dB relative to the saturation input power for $s = 2$), at which it radiates
-  $P_\mathrm{g} = 0.45\,P_\mathrm{sat}$;
+  $p_\mathrm{g}$ ({{drive_db}} dB relative to the saturation input power for $s = 2$), at which it radiates
+  $P_\mathrm{g} = {{p_g}}\,P_\mathrm{sat}$;
 - a signal of constant envelope at the symbol instants may be driven harder, because its envelope after pulse
   shaping fluctuates much less; the design value of its output power, which takes the envelope as constant at
-  all times, is $P_\mathrm{c} = a_\mathrm{out}^2 = 0.78\,P_\mathrm{sat}$ (1.08 dB of output back-off for
-  $s = 2$). The mean output power of the pulse-shaped signal is lower (Section 5.1).
+  all times, is $P_\mathrm{c} = a_\mathrm{out}^2 = {{p_c}}\,P_\mathrm{sat}$ ({{ce_obo_db}} dB of output back-off
+  for $s = 2$). The mean output power of the pulse-shaped signal is lower (Section 5.1).
 
-The ratio of the two design values is $P_\mathrm{c} / P_\mathrm{g} = 2.37$ dB; the ratio of the mean output
-powers of the pulse-shaped signals is given in Section 5.1. We also report
-an idealised case without emission limit, in which a drive of up to 10 dB above saturation is allowed.
+The ratio of the two design values is $P_\mathrm{c} / P_\mathrm{g} = {{ratio_db}}$ dB; the ratio of the mean
+output powers of the pulse-shaped signals is given in Section 5.1. These numbers hold for the S-band case. The
+third rule concerns the signal that a user receives. It does not cap the drive of an element but restricts the
+designs (Section 3). We also report an idealised case without any emission rule, in which a drive of up to
+10 dB above saturation is allowed.
 
 *DC power.* We use the class-B law as a model: the supply current of an amplifier follows its output envelope,
 so that $P_{\mathrm{dc},n} \propto \sqrt{P_\mathrm{sat}}\;\mathrm{E}|y_n|$. The *DC load* of a design is the mean
@@ -88,8 +101,9 @@ distortion; the illumination by the linear part alone is reported next to it.
 
 ## 2.6 Evaluation after pulse shaping
 
-Designs are made at one sample per symbol. Every operating point is then evaluated a second time at waveform
-level: the symbol block is upsampled by eight, shaped by the root-raised-cosine filter, passed through the
-amplifiers and received through the matched filter. This gives the SINDR that is really achieved, the
+Designs are made at one sample per symbol; D2, D3 and D4 are calibrated so that their pulse-shaped signals meet
+the SINDR target and the error-vector magnitude rule (Section 3). Every operating point is evaluated a second
+time at waveform level: the symbol block is upsampled by eight, shaped by the root-raised-cosine filter, passed
+through the amplifiers and received through the matched filter. This gives the SINDR that is really achieved, the
 illumination inside the channel, the leakage ratio of the total radiated signal and the DC load. Designs are
 compared at the rate they achieve at this level.
