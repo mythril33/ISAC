@@ -93,6 +93,7 @@ CFR_FRONTS = (
     "k8_vsat_p2_k4",
     "k8_vsat_p3_k4",
 )
+QUICK_SIZES = {"backoff_points": 6, "ce_symbols": 96, "shaped_symbols": 512}
 QUICK_CFR = {"margins_db": (0.5, 2.0), "clip_grid_db": (0.0, 3.0), "n_symbols": 256}
 
 
@@ -149,12 +150,12 @@ def _test_signals(amp, limit, yardstick: waveform.EmissionLimit) -> dict:
 
     For each: drive (dB), error-vector magnitude (ratio), leakage ratio (dB) and margin to the
     emission mask (dB). ``yardstick`` holds the mask and the occupancy both are measured with,
-    so that they are known as well where they are no rule. A limit on the error-vector magnitude
-    is a rule for the signal of a user and not for these test signals: it does not enter here, and
-    the value they show is reported only.
+    so that they are known as well where they are no rule. The drives are those of the drive caps:
+    they follow from :func:`satisac.study.drive_rules`, which leaves out the error-vector magnitude.
+    That is a rule for the signal of a user, which these single-element signals are not; the value
+    they show is a diagnostic.
     """
-    if limit is not None:
-        limit = dataclasses.replace(limit, evm_max=None)
+    limit = study.drive_rules(limit)
     measure = dataclasses.replace(yardstick, aclr_min_db=0.0, evm_max=None)
     out = {}
     for kind in ("gaussian", "ce"):
@@ -204,6 +205,7 @@ def _run_settings(spec: dict) -> dict:
         "linear_shaped_symbols": spec.get("shaped_symbols", SHAPED_SYMBOLS),
         "ce_blocks": CE_BLOCKS,
         "ce_symbols": spec.get("ce_symbols", CE_SYMBOLS),
+        "calibration_symbols": study.EVM_BLOCK * spec.get("shaped_symbols", SHAPED_SYMBOLS),
         "sindr_slack": study.SINDR_SLACK,
     }
 
@@ -283,10 +285,9 @@ def _work_max_min(spec):
     )
 
 
-def _work_point(spec, gamma_db, dc_caps, designs):
-    scn = _scenario(spec)
-    limits = _limits(spec)
-    out = study.point(
+def _point(scn, spec, gamma_db, limits, dc_caps, designs):
+    """:func:`satisac.study.point` with the settings of a case."""
+    return study.point(
         scn,
         gamma_db,
         limits,
@@ -298,6 +299,46 @@ def _work_point(spec, gamma_db, dc_caps, designs):
         seed=SEED,
         designs=designs,
     )
+
+
+def _point_with_precoders(scn, spec, gamma_db, limits, designs):
+    """``(records, precoders)`` of :func:`_point`: the calibrated designs and what they transmit.
+
+    The driver returns plain numbers only. The function that makes the records of D2 and D3 is
+    therefore replaced for the time of the call by one that also keeps the precoder it is given, so
+    that the designs come from the same search and calibration as those of the fronts.
+    """
+    kept, make_record = {}, study._evaluated
+
+    def keep(scn_, ev, w, *args, **extra):
+        kept["D2" if "design_backoff_db" in extra else "D3"] = w
+        return make_record(scn_, ev, w, *args, **extra)
+
+    study._evaluated = keep
+    try:
+        records = _point(scn, spec, gamma_db, limits, (), designs)["designs"]
+    finally:
+        study._evaluated = make_record
+    return records, {name: kept.get(name) for name in ("D2", "D3") if name in designs}
+
+
+def _requirements(gamma_db, limits, sindr, evm) -> dict:
+    """Pulse-shaped SINDR (dB) and error-vector magnitude of the calibration block (ratios given)
+    against what the case asks for; ``rule`` is None where the second one is no rule."""
+    rule = None if limits.emission is None else limits.emission.evm_max
+    return {
+        "sindr_measured_db": _db(sindr),
+        "evm_measured": float(evm),
+        "rule": rule,
+        "meets_target": bool(sindr >= 10.0 ** (gamma_db / 10.0) * (1 - study.SINDR_SLACK)),
+        "meets_rule": None if rule is None else bool(evm <= rule),
+    }
+
+
+def _work_point(spec, gamma_db, dc_caps, designs):
+    scn = _scenario(spec)
+    limits = _limits(spec)
+    out = _point(scn, spec, gamma_db, limits, dc_caps, designs)
     out["limits"] = out.get("limits", {}) | _limits_record(spec, limits)
     return out
 
@@ -350,7 +391,13 @@ def _work_b1(case):
 
 
 def _work_pattern(spec, gamma_db, grid):
-    """Radiation of the linear part and of the distortion for D2 (best back-off) and D3."""
+    """Radiation of the linear part and of the distortion for D2 and D3.
+
+    Both are the calibrated designs of the fronts (:func:`_point_with_precoders`): they meet the
+    target, and the error-vector magnitude where it is a rule, after pulse shaping. One that does
+    not exist is named under ``missing`` with the stored reason. "D2 naive" is held to neither; its
+    values on the same block are stored with it.
+    """
     payload = scenarios.REFERENCE[spec["key"]][0]
     arr = payload.array
     bw = arr.beamwidth_u()[0]
@@ -370,20 +417,15 @@ def _work_pattern(spec, gamma_db, grid):
     out["target_bw"] = spec["target_bw"]
     limits = _limits(spec)
     out["limits"] = limits.label
-    best, _, _ = best_backoff(
-        scn,
-        gamma,
-        None,
-        study.DEFAULT_MARGIN_GRID_DB,
-        rel_tol=study.SINDR_SLACK,
-        p_drive_max=limits.p_gauss,
-    )
+    records, precoders = _point_with_precoders(scn, spec, gamma_db, limits, ("D2", "D3"))
+    out["missing"] = {
+        name: records[name].get("reason", "no design found")
+        for name, w in precoders.items()
+        if w is None
+    }
     naive = design_with_backoff(scn, gamma, 0.0, reference="input")
-    d1c = solve_first_order(scn, gamma, "per_element", p_elem=limits.p_out_max)
-    candidates = {"D2 naive (design fed to the inputs at saturation)": naive.w}
-    candidates["D2"] = None if best is None else best.w
-    starts = [("D2", None if best is None else best.w), ("D1c", d1c.w), ("D1c x 0.7", 0.7 * d1c.w)]
-    candidates["D3"] = study._amplifier_aware(scn, gamma, starts, limits, 512, SEED)[1]
+    candidates = {"D2 naive (design fed to the inputs at saturation)": naive.w} | precoders
+    n_shaped = spec.get("shaped_symbols", SHAPED_SYMBOLS)
     for name, w in candidates.items():
         if w is None:
             continue
@@ -398,6 +440,9 @@ def _work_pattern(spec, gamma_db, grid):
             "gs": ev.sensing_gain / scn.n**2,
             "gs_linear_part": ev.sensing_gain_linear / scn.n**2,
             "gs_distortion_part": float(np.min(ev.illum_distortion)) / scn.n**2,
+            "requirements": _requirements(
+                gamma_db, limits, *study.calibration_values(scn, w, n_shaped, SEED)
+            ),
             "min_sindr_db": _db(ev.sindr.min()),
             "obo_db": _db(1.0 / np.mean(ev.p_out)),
             "mean_drive_db": _db(np.mean(ev.p_in)),
@@ -414,24 +459,39 @@ def _work_pattern(spec, gamma_db, grid):
 
 
 def _work_robustness(spec, gamma_db, quick):
-    """Checks of the modelling assumptions at one operating point."""
+    """Checks of the modelling assumptions at one operating point.
+
+    D2 and D3 are the calibrated designs of the fronts (:func:`_point_with_precoders`). The blocks
+    of D4 examined here have other lengths, numbers and alphabets than those of the calibrated D4.
+    They are made with the SINDR aim, the limit on the error-vector magnitude and the amplitude at
+    which its calibration ended (``constant_envelope["settings"]``) and are not calibrated again.
+    Without a calibrated D4 the settings are the target, no limit and the largest amplitude.
+    """
     scn = _scenario(spec)
     gamma = 10.0 ** (gamma_db / 10.0)
     out = {"spec": spec, "gamma_db": gamma_db, "meta": _meta(scn, spec)}
     limits = _limits(spec)
     out["limits"] = limits.label
+    out["evm_rule"] = None if limits.emission is None else limits.emission.evm_max
     d1 = solve_first_order(scn, gamma, "per_element", p_elem=limits.p_out_max)
-    best, _, _ = best_backoff(
-        scn,
-        gamma,
-        None,
-        study.DEFAULT_MARGIN_GRID_DB,
-        rel_tol=study.SINDR_SLACK,
-        p_drive_max=limits.p_gauss,
-    )
-    starts = [("D2", None if best is None else best.w), ("D1c", d1.w), ("D1c x 0.7", 0.7 * d1.w)]
-    rec3, w3 = study._amplifier_aware(scn, gamma, starts, limits, 512, SEED)
-    linear = {"D2": None if best is None else best.w, "D3": w3}
+    records, linear = _point_with_precoders(scn, spec, gamma_db, limits, ("D2", "D3", "D4"))
+    w3 = linear["D3"]
+    aim, evm_limit = {}, {}
+    for name in ("D2", "D4"):
+        rec, aim[name], evm_limit[name] = records[name], gamma, None
+        if rec["feasible"]:
+            aim[name] = 10.0 ** (rec["calibration"]["sindr_aim_db"] / 10.0)
+            evm_limit[name] = rec.get("evm", {}).get("design_limit")
+    factor = records["D4"].get("amplitude_factor") or 1.0
+    a_out = factor * limits.a_out
+    told = ("feasible", "reason", "calibration", "evm", "taken", "converged")
+    told += ("amplitude_factor", "amplitude_resolution")
+    out["calibrated"] = {
+        name: {k: rec[k] for k in told if k in rec}
+        for name, rec in records.items()
+        if name in ("D2", "D3", "D4")
+    }
+    n_shaped = spec.get("shaped_symbols", SHAPED_SYMBOLS)
     n_mc = 100_000 if quick else 400_000
     n_wave = 2048 if quick else 8192
 
@@ -476,11 +536,18 @@ def _work_robustness(spec, gamma_db, quick):
 
     # (d) constant envelope: block length, number of pooled blocks, alphabet, drive level
     out["constant_envelope"] = {"block_length": [], "pooled": [], "alphabet": [], "shaped": []}
+    out["constant_envelope"]["settings"] = {
+        "calibrated": records["D4"]["feasible"],
+        "sindr_aim_db": _db(aim["D4"]),
+        "evm_limit": evm_limit["D4"],
+        "amplitude_factor": factor,
+    }
+    ce_design = {"a_out": a_out, "w_init": d1.w, "evm_max": evm_limit["D4"]}
     lengths = (64, 256) if quick else (64, 128, 256, 512, 1024)
     blocks = {}
     for n_sym in lengths:
         ce = solve_constant_envelope(
-            scn, gamma, n_sym, np.random.default_rng(SEED), a_out=limits.a_out, w_init=d1.w
+            scn, aim["D4"], n_sym, np.random.default_rng(SEED), **ce_design
         )
         blocks[n_sym] = ce
         out["constant_envelope"]["block_length"].append(
@@ -489,18 +556,20 @@ def _work_robustness(spec, gamma_db, quick):
                 "feasible": bool(ce.info["feasible"]),
                 "gs": ce.sensing_gain / scn.n**2,
                 "min_sindr_db": _db(ce.sindr.min()),
+                "evm": float(ce.evm.max()),
                 "seconds": float(ce.info["seconds"]),
             }
         )
     first = blocks[256]
     rng_blocks = np.random.default_rng(SEED + 3)
     more = [first]
+    shared = {"gain": first.gain}
+    if evm_limit["D4"] is not None:
+        shared["evm_gain"] = first.evm_gain
     for n_blocks in (1, 2, 4) if quick else (1, 2, 4, 8):
         while len(more) < n_blocks:
             more.append(
-                solve_constant_envelope(
-                    scn, gamma, 256, rng_blocks, a_out=limits.a_out, w_init=d1.w, gain=first.gain
-                )
+                solve_constant_envelope(scn, aim["D4"], 256, rng_blocks, **ce_design, **shared)
             )
         pooled = pool(scn, more[:n_blocks])
         out["constant_envelope"]["pooled"].append(
@@ -516,13 +585,12 @@ def _work_robustness(spec, gamma_db, quick):
     for kind in ("qpsk", "16apsk"):
         ce = solve_constant_envelope(
             scn,
-            gamma,
+            aim["D4"],
             256,
             np.random.default_rng(SEED),
-            a_out=limits.a_out,
-            w_init=d1.w,
             kind=kind,
             orthogonal=False,
+            **ce_design,
         )
         row = {"kind": kind, "feasible": bool(ce.info["feasible"])}
         row |= {"gs": ce.sensing_gain / scn.n**2, "min_sindr_db": _db(ce.sindr.min())}
@@ -542,31 +610,35 @@ def _work_robustness(spec, gamma_db, quick):
         "symbol_rate_drive_db": _db(r_sat**2),
     }
 
-    # (e) the two ways of driving a distortion-unaware design
+    # (e) the two ways of driving a distortion-unaware design: the calibrated D2 and, with its
+    # SINDR aim and its limit on the error-vector magnitude, the best design fed to the inputs
     out["d2_reference"] = {}
-    for reference in ("output", "input"):
-        grid = None if reference == "output" else tuple(np.arange(-6.0, 12.01, 1.5))
-        res, ev, _ = best_backoff(
-            scn,
-            gamma,
-            grid,
-            study.DEFAULT_MARGIN_GRID_DB,
-            rel_tol=study.SINDR_SLACK,
-            reference=reference,
-            p_drive_max=limits.p_gauss if reference == "output" else 10.0,
-        )
-        if res is None:
+    fed = best_backoff(
+        scn,
+        aim["D2"],
+        tuple(np.arange(-6.0, 12.01, 1.5)),
+        study.DEFAULT_MARGIN_GRID_DB,
+        rel_tol=study.SINDR_SLACK,
+        reference="input",
+        evm_max=evm_limit["D2"],
+    )[0]
+    for reference, w in (("output", linear["D2"]), ("input", None if fed is None else fed.w)):
+        if w is None:
             out["d2_reference"][reference] = {"feasible": False}
             continue
+        ev = evaluate(scn, w)
         out["d2_reference"][reference] = {
             "feasible": True,
             "gs": ev.sensing_gain / scn.n**2,
             "min_sindr_db": _db(ev.sindr.min()),
             "mean_drive_db": _db(np.mean(ev.p_in)),
             "max_drive_db": _db(np.max(ev.p_in)),
-            "shaped": study.shaped_linear(scn, res.w, 2048, SEED, limits.emission),
+            "requirements": _requirements(
+                gamma_db, limits, *study.calibration_values(scn, w, n_shaped, SEED)
+            ),
+            "shaped": study.shaped_linear(scn, w, n_shaped, SEED, limits.emission),
         }
-    out["D3"] = {k: v for k, v in rec3.items() if k != "starts"}
+    out["D3"] = {k: v for k, v in records["D3"].items() if k != "starts"}
     return out
 
 
@@ -598,7 +670,7 @@ def _key(workers, **what) -> dict:
     does not show in the source of the functions that read it.
     """
     helpers = (_db, _amp, _emission, _limits, _test_signals, _limits_record, _scenario)
-    helpers += (_reference_point, _meta)
+    helpers += (_reference_point, _meta, _point, _point_with_precoders, _requirements)
     source = "".join(inspect.getsource(fn) for fn in (*workers, *helpers))
     key = what | {
         "seed": SEED,
@@ -695,9 +767,7 @@ def front_specs(quick: bool) -> list[dict]:
                 "p": 2.0,
                 "n_users": 2,
                 "offsets": (9.0, 2.0),
-                "backoff_points": 6,
-                "ce_symbols": 96,
-                "shaped_symbols": 512,
+                **QUICK_SIZES,
                 "cfr": QUICK_CFR,
             },
             {
@@ -707,9 +777,7 @@ def front_specs(quick: bool) -> list[dict]:
                 "n_users": 2,
                 "targets_below": "D1c",
                 "offsets": (12.0, 6.0),
-                "backoff_points": 6,
-                "ce_symbols": 96,
-                "shaped_symbols": 512,
+                **QUICK_SIZES,
                 "cfr": QUICK_CFR,
             },
         ]
@@ -926,7 +994,7 @@ def run_limits(pool, out: Path, quick: bool, force: bool) -> None:
     path = out / "limits.json"
     base = {"key": "s8_nadir", "p": 2.0, "n_users": 2 if quick else 4}
     if quick:
-        base |= {"backoff_points": 6, "ce_symbols": 96, "shaped_symbols": 512}
+        base |= QUICK_SIZES
     sweep = (None, _emission(base).aclr_min_db) if quick else ACLR_SWEEP_DB
     gammas = (0.0,) if quick else (-3.0, 3.0)
     key = _limits_key(base, sweep, gammas)
@@ -1142,6 +1210,7 @@ def run_pattern(pool, out: Path, quick: bool, force: bool) -> None:
     cases = {"on": [2.7, 0.0], "off": [0.0, 2.7]}
     limit_cases = {"aclr": {}, "free": {"aclr": None}}  # rules of the band; no emission rule
     if quick:
+        base |= QUICK_SIZES
         cases = {"on": cases["on"]}
         limit_cases = {"aclr": {}}
     gammas = (8.0,) if quick else (4.0, 8.0)
@@ -1151,7 +1220,11 @@ def run_pattern(pool, out: Path, quick: bool, force: bool) -> None:
             for g in gammas:
                 spec = base | {"target_bw": target} | rule
                 jobs[f"{name}_{lim}_{g:g}"] = (_work_pattern, (spec, g, grid))
-    key = _key((_work_pattern,), cases={n: args for n, (_, args) in jobs.items()})
+    key = _key(
+        (_work_pattern,),
+        cases={n: args for n, (_, args) in jobs.items()},
+        run=_run_settings(base),
+    )
     if not _skip(path, key, force):
         _save(path, {"cache_key": key} | _run(pool, jobs, "pattern"))
 
@@ -1159,9 +1232,15 @@ def run_pattern(pool, out: Path, quick: bool, force: bool) -> None:
 def run_robustness(pool, out: Path, quick: bool, force: bool) -> None:
     path = out / "robustness.json"
     spec = {"key": "s8_nadir", "p": 2.0, "n_users": 2 if quick else 4}
+    if quick:
+        spec |= QUICK_SIZES
     gammas = (0.0,) if quick else (-3.0, 3.0)
     jobs = {f"{g:g}": (_work_robustness, (spec, g, quick)) for g in gammas}
-    key = _key((_work_robustness,), cases={n: args for n, (_, args) in jobs.items()})
+    key = _key(
+        (_work_robustness,),
+        cases={n: args for n, (_, args) in jobs.items()},
+        run=_run_settings(spec),
+    )
     if not _skip(path, key, force):
         _save(path, {"cache_key": key} | _run(pool, jobs, "robustness"))
 
