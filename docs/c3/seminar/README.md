@@ -59,7 +59,7 @@ kullanılır. Çıktı `video/out/` altına yazılır; MP4 dosyaları depoya ekl
 ## Seslendirme
 
 ElevenLabs `eleven_v4`; İngilizce ses "Daniel - Steady Broadcaster", Türkçe ses "Serdar - Academic &
-Charismatic". 13 sahne × 2 dil = 26 klipten 20'si üretildi (İngilizcenin tamamı). Kalanı: Türkçe `signals`, `result`,
+Charismatic". 13 sahne × 2 dil = 26 klipten 21'i üretildi (İngilizcenin tamamı). Kalanı: Türkçe `result`,
 `tradeoff`, `bench`, `plan`, `summary`.
 
 
