@@ -124,8 +124,11 @@ constant-envelope waveform with the reference R1x it was 0.85, the binned value 
 value at the delays of a target 0.74. The stored value is a diagnostic of this correlation and
 does not enter `Gamma`.
 
-Where the formula holds. The tested cell is more than about five symbols, or a few Doppler
-cells, away from the direct path and from every strong stationary clutter path. Five symbols
+Where the formula holds. The tested cell is more than about five symbols of delay away from the
+direct path and from every strong stationary clutter path, at any Doppler shift; or at least one
+to two symbols and a few Doppler cells away. Below about one symbol of delay the reference and
+the residual come from the same signal samples, and in simulation the floor was up to two to
+three times the formula at every Doppler shift tested (5 to 100 cells). Five symbols
 are a path difference of about 100 m in S band and 20 m in Ku band. Closer in and at zero
 Doppler the residual is not spread evenly: it leaves a peak that grows with `T` relative to the
 floor, and a canceller with several delay taps would be needed there.
@@ -196,7 +199,8 @@ records must stay outside the hashed part.
   `Gamma` for any pair of references including R3n and the mixed receiver, the second-order
   level, detection probabilities, required `Gamma`, smallest cross section, integration-time
   limits.
-- Tests: `tests/test_satisac_detect.py`.
+- Tests: `tests/test_satisac_detect.py` (steps 1, 3 to 6 and 13 of Section 8) and
+  `tests/test_satisac_post_detection.py` (steps 2 and 7 to 12).
 
 ## 8. Verification ladder (each step is a test)
 
@@ -267,8 +271,9 @@ The statement is the map.
 ## 11. Limits of the model
 
 - The floor depends on `G_d`, clutter and the canceller reference, all assumptions.
-- The formula describes cells more than about five symbols or a few Doppler cells away from the
-  direct path and from strong stationary clutter (Section 5).
+- The formula describes cells more than about five symbols of delay away from the direct path
+  and from strong stationary clutter, or one to two symbols and a few Doppler cells away
+  (Section 5). Below about one symbol of delay it can be too low by a factor of two to three.
 - R1u and R1s need the users' data from the network: a cooperating receiver, not a passive
   one.
 - Single carrier with Gaussian symbols; the 3GPP downlink is CP-OFDM.

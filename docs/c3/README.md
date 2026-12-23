@@ -23,7 +23,7 @@ level, and the items to check are in `QUESTIONS.md`.
 |---|---|---|
 | 1 | `OKUMA_REHBERI.md` | Turkish guide: the study explained from zero, and how to read the rest |
 | 2 | `FORMULATION.md` | The specification: questions, model, designs D0–D4, bound, experiments, limitations |
-| 2a | `DETECTION_MODEL.md` | Specification of the detection model (DEC-35): cooperative ground receiver, references, detection signal-to-noise ratio, checks. Not implemented yet |
+| 2a | `DETECTION_MODEL.md` | Specification of the detection model (DEC-35): cooperative ground receiver, references, detection signal-to-noise ratio, checks. Implemented in `satisac.detect` and `satisac.post.detection`; no results yet |
 | 3 | `../../results/c3/RESULTS.md` | Generated tables and figures; `RESULTS_NOTES.md` next to it interprets them |
 | 4 | `QUESTIONS.md` | Open questions for the candidate and the supervisor, and the list of things to check |
 | 5 | `PARAMETERS.md` | Every number, its source and its status (sourced, derived, assumption) |

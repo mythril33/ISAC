@@ -179,7 +179,9 @@ def unexplained_overlap(record, direction: int, detector: str, canceller: str, a
 
     ``xi = R_s integral S_p S_e df / (P_p P_e)`` between the detector reference ``p`` and the
     residual ``e`` of the canceller reference, from the binned spectra for every pair. It holds
-    for cells more than about five symbols or a few Doppler cells away from the direct path.
+    for cells more than about five symbols of delay away from the direct path, or one to two
+    symbols and a few Doppler cells away; below about one symbol of delay the floor can be two to
+    three times larger at any Doppler shift.
 
     The overlap stored with a reference, :func:`stored_overlap`, is not used: it is the mean over
     all delays of the block, those near the direct path included, and so it is too large where the
@@ -231,8 +233,9 @@ def gamma(
     ``p`` and its own unexplained part. For the mixed receiver the canceller is ``"R3n"`` and the
     detector ``"R1u"`` or ``"R1s"``.
 
-    The ratio holds for cells more than about five symbols or a few Doppler cells away from the
-    direct path and from strong stationary clutter; closer in, the residual is not spread evenly.
+    The ratio holds for cells more than about five symbols of delay away from the direct path and
+    from strong stationary clutter, or one to two symbols and a few Doppler cells away; closer
+    in, the residual is not spread evenly.
 
     The third term of the denominator is a check quantity. At the delay of the echo ``p`` and its
     unexplained part are aligned, and the term is exact only if that part is Gaussian and
