@@ -11,8 +11,9 @@ with a 100 MHz channel (16 dB) as the second case, the out-of-band emission mask
 magnitude next to the leakage ratio, and one bandwidth convention. The documents listed below, the results
 under `results/c3`, the paper draft and the slides still describe the earlier scenario (30 MHz, leakage ratio
 only) and code from before the review fixes of DEC-30 and DEC-31. Their numbers are provisional until the
-experiments have been run again. The detection model of DEC-35 is specified in `DETECTION_MODEL.md` and is
-not implemented yet.
+experiments have been run again. The detection model of DEC-35 is specified in `DETECTION_MODEL.md` and
+implemented; its report (`scripts/c3_detection.py`) needs records of the new runs, and there are none under
+`results/c3` yet.
 
 Every novelty statement is provisional (`OZGUNLUK.md`); the works a statement rests on carry their read
 level, and the items to check are in `QUESTIONS.md`.
@@ -23,7 +24,7 @@ level, and the items to check are in `QUESTIONS.md`.
 |---|---|---|
 | 1 | `OKUMA_REHBERI.md` | Turkish guide: the study explained from zero, and how to read the rest |
 | 2 | `FORMULATION.md` | The specification: questions, model, designs D0–D4, bound, experiments, limitations |
-| 2a | `DETECTION_MODEL.md` | Specification of the detection model (DEC-35): cooperative ground receiver, references, detection signal-to-noise ratio, checks. Implemented in `satisac.detect` and `satisac.post.detection`; no results yet |
+| 2a | `DETECTION_MODEL.md` | Specification of the detection model (DEC-35): cooperative ground receiver, references, detection signal-to-noise ratio, checks. Implemented in `satisac.detect` and `satisac.post.detection`, reported by `scripts/c3_detection.py`; no results yet |
 | 3 | `../../results/c3/RESULTS.md` | Generated tables and figures; `RESULTS_NOTES.md` next to it interprets them |
 | 4 | `QUESTIONS.md` | Open questions for the candidate and the supervisor, and the list of things to check |
 | 5 | `PARAMETERS.md` | Every number, its source and its status (sourced, derived, assumption) |
@@ -51,7 +52,9 @@ agent, three not) and `review/` (the three review reports as delivered).
 | `src/satisac/detect.py` | What a sensing receiver can explain of the waveform with each of its references (`DETECTION_MODEL.md`): coherence, spectral overlap, binned in-channel spectra |
 | `src/satisac/designs/` | `sdr.py` (semidefinite reference), `firstorder.py` (D0, D1, D3), `certificate.py` (dual bound), `backoff.py` (D2), `constant_envelope.py` (D4) |
 | `src/satisac/study.py` | All designs at one operating point, as plain numbers; drive limits; the clipping-and-filtering baseline D2c |
+| `src/satisac/post/` | Work on stored records only: `detection.py` (detection ratio, probabilities, smallest cross section), `emission.py` (how the leakage ratio, the mask margin and the error-vector magnitude of a stored design are judged) |
 | `scripts/c3_experiments.py`, `scripts/c3_report.py` | Experiments E1–E5, the D2c stage (`cfr`) and their report |
+| `scripts/c3_detection.py` | Detection by a ground receiver from the stored sensing records: tables, maps and figures at the stored targets; writes `DETECTION.md` and `detection.json` in `results/c3/detection` |
 | `scripts/c3_notes.py` | Write `results/c3/RESULTS_NOTES.md` (interpretation in Turkish) from the stored results; stops if a fixed sentence is no longer supported by the numbers |
 | `scripts/c3_paper.py`, `docs/c3/paper/build.sh` | Assemble `paper.md` from the section files and the results; build `paper.html` and `paper.pdf` (pandoc and headless Chromium, no LaTeX) |
 | `scripts/c3_slide_figures.py` | Single-panel figures with large type for the slides |
@@ -70,6 +73,7 @@ uv run python scripts/c3_experiments.py all --quick     # smoke run, about four 
 uv run python scripts/c3_experiments.py all             # full run, about an hour and a half on 4 cores
 uv run python scripts/c3_experiments.py pattern         # radiation maps only (10 MB, not in the repository), 90 s
 uv run python scripts/c3_report.py                      # writes results/c3/RESULTS.md and figures
+uv run python scripts/c3_detection.py                   # writes results/c3/detection/DETECTION.md and figures
 uv run python scripts/c3_notes.py                       # writes results/c3/RESULTS_NOTES.md
 uv run python scripts/c3_paper.py && docs/c3/paper/build.sh   # paper.md, paper.html, paper.pdf
 uv run python scripts/c3_slide_figures.py               # results/c3/slides/*.png

@@ -244,9 +244,19 @@ records must stay outside the hashed part.
   D2c and D4 (and the bound D1c on illumination) as a map over the direct-path level in the
   echo antenna and the gain of the reference antenna, with the perfect-reference case next to
   it. Values are not read between operating points (DEC-38). Each design's measured SINDR is
-  printed; a design that is off its target by more than the stated tolerance, or that misses
-  an emission rule, is marked and not ranked, and with fewer than two ranked designs no order
-  is given (DEC-39).
+  printed; a design that is off its target by more than the stated tolerance is marked and not
+  ranked, and with fewer than two ranked designs no order is given (DEC-39).
+- Emission rules (DEC-40, `satisac.post.emission`): a leakage ratio or mask margin read at or
+  above its rule is met, without a tolerance. One short of the rule is marked with the
+  shortfall and with the output power that removing it would cost: the drive of the test signal
+  behind the drive cap (constant envelope for D4, Gaussian for the others) is lowered until it
+  has gained the shortfall. The design stays ranked if this cost is below 0.5 dB, the smallest
+  difference by which two designs are told apart; otherwise it is not ranked. A design above the
+  error-vector magnitude rule, or without a measured value for an active rule, is not ranked.
+  The error-vector magnitude has no tolerance on a calibration measurement and 0.3 dB of error
+  power where only the reported block is stored. Per case the report prints how many designs read
+  short, the largest shortfall and its cost, and the lowest, median and highest reading of the
+  test signals at the cap in blocks of the size of the stored record (32 fixed seeds).
 - Two ranked designs are told apart only if their difference exceeds the larger of 0.5 dB and
   the difference of their measured SINDRs times the local slope of the detection ratio against
   the SINDR between neighbouring stored targets (DEC-39).
