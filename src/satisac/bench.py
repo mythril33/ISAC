@@ -98,7 +98,11 @@ def _resample(y: np.ndarray, rate: float) -> np.ndarray:
 # ----------------------------------------------------------------------------- probe waveforms
 @dataclass(frozen=True)
 class ProbeWave:
-    """One period of a pulse-shaped probe signal with unit mean power, and what it carries."""
+    """One period of a pulse-shaped probe signal with unit mean power, and what it carries.
+
+    ``occupancy`` is the share of the channel bandwidth that the signal occupies; it sets where
+    every leakage ratio of this probe is measured (:func:`channel_powers`).
+    """
 
     x: np.ndarray  # (L * sps,)
     symbols: np.ndarray  # (L,)
@@ -107,6 +111,7 @@ class ProbeWave:
     span: int
     rolloff: float
     clip_db: float | None = None
+    occupancy: float = 1.0
 
     @property
     def papr_db(self) -> float:
@@ -121,14 +126,18 @@ def probe_wave(
     span: int = 12,
     rolloff: float = 0.25,
     clip_db: float | None = None,
+    occupancy: float = 1.0,
 ) -> ProbeWave:
     """A periodic single-carrier probe: ``kind`` symbols, root-raised-cosine pulse, unit mean power.
 
     ``kind`` is ``"ce"`` (unit modulus, independent uniform phases: the constant-envelope family
     of the study) or a kind of :func:`satisac.symbols.draw` (``"gaussian"`` is the Gaussian-like
     family). With ``clip_db`` the shaped waveform is clipped and filtered at that level relative
-    to its root-mean-square amplitude (the D2c family).
+    to its root-mean-square amplitude (the D2c family). ``occupancy`` does not change the
+    waveform, only where the leakage ratio is measured.
     """
+    if not 0.0 < occupancy <= 1.0:
+        raise ValueError("occupancy must lie in (0, 1]")
     if kind == "ce":
         s = np.exp(2j * np.pi * rng.random(n_symbols))
     else:
@@ -137,7 +146,7 @@ def probe_wave(
     if clip_db is not None:
         x = waveform.clip_and_filter(x, sps, rolloff, clip_db)
     x = x[0] / np.sqrt(np.mean(np.abs(x[0]) ** 2))
-    return ProbeWave(x, s, kind, sps, span, rolloff, clip_db)
+    return ProbeWave(x, s, kind, sps, span, rolloff, clip_db, occupancy)
 
 
 # ----------------------------------------------------------------------------- simulated chain
@@ -396,18 +405,26 @@ def align(capture: np.ndarray, x: np.ndarray, cfo: bool = True, check: bool = Tr
 
 
 # ----------------------------------------------------------------------------- power and leakage
-def channel_powers(psd: np.ndarray, sps: int, rolloff: float) -> tuple[float, float, float]:
+def channel_powers(
+    psd: np.ndarray, sps: int, rolloff: float, occupancy: float = 1.0
+) -> tuple[float, float, float]:
     """Power in the channel and in the lower and upper adjacent channel of a two-sided spectrum.
 
-    Same definition as :func:`satisac.waveform.aclr_db`: the channel is ``(1 + rolloff)`` symbol
-    rates wide, the adjacent channels have the same width and touch it; rectangular filters.
-    ``psd`` is in FFT order for ``sps`` samples per symbol.
+    Same definition as :func:`satisac.waveform.aclr_db`: the channel is measured over the occupied
+    band, ``(1 + rolloff)`` symbol rates, and the adjacent channels with filters of that width,
+    centred one channel bandwidth (the occupied band divided by ``occupancy``) away. With
+    ``occupancy = 1`` they touch the occupied band. Rectangular filters. ``psd`` is in FFT order
+    for ``sps`` samples per symbol.
     """
+    if not 0.0 < occupancy <= 1.0:
+        raise ValueError("occupancy must lie in (0, 1]")
     width = 1.0 + rolloff
-    if sps < 3.0 * width:
+    gap = width / occupancy - width  # between the occupied band and the adjacent filters
+    if sps < 3.0 * width + 2.0 * gap:
         raise ValueError("sps too small to hold the adjacent channels")
     f = np.fft.fftfreq(psd.size, d=1.0 / sps)
     inside = psd[np.abs(f) <= width / 2].sum()
+    f = np.sign(f) * np.maximum(np.abs(f) - gap, 0.0)  # the gap taken out on both sides
     lower = psd[(f < -width / 2) & (f >= -1.5 * width)].sum()
     upper = psd[(f > width / 2) & (f <= 1.5 * width)].sum()
     return float(inside), float(lower), float(upper)
@@ -431,12 +448,14 @@ def metrics(capture: np.ndarray, wave: ProbeWave, noise_capture: np.ndarray | No
     exceeded the power of an adjacent channel, so the leakage ratio is meaningless.
     """
     n = wave.x.size
-    inside, lower, upper = channel_powers(_periodogram(capture, n), wave.sps, wave.rolloff)
+    inside, lower, upper = channel_powers(
+        _periodogram(capture, n), wave.sps, wave.rolloff, wave.occupancy
+    )
     total = float(np.mean(np.abs(capture) ** 2))
     clamped = False
     if noise_capture is not None:
         floor = _periodogram(noise_capture, n)
-        n_in, n_lo, n_up = channel_powers(floor, wave.sps, wave.rolloff)
+        n_in, n_lo, n_up = channel_powers(floor, wave.sps, wave.rolloff, wave.occupancy)
         tiny = 1e-6 * inside
         clamped = min(lower - n_lo, upper - n_up) <= tiny
         inside, lower, upper = inside - n_in, max(lower - n_lo, tiny), max(upper - n_up, tiny)
@@ -799,7 +818,7 @@ def predict(
 
     def meets(drive_db: float) -> bool:
         y = output(drive_db)[None, :]
-        return waveform.aclr_db(y, wave.sps, wave.rolloff) >= limit_db
+        return waveform.aclr_db(y, wave.sps, wave.rolloff, wave.occupancy) >= limit_db
 
     grid = np.linspace(lo_db, hi_db, int(np.ceil((hi_db - lo_db) / step_db)) + 1)
     ok = np.array([meets(d) for d in grid])
@@ -946,14 +965,14 @@ def measure_frame(
     level = {} if full_scale is None else _raise_if_overloaded(capture, full_scale)
     y, gain = unframe(capture, fr, check=check)
     psd = np.abs(np.fft.fft(y)) ** 2 / y.size**2
-    inside, lower, upper = channel_powers(psd, wave.sps, wave.rolloff)
+    inside, lower, upper = channel_powers(psd, wave.sps, wave.rolloff, wave.occupancy)
     total = float(np.mean(np.abs(y) ** 2))
     clamped = False
     if noise_capture is not None:
         floor, floor_total = _frame_floor(
             noise_capture, fr, gain, np.size(capture) // fr.buffer.size
         )
-        n_in, n_lo, n_up = channel_powers(floor, wave.sps, wave.rolloff)
+        n_in, n_lo, n_up = channel_powers(floor, wave.sps, wave.rolloff, wave.occupancy)
         tiny = 1e-6 * inside
         clamped = min(lower - n_lo, upper - n_up) <= tiny
         inside, lower, upper = inside - n_in, max(lower - n_lo, tiny), max(upper - n_up, tiny)

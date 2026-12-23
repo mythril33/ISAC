@@ -65,11 +65,11 @@ def _front(front: dict, designs, path: Path, shaped: bool = False) -> None:
             continue
         x, y = [p[0] for p in pts], [p[1] for p in pts]
         ax.plot(x, y, color=st["color"], ls=st["ls"], marker=st["marker"], label=LABEL[name])
-        if not (st["marker"] and shaped and limit is not None) or name in rep.BOUNDS:
+        if not (st["marker"] and shaped) or name in rep.BOUNDS:
             continue
-        # a shaped point whose measured leakage ratio misses the limit is drawn hollow
+        # drawn hollow as in the report: a shaped point that misses a rule of its case
         for xi, yi, p in zip(x, y, pts, strict=True):
-            if p[3]["shaped"]["aclr_db"] < limit - rep.ACLR_TOL_DB:
+            if rep.marked_hollow(p[3]["shaped"], limit, front.get("limits")):
                 ax.plot(xi, yi, marker=st["marker"], color=st["color"], mfc="white", mew=2.0)
     ax.set_xlabel(X_LABEL)
     ax.set_ylabel(Y_LABEL)

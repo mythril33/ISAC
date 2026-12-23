@@ -12,7 +12,8 @@ Assumptions, all adjustable: the amplitude curve is a Rapp law with smoothness `
 (only used to turn the 1 dB compression point into a saturation level; s = 2 puts saturation
 2.2 dB above it); the highest drive is the larger of two: the characterisation probe, 1 dB beyond
 saturation on average, and the top level of the Gaussian sweep, 2 dB above the drive permitted at
-24 dB (-1.5 dB for s = 2, dry run, Section A), both with peaks 10.8 dB above the mean; the saturation drive sits 16 dB below the full scale of the
+24 dB (-0.9 dB for s = 2 with the occupied band of the study's main case, dry run, Section A), both
+with peaks 10.8 dB above the mean; the saturation drive sits 16 dB below the full scale of the
 transmit converter; the peak at the receiver port is kept at about -25 dBm or below (the attenuation
 is rounded up to steps of 10 dB after an allowance of 0.5 dB, so -24.5 dBm is accepted); the transmitted
 signal that reaches the receiver port without passing the amplifier (through the radio itself)
@@ -83,7 +84,7 @@ def level_plan(
     leak_margin_db: float = 30.0,
     radio_worst_out_dbm: float = B210_PORT_MAX_DBM,
     fitted_attenuation_db: float | None = None,
-    gauss_drive_db: float = -1.5,
+    gauss_drive_db: float = -0.9,
     sweep_above_db: float = 2.0,
 ) -> LevelPlan:
     # radio_max_out_dbm: what the radio delivers with usable quality (distortion warning);

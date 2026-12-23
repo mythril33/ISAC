@@ -39,11 +39,13 @@ found.
 **Contributions.**
 
 1. A common model and metric for linear and constant-envelope ISAC transmission through per-element
-   saturating amplifiers, with drive limits derived from an adjacent-channel leakage requirement, and an open,
-   tested implementation.
+   saturating amplifiers, with drive caps derived from the adjacent-channel leakage ratio and the out-of-band
+   emission mask, a rule on the error-vector magnitude at every user, and an open, tested implementation.
 2. An upper bound (Proposition 1) that holds for any transmission scheme with a given per-element output
    power, with a dual certificate that needs no semidefinite solver. Applied to the output power that the
    emission limit permits to a Gaussian signal, it bounds the gain of *any* amplifier-aware linear precoder.
 3. Numerical findings for a 600 km S-band scenario anchored on 3GPP parameters (Section 5): the size of that
    gain, the comparison of constant-envelope and linear transmission at symbol rate and after pulse shaping,
-   against a clipping-and-filtering baseline, and at equal DC power, with given amplifiers and with amplifiers resized for the waveform.
+   against a clipping-and-filtering baseline, and at equal DC power, with given amplifiers and with amplifiers
+   resized for the waveform. A second case in Ku band, and the main case at other saturation powers, are reported
+   apart from it.

@@ -105,6 +105,50 @@ def test_channel_powers_on_a_spectrum_with_known_content():
         bench.channel_powers(psd, 3, 0.25)
 
 
+def test_occupancy_moves_the_adjacent_channels_away_from_the_occupied_band():
+    # occupancy 0.8, roll-off 0.25: spacing 1.5625, adjacent 0.9375 < |f| <= 2.1875
+    n = 800
+    f = np.fft.fftfreq(n, d=1 / 8)
+
+    def powers(where, **kw):
+        psd = np.zeros(n)
+        psd[np.argmin(np.abs(f - where))] = 1.0
+        return bench.channel_powers(psd, 8, 0.25, **kw)
+
+    assert powers(0.6, occupancy=0.8) == (1.0, 0.0, 0.0)
+    for where, touching, spaced in ((0.8, 1.0, 0.0), (1.0, 1.0, 1.0), (2.0, 0.0, 1.0)):
+        assert powers(where) == (0.0, 0.0, touching)
+        assert powers(where, occupancy=0.8) == (0.0, 0.0, spaced)
+        assert powers(-where, occupancy=0.8) == (0.0, spaced, 0.0)
+    assert powers(2.25, occupancy=0.8) == (0.0, 0.0, 0.0)
+    with pytest.raises(ValueError, match="sps too small"):
+        bench.channel_powers(np.ones(n), 4, 0.25, occupancy=0.8)
+    with pytest.raises(ValueError, match="occupancy"):
+        bench.channel_powers(np.ones(n), 8, 0.25, occupancy=1.1)
+    with pytest.raises(ValueError, match="occupancy"):
+        bench.probe_wave("ce", 64, _rng(1), occupancy=0.0)
+
+
+def test_every_leakage_value_of_a_probe_uses_its_occupancy():
+    amp, occ = pa.Rapp(2.0), 0.954
+    wide = bench.probe_wave("gaussian", 2048, _rng(8))
+    wave = bench.probe_wave("gaussian", 2048, _rng(8), occupancy=occ)
+    np.testing.assert_array_equal(wave.x, wide.x)
+    chain = bench.Chain(amp, x_sat=0.2, path=1.0 + 0j)
+    level = 20 * np.log10(chain.x_sat)
+    want = waveform.aclr_db(pa.amplify(amp, wave.x[None, :]), wave.sps, wave.rolloff, occ)
+    assert want > waveform.aclr_db(pa.amplify(amp, wide.x[None, :]), 8, 0.25) + 0.5
+    capture = chain.run(chain.x_sat * wave.x, _rng(9), periods=1)
+    assert bench.metrics(capture, wave)["aclr_db"] == pytest.approx(want, abs=1e-9)
+    # the frame adds a guard interval and a pilot of its own; its payload is the same waveform
+    for pilot in (None, level - 20.0):
+        row = bench.sweep(chain, wave, [level], _rng(9), periods=2, pilot_dbfs=pilot)[0]
+        assert row["aclr_db"] == pytest.approx(want, abs=1e-3)
+    # noise-floor subtraction reads the floor in the same channels
+    silent = chain.run(chain.x_sat * wave.x, _rng(9), periods=2, transmit=False)
+    assert bench.metrics(capture, wave, silent)["aclr_db"] == pytest.approx(want, abs=1e-9)
+
+
 def test_receiver_noise_lowers_the_leakage_ratio_and_the_floor_subtraction_restores_it():
     amp = pa.Rapp(2.0)
     wave = bench.probe_wave("gaussian", 4096, _rng(10))
@@ -330,14 +374,16 @@ def test_sequential_captures_keep_the_phase_shift_of_the_amplifier():
     assert np.sqrt(np.mean(np.abs(got - plain) ** 2) / np.mean(np.abs(plain) ** 2)) > 0.02
 
 
-def test_predict_agrees_with_the_compliant_drive_of_the_waveform_module():
+@pytest.mark.parametrize("occupancy", [1.0, 0.954])
+def test_predict_agrees_with_the_compliant_drive_of_the_waveform_module(occupancy):
     amp = pa.Rapp(2.0)
+    limit = waveform.EmissionLimit(24.0, occupancy=occupancy)
     for kind in ("gaussian", "ce"):
-        wave = bench.probe_wave(kind, 16384, _rng(0))
+        wave = bench.probe_wave(kind, 16384, _rng(0), occupancy=occupancy)
         got = bench.predict(bench.Chain(amp), wave, 24.0)
         # same symbols as waveform.compliant_drive (seed 0), up to the unit-power scaling
         assert got["drive_db"] == pytest.approx(
-            10 * np.log10(waveform.compliant_drive(amp, 24.0, kind)), abs=0.02
+            10 * np.log10(waveform.compliant_drive(amp, limit, kind)), abs=0.02
         )
         assert not got["censored"]
         u = 10 ** (got["drive_db"] / 20) * wave.x

@@ -6,6 +6,7 @@
     uv run python scripts/c3_experiments.py pattern     # E3: where the distortion goes
     uv run python scripts/c3_experiments.py robustness  # E5: checks of the model assumptions
     uv run python scripts/c3_experiments.py all
+    uv run python scripts/c3_experiments.py all --evm-rule 16qam --out DIR   # sensitivity run
 
 Every experiment writes one JSON file per case under results/c3/data, and the points of a front
 are cached one by one, so an interrupted run can be continued. Every file carries a ``cache_key``
@@ -23,6 +24,7 @@ import functools
 import hashlib
 import inspect
 import json
+import math
 import os
 import sys
 import time
@@ -66,10 +68,18 @@ OFFSETS_DB = (22.0, 17.0, 13.0, 10.0, 7.5, 5.5, 4.0, 3.0, 2.0, 1.2, 0.6, 0.2)
 KU_OFFSETS_DB = (24.0, 19.0, 15.0, 12.0, 10.0, 8.5, 7.0, 6.0, 5.0, 4.2, 3.5, 3.0)
 DC_CAPS = (0.6, 0.45)
 ACLR_SWEEP_DB = (None, 16.0, 18.0, 21.0, 24.0, 27.0, 30.0, 35.0)
-# Largest error-vector magnitude as a rule of every case, or None: measured and reported only.
-# Open decision of the candidate (DEC-35, item 4). Candidate value: waveform.EVM_QPSK (0.175);
-# sensitivity: waveform.EVM_16QAM (0.125). The value is part of every cache key.
-EVM_RULE = None
+# Largest error-vector magnitude of a user as a rule of every case (DEC-36), or None: measured and
+# reported only. ``--evm-rule`` replaces it for one run, for example by that of 16QAM, with a result
+# directory of its own (:func:`use_evm_rule`). The value is part of every cache key.
+EVM_RULE = waveform.EVM_QPSK
+EVM_RULE_NAMES = {
+    "qpsk": waveform.EVM_QPSK,
+    "16qam": waveform.EVM_16QAM,
+    "64qam": waveform.EVM_64QAM,
+    "none": None,
+}
+DEFAULT_OUT = Path("results/c3/data")
+SENSING_DIGITS = 6  # significant digits kept of the sensing records
 # fronts that also get the waveform-level baseline D2c (clipping and filtering)
 CFR_FRONTS = (
     "s8_nadir_p2_k4",
@@ -92,6 +102,26 @@ def _db(x):
 
 def _amp(spec: dict):
     return pa.SoftLimiter() if spec.get("amp") == "soft" else pa.Rapp(spec["p"])
+
+
+def evm_rule(text: str) -> float | None:
+    """Value of ``--evm-rule``: a modulation by name, a ratio such as 0.125, or ``none``."""
+    if text.lower() in EVM_RULE_NAMES:
+        return EVM_RULE_NAMES[text.lower()]
+    try:
+        value = float(text)
+    except ValueError:
+        value = 0.0
+    if not 0.0 < value < 1.0:
+        names = ", ".join(EVM_RULE_NAMES)
+        raise argparse.ArgumentTypeError(f"{text!r} is neither one of {names} nor a ratio below 1")
+    return value
+
+
+def use_evm_rule(value: float | None) -> None:
+    """Set the error-vector magnitude rule of this process, for the main one and every worker."""
+    global EVM_RULE
+    EVM_RULE = value
 
 
 def _emission(spec: dict) -> waveform.EmissionLimit | None:
@@ -119,8 +149,12 @@ def _test_signals(amp, limit, yardstick: waveform.EmissionLimit) -> dict:
 
     For each: drive (dB), error-vector magnitude (ratio), leakage ratio (dB) and margin to the
     emission mask (dB). ``yardstick`` holds the mask and the occupancy both are measured with,
-    so that they are known as well where they are no rule.
+    so that they are known as well where they are no rule. A limit on the error-vector magnitude
+    is a rule for the signal of a user and not for these test signals: it does not enter here, and
+    the value they show is reported only.
     """
+    if limit is not None:
+        limit = dataclasses.replace(limit, evm_max=None)
     measure = dataclasses.replace(yardstick, aclr_min_db=0.0, evm_max=None)
     out = {}
     for kind in ("gaussian", "ce"):
@@ -716,10 +750,37 @@ def front_specs(quick: bool) -> list[dict]:
     return specs
 
 
+def _rounded(value, name: str = ""):
+    """Floats of a sensing record with ``SENSING_DIGITS`` significant digits.
+
+    Of a coherence ``eta`` near 1 the distance from 1 keeps that many digits, because it is what
+    limits the detection.
+    """
+    if isinstance(value, dict):
+        return {k: _rounded(v, k) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_rounded(v, name) for v in value]
+    if not isinstance(value, float) or not math.isfinite(value):
+        return value
+    if name == "eta" and 0.9 < value < 1.0:
+        return round(value, SENSING_DIGITS - 1 - math.floor(math.log10(1.0 - value)))
+    return float(f"{value:.{SENSING_DIGITS}g}")
+
+
+def _slim(value):
+    """``value`` with every sensing record in it rounded (:func:`_rounded`)."""
+    if isinstance(value, dict):
+        return {k: _rounded(v) if k == "sensing" else _slim(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_slim(v) for v in value]
+    return value
+
+
 def _save(path: Path, data: dict) -> None:
+    """Write one result file: JSON without indentation, sensing records rounded."""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, indent=1))
+    tmp.write_text(json.dumps(_slim(data), separators=(",", ":")))
     tmp.replace(path)
 
 
@@ -1119,14 +1180,24 @@ def main(argv=None) -> int:
     parser.add_argument("--quick", action="store_true", help="tiny grids, for a smoke test")
     parser.add_argument("--force", action="store_true", help="recompute existing files")
     parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 1))
-    parser.add_argument("--out", type=Path, default=Path("results/c3/data"))
+    parser.add_argument("--out", type=Path, default=DEFAULT_OUT)
     parser.add_argument(
         "--only", nargs="*", help="front names (default: all); for 'redo' also 'limits'"
     )
+    parser.add_argument(
+        "--evm-rule",
+        type=evm_rule,
+        default=EVM_RULE,
+        help="largest error-vector magnitude: qpsk (default), 16qam, 64qam, none or a ratio; "
+        "another value than the default needs its own --out",
+    )
     args = parser.parse_args(argv)
-    out = args.out / "quick" if args.quick and args.out == Path("results/c3/data") else args.out
+    if args.evm_rule != EVM_RULE and args.out == DEFAULT_OUT:
+        parser.error("--evm-rule with another value than the default needs its own --out")
+    use_evm_rule(args.evm_rule)
+    out = args.out / "quick" if args.quick and args.out == DEFAULT_OUT else args.out
     start = time.perf_counter()
-    with ProcessPoolExecutor(max_workers=args.workers) as pool:
+    with ProcessPoolExecutor(args.workers, initializer=use_evm_rule, initargs=(EVM_RULE,)) as pool:
         if args.what in ("b1", "all"):
             run_b1(pool, out, args.quick, args.force)
         if args.what in ("pattern", "all"):

@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from satisac import pa
+from satisac import pa, scenarios, waveform
 
 _SPEC = importlib.util.spec_from_file_location(
     "c3_bench_levels", Path(__file__).resolve().parents[1] / "scripts" / "c3_bench_levels.py"
@@ -31,7 +31,7 @@ def test_level_plan_of_the_example_in_the_experiment_plan():
     assert plan.sat_out_dbm == pytest.approx(5.2, abs=0.05)
     assert plan.sat_in_dbm == pytest.approx(-14.8, abs=0.05)
     assert plan.probe_peak_in_dbm == pytest.approx(-3.0, abs=0.05)
-    assert plan.radio_peak_out_dbm == pytest.approx(7.0, abs=0.05)
+    assert plan.radio_peak_out_dbm == pytest.approx(7.1, abs=0.05)
     assert plan.attenuation_db == 30.0  # 10 dB steps; half a dB over the -25 dBm target is accepted
     assert plan.rx_peak_dbm == pytest.approx(-24.8, abs=0.05)
     assert levels.level_plan(20.0, 4.0).attenuation_db == 40.0  # one dB more needs the next step
@@ -44,9 +44,9 @@ def test_level_plan_of_the_example_in_the_experiment_plan():
 
 
 def test_warnings_follow_the_limits():
-    quiet = levels.level_plan(41.0, 17.0, pad_db=10.0, amp_max_input_dbm=13.0)
+    quiet = levels.level_plan(41.0, 16.5, pad_db=10.0, amp_max_input_dbm=13.0)
     assert quiet.warnings == ()
-    assert quiet.sat_in_dbm == pytest.approx(17.0 - 41.0 + 1.0 + 1.165, abs=0.01)
+    assert quiet.sat_in_dbm == pytest.approx(16.5 - 41.0 + 1.0 + 1.165, abs=0.01)
     # a small pad lets a wrong gain setting reach the amplifier's limit
     risky = levels.level_plan(41.0, 17.0, pad_db=0.0, amp_max_input_dbm=5.0)
     assert any("wrong gain setting" in w for w in risky.warnings)
@@ -71,14 +71,22 @@ def test_warnings_follow_the_limits():
     assert "no warnings" in text and "attenuation after the amplifier" in text
 
 
+def test_default_drive_of_the_gaussian_sweep_is_the_permitted_one_of_the_main_case():
+    limit = waveform.EmissionLimit(24.0, occupancy=scenarios.S8.occupancy)
+    drive_db = 10 * np.log10(waveform.compliant_drive(pa.Rapp(2.0), limit, "gaussian"))
+    planned = levels.level_plan(20.0, 3.0, sweep_above_db=0.0, papr_db=0.0)
+    assert planned.sweep_peak_in_dbm - planned.sat_in_dbm == pytest.approx(drive_db, abs=0.05)
+
+
 def test_highest_drive_is_the_larger_of_probe_and_sweep():
     plan = levels.level_plan(27.89, 8.01)
     assert plan.probe_peak_in_dbm == pytest.approx(plan.sat_in_dbm + 11.8)
-    assert plan.sweep_peak_in_dbm == pytest.approx(plan.sat_in_dbm - 1.5 + 2.0 + 10.8)
-    assert plan.peak_in_dbm == plan.probe_peak_in_dbm
+    assert plan.sweep_peak_in_dbm == pytest.approx(plan.sat_in_dbm - 0.9 + 2.0 + 10.8)
+    assert plan.peak_in_dbm == plan.sweep_peak_in_dbm  # by 0.1 dB
+    assert levels.level_plan(27.89, 8.01, sweep_above_db=1.0).peak_in_dbm == plan.probe_peak_in_dbm
     high = levels.level_plan(27.89, 8.01, sweep_above_db=4.0)
-    assert high.peak_in_dbm == high.sweep_peak_in_dbm == pytest.approx(plan.sat_in_dbm + 13.3)
-    assert high.radio_peak_out_dbm == pytest.approx(plan.radio_peak_out_dbm + 1.5)
+    assert high.peak_in_dbm == high.sweep_peak_in_dbm == pytest.approx(plan.sat_in_dbm + 13.9)
+    assert high.radio_peak_out_dbm == pytest.approx(plan.radio_peak_out_dbm + 2.0)
 
 
 def test_attenuation_has_a_floor_and_the_fitted_one_is_checked():
@@ -154,7 +162,7 @@ def test_parts_list_prints_what_the_calculator_says(capsys, monkeypatch):
     for command, printed in runs:
         assert _run(command, monkeypatch, capsys) == " ".join(printed.split()), command
     # the planned peak drive of the four class-AB boards in the table of Section 4
-    for name, peak in (("ADL5605", 21.9), ("ADL5606", 20.5), ("QPA9119", 24.2), ("TQP9111", 16.7)):
+    for name, peak in (("ADL5605", 22.0), ("ADL5606", 20.6), ("QPA9119", 24.3), ("TQP9111", 16.8)):
         command = next(c for c, _ in runs if name in c)
         assert f"radio port, peak +{peak} dBm" in _run(command, monkeypatch, capsys)
         row = next(line for line in text.splitlines() if line.startswith(f"| {name}"))
