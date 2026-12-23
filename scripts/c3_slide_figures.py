@@ -67,7 +67,7 @@ def _front(front: dict, designs, path: Path, shaped: bool = False) -> None:
         ax.plot(x, y, color=st["color"], ls=st["ls"], marker=st["marker"], label=LABEL[name])
         if not (st["marker"] and shaped) or name in rep.BOUNDS:
             continue
-        # drawn hollow as in the report: a point that misses its target or a rule of its case
+        # hollow as in the report: misses its target, reads short of a rule or lacks a value for one
         for xi, yi, p in zip(x, y, pts, strict=True):
             if rep.marked_hollow(p[3], p[2], limit, front.get("limits")):
                 ax.plot(xi, yi, marker=st["marker"], color=st["color"], mfc="white", mew=2.0)

@@ -21,7 +21,8 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from matplotlib import patheffects  # noqa: E402
 
-from satisac import scenarios, study  # noqa: E402
+from satisac import pa, scenarios, study, waveform  # noqa: E402
+from satisac.post import emission  # noqa: E402
 
 # Fixed assignment of colours and markers to designs (never by rank). D0 is a reference line.
 INK, MUTED, GRID = "#191919", "#666666", "#e3e3e3"
@@ -78,7 +79,6 @@ def _load(path: Path):
     return data
 
 
-ACLR_TOL_DB = 0.3  # a shaped point further below the limit than this is drawn hollow
 SINDR_SLACK = 2e-3  # relative shortfall of a SINDR that still counts as meeting its target
 SLACK_DB = -10.0 * float(np.log10(1.0 - SINDR_SLACK))
 CERT_FLOOR_DB = -1e-4  # a dual bound further below its primal value than this is an error
@@ -112,7 +112,9 @@ BUDGET_TEXT = "no admissible design was found within the budget"  # says an infe
 D2C_RESOLUTION_DB = (0.05, 0.2)
 # largest excess of the reported block over the rule seen at designs that meet it on a long block
 SHORT_BLOCK_EXCESS = 0.06  # relative, 2048 symbols
-EVM_TOL_DB = ACLR_TOL_DB  # the same tolerance, in dB of error power (20 log10 of the ratio)
+# allowed for the scatter of an error-vector magnitude that is known from the reported block only (no
+# calibration measurement), in dB of error power (20 log10 of the ratio)
+EVM_TOL_DB = 0.3
 D4_EVM_NOTE = (
     "The error-vector magnitude of D4 also counts interference between the users, because D4 has no "
     "streams to fit; that of D2, D3 and D2c does not."
@@ -205,7 +207,12 @@ def _above_rule(rec: dict, limits: dict | None) -> bool:
     is allowed for (``EVM_TOL_DB``) only where there is no calibration measurement."""
     seen = judged(rec)
     over = evm_excess_db(seen["evm"], _evm_rule(limits))
-    return over is not None and over > (0.0 if seen["evm_calibrated"] else EVM_TOL_DB)
+    # "not <=": a value that is not a number does not meet the rule
+    return over is not None and not over <= _evm_tolerance(seen)
+
+
+def _evm_tolerance(seen: dict) -> float:
+    return 0.0 if seen["evm_calibrated"] else EVM_TOL_DB
 
 
 def _stopped_by_evm(rec: dict | None) -> bool:
@@ -224,10 +231,187 @@ def _evm_binds(rec: dict | None) -> bool:
 
 
 def marked_hollow(rec: dict, gamma_db: float, aclr: float | None, limits: dict | None) -> bool:
-    """Whether a pulse-shaped point misses its SINDR target, the leakage ratio or the error-vector
-    magnitude rule of its case (:func:`judged`). The figures draw such a point hollow."""
-    leaky = aclr is not None and rec["shaped"]["aclr_db"] < aclr - ACLR_TOL_DB
-    return leaky or _short_of_target(rec, gamma_db) or _above_rule(rec, limits)
+    """Whether a pulse-shaped point misses its SINDR target or reads short of an emission rule of its
+    case, or a rule was not measured (:func:`judged`). The figures draw such a point hollow."""
+    return _short_of_target(rec, gamma_db) or not emission_reading(rec, aclr, limits)["met"]
+
+
+# --------------------------------------------------------------------------- emission readings
+
+
+def _emission_limit(shaped: dict, aclr: float | None, limits: dict | None):
+    """The rules a record is judged by (an EmissionLimit), or None without any.
+
+    ``aclr`` is the leakage-ratio limit of the case, ``limits`` the stored drive limits. The mask is
+    a rule where they say so; files that do not say it carry a mask margin only where it was one.
+    """
+    stored = (limits or {}).get("emission") or {}
+    mask = waveform.MASK_DELTA_LEO_DB if "mask_margin_db" in shaped else None
+    return waveform.as_limit(
+        waveform.EmissionLimit(
+            aclr,
+            stored.get("mask_delta_db", mask),
+            stored.get("evm_max"),
+            stored.get("occupancy", 1.0),
+            stored.get("resolution", 0.02),
+        )
+    )
+
+
+def emission_reading(rec: dict, aclr: float | None, limits: dict | None) -> dict:
+    """Which emission rules a feasible record meets (:func:`satisac.post.emission.read`)."""
+    seen, rules = judged(rec), _emission_limit(rec["shaped"], aclr, limits)
+    return emission.read(rec["shaped"], rules, seen["evm"], _evm_tolerance(seen))
+
+
+def _test_signal(design: str, shaped: dict, spec: dict, limits: dict | None):
+    """The test signal of a design at the drive cap of its case, or None without a rule."""
+    rules, kind = _emission_limit(shaped, _aclr(spec), limits), emission.family(design)
+    if rules is None:
+        return None
+    amp = pa.SoftLimiter() if spec.get("amp") == "soft" else pa.Rapp(spec.get("p", 2.0))
+    drive = (((limits or {}).get("signals") or {}).get(kind) or {}).get("drive_db")
+    return emission.Signal(amp, rules, kind, drive)
+
+
+def emission_judgement(design: str, rec: dict, spec: dict, limits: dict | None) -> dict:
+    """The judgement of :func:`satisac.post.emission.judge` on a feasible stored record."""
+    seen, signal = judged(rec), _test_signal(design, rec["shaped"], spec, limits)
+    return emission.judge(rec["shaped"], signal, seen["evm"], _evm_tolerance(seen))
+
+
+def _block_size(design: str, rec: dict, front: dict) -> tuple | None:
+    """Elements, blocks and symbols per block of the reported record; None if not stored."""
+    n = (front.get("meta") or {}).get("n") or _payload(front["spec"]).array.n
+    if design == "D4" and rec.get("blocks") and rec.get("n_symbols"):
+        return int(n), int(rec["blocks"]), int(rec["n_symbols"])
+    symbols = (rec["shaped"].get("sensing") or {}).get("n_symbols") or rec.get("n_symbols")
+    if symbols is None and design in ("D2", "D3"):
+        symbols = (front.get("run") or {}).get("linear_shaped_symbols")
+    return None if symbols is None else (int(n), 1, int(symbols))
+
+
+def emission_readings(front: dict) -> dict | None:
+    """How the stored designs of a front without a DC cap read against the emission rules.
+
+    None without a rule on the leakage ratio or the mask. ``points``: pulse-shaped designs;
+    ``short``: those that read short of the leakage ratio or the mask; ``largest_shortfall_db``
+    (with ``largest_shortfall_at``: design, rule, target) and ``largest_cost_db`` over them, the
+    latter the output power that removing a shortfall would cost (None: more than the estimate
+    covers; the two maxima can belong to different points); ``not_measured``; ``evm_above``: above
+    the error-vector magnitude rule; ``not_ranked``: left out of the ranking for any of these. The
+    same per design under ``designs``, with the ``block`` of the record (elements, blocks, symbols
+    per block), its ``test_signal`` and ``band``: lowest, median and highest margin (dB) of that
+    signal at the cap in such blocks, for each of the two rules (None if the size is not stored).
+    """
+
+    def empty():
+        return {
+            "points": 0,
+            "short": 0,
+            "largest_shortfall_db": 0.0,
+            "largest_shortfall_at": None,
+        } | {
+            "largest_cost_db": 0.0,
+            "not_measured": 0,
+            "evm_above": 0,
+            "not_ranked": 0,
+        }
+
+    total, designs = empty(), {}
+    for p in front["points"]:
+        limits = p.get("limits") or front.get("limits")
+        for design in ("D2", "D3", "D2c", "D4"):
+            shaped = _shaped_of(p["designs"], design)
+            if shaped is None:
+                continue
+            rec = p["designs"][design]
+            signal = _test_signal(design, shaped, front["spec"], limits)
+            if signal is None or study.drive_rules(signal.rules) is None:
+                continue
+            seen = emission_judgement(design, rec, front["spec"], limits)
+            if design not in designs:
+                size = _block_size(design, rec, front)
+                designs[design] = empty() | {
+                    "test_signal": signal.kind,
+                    "block": size and list(size),
+                    "band": size and emission.band(signal, size),
+                }
+            for e in (total, designs[design]):
+                e["points"] += 1
+                e["short"] += bool(seen["short"])
+                e["not_measured"] += bool(seen["not_measured"])
+                e["evm_above"] += seen["evm_above"]
+                e["not_ranked"] += not seen["ranked"]
+                for rule, short in seen["short"].items():
+                    if short > e["largest_shortfall_db"]:
+                        e["largest_shortfall_db"] = short
+                        e["largest_shortfall_at"] = [design, rule, p["gamma_db"]]
+                e["largest_cost_db"] = max(e["largest_cost_db"], seen["cost_db"])
+    if not designs:
+        return None
+    for e in (total, *designs.values()):
+        if not np.isfinite(e["largest_cost_db"]):
+            e["largest_cost_db"] = None
+    return total | {"tie_db": emission.TIE_DB, "designs": designs}
+
+
+RULE_TEXT = emission.SPECTRAL | {"evm": "error-vector magnitude"}
+SIGNAL_TEXT = {"ce": "constant envelope", "gaussian": "Gaussian"}
+
+
+def write_emission_readings(readings: dict, md: list) -> None:
+    """Text and table of :func:`emission_readings` for the cases of ``readings``."""
+    if not readings:
+        return
+
+    def cost(e):
+        return emission.cost_text(e["largest_cost_db"])
+
+    md.append(
+        "**Readings against the leakage ratio and the emission mask.** The drive caps make long test "
+        "signals meet both rules; the stored designs are read on their reported block, which is short. A "
+        "reading at or above the rule is met, without a tolerance. For one short of a rule the table gives "
+        "the shortfall and the output power that removing it would cost: the drive of the test signal of the "
+        "design (constant envelope for D4, Gaussian for the others) is lowered from its cap until it has "
+        "gained the shortfall, and the cost is the fall of its output power. A design whose cost is below "
+        f"{emission.TIE_DB:g} dB, the smallest difference by which two designs are told apart, stays in the "
+        "ranking of the detection report; one that costs more, is above the error-vector magnitude rule or "
+        "lacks a measured value is not ranked. The last two columns give the lowest, the median and the "
+        f"highest margin of the test signal at its cap over {len(emission.BAND_SEEDS)} seeds, in blocks of the "
+        "size of the stored record (elements × blocks × symbols). There every element carries symbols of "
+        "its own; the elements of a design carry related signals, so a design can scatter more.\n"
+    )
+    rows = []
+    for case, r in readings.items():
+        for design, e in r["designs"].items():
+            at = e["largest_shortfall_at"]
+            where = "–" if at is None else f"{emission.SPECTRAL[at[1]]}, target {at[2]:.2f} dB"
+            band = e["band"] or {}
+            size = "not stored" if e["block"] is None else " × ".join(map(str, e["block"]))
+            rows.append(
+                [case, design, e["points"], e["short"]]
+                + ["–" if at is None else _f(e["largest_shortfall_db"]), where]
+                + ["–" if at is None else cost(e), e["not_measured"], e["not_ranked"]]
+                + [f"{SIGNAL_TEXT[e['test_signal']]}, {size}"]
+                + [" / ".join(map(_f, band[k])) if k in band else "–" for k in emission.SPECTRAL]
+            )
+    head = ["case", "design", "points", "short of a rule", "largest shortfall [dB]", "where"]
+    head += ["largest cost of removing it", "not measured", "not ranked", "test signal and block"]
+    head += ["leakage margin of the test signal [dB]", "mask margin of the test signal [dB]"]
+    md.append(_table(head, rows))
+    md.append("")
+    lines = []
+    for case, r in readings.items():
+        text = f"- `{case}`: {r['short']} of {r['points']} stored designs read short of a rule"
+        if r["short"]:
+            design, rule, target = r["largest_shortfall_at"]
+            text += (
+                f", by up to {_f(r['largest_shortfall_db'])} dB ({design}, {emission.SPECTRAL[rule]}, target "
+                f"{target:.2f} dB); largest cost of removing a shortfall: {cost(r)}"
+            )
+        lines.append(text + ".")
+    md.append("\n".join(lines) + "\n")
 
 
 def rules_text(emission: dict | None, skip=()) -> str:
@@ -506,13 +690,11 @@ def _d2c_misses(rec: dict, gamma_db: float, aclr, limits: dict | None = None) ->
     sh, out = rec["shaped"], []
     if _short_of_target(rec, gamma_db):
         out.append(f"SINDR {gamma_db - sh['min_sindr_db']:.2f} dB short")
-    if aclr is not None and sh["aclr_db"] < aclr - ACLR_TOL_DB:
-        out.append(f"leakage ratio {aclr - sh['aclr_db']:.2f} dB short")
-    if sh.get("mask_margin_db", 0.0) < -ACLR_TOL_DB:  # stored only where the mask is a rule
-        out.append(f"emission mask {-sh['mask_margin_db']:.2f} dB short")
-    rule = _evm_rule(limits)
-    if _above_rule(rec, limits):
+    seen, rule = emission_reading(rec, aclr, limits), _evm_rule(limits)
+    out += [f"{emission.SPECTRAL[k]} {v:.2f} dB short" for k, v in seen["short"].items()]
+    if seen["evm_above"]:
         out.append(f"error-vector magnitude {100 * sh['evm_max']:.1f} % above {100 * rule:g} %")
+    out += [f"{RULE_TEXT[k]} not measured" for k in seen["not_measured"]]
     if rec.get("validated") is False:
         out.append("marked as not validated by the search")
     return out
@@ -520,12 +702,11 @@ def _d2c_misses(rec: dict, gamma_db: float, aclr, limits: dict | None = None) ->
 
 def _measured_admissible(rec: dict, gamma_db: float, aclr, limits: dict | None) -> bool:
     """Whether a record meets its target and every emission rule of its point as measured."""
-    sh, seen, evm = rec["shaped"], judged(rec), _evm_rule(limits)
+    seen, evm = judged(rec), _evm_rule(limits)
     return (
         seen["sindr_db"] >= gamma_db - SLACK_DB
-        and (aclr is None or sh["aclr_db"] >= aclr)
-        and sh.get("mask_margin_db", 0.0) >= 0.0
-        and (evm is None or (seen["evm"] is not None and seen["evm"] <= evm))
+        and emission_reading(rec, aclr, limits)["met"]
+        and (evm is None or seen["evm"] <= evm)  # without the tolerance for the reported block
     )
 
 
@@ -697,8 +878,12 @@ def leakage_misses(fronts: dict) -> dict:
     relative difference of the reported block from the calibration measurement (None without one).
 
     Call it with the cases of one group (:func:`case_group`), so that every count refers to one
-    limit. ``mask_below`` counts the points below the emission mask among the ``mask_points``
-    that were measured against it, and ``mask_smallest_db`` is their smallest margin.
+    limit. ``below`` counts the points below the leakage limit and ``missed`` those of them whose
+    shortfall costs ``emission.TIE_DB`` of output power or more to remove, in the ``cases``;
+    ``largest_cost_db`` is the largest such cost (None: more than the estimate covers).
+    ``mask_below`` counts the points below the emission mask among the ``mask_points`` that were
+    measured against it, ``mask_smallest_db`` is their smallest margin and
+    ``mask_largest_cost_db`` the counterpart of the cost.
     """
     out = {}
     for name, fr in fronts.items():
@@ -715,7 +900,8 @@ def leakage_misses(fronts: dict) -> dict:
                 e = out.setdefault(
                     design,
                     {"points": 0, "below": 0, "missed": 0, "worst_shortfall_db": 0.0, "cases": []}
-                    | {"mask_points": 0, "mask_below": 0, "mask_smallest_db": None}
+                    | {"largest_cost_db": 0.0, "mask_points": 0, "mask_below": 0}
+                    | {"mask_smallest_db": None, "mask_largest_cost_db": 0.0}
                     | {"evm_points": 0, "evm_above": 0, "evm_missed": 0, "evm_largest": None}
                     | {"evm_cases": [], "evm_calibrated": 0, "evm_reported_above": 0}
                     | {"evm_reported_largest": None, "sindr_points": 0, "sindr_calibrated": 0}
@@ -723,11 +909,15 @@ def leakage_misses(fronts: dict) -> dict:
                     | {"sindr_largest_excess_db": 0.0, "sindr_reported_db": None}
                     | {"evm_scatter": None},
                 )
-                short = limit - sh["aclr_db"]
+                short = emission_reading(rec, limit, lim)["short"]
+                signal = _test_signal(design, sh, fr["spec"], lim)
+                cost = {rule: emission.cost_db(signal, rule, v) for rule, v in short.items()}
                 e["points"] += 1
-                e["below"] += short > 0
-                e["worst_shortfall_db"] = max(e["worst_shortfall_db"], short)
-                if short > ACLR_TOL_DB:
+                e["below"] += "aclr" in short
+                e["worst_shortfall_db"] = max(e["worst_shortfall_db"], short.get("aclr", 0.0))
+                for rule, key in (("aclr", "largest_cost_db"), ("mask", "mask_largest_cost_db")):
+                    e[key] = _larger_cost(e[key], cost.get(rule, 0.0))
+                if cost.get("aclr", 0.0) >= emission.TIE_DB:
                     e["missed"] += 1
                     e["cases"] = sorted({*e["cases"], name})
                 margin = sh.get("mask_margin_db")
@@ -767,6 +957,11 @@ def leakage_misses(fronts: dict) -> dict:
     return out
 
 
+def _larger_cost(a: float | None, b: float) -> float | None:
+    """The larger of two costs; None stands for one the estimate does not cover."""
+    return None if a is None or not np.isfinite(b) else max(a, b)
+
+
 def leakage_worth(robust) -> float | None:
     """Illumination (dB) per dB of leakage ratio when the drive of a constant envelope changes.
 
@@ -795,6 +990,8 @@ def report_leakage(fronts: dict, robust, md: list, summary: dict) -> None:
     worth = leakage_worth(robust)
     summary["leakage"] = {"designs": found.get(LIMITED, {}), "gain_db_per_db": worth}
     summary["leakage"] |= {"limit_db": limits, "groups": found}
+    read = {name: r for name, fr in fronts.items() if (r := emission_readings(fr)) is not None}
+    summary["emission_readings"] = read
     if not any(found.values()):
         return
     md.append("## Emission rules on the pulse-shaped points\n")
@@ -825,15 +1022,14 @@ def report_leakage(fronts: dict, robust, md: list, summary: dict) -> None:
             "For the other D2c points" if new else "On D2c"
         ) + " it acts on the block of the search only, so the reported block can miss it. "
     head = ["group", "limit [dB]", "design", "points", "below the limit"]
-    head += [f"more than {ACLR_TOL_DB:g} dB below", "largest shortfall [dB]"]
-    head += ["cases more than that below"]
+    head += ["largest shortfall [dB]", "largest cost of removing it"]
+    head += [f"cost of {emission.TIE_DB:g} dB or more", "cases with such a cost"]
     if worth is not None:
         text += (
             f"In the measured drive sweep of the constant envelope (main case), 1 dB of leakage ratio at the "
-            f"limit is worth {worth:.2f} dB of in-band illumination. The last column applies this slope to "
-            "the largest shortfall in the S-band groups; for the other designs that is an estimate."
+            f"limit is worth {worth:.2f} dB of in-band illumination. "
         )
-        head.append("worth in illumination [dB]")
+    text += "The costs are those of the table of readings at the end of this section."
     md.append(text.strip() + "\n")
     rows, mask_rows, evm_rows, sindr_rows = [], [], [], []
     rules = {
@@ -842,14 +1038,16 @@ def report_leakage(fronts: dict, robust, md: list, summary: dict) -> None:
     }
     for group, misses in found.items():
         for design, e in misses.items():
-            row = [group, f"{limits[group]:g}", design, e["points"], e["below"], e["missed"]]
-            row += [_f(e["worst_shortfall_db"]), ", ".join(e["cases"]) or "none"]
-            if worth is not None:
-                row.append("–" if group == KU else _f(worth * e["worst_shortfall_db"]))
-            rows.append(row)
+            row = [group, f"{limits[group]:g}", design, e["points"], e["below"]]
+            row += [_f(e["worst_shortfall_db"])]
+            row += [emission.cost_text(e["largest_cost_db"]) if e["below"] else "–"]
+            rows.append([*row, e["missed"], ", ".join(e["cases"]) or "none"])
             if e["mask_points"]:
                 mask_rows.append(
                     [group, design, e["mask_points"], e["mask_below"], _f(e["mask_smallest_db"])]
+                    + [
+                        emission.cost_text(e["mask_largest_cost_db"]) if e["mask_below"] else "–",
+                    ]
                 )
             if e["evm_points"]:
                 own = e["evm_reported_largest"]
@@ -886,8 +1084,8 @@ def report_leakage(fronts: dict, robust, md: list, summary: dict) -> None:
         md.append(
             "Largest error-vector magnitude over the users at the same points against the rule, judged in the "
             "same way. A value of the calibration measurement misses the rule as soon as it is above it. Where "
-            "only the reported block is stored, its scatter is allowed for: the tolerance is that of the leakage "
-            f"ratio, {EVM_TOL_DB:g} dB of error power (a factor of {10 ** (EVM_TOL_DB / 20):.3f}). The last three "
+            "only the reported block is stored, its scatter is allowed for: the tolerance is "
+            f"{EVM_TOL_DB:g} dB of error power (a factor of {10 ** (EVM_TOL_DB / 20):.3f}). The last three "
             "columns are those of the reported block, for information; a design that complies can lie above "
             f"the rule there, on 2048 symbols by up to about {100 * SHORT_BLOCK_EXCESS:g} % of its value in "
             "separate checks. The scatter is the relative difference of the reported block from the "
@@ -901,15 +1099,13 @@ def report_leakage(fronts: dict, robust, md: list, summary: dict) -> None:
     if mask_rows:
         md.append(
             "Margin of the same points to the emission mask. The smallest margin over the mask is read from "
-            "the spectrum of a short block, whose sampling scatter lowers it, so a small negative value does "
-            "not prove a violation:\n"
+            "the spectrum of a short block, whose sampling scatter lowers it; the table after this one gives "
+            "that scatter for the test signals:\n"
         )
-        md.append(
-            _table(
-                ["group", "design", "points", "below the mask", "smallest margin [dB]"], mask_rows
-            )
-        )
+        head = ["group", "design", "points", "below the mask", "smallest margin [dB]"]
+        md.append(_table([*head, "largest cost of removing the shortfall"], mask_rows))
         md.append("")
+    write_emission_readings(read, md)
 
 
 # --------------------------------------------------------------------------- calibration
@@ -979,6 +1175,7 @@ def calibration_facts(fronts: dict, limits=None) -> dict:
     return out
 
 
+UNDECIDED_REASON = "upper bound not solved (undecided)"  # written before any design is made
 NO_REASON = "no reason stored"  # no design met even the requirements of its own model
 EVM_WINDOW_DB = -20.0 * float(np.log10(1.0 - study.EVM_CLOSE))
 
@@ -1113,6 +1310,12 @@ def _list_table(md: list, text: str, head: list, rows: list, none: str) -> None:
         md.append("")
 
 
+D3_COMPARED = (
+    "D2 and D3 are compared in symbol-rate illumination. The illumination of the reported pulse-shaped block "
+    "is another quantity on other symbols: there D3 can read about 0.01 dB below D2, which is scatter."
+)
+
+
 def report_calibration(fronts: dict, limits, md: list, summary: dict) -> None:
     """Designs per point, amplitude of D4, infeasible records by reason and the resolution."""
     facts = calibration_facts(fronts, limits)
@@ -1186,26 +1389,29 @@ def report_calibration(fronts: dict, limits, md: list, summary: dict) -> None:
         _list_table(
             md,
             "The D2 design of the same point meets every requirement of D3 and is a candidate of it. It was "
-            "the one with the largest illumination, and D3 is therefore the same design as D2, at:",
+            "the one with the largest illumination, and D3 is therefore the same design as D2, at the targets "
+            f"below. {D3_COMPARED}",
             ["case", "design", "target [dB]"],
             taken,
-            "No stored D3 point was taken from D2.",
+            f"No stored D3 point was taken from D2. {D3_COMPARED}",
         )
     _list_table(
         md,
         "Stored designs that ended outside the windows of the calibration. They are admissible, but exceed the "
         "target or stay below the rule by more than the window, so that a better design of the same kind may "
-        "exist. A window counts only where its setting acts: D2 at a low target under the rule can exceed the "
-        "target by far, because only its back-off and its margin lower the error-vector magnitude, "
-        "and is not listed for that:",
+        "exist. A window counts only where its setting acts: D2 under the rule can exceed the target by "
+        "more than the window, because only its back-off and its margin lower the error-vector magnitude, "
+        "and is not listed for that; the column `largest excess` of the SINDR table in the section on the "
+        "emission rules shows it:",
         ["case", "design", "target [dB]", "measured SINDR minus target [dB]", "measured EVM [%]"],
         [
             [c, n, at, _f(off), "–" if evm is None else _f(100.0 * evm, 1)]
             for c, n, at, off, evm in outside
         ],
-        "Every stored design ended inside the windows of the calibration, or the records do not say. A window "
-        "counts only where its setting acts: D2 at a low target under the rule can exceed the target by "
-        "far, because only its back-off and its margin lower the error-vector magnitude.",
+        "Every stored design ended inside those windows of the calibration that count for it, or the records "
+        "do not say. A window counts only where its setting acts: D2 under the rule can exceed the target by "
+        "more than the window, because only its back-off and its margin lower the error-vector magnitude; "
+        "the column `largest excess` of the SINDR table in the section on the emission rules shows by how much.",
     )
     by_reason = {}
     for _, _, reason, n, _ in missing:
@@ -1213,12 +1419,13 @@ def report_calibration(fronts: dict, limits, md: list, summary: dict) -> None:
     summary["calibration"]["infeasible_by_reason"] = by_reason
     if missing:
         md.append(
-            f"Targets without a stored design, by reason. Except for a certified upper bound such a record says: "
-            f"{BUDGET_TEXT}. It is no proof that none exists. "
+            "Targets without a stored design, by reason. Except for the two reasons about an upper bound such a "
+            f"record says: {BUDGET_TEXT}. It is no proof that none exists. "
             f"`{EVM_REASON}`: some design measures the target, and none of these meets the rule. "
             f"`{SINDR_REASON}`: designs were made, and none measures the target. "
             f"`{NO_REASON}`: no design met even the requirements of its own model. "
             "`upper bound infeasible`: certified. "
+            f"`{UNDECIDED_REASON}`: the bound was not solved, no design was tried, and nothing is decided. "
             + "In all: "
             + ", ".join(f"{reason} {n}" for reason, n in by_reason.items())
             + ".\n"
@@ -1509,12 +1716,12 @@ def _time_sharing(front: dict, name: str, shaped: bool = False):
 
 
 HOLLOW = (
-    f"A hollow marker is a point that misses its SINDR target, the leakage ratio by more than {ACLR_TOL_DB:g} "
-    "dB, or the error-vector magnitude rule of its case. SINDR and error-vector magnitude are judged on the "
-    "calibration measurement where the record has one, and otherwise on the reported block, for the "
-    f"error-vector magnitude then with a tolerance of {EVM_TOL_DB:g} dB of error power. The drawn position is "
-    "always that of the reported block. The margin to the emission mask is not marked, because it reads low on "
-    "short blocks."
+    "A hollow marker is a point that misses its SINDR target or the error-vector magnitude rule of its case, "
+    "or whose reported block reads short of the leakage ratio or the emission mask, by however little; the "
+    "table of readings gives each shortfall and what removing it would cost. SINDR and error-vector "
+    "magnitude are judged on the calibration measurement where the record has one, and otherwise on the "
+    f"reported block, for the error-vector magnitude then with a tolerance of {EVM_TOL_DB:g} dB of error power. "
+    "The drawn position is always that of the reported block."
 )
 
 
@@ -1566,7 +1773,8 @@ def d2c_facts(front: dict) -> dict:
         return {"n": 0}
     hard = [r for _, r in rows if _at_edge(r).get("clip") and (r["clip_db"] or 0.0) <= 0.0]
     papr = [r["shaped"]["input_papr_db"] for r in hard]
-    miss = [aclr is not None and r["shaped"]["aclr_db"] < aclr - ACLR_TOL_DB for _, r in rows]
+    short = [emission_reading(r, aclr, front.get("limits"))["short"] for _, r in rows]
+    miss = ["aclr" in s for s in short]
     diff = [r["shaped"]["min_sindr_db"] - g for g, r in rows]
     change = [
         abs(_db(r["shaped"]["gs_matched"]) - _db(r["selection"]["gs_matched"]))
@@ -1585,9 +1793,7 @@ def d2c_facts(front: dict) -> dict:
         "validation": d2c_validation([r for _, r in rows]),
         "n_leaky": sum(miss),
         "n_evm_missed": sum(_above_rule(r, front.get("limits")) for _, r in rows),
-        "n_mask_missed": sum(
-            r["shaped"].get("mask_margin_db", 0.0) < -ACLR_TOL_DB for _, r in rows
-        ),
+        "n_mask_missed": sum("mask" in s for s in short),
         "leaky_at_low_end": not any(miss[2:]),
         "worst_aclr": min(r["shaped"]["aclr_db"] for _, r in rows),
         "n_sindr_missed": sum(v < -SLACK_DB - 1e-9 for v in diff),
@@ -1782,6 +1988,12 @@ def _has_calibration(fronts: dict, limits=None) -> bool:
     return any(rec.get("calibration") for *_, rec in _calibrated_records(fronts, limits))
 
 
+def _worst_block(rec: dict) -> tuple[float, float] | None:
+    """Smallest SINDR (dB) and largest error-vector magnitude of the blocks of a D4, each alone."""
+    sindr, evm = rec.get("block_sindr_measured_db"), rec.get("block_evm_measured")
+    return (min(sindr), max(evm)) if rec.get("feasible") and sindr and evm else None
+
+
 def _calibration_table(fr: dict, md: list, tag: str = "") -> None:
     """Measured values that decide whether D2, D3 and D4 comply, along one front."""
     if not _has_calibration({"": fr}):
@@ -1799,17 +2011,23 @@ def _calibration_table(fr: dict, md: list, tag: str = "") -> None:
             else:
                 row += [_mark(p["designs"], n)] + (["–"] if rule else [])
             row.append(cal.get("designs", "–"))
-        factor = (p["designs"].get("D4" + tag) or {}).get("amplitude_factor")
-        rows.append([*row, "–" if factor is None else f"{factor:g}"])
+        d4 = p["designs"].get("D4" + tag) or {}
+        factor, worst = d4.get("amplitude_factor"), _worst_block(d4)
+        row.append("–" if factor is None else f"{factor:g}")
+        row.append("–" if worst is None else _f(worst[0]))
+        rows.append(row + ([] if not rule else ["–" if worst is None else _f(100.0 * worst[1], 1)]))
     md.append(
         "Calibration measurement of D2, D3 and D4 after pulse shaping, which decides whether a point complies"
         + (f" (error-vector magnitude at most {100 * rule:g} %)" if rule else "")
-        + ", the number of designs made for it and the amplitude factor of D4:\n"
+        + ", the number of designs made for it and the amplitude factor of D4. The values of D4 are measured "
+        "over all its blocks together; the last columns give the worst value of a block measured alone, for "
+        "information, which can miss the target or the rule:\n"
     )
     head = ["target [dB]"]
     for n in names:
         head += [f"{n} SINDR [dB]"] + ([f"{n} EVM [%]"] if rule else []) + [f"{n} designs"]
-    md.append(_table([*head, f"D4{tag} amplitude"], rows))
+    head += [f"D4{tag} amplitude", f"D4{tag} SINDR, worst block [dB]"]
+    md.append(_table(head + ([f"D4{tag} EVM, worst block [%]"] if rule else []), rows))
     md.append("")
 
 
@@ -2706,6 +2924,7 @@ def check_points(fronts: dict, limits=None, tol: float = 1e-3) -> dict:
         "within_tolerance_above_certified_bound": 0,
         "d3_by_group": {},
         "d3_below_d2_evm": 0,
+        "d3_checked_evm": 0,
         "bound_at_lower_target": 0,
         "bound_without_lower_target": 0,
         "calibration_checked": 0,
@@ -2798,7 +3017,9 @@ def check_points(fronts: dict, limits=None, tol: float = 1e-3) -> dict:
                 counts[0] += 1
                 below = not d3.get("feasible") or d3["gs"] < d2["gs"] * (1 - tol)
                 # records with "taken" had D2 as a candidate, so D3 below it is an error in any case
-                if below and "taken" not in d3 and (_evm_binds(d3) or _evm_binds(d2)):
+                apart = "taken" not in d3 and (_evm_binds(d3) or _evm_binds(d2))
+                out["d3_checked_evm"] += apart
+                if below and apart:
                     out["d3_below_d2_evm"] += 1
                 elif below:
                     counts[1] += 1
@@ -2875,17 +3096,23 @@ def report_checks(fronts: dict, limits, md: list, summary: dict) -> None:
             c["d2c_bound_violations"],
         ],
         [
-            f"Points where D3 is below D2 although D2 is feasible ({groups})",
+            f"Points where D3 is below D2 in symbol-rate illumination although D2 is feasible ({groups})",
             c["d3_checked"],
             c["d3_below_d2"],
         ],
-        [
-            "The same in records made without D2 as a candidate of D3, where the error-vector magnitude rule "
-            "binds for one of them; reported and not counted as a violation, because each has a design limit "
-            "of its own",
-            c["d3_checked"],
-            c["d3_below_d2_evm"],
-        ],
+        *(
+            [
+                [
+                    "The same in records made without D2 as a candidate of D3, where the error-vector magnitude "
+                    "rule binds for one of them; reported and not counted as a violation, because each has a "
+                    "design limit of its own",
+                    c["d3_checked_evm"],
+                    c["d3_below_d2_evm"],
+                ]
+            ]
+            if c["d3_checked_evm"]
+            else []
+        ),
         [
             "D2, D3 or D4 points whose calibration measurement misses the SINDR target or the rule",
             c["calibration_checked"],

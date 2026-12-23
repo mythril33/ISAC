@@ -11,11 +11,13 @@ import re
 import sys
 from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
 from satisac import pa, scenarios, study, waveform
+from satisac.post import emission
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "results" / "c3" / "data"
@@ -345,13 +347,15 @@ def test_the_protocol_of_d2c_follows_the_records():
 
 
 def test_leakage_misses_count_every_design():
+    """``missed``: removing the shortfall costs the 0.5 dB two designs must differ by, or more."""
     d4 = rec(0.0, -1.5)
-    d4["shaped"]["aclr_db"] = 23.6
+    d4["shaped"]["aclr_db"] = 20.5
     d2 = rec(0.0, -3.8)
     d2["shaped"]["aclr_db"] = 23.9
     out = rep.leakage_misses({"x": front({0.0: {"D2": d2, "D4": d4}})})
     assert (out["D2"]["below"], out["D2"]["missed"]) == (1, 0)
     assert out["D4"]["missed"] == 1 and out["D4"]["cases"] == ["x"]
+    assert 0 < out["D2"]["largest_cost_db"] < 0.1 and 0.5 < out["D4"]["largest_cost_db"] < 1.5
 
 
 def test_pattern_figure_shows_the_largest_distortion_on_the_product_direction():
@@ -811,7 +815,10 @@ def test_counts_of_the_report_do_not_mix_bands_or_reference_powers(new_cases):
     assert set(groups) == {rep.LIMITED, low, high, rep.KU}
     assert summary["leakage"]["limit_db"] == {rep.LIMITED: 24, low: 24, high: 24, rep.KU: 16}
     # 24.1 dB meets the 24 dB of S band; 15 dB misses the 16 dB of the Ku band by one decibel
-    assert [groups[g]["D4"]["missed"] for g in (rep.LIMITED, low, high, rep.KU)] == [0, 0, 0, 5]
+    assert [groups[g]["D4"]["below"] for g in (rep.LIMITED, low, high, rep.KU)] == [0, 0, 0, 5]
+    # what one decibel costs a constant envelope is less than the 0.5 dB that would count
+    assert groups[rep.KU]["D4"]["missed"] == 0
+    assert 0.05 < groups[rep.KU]["D4"]["largest_cost_db"] < 0.5
     assert groups[rep.KU]["D4"]["worst_shortfall_db"] == pytest.approx(1.0)
     assert summary["leakage"]["designs"] == groups[rep.LIMITED]
     by_group = summary["checks"]["d3_by_group"]
@@ -1188,7 +1195,7 @@ def test_hollow_markers_and_clipping_misses_follow_both_rules():
     limits = {"emission": {"aclr_min_db": 24.0, "evm_max": RULE}}
     r = rec(0.0, 0.0, clip_db=3.0)
     sh = r["shaped"]
-    for aclr, excess, hollow in ((24.1, 0.2, False), (24.1, 0.4, True), (23.6, -3.0, True)):
+    for aclr, excess, hollow in ((24.1, 0.2, False), (24.1, 0.4, True), (23.99, -3.0, True)):
         sh |= {"aclr_db": aclr, "evm_max": RULE * 10 ** (excess / 20)}
         assert rep.marked_hollow(r, 0.0, 24.0, limits) is hollow
         assert bool(rep._d2c_misses(r, 0.0, 24.0, limits)) is hollow
@@ -1199,7 +1206,13 @@ def test_hollow_markers_and_clipping_misses_follow_both_rules():
     # the value alone is no rule: records of a run without it, or without a stored value
     assert not rep.marked_hollow(r, 0.0, 24.0, {"emission": {"evm_max": None}})
     assert rep._d2c_misses(r, 0.0, 24.0) == []
+    # an active rule without a value, or with one that is no number, was not measured
     del sh["evm_max"]
+    assert rep.marked_hollow(r, 0.0, 24.0, limits)
+    assert rep._d2c_misses(r, 0.0, 24.0, limits) == ["error-vector magnitude not measured"]
+    sh |= {"evm_max": 0.1, "aclr_db": float("nan")}
+    assert rep._d2c_misses(r, 0.0, 24.0, limits) == ["leakage ratio not measured"]
+    sh["aclr_db"] = 24.0
     assert not rep.marked_hollow(r, 0.0, 24.0, limits)
     sh["min_sindr_db"] = -0.05
     assert rep.marked_hollow(r, 0.0, 24.0, limits)
@@ -1452,6 +1465,21 @@ def test_report_states_the_effort_the_lower_amplitudes_and_the_reasons(calibrate
     assert not re.search(r"\{\w+\}", text)
 
 
+def test_report_shows_the_worst_block_of_a_kept_constant_envelope_design(calibrated):
+    # pooled 0.03 dB above the target of -2 dB and 17.2 %; single blocks reach -0.02 dB and 18.1 %
+    assert "| -1.97 | 17.2 | 3 | 1 | -2.02 | 18.1 |" in calibrated[1]
+    head = "| D4 amplitude | D4 SINDR, worst block [dB] | D4 EVM, worst block [%] |"
+    assert head in calibrated[1]
+
+
+def test_reasons_about_the_bound_do_not_claim_a_search(calibrated):
+    assert f'"{rep.UNDECIDED_REASON}"' in Path(study.__file__).read_text()
+    part = section(calibrated[1], "Calibration of D2, D3 and D4")
+    assert "no design was tried, and nothing is decided" in part
+    assert "at a low target" not in calibrated[1]
+    assert "`largest excess`" in part and "compared in symbol-rate illumination" in part
+
+
 def test_report_lists_the_designs_that_need_a_remark(calibrated):
     _, text, summary = calibrated
     cal = summary["calibration"]
@@ -1577,9 +1605,18 @@ def test_d3_below_d2_is_always_a_defect_where_d2_was_a_candidate():
     d3 = calibrate(rec(0.0, -3.8), 0.0, evm=0.172)
     out = checks(full_point() | {"D2": d2, "D3": d3})  # older record under a binding rule
     assert (out["d3_below_d2"], out["d3_below_d2_evm"]) == (0, 1)
+    assert (out["d3_checked"], out["d3_checked_evm"]) == (1, 1)
     for new in (d3 | {"taken": "D3"}, NONE | {"taken": None}):
         out = checks(full_point() | {"D2": d2, "D3": new})
         assert (out["d3_below_d2"], out["d3_below_d2_evm"], out["failures"]) == (1, 0, 1)
+        assert (out["d3_checked"], out["d3_checked_evm"]) == (1, 0)
+
+
+def test_the_row_of_older_records_is_left_out_without_any(ruled, calibrated):
+    row = "The same in records made without D2 as a candidate of D3"
+    assert row not in calibrated[1]  # every D3 there had D2 as a candidate
+    block, _, text, summary = ruled
+    assert (summary["checks"]["d3_checked_evm"] > 0) == (row in text) == block
 
 
 def test_a_stored_point_that_misses_its_calibration_fails_the_checks():
@@ -1642,6 +1679,190 @@ def test_requirements_follow_the_rules_of_the_case(s_band):
     assert (req["meets_target"], req["meets_rule"], req["rule"]) == (False, False, RULE)
     req = exp._requirements(3.0, without, lin(3.0), 0.5)
     assert (req["meets_target"], req["meets_rule"], req["rule"]) == (True, None, None)
+
+
+def test_pattern_worker_uses_the_calibrated_designs_and_names_the_missing(monkeypatch):
+    spec = {"key": "s8_fixed", "p": 2.0, "users_bw": [[-0.9, 0.0], [0.9, 0.0]], "aclr": None}
+    spec |= {"target_bw": [2.7, 0.0], "shaped_symbols": 256}
+    w = 0.02 * np.ones((64, 4))
+    for w2, w3, missing in (
+        (None, w, {"D2": rep.EVM_REASON}),
+        (w, None, {"D3": "no design found"}),
+        (w, w, {}),
+    ):
+        records = {"D2": {"reason": rep.EVM_REASON} if w2 is None else {}, "D3": {}}
+        given = (records, {"D2": w2, "D3": w3})
+        monkeypatch.setattr(exp, "_point_with_precoders", lambda *args, given=given: given)
+        out = exp._work_pattern(spec, 4.0, 5)
+        assert out["missing"] == missing
+        kept = {n for n, x in given[1].items() if x is not None}
+        assert {n for n in out["designs"] if not n.startswith("D2 naive")} == kept
+        gs = {out["designs"][n]["gs"] for n in kept}
+        assert len(gs) == 1  # the precoder that was given, not another design
+
+
+@pytest.mark.parametrize("calibrated_d4", [True, False])
+def test_robustness_worker_passes_on_what_the_calibration_ended_with(monkeypatch, calibrated_d4):
+    """Aim, limit on the error-vector magnitude and amplitude of the constant-envelope blocks."""
+    spec = {"key": "s8_nadir", "p": 2.0, "n_users": 2}
+    blocks, fed = [], []
+
+    def solve(scn, aim, n_symbols, rng, **settings):
+        blocks.append((aim, settings["a_out"], settings["evm_max"]))
+        ones = np.ones(2)
+        info = {"feasible": True, "seconds": 0.0}
+        given = {"sensing_gain": 1.0, "sindr": ones, "evm": 0.1 * ones, "info": info}
+        given |= {"gain": ones, "evm_gain": ones, "symbols": ones, "y": ones}
+        return SimpleNamespace(**given, a_out=settings["a_out"])
+
+    def backoff(scn, aim, *args, **settings):
+        fed.append((aim, settings["evm_max"]))
+        return (None,)
+
+    def pooled(scn, some):
+        return SimpleNamespace(feasible=True, sensing_gain=1.0, sindr=np.ones(2), blocks=some)
+
+    records = {"D2": {"feasible": True, "calibration": {"sindr_aim_db": 0.4}}, "D3": {}}
+    records["D2"]["evm"] = {"design_limit": 0.16}
+    records["D4"] = {"feasible": False, "amplitude_factor": None}
+    if calibrated_d4:
+        records["D4"] = {"feasible": True, "calibration": {"sindr_aim_db": 0.3}}
+        records["D4"] |= {"evm": {"design_limit": 0.15}, "amplitude_factor": 0.9}
+    given = (records, {"D2": None, "D3": None})
+    monkeypatch.setattr(exp, "_point_with_precoders", lambda *args: given)
+    monkeypatch.setattr(exp, "solve_first_order", lambda *a, **k: SimpleNamespace(w=None))
+    monkeypatch.setattr(exp, "solve_constant_envelope", solve)
+    monkeypatch.setattr(exp, "best_backoff", backoff)
+    monkeypatch.setattr(exp, "pool", pooled)
+    monkeypatch.setattr(study, "shaped_blocks", lambda *args: {})
+    monkeypatch.setattr(study, "_shaped", lambda *args: {})
+    out = exp._work_robustness(spec, 0.0, True)
+    full = exp._limits(spec).a_out
+    aim, factor, limit = (0.3, 0.9, 0.15) if calibrated_d4 else (0.0, 1.0, None)
+    assert len(blocks) == 7  # two lengths, three more blocks to pool, two alphabets
+    for got in blocks:
+        assert got[:2] == pytest.approx((lin(aim), factor * full)) and got[2] == limit
+    settings = out["constant_envelope"]["settings"]
+    assert settings["sindr_aim_db"] == pytest.approx(aim)
+    assert (settings["amplitude_factor"], settings["evm_limit"]) == (factor, limit)
+    assert settings["calibrated"] is calibrated_d4
+    assert fed == [(pytest.approx(lin(0.4)), 0.16)]
+
+
+# ------------------------------------------------------------------ readings against the rules
+
+
+AMP = pa.Rapp(2.0)
+S_RULES = waveform.EmissionLimit(24.0, 3.0, RULE, occupancy=0.954)
+KU_RULES = waveform.EmissionLimit(16.0, 3.0, RULE, occupancy=0.983)
+
+
+@pytest.mark.parametrize(
+    ("rules", "kind", "rule", "short"),
+    [(S_RULES, "gaussian", "aclr", 1.0), (KU_RULES, "ce", "mask", 0.65)],
+)
+def test_cost_is_the_output_power_given_up_to_gain_the_shortfall(rules, kind, rule, short):
+    signal = emission.Signal(AMP, rules, kind)
+    free = dataclasses.replace(rules, evm_max=None)
+    assert signal.cap_db == pytest.approx(exp._db(waveform.compliant_drive(AMP, free, kind)))
+
+    def margin(drive_db):
+        return waveform.stream_margins(AMP, lin(drive_db), free, kind)[rule]
+
+    low, high = signal.cap_db - 3.0, signal.cap_db
+    goal = margin(high) + short
+    for _ in range(10):
+        mid = (low + high) / 2
+        low, high = (mid, high) if margin(mid) >= goal else (low, mid)
+    n = waveform.MASK_TEST_SYMBOLS
+    power = [
+        exp._db(waveform.shaped_output_power(AMP, lin(d), kind, n_symbols=n))
+        for d in (signal.cap_db, low)
+    ]
+    cost = emission.cost_db(signal, rule, short)
+    assert cost == pytest.approx(power[0] - power[1], abs=0.005) and cost > 0.05
+    assert emission.cost_db(signal, rule, 0.0) == 0.0
+    assert emission.cost_db(signal, rule, 500.0) == np.inf
+
+
+def test_a_reading_is_met_short_or_not_measured():
+    signal = emission.Signal(AMP, KU_RULES, "ce")
+    cost = emission.cost_db(signal, "mask", 0.65)
+
+    def judge(aclr=16.0, mask=0.0, evm=RULE, **kwargs):
+        shaped = {"aclr_db": aclr, "mask_margin_db": mask}
+        return emission.judge(shaped, signal, evm, **kwargs)
+
+    # exactly at every rule: met, and nothing is allowed below it
+    assert judge() == {"short": {}, "evm_above": False, "not_measured": [], "met": True} | {
+        "cost_db": 0.0,
+        "ranked": True,
+    }
+    out = judge(mask=-0.65)
+    assert (out["met"], out["ranked"], out["cost_db"]) == (False, True, cost)
+    assert out["short"] == {"mask": 0.65}
+    # the margin that tells two designs apart decides, on both sides of the cost
+    assert not judge(mask=-0.65, tie_db=cost)["ranked"]
+    assert judge(mask=-0.65, tie_db=1.001 * cost)["ranked"]
+    assert not judge(mask=-6.0)["ranked"]
+    assert judge(aclr=15.999)["short"] == {"aclr": pytest.approx(0.001)}
+    # two shortfalls: the larger cost counts
+    assert judge(aclr=15.9, mask=-0.65)["cost_db"] == cost
+    assert judge(aclr=12.0, mask=-0.65)["cost_db"] == emission.cost_db(signal, "aclr", 4.0) > cost
+    assert judge(evm=1.0001 * RULE)["evm_above"] and not judge(evm=1.0001 * RULE)["ranked"]
+    assert judge(evm=1.02 * RULE, evm_tol_db=0.3)["met"]
+    for bad in (None, float("nan"), float("inf")):
+        for name in ("aclr", "mask", "evm"):
+            out = judge(**{name: bad})
+            assert out["not_measured"] == [name] and not out["met"] and not out["ranked"]
+            assert out["cost_db"] == 0.0
+    # without a rule there is nothing to measure
+    none = emission.Signal(AMP, waveform.EmissionLimit(16.0), "ce")
+    assert emission.judge({"aclr_db": 16.0}, none)["met"] and emission.judge({}, None)["ranked"]
+
+
+def test_short_blocks_of_the_test_signal_scatter_around_the_rule():
+    signal = emission.Signal(AMP, KU_RULES, "ce")
+    short, long = (emission.band(signal, (64, 1, n), tuple(range(8))) for n in (96, 1536))
+    assert set(short) == {"aclr", "mask"}
+    for values in (*short.values(), *long.values()):
+        assert values == sorted(values)
+    assert short["mask"][2] - short["mask"][0] > long["mask"][2] - long["mask"][0]
+    assert short["mask"][1] < long["mask"][1]  # the smallest margin over the mask reads low
+    assert long["mask"][1] == pytest.approx(0.0, abs=0.1)  # at the cap this rule has none left
+    # blocks follow each other in one waveform
+    joined = emission.band(signal, (64, 4, 384), tuple(range(8)))
+    assert joined == long
+
+
+def test_readings_of_a_case_are_counted_and_printed_alike(new_cases):
+    root, text, summary = new_cases
+    readings = summary["emission_readings"]
+    assert set(readings) == {f"s8_nadir_p2_k4{x}" for x in ("", "_obo3", "_obo7")} | {
+        "k8_vsat_p2_k4"
+    }
+    main, ku = readings["s8_nadir_p2_k4"], readings["k8_vsat_p2_k4"]
+    assert (main["points"], main["short"], main["largest_shortfall_db"]) == (20, 0, 0.0)
+    # 15 dB against 16 dB, five targets of four designs; the capped copies are not counted
+    assert (ku["points"], ku["short"], ku["not_ranked"]) == (20, 20, 0)
+    assert ku["largest_shortfall_db"] == pytest.approx(1.0)
+    assert ku["largest_shortfall_at"][1] == "aclr"
+    costs = {d: e["largest_cost_db"] for d, e in ku["designs"].items()}
+    assert ku["largest_cost_db"] == max(costs.values()) == costs["D2"] > costs["D4"] > 0
+    assert ku["designs"]["D4"]["test_signal"] == "ce" != ku["designs"]["D2"]["test_signal"]
+    d2c = ku["designs"]["D2c"]
+    assert d2c["block"] == [64, 1, 1024] and set(d2c["band"]) == {"aclr", "mask"}
+    line = "- `k8_vsat_p2_k4`: 20 of 20 stored designs read short of a rule, by up to 1.00 dB"
+    assert line in text
+    # the function both reports use, on the same file: the same numbers
+    fr = read(root / "data" / "front_k8_vsat_p2_k4.json")
+    assert json.loads(json.dumps(rep.emission_readings(fr))) == ku
+    fr["points"][0]["designs"]["D4"]["shaped"]["mask_margin_db"] = float("nan")
+    fr["points"][1]["designs"]["D4"]["shaped"]["aclr_db"] = 1.0
+    d4 = rep.emission_readings(fr)["designs"]["D4"]
+    assert (d4["not_measured"], d4["not_ranked"], d4["short"]) == (1, 2, 5)
+    assert d4["largest_shortfall_at"] == ["D4", "aclr", -2.0]
+    assert rep.emission_readings({"spec": {"aclr": None}, "points": fr["points"][:0]}) is None
 
 
 def test_texts_say_which_requirements_the_checked_designs_meet():

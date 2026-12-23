@@ -11,9 +11,11 @@ computed here. :func:`report_detection` adds the same section to another report.
 
 Designs are compared at stored operating points with the same user SINDR target; nothing is read
 between two points. The measured SINDR of every design is printed. A design that measures more than
-``SINDR_TOL_DB`` from the target, or that misses an emission rule, is marked and not ranked; with
-fewer than two ranked designs there is no order and no map. Two designs are told apart by
-:func:`needed_margin`.
+``SINDR_TOL_DB`` from the target is marked and not ranked. The readings of the emission rules are
+judged by :mod:`satisac.post.emission`: a design that reads short of the leakage ratio or the mask
+is marked, and ranked only if removing the shortfall would cost less output power than two designs
+must differ by. With fewer than two ranked designs there is no order and no map. Two designs are
+told apart by :func:`needed_margin`.
 """
 
 import argparse
@@ -35,6 +37,7 @@ from matplotlib import colors, patheffects  # noqa: E402
 
 from satisac import link  # noqa: E402
 from satisac.post import detection as det  # noqa: E402
+from satisac.post import emission  # noqa: E402
 
 DESIGNS = ("D2", "D2c", "D3", "D4")  # fixed order in every table and figure
 CORE = ("D2", "D3", "D4")  # the levels are targets at which all of these have a record
@@ -43,9 +46,7 @@ CORE = ("D2", "D3", "D4")  # the levels are targets at which all of these have a
 SINDR_TOL_DB = 0.15
 # Targets closer than this count as the same one (levels asked for by hand, different fronts)
 SAME_TARGET_DB = 0.05
-# Smaller differences are never ranked: about 1.5 standard deviations of the difference of two values
-# limited by the direct path, each with 0.23 dB of scatter from one 2048-symbol block to the next
-TIE_DB = 0.5
+TIE_DB = emission.TIE_DB  # smaller differences are never ranked
 PFA, PD = 1e-6, 0.9
 G_D_DBI = (-10.0, 0.0, 10.0)  # gains towards the satellite of the tables
 G_REF_DBI = (0.0, 10.0)  # gains of the reference antenna of the tables, next to "none" and "own"
@@ -174,9 +175,11 @@ def usable_points(front: dict, design: str) -> list[dict]:
     """Points of a design with a sensing record, in order of the SINDR target.
 
     Each: ``target_db``, ``sindr_db`` (measured, see :func:`measured_sindr`), ``sindr_from``,
-    ``on_target`` (measured within ``SINDR_TOL_DB`` of the target), ``rules_met`` (no emission rule
-    missed), ``comparable`` (both: the point is ranked), ``shaped`` and ``remarks`` (what the
-    measured signal misses).
+    ``on_target`` (measured within ``SINDR_TOL_DB`` of the target), ``rules_met`` (every emission
+    rule measured and met), ``rules_rank`` (met, or short by an amount that costs less than two
+    designs must differ by), ``shortfall_db`` (by rule) and ``shortfall_cost_db``, ``comparable``
+    (``on_target`` and ``rules_rank``: the point is ranked), ``shaped``, ``remarks`` (what the
+    measured signal misses) and ``states`` (what the calibration says about the design).
     """
     out = []
     for p in front["points"]:
@@ -184,11 +187,10 @@ def usable_points(front: dict, design: str) -> list[dict]:
         shaped = (r or {}).get("shaped")
         if not (r and r.get("feasible") and shaped and shaped.get("sensing")):
             continue
-        rules = (p.get("limits") or {}).get("emission") or {}
-        aclr = rep._aclr(front["spec"])
+        limits = p.get("limits") or front.get("limits") or {}
         sindr, source = measured_sindr(r)
         on_target = bool(abs(sindr - p["gamma_db"]) <= SINDR_TOL_DB)
-        missed = _missed_rules(r, shaped, aclr, rules.get("evm_max"))
+        seen = rep.emission_judgement(design, r, front["spec"], limits)
         unproven = ["not validated by the search"] if r.get("validated") is False else []
         out.append(
             {
@@ -196,30 +198,41 @@ def usable_points(front: dict, design: str) -> list[dict]:
                 "sindr_db": sindr,
                 "sindr_from": source,
                 "on_target": on_target,
-                "rules_met": not missed,
-                "comparable": on_target and not missed,
+                "rules_met": seen["met"],
+                "rules_rank": seen["ranked"],
+                "shortfall_db": seen["short"],
+                "shortfall_cost_db": seen["cost_db"],
+                "comparable": on_target and seen["ranked"],
                 "shaped": shaped,
-                "remarks": missed + unproven,
+                "remarks": _rule_remarks(seen, r, rep._evm_rule(limits)) + unproven,
+                "states": _states(design, r),
             }
         )
     return sorted(out, key=lambda q: q["target_db"])
 
 
-def _missed_rules(rec: dict, shaped: dict, aclr, evm) -> list[str]:
-    """Emission rules the measured signal misses by more than the tolerance of the report (in dB).
+def _rule_remarks(seen: dict, rec: dict, evm_rule: float | None) -> list[str]:
+    """What a judgement of :func:`satisac.post.emission.judge` says, in words."""
+    out = [emission.short_text(seen)] if seen["short"] else []
+    if seen["evm_above"]:
+        value = rep.judged(rec)["evm"]
+        out.append(f"error-vector magnitude {100 * value:.1f} % (rule {100 * evm_rule:g} %)")
+    return out + [f"{rep.RULE_TEXT[k]} not measured" for k in seen["not_measured"]]
 
-    The error-vector magnitude is that of the calibration measurement where the record has one.
-    """
+
+def _states(design: str, rec: dict) -> list[str]:
+    """What the record says about how the calibration ended, where that needs a word."""
     out = []
-    if aclr is not None and shaped.get("aclr_db", np.inf) < aclr - rep.ACLR_TOL_DB:
-        out.append(f"leakage ratio {aclr - shaped['aclr_db']:.2f} dB short")
-    if shaped.get("mask_margin_db", 0.0) < -rep.ACLR_TOL_DB:
-        out.append(f"emission mask {-shaped['mask_margin_db']:.2f} dB short")
-    value = (rec.get("evm") or {}).get("calibration_measured")
-    value = shaped.get("evm_max") if value is None else value
-    # "not <=": a value that is not a number counts as a miss
-    if evm is not None and value and not 20.0 * np.log10(value / evm) <= rep.ACLR_TOL_DB:
-        out.append(f"error-vector magnitude {100 * value:.1f} % (rule {100 * evm:g} %)")
+    if rec.get("taken") == "D2":
+        out.append(f"{design} is the D2 design of the same target")
+    factor = rec.get("amplitude_factor")
+    if factor is not None and factor < 1.0:
+        out.append(f"{design} is at {factor:g} times the amplitude its cap allows")
+    if rec.get("converged") is False:
+        out.append(
+            f"the block solver of {design} missed its own aim or limit in some block, which is a setting "
+            "and no requirement"
+        )
     return out
 
 
@@ -377,7 +390,8 @@ def probabilities(ratio_db) -> tuple[float, float]:
 
 
 # what a point says about itself in detection.json
-POINT_KEYS = ("sindr_db", "sindr_from", "on_target", "rules_met", "comparable", "remarks")
+POINT_KEYS = ("sindr_db", "sindr_from", "on_target", "rules_met", "rules_rank", "shortfall_db")
+POINT_KEYS += ("shortfall_cost_db", "comparable", "remarks", "states")
 
 
 def evaluate_case(case: Case, targets_db=None) -> dict:
@@ -464,7 +478,8 @@ def order_text(order: list, need=TIE_DB) -> str:
     ">" stands where every design before it is told apart from every design after it, else "=".
     ``need``: margin for each pair, in the sequence of ``order``. In brackets: the lead of the first
     design over the one that is hardest to tell apart from it (named unless it is the second), and
-    the margin this pair needs.
+    the margin this pair needs. After it every other pair of neighbours that needs more than
+    ``TIE_DB``, with its difference.
     """
     if len(order) < 2:
         return f"{f'only {order[0][0]}' if order else 'no design'} ranked, no order"
@@ -476,7 +491,29 @@ def order_text(order: list, need=TIE_DB) -> str:
         text += (" > " if np.all(lead[:k, k:] >= need[:k, k:]) else " = ") + names[k]
     k = 1 + int(np.argmin(lead[0, 1:] - need[0, 1:]))
     over = f" over {names[k]}" if k > 1 else ""
-    return f"{text} ({lead[0, k]:.1f} dB{over}, needs {need[0, k]:.1f} dB)"
+    text += f" ({lead[0, k]:.1f} dB{over}, needs {need[0, k]:.1f} dB"
+    for i in range(len(names) - 1):
+        # as printed: a margin that reads 0.5 dB is the one stated for every pair
+        if (i, i + 1) != (0, k) and round(float(need[i, i + 1]), 1) > TIE_DB:
+            text += (
+                f"; {names[i]} over {names[i + 1]} {lead[i, i + 1]:.1f} dB, "
+                f"needs {need[i, i + 1]:.1f} dB"
+            )
+    return text + ")"
+
+
+def tied_leaders(entry: dict, rx_key: str, g_d: float) -> list[str]:
+    """The ranked design with the largest ratio and those it is not told apart from, in order."""
+    order = ranked(entry, rx_key, g_d)
+    need = _needed(entry, rx_key, g_d, order)
+    return [d for k, (d, v) in enumerate(order) if k == 0 or order[0][1] - v < need[0, k]]
+
+
+def _needed(entry: dict, rx_key: str, g_d: float, order: list) -> np.ndarray:
+    """Margin for every pair of the ranked designs ``order`` of one entry."""
+    rows = [entry["designs"][d] for d, _ in order]
+    slopes = [r["receivers"][rx_key][f"{g_d:g}"]["slope_db_per_db"] or 0.0 for r in rows]
+    return needed_margin([r["sindr_db"] for r in rows], slopes)
 
 
 def order_of(entry: dict, rx_key: str, g_d: float) -> str:
@@ -484,9 +521,7 @@ def order_of(entry: dict, rx_key: str, g_d: float) -> str:
     order = ranked(entry, rx_key, g_d)
     if len(order) < 2:
         return order_text(order)
-    rows = [entry["designs"][d] for d, _ in order]
-    slopes = [r["receivers"][rx_key][f"{g_d:g}"]["slope_db_per_db"] or 0.0 for r in rows]
-    return order_text(order, needed_margin([r["sindr_db"] for r in rows], slopes))
+    return order_text(order, _needed(entry, rx_key, g_d, order))
 
 
 # --------------------------------------------------------------------------- map
@@ -551,12 +586,20 @@ def map_summary(m: dict) -> dict:
     return out | {"not told apart": float(np.mean(~clear))}
 
 
+def behind_shares(m: dict) -> dict:
+    """Share of the map on which each design is behind: another one is better by the margin that
+    tells the two apart. It covers the grey area as well, where two others can lead together."""
+    lead = m["grid"][:, None] - m["grid"][None, :]  # first over second design
+    behind = np.any(lead >= m["need"], axis=0)
+    return {n: float(np.mean(behind[i])) for i, n in enumerate(m["names"])}
+
+
 def restoring_gain(m: dict, first: str, g_d: float) -> float | str | None:
     """Reference gain (dBi) from which ``first`` is not behind any other design.
 
-    ``first`` is the design with the largest ratio for a perfect reference. "none needed" if that
-    holds without a reference antenna and at every gain of the map; None if it does not hold at the
-    largest gain. "Behind" means that another design is better by the margin that tells them apart.
+    ``first`` is the design with the largest ratio for a perfect reference (of tied ones the one
+    named first). "none needed" if that holds without a reference antenna and at every gain of the
+    map; None if it does not hold at the largest gain. "Behind" means that another design is better by the margin that tells them apart.
     """
     col = int(np.argmin(np.abs(MAP_G_D - g_d)))
     i = m["names"].index(first)
@@ -610,19 +653,22 @@ def _name_regions(ax, names, lead, clear, circles) -> list[tuple[float, float]]:
     Returns the positions of the names.
     """
     placed = []
-    free = np.ones(lead.shape, dtype=bool)
-    for g_d, g_ref in circles:
-        free &= (np.abs(MAP_G_D[None, :] - g_d) > 4.0) | (np.abs(MAP_G_REF[:, None] - g_ref) > 3.0)
     for i, name in [*enumerate(names), (-1, "not told\napart")]:
         mask = ~clear if i < 0 else (lead == i) & clear
         smallest = 13 if i < 0 else 5
+        width, height = (5.5, 4.5) if i < 0 else (4.0, 3.0)  # room of a circle and half the name
+        free = np.ones(lead.shape, dtype=bool)
+        for g_d, g_ref in circles:
+            free &= (np.abs(MAP_G_D[None, :] - g_d) > width) | (
+                np.abs(MAP_G_REF[:, None] - g_ref) > height
+            )
         regions, n = ndimage.label(mask)
         for r in range(1, n + 1):
             depth = ndimage.distance_transform_edt(np.pad(regions == r, 1))[1:-1, 1:-1]
             if depth.max() < smallest:
                 continue
             beside = np.where(free, depth, 0.0)
-            depth = beside if beside.max() >= smallest else depth
+            depth = beside if beside.max() >= min(smallest, 7) else depth
             row, col = np.unravel_index(np.argmax(depth), depth.shape)
             placed.append((MAP_G_D[col], MAP_G_REF[row]))
             ax.text(
@@ -674,8 +720,8 @@ def _margin_lines(ax, margin: np.ndarray, avoid) -> None:
     cs = ax.contour(MAP_G_D, MAP_G_REF, margin, shown, colors=rep.INK, linewidths=0.6, zorder=3)
     taken = np.array(avoid, dtype=float)
     size = np.array([6.0, 3.5])  # half the room of a label and a name (dB): wider than high
-    lower = np.array([MAP_G_D[0], MAP_G_REF[0]]) + (2.0, 1.5)
-    upper = np.array([MAP_G_D[-1], MAP_G_REF[-1]]) - (2.0, 1.5)
+    lower = np.array([MAP_G_D[0], MAP_G_REF[0]]) + (3.5, 2.0)
+    upper = np.array([MAP_G_D[-1], MAP_G_REF[-1]]) - (3.5, 2.0)
     for level, parts in zip(shown, cs.allsegs, strict=True):
         if not any(len(p) for p in parts):
             continue  # not drawn
@@ -748,7 +794,7 @@ def _strip(ax, names, lead, margin, clear) -> None:
     cuts = np.flatnonzero(np.diff(code)) + 1
     step = MAP_G_D[1] - MAP_G_D[0]
     ax.vlines(MAP_G_D[cuts] - step / 2, *STRIP, color=rep.INK, lw=0.6, zorder=3)
-    last = -np.inf
+    last, numbers = -np.inf, []
     for k in np.flatnonzero(np.diff(np.digitize(margin, MARGINS_DB[1:]))) + 1:
         if not (clear[k - 1] and clear[k]):
             continue
@@ -757,9 +803,10 @@ def _strip(ax, names, lead, margin, clear) -> None:
         if x - last < 3.0:
             continue  # no room for another number
         last = x
+        numbers.append(x)
         value = max(v for v in MARGINS_DB if v <= max(margin[k - 1], margin[k]))
         ax.text(
-            x,
+            np.clip(x, MAP_G_D[0] + 1.0, MAP_G_D[-1] - 1.0),
             STRIP[0] + 1.3,
             f"{value:g}",
             ha="center",
@@ -777,6 +824,11 @@ def _strip(ax, names, lead, margin, clear) -> None:
             one_line = width >= 3.5 * NAMED_DB
             name = ("not told apart" if one_line else "not told\napart") if wide else "="
         x = MAP_G_D[part].mean()
+        if wide:  # beside the numbers of the ticks if there is room, as near the middle as possible
+            half = 5.5 if tie and width >= 3.5 * NAMED_DB else 2.0
+            inside = MAP_G_D[part][np.abs(MAP_G_D[part] - x) <= width / 2 - half]
+            off = [v for v in inside if all(abs(v - n) >= half + 1.0 for n in numbers)]
+            x = min(off, key=lambda v: abs(v - x), default=x)
         ax.text(
             x if wide else np.clip(x, MAP_G_D[0] + 1.5, MAP_G_D[-1] - 1.5),
             (np.mean(STRIP) if tie else STRIP[1] - 2.6) if wide else STRIP[1] + 0.3,
@@ -808,7 +860,7 @@ def map_figure(case: Case, result: dict, path: Path) -> dict:
     out = {}
     for col, entry in enumerate(levels):
         target = entry["target_db"]
-        order = order_of(entry, "perfect", 0.0)
+        order = order_of(entry, "perfect", 0.0).replace("; ", "\n")
         left_out = [d + _mark(r) for d, r in entry["designs"].items() if not r["comparable"]]
         order += f"\nnot ranked: {', '.join(left_out)}" if left_out else ""
         for row, (kind, stream, _) in enumerate(MAP_KINDS):
@@ -819,11 +871,13 @@ def map_figure(case: Case, result: dict, path: Path) -> dict:
                 else ""
             )
             _map_axes(axes[row][col], case, m, title)
-            first = ranked(entry, "perfect", 0.0)[0][0]
+            first = tied_leaders(entry, "perfect", 0.0)
+            gains = {f"{g:g}": restoring_gain(m, first[0], g) for g in G_D_DBI}
             out.setdefault(f"{target:.2f}", {})[kind] = {
                 "shares": map_summary(m),
+                "behind": behind_shares(m),
                 "first_with_perfect_reference": first,
-                "restoring_gain_dbi": {f"{g:g}": restoring_gain(m, first, g) for g in G_D_DBI},
+                "restoring_gain_dbi": gains,
             }
         axes[1][col].set_xlabel("echo antenna gain towards satellite [dBi]", fontsize=8)
     for row, (_, _, text) in enumerate(MAP_KINDS):
@@ -991,8 +1045,9 @@ def _num(x, nd=1) -> str:
 
 
 def _mark(row: dict) -> str:
-    """‡: off its SINDR target; §: misses an emission rule."""
-    marks = ("" if row["on_target"] else "‡") + ("" if row["rules_met"] else "§")
+    """‡: off its SINDR target; §: not ranked for an emission rule; †: reads short, but ranked."""
+    marks = "" if row["on_target"] else "‡"
+    marks += "§" if not row["rules_rank"] else "" if row["rules_met"] else "†"
     return f" {marks}" if marks else ""
 
 
@@ -1014,13 +1069,21 @@ def _reading_table(entry: dict, md: list) -> None:
 
 def _remark_lines(entry: dict, md: list, case: str = "") -> None:
     """What limits the values of an entry; ``case`` names it where several cases share a table."""
-    lines = []
+    lines, target = [], f"target {entry['target_db']:.2f} dB"
     for d, r in entry["designs"].items():
         name = f"{case}: {d}" if case else d
         if r["remarks"]:
-            mark, end = ("", "") if r["rules_met"] else (" §", " It is shown and not ranked.")
+            mark, end = "", ""
+            if not r["rules_rank"]:
+                mark, end = " §", " It is shown and not ranked."
+            elif not r["rules_met"]:
+                mark = " †"
+                end = f" That is less than the {TIE_DB:g} dB two designs must differ by; it stays ranked."
             lines.append(
-                f"- {name}{mark}: the stored point has " + "; ".join(r["remarks"]) + "." + end
+                f"- {name}{mark}, {target}: the stored point has "
+                + "; ".join(r["remarks"])
+                + "."
+                + end
             )
         if not r["on_target"]:
             off = r["sindr_db"] - entry["target_db"]
@@ -1029,6 +1092,8 @@ def _remark_lines(entry: dict, md: list, case: str = "") -> None:
                 f"{'above' if off > 0 else 'below'} the target of {entry['target_db']:.2f} dB "
                 f"(tolerance {SINDR_TOL_DB:g} dB). It is shown and not ranked."
             )
+        if r["states"]:
+            lines.append(f"- {name}, {target}: " + "; ".join(r["states"]) + ".")
     if lines:
         md.append("\n".join(lines) + "\n")
 
@@ -1173,15 +1238,26 @@ def _map_text(maps: dict, md: list) -> None:
             gains = [_gain_words(g) for g in v["restoring_gain_dbi"].values()]
             rows.append(
                 [s, label[kind], *share, f"{100 * v['shares']['not told apart']:.0f}"]
-                + [v["first_with_perfect_reference"], *gains]
+                + [f"{100 * v['behind']['D4']:.0f}" if "D4" in v["behind"] else "–"]
+                + [" = ".join(v["first_with_perfect_reference"]), *gains]
             )
     header = ["SINDR target [dB]", "Receiver", *(f"{n} first [% of map]" for n in names)]
-    header += ["not told apart [% of map]", "first with a perfect reference"]
-    header += [f"reference gain from which it is not behind, at {g:g} dBi" for g in G_D_DBI]
+    header += [
+        "not told apart [% of map]",
+        "D4 behind [% of map]",
+        "first with a perfect reference",
+    ]
+    header += [
+        f"reference gain from which the first one named is not behind, at {g:g} dBi"
+        for g in G_D_DBI
+    ]
     md.append(rep._table(header, rows) + "\n")
     md.append(
         "The percentages describe the area of the map as drawn (gains in decibels), not a probability. "
-        "A design is behind if another one is better by at least the margin that tells them apart.\n"
+        "A design is behind if another one is better by at least the margin that tells them apart. The share "
+        "on which D4 is behind includes the part of the area not told apart where other designs lead together "
+        "and D4 is clearly behind them. Designs joined by an equals sign are not told apart with a perfect "
+        "reference.\n"
     )
 
 
@@ -1211,11 +1287,13 @@ def _intro(b: Budget, md: list) -> None:
         "direct path and the recording as well: with 1 dB less of them every point of a map moves by "
         "1 dB towards lower gains on both axes. Clutter with a power chi times the "
         "direct path acts like a gain towards the satellite that is higher by the factor 1 + chi.\n"
-        "- **Equal emission rules.** A design that misses a rule of its case (leakage ratio, emission mask, "
-        f"error-vector magnitude) by more than {rep.ACLR_TOL_DB:g} dB is marked with § and not ranked. "
-        "The error-vector magnitude is that of the calibration where the record has one. The leakage "
-        "ratio and the mask margin are read from the reported block; the smallest margin over the mask "
-        "reads low on a short block, so a mark for the mask does not prove a violation. With fewer than "
+        "- **Equal emission rules.** The leakage ratio and the mask margin are read from the reported block, "
+        "the error-vector magnitude from the calibration where the record has one. A design that reads short "
+        "of the leakage ratio or the mask is stated with its shortfall and with the output power that "
+        "removing it would cost, estimated on the test signal behind its drive cap (the table of readings "
+        f"below). With a cost below {TIE_DB:g} dB, the smallest difference that is ever ranked, it is marked "
+        "with † and stays ranked; otherwise it is marked with § and not ranked, like a design above the "
+        "error-vector magnitude rule or one without a measured value for a rule of its case. With fewer than "
         "two ranked designs there is no order and no map.\n"
         "- **Receivers.** A receiver that knows symbol streams and has a recording takes the best of "
         "three ways: streams alone, streams with the recording as canceller, recording alone. The second "
@@ -1229,7 +1307,8 @@ def _intro(b: Budget, md: list) -> None:
         "it can reach several decibels per decibel for a receiver with the user data alone. In an order, "
         '">" stands where every design before it is told apart from every design after it, else "=". '
         "In brackets: the lead of the first design over the one that is hardest to tell apart from it "
-        "(named unless it is the second), and the margin this pair needs.\n"
+        "(named unless it is the second), and the margin this pair needs; then any other pair of "
+        f"neighbours that needs more than {TIE_DB:g} dB.\n"
         f"- **Detection probability**: false-alarm probability {PFA:g} per cell; {PD:g} needs {need[0]:.2f} dB "
         f"for a steady and {need[1]:.2f} dB for a Swerling 1 target. Smallest cross sections are for the "
         "steady target.\n"
@@ -1278,6 +1357,15 @@ def _asked_targets(case: Case, asked, md: list) -> list[float]:
     return list(dict.fromkeys(t for t in found.values() if t is not None))
 
 
+def _stored_points(levels: list, md: list) -> None:
+    """Measured values and remarks of every level, each under its target."""
+    for e in levels:
+        md.append(f"**Stored points at the user SINDR target {e['target_db']:.2f} dB**\n")
+        _reading_table(e, md)
+        _remark_lines(e, md)
+        _slope_lines(e, md)
+
+
 def _full_case(case: Case, out: Path, md: list, title: str, sindr_levels) -> dict:
     md.append(f"### {title}: {case.text}\n")
     asked = None if sindr_levels is None else _asked_targets(case, sindr_levels, md)
@@ -1302,8 +1390,7 @@ def _full_case(case: Case, out: Path, md: list, title: str, sindr_levels) -> dic
     usable = [e for e in result["levels"] if len(e["ranked"]) > 1]
     shown = usable or [e for e in result["levels"] if e["ranked"]]
     if not shown:
-        for e in result["levels"]:
-            _remark_lines(e, md)
+        _stored_points(result["levels"], md)
         md.append("No design is ranked at these targets; nothing is compared.\n")
         return result
     if usable:
@@ -1312,21 +1399,19 @@ def _full_case(case: Case, out: Path, md: list, title: str, sindr_levels) -> dic
         md.append(f"![Design with the largest detection ratio]({stem})\n")
         md.append(
             "Colour and name: design with the largest detection ratio; a stronger colour is a larger "
-            "margin over the next design, and the lines give that margin. Grey: not told apart. Strip at "
+            "margin over the next design, and the lines give that margin. Grey: the first two or more designs "
+            "are not told apart; another one can be clearly behind them there (the table gives the share of the "
+            "map on which D4 is behind). Strip at "
             "the bottom: no reference antenna; its ticks give the same margin in dB, and an equals sign "
-            "above it marks a narrow part that is not told apart. Circles: gains used in the tables. Above the columns: order with a perfect reference. Designs marked ‡ or § "
-            "below are not on the map.\n"
+            "above it marks a narrow part that is not told apart. Circles: gains used in the tables. Above "
+            "the columns: order with a perfect reference. Designs marked ‡ or § below are not on the map.\n"
         )
         _map_text(result["maps"], md)
     for e in result["levels"]:
         if len(e["ranked"]) < 2:
             md.append(_unranked_text(e) + "\n")
     entry = _middle(shown)
-    for e in result["levels"]:
-        md.append(f"**Stored points at the user SINDR target {e['target_db']:.2f} dB**\n")
-        _reading_table(e, md)
-        _remark_lines(e, md)
-        _slope_lines(e, md)
+    _stored_points(result["levels"], md)
     at = f"at the user SINDR target {entry['target_db']:.2f} dB"
     stem = f"fig_det_ratio_{case.name}.png"
     ratio_figure(case, entry, out / stem)
@@ -1386,7 +1471,8 @@ def _short_cases(cases: dict, md: list) -> dict:
     md.append(
         "Order of the detection ratio with the lead of the first design and the margin it needs, and the smallest cross section "
         "of the first design, at the middle one of the stored targets of each case. Rows are not at equal "
-        "SINDR and are not compared with each other. Designs that miss their target or a rule are named "
+        "SINDR and are not compared with each other. Designs that miss their target or a rule, and what the "
+        "calibration says about a design, are named "
         "below the table.\n"
     )
     header = ["Case", "SINDR target [dB]", *(labels[k] for k in SHORT_KEYS)]
@@ -1486,7 +1572,7 @@ def _limit_sweep(limits: dict, budget: Budget, meta: dict | None, md: list) -> l
             rows.append(
                 [limit, rep._f(p["gamma_db"]), d, rep._f(point["sindr_db"]) + _mark(point)]
                 + [_num(v) for v in values.values()]
-                + ["; ".join(point["remarks"]) or "–"]
+                + ["; ".join(point["remarks"] + point["states"]) or "–"]
             )
     if not rows:
         return None
@@ -1494,7 +1580,8 @@ def _limit_sweep(limits: dict, budget: Budget, meta: dict | None, md: list) -> l
     md.append(
         "Detection ratio [dB] of the stored points. Rows are compared at the same target only; ‡ marks "
         f"designs that measure more than {SINDR_TOL_DB:g} dB from it, which are not at equal user quality, "
-        "and § designs that miss an emission rule.\n"
+        "§ designs that are not ranked for an emission rule and † designs that read short of one and stay "
+        "ranked.\n"
     )
     header = ["Leakage limit [dB]", "Target [dB]", "Design", "Measured SINDR [dB]"]
     header += [*(rxs[k].label for k in SHORT_KEYS), "Remarks"]
@@ -1559,7 +1646,7 @@ def _scatter(cases: dict, robust, budget: Budget, md: list) -> dict:
             group["not_ranked"][d] = [
                 n for n, r in zip(names, of_d, strict=True) if not r["comparable"]
             ]
-            worst = {k: all(r[k] for r in of_d) for k in ("on_target", "rules_met")}
+            worst = {k: all(r[k] for r in of_d) for k in ("on_target", "rules_met", "rules_rank")}
             row = [members[0].text, len(names), rep._f(goal), d + _mark(worst)]
             for key in keys:
                 v = [e["designs"][d]["receivers"][key]["0"]["ratio_db"] for e in entries]
@@ -1650,9 +1737,12 @@ def report_detection(
         "skipped": skipped,
         "cases": {},
     }
+    read = {n: r for n, c in cases.items() if (r := rep.emission_readings(c.front)) is not None}
+    result["emission_readings"] = read
     summary["detection"] = result
     if cases:
         _intro(budget, md)
+        rep.write_emission_readings(read, md)
     if skipped:
         md.append("Left out: " + "; ".join(f"`{n}` ({why})" for n, why in skipped.items()) + ".\n")
     if not cases:

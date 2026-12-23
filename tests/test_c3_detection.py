@@ -18,8 +18,9 @@ import pytest
 from scipy.optimize import brentq
 from scipy.stats import rice
 
-from satisac import link, scenarios
+from satisac import link, pa, scenarios, waveform
 from satisac.post import detection as post
+from satisac.post import emission
 
 ROOT = Path(__file__).resolve().parents[1]
 WIDTH, BINS = 1.25, 40
@@ -156,9 +157,17 @@ def test_a_design_off_its_target_is_marked_on_both_sides_and_not_ranked():
 @pytest.mark.parametrize(
     ("change", "words"),
     [
-        ({"aclr_db": 23.6}, "leakage ratio 0.40 dB short"),
-        ({"mask_margin_db": -1.6}, "emission mask 1.60 dB short"),
-        ({"evm_max": 0.19}, "error-vector magnitude 19.0 % (rule 17.5 %)"),
+        (
+            {"aclr_db": 20.0},
+            r"leakage ratio 4.00 dB short \(removing it: [01]\.\d\d dB of output power\)",
+        ),
+        (
+            {"mask_margin_db": -5.0},
+            r"emission mask 5.00 dB short \(removing it: [01]\.\d\d dB [^.]*\)",
+        ),
+        ({"evm_max": 0.19}, r"error-vector magnitude 19.0 % \(rule 17.5 %\)"),
+        ({"mask_margin_db": None}, "emission mask not measured"),
+        ({"aclr_db": float("nan")}, "leakage ratio not measured"),
     ],
 )
 def test_a_design_that_misses_an_emission_rule_is_marked_and_not_ranked(tmp_path, change, words):
@@ -170,7 +179,8 @@ def test_a_design_that_misses_an_emission_rule_is_marked_and_not_ranked(tmp_path
     md, summary = [], {}
     det.report_detection({"s": fr}, tmp_path, md, summary)
     text = "\n".join(md)
-    assert f"- D4 §: the stored point has {words}. It is shown and not ranked." in text
+    line = rf"- D4 §, target 4.00 dB: the stored point has {words}\. It is shown and not ranked\."
+    assert re.search(line, text)
     low, high = summary["detection"]["cases"]["s"]["levels"]
     assert low["ranked"] == ["D2", "D3", "D4"] and high["ranked"] == ["D2", "D3"]
     row = high["designs"]["D4"]
@@ -180,6 +190,89 @@ def test_a_design_that_misses_an_emission_rule_is_marked_and_not_ranked(tmp_path
     table = table_after(text, "**Detection ratio [dB] at the user SINDR target 4.00 dB")
     row = table["perfect reference (R3, matched bound)"]
     assert "D4 §" in row and "D4" not in row["Order (lead of the first, margin needed)"]
+    assert "D4 §" in table_after(text, "Stored points at the user SINDR target 4.00 dB")
+
+
+def test_a_design_short_by_less_than_two_designs_must_differ_stays_ranked(tmp_path):
+    fr = three_designs()
+    fr["points"][1]["designs"]["D4"]["shaped"]["aclr_db"] = 23.5
+    fr["points"][1]["designs"]["D2"]["shaped"]["min_sindr_db"] = 4.5
+    md, summary = [], {}
+    det.report_detection({"s": fr}, tmp_path, md, summary)
+    text, stored = "\n".join(md), summary["detection"]["cases"]["s"]
+    row = stored["levels"][1]["designs"]["D4"]
+    assert (row["rules_met"], row["rules_rank"], row["comparable"]) == (False, True, True)
+    assert row["shortfall_db"] == {"aclr": 0.5} and 0 < row["shortfall_cost_db"] < 0.5
+    cost = f"{row['shortfall_cost_db']:.2f} dB of output power"
+    remark = "- D4 †, target 4.00 dB: the stored point has leakage ratio 0.50 dB short"
+    assert f"{remark} (removing it: {cost})." in text
+    # marks in the first column of the reading table
+    table = table_after(text, "Stored points at the user SINDR target 4.00 dB")
+    assert set(table) == {"D2 ‡", "D3", "D4 †"}
+    assert (
+        stored["levels"][1]["ranked"] == ["D3", "D4"]
+        and "D4" in stored["maps"]["4.00"]["data"]["shares"]
+    )
+    # the numbers of the case are those the other report prints from the same function
+    readings = summary["detection"]["emission_readings"]["s"]
+    assert readings == det.rep.emission_readings(fr)
+    assert (readings["points"], readings["short"], readings["largest_shortfall_db"]) == (6, 1, 0.5)
+    assert readings["largest_cost_db"] == row["shortfall_cost_db"]
+    lines = []
+    det.rep.write_emission_readings({"s": readings}, lines)
+    assert "\n".join(lines) in text and "- `s`: 1 of 6 stored designs read short" in text
+
+
+def test_detail_tables_are_at_a_target_with_an_order(tmp_path):
+    """Three targets, one ranked design at the middle one: the tables are not taken there."""
+    points = {g: {d: rec(g, -3.0, 0.9) for d in ("D2", "D3", "D4")} for g in (0.0, 3.0, 6.0)}
+    for d in ("D2", "D4"):
+        points[3.0][d]["shaped"]["min_sindr_db"] = 4.0
+    md = []
+    det.report_detection({"s": front(points)}, tmp_path, md, {})
+    named = re.findall(
+        r"\*\*Detection ratio \[dB\] at the user SINDR target ([\d.]+) dB", "\n".join(md)
+    )
+    assert len(named) == 1 and named[0] in ("0.00", "6.00")
+
+
+def test_note_on_a_missing_neighbour_stands_only_where_there_is_an_order(tmp_path):
+    note = "no other stored target to take the slope"
+    fr = front({0.0: {d: rec(0.0, -3.0, 0.9) for d in ("D2", "D3", "D4")}})
+    md = []
+    det.report_detection({"s": fr, "t": fr}, tmp_path, md, {})
+    main, other = "\n".join(md).split("### Other cases")
+    assert main.count(note) == 1 and other.count(note) == 1
+    assert re.search(rf"\(`t`\): D2, D3, D4: {note}", other)
+    for d in ("D2", "D4"):
+        fr["points"][0]["designs"][d]["shaped"]["min_sindr_db"] = 1.0
+    md = []
+    det.report_detection({"s": fr, "t": fr}, tmp_path, md, {})
+    assert note not in "\n".join(md)
+
+
+def test_limits_of_the_front_hold_for_points_without_their_own():
+    fr = three_designs(evm=0.175)
+    for p in fr["points"]:
+        fr["limits"] = p.pop("limits")
+    fr["points"][1]["designs"]["D4"]["shaped"]["evm_max"] = 0.3
+    assert [q["rules_met"] for q in case(fr).series["D4"]] == [True, False]
+
+
+def test_states_of_the_calibration_are_named(tmp_path):
+    fr = three_designs()
+    d = fr["points"][1]["designs"]
+    d["D3"]["taken"] = "D2"
+    d["D4"] |= {"amplitude_factor": 0.975, "converged": False}
+    fr["points"][0]["designs"]["D4"] |= {"amplitude_factor": 1.0, "converged": True}
+    fr["points"][0]["designs"]["D3"]["taken"] = "D3"
+    md = []
+    det.report_detection({"s": fr}, tmp_path, md, {})
+    lines = [x for x in "\n".join(md).splitlines() if x.startswith("- D")]
+    assert len(lines) == 2
+    assert lines[0] == "- D3, target 4.00 dB: D3 is the D2 design of the same target."
+    assert "target 4.00 dB: D4 is at 0.975 times the amplitude" in lines[1]
+    assert "the block solver of D4 missed its own aim or limit" in lines[1]
 
 
 def test_no_order_and_no_map_with_fewer_than_two_ranked_designs(tmp_path):
@@ -217,7 +310,7 @@ def test_no_order_and_no_map_with_fewer_than_two_ranked_designs(tmp_path):
 
 def test_figures_leave_out_designs_that_are_not_ranked(tmp_path, monkeypatch):
     fr = three_designs()
-    fr["points"][1]["designs"]["D4"]["shaped"]["mask_margin_db"] = -1.0
+    fr["points"][1]["designs"]["D4"]["shaped"]["mask_margin_db"] = -5.0
     seen = {}
     monkeypatch.setattr(
         det.plt.Figure,
@@ -302,7 +395,7 @@ def test_a_lead_smaller_than_the_slope_margin_is_not_ranked_anywhere(tmp_path, m
     assert m["names"][lead[col]] == "D3" and margin[col] > det.TIE_DB and not clear[col]
     assert det.restoring_gain(m, "D4", 10.0) == "none needed"
     # the picture: grey at this gain, in the map (weak recording) and in the strip below it
-    fr["points"][1]["designs"]["D2"]["shaped"]["mask_margin_db"] = -1.0
+    fr["points"][1]["designs"]["D2"]["shaped"]["mask_margin_db"] = -8.0
     c, figures = case(fr), []
     monkeypatch.setattr(det.plt.Figure, "savefig", lambda fig, path: figures.append(fig))
     det.map_figure(c, det.evaluate_case(c, [1.0]), tmp_path / "map.png")
@@ -483,30 +576,54 @@ def test_order_text_does_not_rank_small_differences():
     need = np.full((3, 3), 0.5)
     need[0, 2] = need[2, 0] = 2.4
     assert det.order_text(order, need) == "D4 = D2 = D3 (2.2 dB over D3, needs 2.4 dB)"
+    # a wider margin between two later designs is printed too
+    need = np.full((3, 3), 0.5)
+    need[1, 2] = need[2, 1] = 1.9
+    order[2] = ("D3", 1.9)
+    want = "D4 > D2 = D3 (2.0 dB, needs 0.5 dB; D2 over D3 1.1 dB, needs 1.9 dB)"
+    assert det.order_text(order, need) == want
+
+
+def test_tied_leaders_and_the_share_on_which_a_design_is_behind(tmp_path):
+    """D2 and D3 are the same design, D4 is 6 dB behind: grey everywhere, and D4 is behind."""
+    points = {}
+    for g in (0.0, 3.0):
+        points[g] = {d: rec(g, -2.0, 0.9) for d in ("D2", "D3")} | {"D4": rec(g, -8.0, 0.9)}
+    md, summary = [], {}
+    det.report_detection({"s": front(points)}, tmp_path, md, summary)
+    m = summary["detection"]["cases"]["s"]["maps"]["3.00"]["recording"]
+    assert m["first_with_perfect_reference"] == ["D2", "D3"]
+    assert m["shares"]["not told apart"] == 1.0 and m["behind"] == {"D2": 0.0, "D3": 0.0, "D4": 1.0}
+    (row, *_) = table_after("\n".join(md), "Designs marked")["3.00"]
+    assert row["first with a perfect reference"] == "D2 = D3"
+    assert row["D4 behind [% of map]"] != "0" and row["D4 first [% of map]"] == "0"
 
 
 # ------------------------------------------------------------------ remarks and stored cases
 
 
 def test_remarks_name_the_rules_a_measured_signal_misses():
-    r = rec(0.0, -2.0, 0.8, aclr_db=23.6, evm_max=0.19, mask_margin_db=-0.5)
-    text = "; ".join(det._missed_rules(r, r["shaped"], 24.0, 0.175))
-    for part in ("0.40 dB short", "mask 0.50", "19.0 % (rule 17.5 %)"):
+    def remarks(change, calibrated=0.0):
+        fr = three_designs(evm=0.175)
+        r = fr["points"][0]["designs"]["D3"]
+        r["shaped"] |= change
+        if calibrated != 0.0:
+            r["evm"] = {"calibration_measured": calibrated}
+        return case(fr).series["D3"][0]["remarks"]
+
+    text = "; ".join(remarks({"aclr_db": 23.6, "evm_max": 0.19, "mask_margin_db": -0.5}))
+    for part in ("ratio 0.40 dB short", "mask 0.50 dB short", "19.0 % (rule 17.5 %)"):
         assert part in text
-    near = rec(0.0, -2.0, 0.8, aclr_db=23.8, evm_max=0.18)  # within 0.3 dB of both rules
-    assert det._missed_rules(near, near["shaped"], 24.0, 0.175) == []
-    assert det._missed_rules(near, near["shaped"], None, None) == []
-    # the calibration measurement decides, not the short reported block
-    calibrated = near | {"evm": {"calibration_measured": 0.19}}
-    assert "19.0 %" in det._missed_rules(calibrated, near["shaped"], 24.0, 0.175)[0]
-    calibrated["evm"]["calibration_measured"], short = 0.174, near["shaped"] | {"evm_max": 0.19}
-    assert det._missed_rules(calibrated, short, 24.0, 0.175) == []
-    calibrated["evm"]["calibration_measured"] = None  # an old record, or no value
-    assert "19.0 %" in det._missed_rules(calibrated, short, 24.0, 0.175)[0]
-    calibrated["evm"]["calibration_measured"] = float("nan")
-    assert len(det._missed_rules(calibrated, short, 24.0, 0.175)) == 1
-    over = rec(0.0, -2.0, 0.8, evm_max=0.183)  # 0.39 dB as an amplitude ratio
-    assert len(det._missed_rules(over, over["shaped"], 24.0, 0.175)) == 1
+    # nothing is allowed below the leakage limit, and 0.3 dB for the scatter of a reported block
+    assert "0.01 dB short" in remarks({"aclr_db": 23.99, "evm_max": 0.18})[0]
+    assert remarks({"aclr_db": 24.0, "evm_max": 0.18}) == []
+    assert len(remarks({"evm_max": 0.183})) == 1  # 0.39 dB as an amplitude ratio
+    # the calibration measurement decides, not the short reported block, and without a tolerance
+    assert "19.0 %" in remarks({"evm_max": 0.17}, 0.19)[0]
+    assert len(remarks({}, 0.1751)) == 1
+    assert remarks({"evm_max": 0.19}, 0.174) == []
+    assert "19.0 %" in remarks({"evm_max": 0.19}, None)[0]  # an old record, or no value
+    assert remarks({"evm_max": 0.19}, float("nan")) == ["error-vector magnitude not measured"]
 
 
 def test_a_search_without_validation_is_a_remark_and_no_missed_rule():
@@ -687,8 +804,7 @@ def full_report(tmp_path_factory):
 
     def keep(fig, path, **kwargs):
         save(fig, path, **kwargs)
-        pixels = np.asarray(fig.canvas.buffer_rgba())[..., :3] / 255.0
-        axes[Path(path).name] = (fig.axes, pixels)
+        axes[Path(path).name] = fig.axes
 
     md, summary = [], {}
     with pytest.MonkeyPatch.context() as patch:
@@ -805,7 +921,7 @@ def test_sentences_of_a_full_case(full_report, key):
 
 @pytest.mark.parametrize("key", KEYS)
 def test_cross_section_figure_shows_the_table(full_report, key):
-    (ax, *_), _ = full_report[1][f"fig_det_sigma_{key}_p2_k4.png"]
+    ax = full_report[1][f"fig_det_sigma_{key}_p2_k4.png"][0]
     labels = {t.get_text(): y for t, y in zip(ax.get_yticklabels(), ax.get_yticks(), strict=True)}
     assert set(labels) == set(ROWS)
     curves = {c.get_label()[:2]: c for c in ax.get_lines() if c.get_label()[:2] in TRUTH}
@@ -819,7 +935,7 @@ def test_cross_section_figure_shows_the_table(full_report, key):
 
 
 def test_ratio_figure_shows_the_closed_form_and_names_the_bound(full_report):
-    axes, _ = full_report[1]["fig_det_ratio_s8_nadir_p2_k4.png"]
+    axes = full_report[1]["fig_det_ratio_s8_nadir_p2_k4.png"]
     labels = (
         "perfect reference (R3, matched bound)",
         "user data, no reference antenna",
@@ -845,7 +961,7 @@ def test_map_is_drawn_the_right_way_up(full_report, key):
     Read from the image the axes hold (array, extent, origin), not from rendered pixels: names
     and lines drawn over the map, and the machine that renders it, play no part.
     """
-    axes, _ = full_report[1][f"fig_det_map_{key}_p2_k4.png"]
+    axes = full_report[1][f"fig_det_map_{key}_p2_k4.png"]
     ax = axes[1]  # user data, target 3 dB
     labels = [t.get_text() for t in axes[0].get_yticklabels()]  # shared by the row
     ticks = dict(zip(ax.get_yticks(), labels, strict=True))
@@ -890,7 +1006,7 @@ def test_marks_and_remarks_reach_every_table(tmp_path):
     for fr in fronts.values():
         designs = fr["points"][1]["designs"]
         designs["D4"]["shaped"]["min_sindr_db"] = 2.5
-        designs["D3"]["shaped"]["aclr_db"] = 23.0
+        designs["D3"]["shaped"]["aclr_db"] = 20.0
         designs["D2c"] = rec(3.03, -9.0, 0.5)
         designs["D2c"]["shaped"]["sensing"] = sensing(*[direction(-9.0, R1u=0.5, R1s=0.5)] * 2)
     md, summary = [], {}
@@ -900,14 +1016,20 @@ def test_marks_and_remarks_reach_every_table(tmp_path):
     }
     det.report_detection(fronts, tmp_path, md, summary, limits)
     text = "\n".join(md)
+    signal = emission.Signal(pa.Rapp(2.0), waveform.EmissionLimit(24.0), "gaussian")
+    cost = emission.cost_db(signal, "aclr", 4.0)
+    assert cost > det.TIE_DB
     marked = "D4 ‡: measures 2.50 dB, 0.50 dB below the target of 3.00 dB"
     main, others = text.split("### Other cases")
     others, saturation = others.split("### Saturation power")
     saturation, sweep = saturation.split("### Sweep of the leakage limit")
     sweep, scatter = sweep.split("### Scatter")
-    leak = "leakage ratio 1.00 dB short"
+    leak = f"leakage ratio 4.00 dB short (removing it: {cost:.2f} dB of output power)"
     for part in (main, others, saturation, scatter):
-        assert marked in part and f"D3 §: the stored point has {leak}. It is shown" in part
+        assert (
+            marked in part
+            and f"D3 §, target 3.00 dB: the stored point has {leak}. It is shown" in part
+        )
     assert "- 8 × 8, nadir cell, Rapp s = 2, K = 4 (`other`): D4 ‡" in others
     for words in ("Loss against", "Smallest detectable", "Echo budget", "Detection ratio [dB] at"):
         header = next(iter(table_after(main, f"**{words}").values()))
@@ -960,7 +1082,7 @@ def test_other_cases_and_scatter_against_the_closed_form(tmp_path):
     }
     for label, row in rows.items():
         shift = shifts[re.search(r"`(.*)`", label)[1]]
-        order, value = row[first].split("; ")
+        order, value = row[first].rsplit("; ", 1)
         assert order.startswith("D4 > D3 > D2 (")
         want = -12.81 + NEED_DB - best["D4"] - shift  # the first design, not another one
         assert float(value.split()[0]) == pytest.approx(want, abs=0.06)
@@ -971,6 +1093,21 @@ def test_other_cases_and_scatter_against_the_closed_form(tmp_path):
         mean = best[r["Design"]] - 2.0
         want = [mean, best[r["Design"]] - 5.0, best[r["Design"]]]
         assert got == pytest.approx(want, abs=0.06)
+
+
+def test_orders_of_other_cases_use_the_slope_margin(tmp_path):
+    fr, _ = steep_front()
+    for p in fr["points"]:  # 0.28 dB of measured SINDR between D3 and D4
+        p["designs"]["D3"]["shaped"]["min_sindr_db"] = p["gamma_db"] + 0.14
+        p["designs"]["D4"]["shaped"]["min_sindr_db"] = p["gamma_db"] - 0.14
+    md = []
+    det.report_detection({"s": three_designs(), "t": fr}, tmp_path, md, {})
+    (row,) = table_after("\n".join(md), "Designs that miss their").values()
+    c, i_ch = case(fr), N2 * 10**-0.4
+    y = {e: closed_form(c, i_ch, e, 1 - e, 0.0) for e in (0.98, 0.90, 0.85)}
+    slope = max(y[0.98] - y[0.90], (y[0.90] - y[0.85]) / 2.0)
+    assert 0.28 * slope > 0.6
+    assert f"needs {0.28 * slope:.1f} dB" in row["user data, no reference antenna"]
 
 
 def test_cases_without_a_common_target():
@@ -1089,6 +1226,7 @@ def test_targets_asked_for_by_hand_are_stored_ones(tmp_path):
     det.report_detection({"s": fr}, out, md, summary, sindr_levels=[0.0])
     text = "\n".join(md)
     assert "nothing is compared" in text and "D2 ‡: measures 1.00 dB" in text
+    assert set(table_after(text, "SINDR target 0.00 dB")) == {"D2 ‡", "D3 ‡", "D4 ‡"}
     assert not list(out.glob("*.png"))
 
 
@@ -1115,6 +1253,17 @@ def test_the_strip_names_every_part_and_the_names_keep_off_the_circles():
     x, y = name.get_position()
     assert abs(x - 5.0) > 4.0 or abs(y - 8.0) > 3.0
     assert placed == [(x, y)]
+    ax.clear()  # the grey area has a name of two lines, which needs more room
+    det._name_regions(ax, ["D4"], np.zeros(shape, int), np.zeros(shape, bool), circles)
+    (name,) = ax.texts
+    x, y = name.get_position()
+    assert name.get_text() == "not told\napart" and (abs(x - 5.0) > 5.5 or abs(y - 8.0) > 4.5)
+    ax.clear()
+    # the name in the strip stands beside the number of a tick in the middle of the part
+    margin = np.where(np.arange(n) < n // 2, 0.7, 1.5)
+    det._strip(ax, ["D3"], np.zeros(n, int), margin, np.ones(n, bool))
+    at = {t.get_text(): t.get_position()[0] for t in ax.texts}
+    assert abs(at["D3"] - at["1"]) >= 3.0
     ax.clear()
     # a line of equal margin through a circle and a name: its number stands beside both
     margin = np.broadcast_to(1.0 + (det.MAP_G_REF[:, None] - 8.0) / 60.0, shape)
