@@ -2,7 +2,7 @@
 
 Tez semineri için hazırlanan slaytların ve videonun kaynakları. Slaytlar İngilizce, her slaytın
 altında konuşmacı notu İngilizce ve Türkçe. Videonun İngilizce ve Türkçe birer sürümü var; altyazı
-görüntüye basılı ve ayrıca `.srt` olarak duruyor. Seslendirme **yarım** (aşağıda).
+görüntüye basılı ve ayrıca `.srt` olarak duruyor. İngilizce sürüm seslendirmeli; Türkçe seslendirme **yarım** (aşağıda).
 
 Kim ne yaptı: metinleri, grafikleri, kodu ve aşağıdaki yeniden koşuyu asistan yaptı. Aday ve danışman
 henüz kontrol etmedi; literatür aday tarafından henüz okunmadı.
@@ -59,12 +59,9 @@ kullanılır. Çıktı `video/out/` altına yazılır; MP4 dosyaları depoya ekl
 ## Seslendirme
 
 ElevenLabs `eleven_v4`; İngilizce ses "Daniel - Steady Broadcaster", Türkçe ses "Serdar - Academic &
-Charismatic". 13 sahne × 2 dil = 26 klipten 11'i üretildi. Ücretsiz katman, hesapta olağandışı etkinlik
-gerekçesiyle devre dışı kaldığı için kalan 15'i (yaklaşık 4.500 karakter) üretilmedi.
+Charismatic". 13 sahne × 2 dil = 26 klipten 20'si üretildi (İngilizcenin tamamı). Kalanı: Türkçe `signals`, `result`,
+`tradeoff`, `bench`, `plan`, `summary`.
 
-- Eksik İngilizce: `isac`, `amplifier`, `signals`, `tradeoff`, `plan`.
-- Eksik Türkçe: `title`, `satellite`, `array`, `amplifier`, `signals`, `result`, `tradeoff`, `bench`,
-  `plan`, `summary`.
 
 Kalan klipler `video/narration/<dil>_<sahne>.mp3` olarak eklenip başlama anları `clips.json`'a yazılınca
 sesli video şöyle çekilir (`--only leakage` tek sahne çeker):
