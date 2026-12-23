@@ -101,8 +101,9 @@ distortion; the illumination by the linear part alone is reported next to it.
 
 ## 2.6 Evaluation after pulse shaping
 
-Designs are made at one sample per symbol. Every operating point is then evaluated a second time at waveform
-level: the symbol block is upsampled by eight, shaped by the root-raised-cosine filter, passed through the
-amplifiers and received through the matched filter. This gives the SINDR that is really achieved, the
+Designs are made at one sample per symbol; D2, D3 and D4 are calibrated so that their pulse-shaped signals meet
+the SINDR target and the error-vector magnitude rule (Section 3). Every operating point is evaluated a second
+time at waveform level: the symbol block is upsampled by eight, shaped by the root-raised-cosine filter, passed
+through the amplifiers and received through the matched filter. This gives the SINDR that is really achieved, the
 illumination inside the channel, the leakage ratio of the total radiated signal and the DC load. Designs are
 compared at the rate they achieve at this level.
