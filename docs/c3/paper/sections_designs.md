@@ -59,7 +59,8 @@ error-vector magnitude that the symbol-rate model predicts. A point starts with 
 limit. D2 respects the limit by accepting only back-offs and margins that keep it, D3 and D4 have it as a
 constraint. The settings are changed until both requirements hold and the design keeps no more than a small
 margin to them, the window of the calibration: {{cal_window_db}} dB above the SINDR target, and {{evm_window}} %
-below the rule where the limit acts. The search brackets each setting: if the measured value does not follow a
+below the rule. A window applies only where its setting acts on the design: the first where the aim still sets
+the SINDR, the second where the design is at its limit. The search brackets each setting: if the measured value does not follow a
 change as predicted, a larger change is made; if the solver finds no design at a setting, one between it and the
 last setting that had a design is tried. The number of designs per point is limited. Among the designs that meet
 every requirement as measured, the one with the largest illumination is kept, and a design that misses one is
@@ -71,7 +72,8 @@ missed the aim or the limit in some block. Whether it did is stored, together wi
 block, and steers the next step of the search.
 
 D2 and D3 lower their drive as part of their own search. If no admissible D4 design is found at the amplitude
-that its cap allows, {{amplitudes}} times that amplitude are tried. The range between the largest of these
+that its cap allows, {{amplitudes}} times that amplitude are tried, unless the designs at the full amplitude
+neither met their own model nor came near the measured target, because less power cannot help there. The range between the largest of these
 amplitudes with an admissible design and the next one above it is then halved {{halvings}}, with fewer designs per
 step. The largest amplitude with an admissible design is reported together with its factor; it is resolved to
 {{amplitude_step}} of the amplitude at the cap, or {{amplitude_step_db}} dB of output power.
@@ -81,7 +83,9 @@ made, if there is one: the SINDR target after pulse shaping, or the error-vector
 says that no admissible design was found within the budget, not that none exists.
 
 Three consequences matter for reading the results. First, designs made for one target agree in measured SINDR
-where the calibration ends inside its window; exceptions are given with the results. The baseline D2c must reach
+to within the window only where the SINDR aim still sets the design. Under the error-vector magnitude rule D2 can
+exceed a low target by many decibels, because only a larger back-off or margin lowers its error; the points
+concerned are counted with the results. The baseline D2c must reach
 the target as measured as well, but it is not brought down to it: it comes from a search for the largest
 illumination among admissible points and can exceed the target by more. Second, whether a point meets the
 requirements is judged on the calibration measurement. The values shown for D2 and D3 after pulse shaping come

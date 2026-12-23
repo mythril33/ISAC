@@ -33,7 +33,6 @@ HERE = ROOT / "docs" / "c3" / "paper"
 MAIN = "s8_nadir_p2_k4"
 # the leakage-ratio limit of the emission-limited cases (LIMITED)
 ACLR_DB = scenarios.emission_limit("s8_nadir").aclr_min_db
-ACLR_TOL_DB = 0.3  # shortfall on the hold-out block from which a point is called non-compliant
 POWER_TOL_DB = 0.2  # D4 - D3 this close to the ratio of the output powers may be explained by it
 CAL_WINDOW_DB = study.SINDR_WINDOW_DB
 SWEEP = "limit sweep"  # the case under which the report counts the points of limits.json
@@ -56,6 +55,8 @@ FREE = ("s8_nadir_p2_k4_free", "s8_fixed_p2_k4_free")
 # one assumption on the saturation power.
 KU = ("k8_vsat_p2_k4", "k8_vsat_p3_k4")
 SENSITIVITY = ("s8_nadir_p2_k4_obo3", "s8_nadir_p2_k4_obo7")
+FIGURE_CASES = ("s8_mid_p2_k4", MAIN, FIXED)  # those of fig_fronts.png and fig_fronts_shaped.png
+SPECTRAL = {"aclr": "leakage ratio", "mask": "emission mask"}  # names in the emission readings
 CASE_TEXT = {
     "s8_mid_p2_k4": "8 × 8, 45° cell, Rapp s = 2, K = 4",
     "s8_nadir_p2_k4": "8 × 8, nadir cell, Rapp s = 2, K = 4 (main case)",
@@ -128,7 +129,8 @@ def table(header, rows) -> str:
     return "\n".join(out)
 
 
-NEEDED = ("gaps", "search_health", "permitted_power", "calibration")  # keys of the summary
+# keys of the summary
+NEEDED = ("gaps", "search_health", "permitted_power", "calibration", "emission_readings")
 
 
 class MissingResult(ValueError):
@@ -443,6 +445,30 @@ def bound_note(r: Results, cases) -> str:
     return ""
 
 
+def last_target(r: Results, design: str, rate: float) -> float:
+    """Target of the first point of the main case at ``rate`` or above it after pulse shaping.
+
+    The points up to this one set the value of a front at ``rate``; infinite if there is none.
+    """
+    points = [
+        (rec["shaped"]["min_rate"], p["gamma_db"])
+        for p in r.front[MAIN]["points"]
+        if (rec := p["designs"].get(design) or {}).get("feasible") and rec.get("shaped")
+    ]
+    return min((x for x in points if x[0] >= rate), default=(rate, math.inf))[1]
+
+
+def rule_acts(r: Results, design: str, count: dict, last: float) -> bool:
+    """Whether the error-vector magnitude rule binds or leaves no design at a target up to ``last``.
+
+    Also true if the records do not hold all the binding points that the summary counts.
+    """
+    stopped = r.summary["evm_rule"][MAIN][design]["stopped"]
+    recs = [(p["gamma_db"], p["designs"].get(design) or {}) for p in r.front[MAIN]["points"]]
+    at = [g for g, rec in recs if rec.get("feasible") and (rec.get("evm") or {}).get("binding")]
+    return len(at) < (count["binding"] or 0) or any(g <= last for g in [*at, *stopped])
+
+
 def advantage(r: Results) -> dict:
     """D4 - D3 of the main case after pulse shaping against the ratio of the permitted output powers.
 
@@ -450,7 +476,8 @@ def advantage(r: Results) -> dict:
     lowest common rate and in the middle (dB); ``off``: the larger of the two. ``rule``: the counts
     of the error-vector magnitude rule for each of D3 and D4 that it binds for or leaves without a
     design; ``unknown``: the rule is set and the records do not say where it binds; ``lowered``:
-    points of D4 below the full amplitude. ``follows``: the ratio alone may be given as the reason.
+    points of D4 below the full amplitude. An entry whose points all lie above those that set the
+    values at these rates (:func:`last_target`) is left out. ``follows``: the ratio alone may be given as the reason.
     That needs agreement within ``POWER_TOL_DB``, no entry in ``rule`` (the ratio does not know it)
     and D4 at the full amplitude.
     """
@@ -458,9 +485,13 @@ def advantage(r: Results) -> dict:
     counts = evm_counts(r, [MAIN], ("D3", "D4"))
     off = [gap[k] - v for k in ("low", "middle") for v in ratio]
     out = {"above": max(off), "below": -min(off), "off": max(abs(v) for v in off)}
-    out["rule"] = {d: c for d, c in counts.items() if evm_binds({d: c})}
-    out["unknown"] = not out["rule"] and evm_unknown(r, [MAIN], counts)
-    out["lowered"] = len(calibration_facts(r, [MAIN], capped=False)["lowered"])
+    middle = 0.5 * (gap["from_rate"] + gap["to_rate"])
+    last = {d: last_target(r, d, middle) for d in ("D3", "D4")}
+    binds = {d: c for d, c in counts.items() if evm_binds({d: c})}
+    out["rule"] = {d: c for d, c in binds.items() if rule_acts(r, d, c, last[d])}
+    out["unknown"] = not binds and evm_unknown(r, [MAIN], counts)
+    lowered = calibration_facts(r, [MAIN], capped=False)["lowered"]
+    out["lowered"] = len(lowered) if any(x[2] <= last["D4"] for x in lowered) else 0
     other = out["rule"] or out["unknown"] or out["lowered"]
     return out | {"follows": out["off"] <= POWER_TOL_DB and not other}
 
@@ -548,13 +579,54 @@ def more_text(x: float, nd: int = 1) -> str:
     return f"{f(abs(x), nd)} dB {'more' if x >= 0 else 'less'}"
 
 
+def behind_text(gap: dict) -> str:
+    """Sentence for the rates at which D4 lies below D3 although the middle rate does not say so.
+
+    The value at the lowest common rate if its sign is not that of the middle one, and the smallest
+    one over the range if it is negative and below both. Empty if there is nothing to add.
+    """
+    text, low, middle = "", gap["low"], gap["middle"]
+    if min(low, middle) < -0.005 <= max(low, middle):
+        text += (
+            f" At the lowest common rate the constant envelope gives {more_text(low, 2)} illumination than the "
+            "amplifier-aware design."
+        )
+    if gap["min"] < min(low, middle, 0.0) - 0.005:
+        text += (
+            f" At some common rate the constant envelope gives {at_most(-gap['min'])} dB less than the "
+            "amplifier-aware design."
+        )
+    return text
+
+
+def linear_gain_text(r: Results) -> str:
+    """D3 - D2 of the Ku-band cases in which the two are further apart than in the main case."""
+    most = within(r.need(MAIN, "D3 - D2"))
+    parts = [
+        f"{f(g['low'], 2, True)} dB at the lowest common rate and {f(g['middle'], 2, True)} dB in the middle "
+        f"({CASE_TEXT[c]})"
+        for c in r.cases(KU, "D3 - D2")
+        if within(g := r.need(c, "D3 - D2")) > most + 0.005
+    ]
+    if not parts:
+        return ""
+    return (
+        " In Ku band the amplifier-aware and the distortion-unaware precoder are further apart than in the "
+        f"main case: D3 − D2 is {'; '.join(parts)} at symbol rate."
+    )
+
+
 def calibration_facts(r: Results, cases, capped: bool = True) -> dict:
     """What the calibration of D2, D3 and D4 on their pulse-shaped signals did, over all records,
     or, with ``capped=False``, over those without a DC cap.
 
     ``n`` designs with a calibration (``capped``: some under a DC cap), ``below`` and ``above``:
     smallest and largest measured SINDR against the target (dB); ``over``: per design, points more
-    than ``CAL_WINDOW_DB`` above it;
+    than ``CAL_WINDOW_DB`` above it; ``idle``: how many of them the records mark as inside the
+    window, because the SINDR aim no longer acts on the design, and ``idle_d2`` those of these that
+    are D2 where the error-vector magnitude rule binds; ``far``: (case, record name, target, measured
+    value) of the points at which this rule binds and the kept design measures more than
+    ``study.EVM_CLOSE`` below it;
     ``outside``: designs that the records mark as outside a window whose setting still acts;
     ``designs``: numbers of designs per point, sorted; ``block``: largest difference between the
     SINDR of the calibration measurement and of the reported block for D2 and D3 (dB); ``worth``:
@@ -569,7 +641,7 @@ def calibration_facts(r: Results, cases, capped: bool = True) -> dict:
     out = {"n": 0, "below": None, "above": None, "over": {}, "outside": 0, "designs": []}
     out |= {"block": None, "lowered": [], "d4": 0, "loose": 0, "d3": 0, "taken": 0}
     out["capped"] = False
-    out |= {"short": {}, "silent": {}}
+    out |= {"short": {}, "silent": {}, "idle": 0, "idle_d2": 0, "far": []}
     errors, blocks = [], []
     for case, p in r.points(cases):
         for name, rec in p["designs"].items():
@@ -593,9 +665,17 @@ def calibration_facts(r: Results, cases, capped: bool = True) -> dict:
             if cal.get("sindr_measured_db") is None:
                 continue
             out["capped"] |= "@" in name
+            evm = rec.get("evm") or {}
+            seen = evm.get("calibration_measured")
+            if evm.get("binding") and seen is not None:
+                if seen < (1.0 - study.EVM_CLOSE) * evm["rule"]:
+                    out["far"].append((case, name, p["gamma_db"], seen))
             errors.append(cal["sindr_measured_db"] - p["gamma_db"])
             if errors[-1] > CAL_WINDOW_DB + 1e-9:
                 out["over"][base] = out["over"].get(base, 0) + 1
+                idle = cal.get("in_window") is True
+                out["idle"] += idle
+                out["idle_d2"] += idle and base == "D2" and bool(evm.get("binding"))
             out["outside"] += cal.get("in_window") is False
             out["designs"].append(cal["designs"])
             if base != "D4":
@@ -611,11 +691,11 @@ def calibration_facts(r: Results, cases, capped: bool = True) -> dict:
     return out
 
 
-def by_front(lowered) -> dict:
-    """{(case, record name): [(target, factor), ...]} of the D4 points at a lower amplitude."""
+def by_front(points) -> dict:
+    """{(case, record name): [(target, value), ...]} of the lists in :func:`calibration_facts`."""
     out = {}
-    for case, name, g, factor, _ in lowered:
-        out.setdefault((case, name), []).append((g, factor))
+    for case, name, g, value, *_ in points:
+        out.setdefault((case, name), []).append((g, value))
     return out
 
 
@@ -663,6 +743,17 @@ def calibration_text(r: Results, cases, fronts: bool = True, brief: bool = False
             f"{values((c['below'], c['above']), 2, True)} dB from its target over the {c['n']} points"
             + (", those under a DC cap included. " if c["capped"] else ". ")
         )
+        if c["idle"]:
+            text += (
+                f"At {c['idle']} of the points above the window the SINDR aim no longer sets the design, and a "
+                "lower aim would not bring it back to the target"
+            )
+            if c["idle_d2"]:
+                text += (
+                    f" (D2 where the error-vector magnitude rule binds: {c['idle_d2']}; only a larger back-off or "
+                    "margin lowers the error of D2)"
+                )
+            text += ". "
         if not (fronts and brief):
             text += (
                 "In a comparison at one target, an illumination difference that a change of the SINDR within the "
@@ -685,9 +776,21 @@ def calibration_text(r: Results, cases, fronts: bool = True, brief: bool = False
             )
         if worth["evm"] is not None:
             text += (
-                f"Where the error-vector magnitude rule binds, the calibration may end up to "
-                f"{100 * study.EVM_CLOSE:g} % below it; this is worth up to {at_most(worth['evm'])} dB of illumination "
+                "Where the limit on the error-vector magnitude acts on the kept design, the calibration may end "
+                f"up to {100 * study.EVM_CLOSE:g} % below the rule; this is worth up to {at_most(worth['evm'])} dB of illumination "
                 "along these fronts, and differences of this size between designs are not resolved. "
+            )
+        if c["far"]:
+            text += (
+                f"At {len(c['far'])} of the {c['n']} points the error-vector magnitude rule binds and the kept "
+                f"design measures more than {100 * study.EVM_CLOSE:g} % below it, because the limit does not act on "
+                "this design or the budget of designs ended first (target, in brackets the measured value): "
+                + "; ".join(
+                    f"{case_text(case)}, {design_text(name)}: "
+                    + ", ".join(f"{f(g)} dB ({f(100 * v, 1)} %)" for g, v in points)
+                    for (case, name), points in by_front(c["far"]).items()
+                )
+                + ". "
             )
         if c["block"] is not None:
             text += (
@@ -868,6 +971,34 @@ def dc_signs(r: Results, case: str) -> dict:
     return {"cap": caps[0] if caps else None, "capped": capped, **pair}
 
 
+def variants(r: Results) -> list[tuple[str, str]]:
+    """(what is changed, to what) for the variants of the main case that are stored."""
+    stored = r.cases(LIMITED, "D4 - D3, shaped")
+
+    def values_of(options):
+        return [text for case, text in options if case in stored]
+
+    out = []
+    if v := values_of((("s8_nadir_p3_k4", "Rapp $s = 3$"), ("s8_nadir_soft_k4", "soft limiter"))):
+        out.append(("the amplifier model", f"a sharper amplifier ({', '.join(v)})"))
+    if v := values_of((("s8_nadir_p2_k2", "two"), ("s8_nadir_p2_k7", "seven"))):
+        out.append(("the number of users", f"{' or '.join(v)} users"))
+    for case, what, text in (
+        ("s16_nadir_p2_k4", "the array size", "a 16 × 16 array"),
+        ("s8_mid_p2_k4", "the cell position", "a cell at 45°"),
+        (FIXED, "the terminal class", "fixed terminals"),
+    ):
+        if case in stored:
+            out.append((what, text))
+    return out
+
+
+def join(parts) -> str:
+    """ "a, b and c"."""
+    parts = list(parts)
+    return " and ".join([", ".join(parts[:-1]), parts[-1]] if len(parts) > 1 else parts)
+
+
 def results_section(r: Results, lim: dict) -> str:
     out = ["# Results", ""]
     out += _scenario_text(r, lim)
@@ -907,7 +1038,7 @@ def _range_text(r: Results) -> str:
 
 
 def _scenario_text(r: Results, lim: dict) -> list[str]:
-    p2, power = lim["p2"], r.power(MAIN)
+    p2, power, changed = lim["p2"], r.power(MAIN), variants(r)
     payload = scenarios.S8
     shaped = power["shaped"]
     return [
@@ -915,9 +1046,9 @@ def _scenario_text(r: Results, lim: dict) -> list[str]:
         "",
         f"The main case is an 8 × 8 array at 600 km and {payload.carrier_hz / 1e9:g} GHz with "
         f"{payload.bandwidth_hz / 1e6:g} MHz of bandwidth, a cell at nadir, "
-        "four handheld users 1.5 beamwidths apart and one sensing direction between them. Variants change "
-        "the cell position, the terminal class, the amplifier model, the number of users and the array "
-        "size. Powers are in units of the saturation power of one element and illumination is relative to "
+        "four handheld users 1.5 beamwidths apart and one sensing direction between them. "
+        + (f"Variants change {join(what for what, _ in changed)}. " if changed else "")
+        + "Powers are in units of the saturation power of one element and illumination is relative to "
         "one coherent beam with every element at saturation, $N^2 P_\\mathrm{sat}$.",
         "",
         f"The emission rules of the main case are {rules_text(r)}. "
@@ -969,6 +1100,8 @@ def _linear_text(r: Results, lim: dict) -> list[str]:
         if k != "emission limit"
     )
     missing, proven = r.missing_d2(cases)
+    shown = sum(c in r.front for c in FIGURE_CASES)
+    budgets = {1: "one link budget"}.get(shown, f"{'two' if shown == 2 else 'three'} link budgets")
     text = (
         (
             "Under the emission limit the amplifier-aware design D3 and the distortion-unaware baseline D2 "
@@ -1034,7 +1167,7 @@ def _linear_text(r: Results, lim: dict) -> list[str]:
     return [
         "## Linear precoding: baseline, amplifier-aware design and their bound (Q1)",
         "",
-        "![Minimum user rate against illumination at symbol rate for three link budgets. Dashed and "
+        f"![Minimum user rate against illumination at symbol rate for {budgets}. Dashed and "
         "dotted lines are upper bounds; D1g bounds D2 and D3 only.](fig_fronts.png){width=100%}",
         "",
         text,
@@ -1094,9 +1227,12 @@ def _envelope_text(r: Results) -> list[str]:
     if off < 0.05:
         text += (
             f"The value at the lowest rate is within {at_most(off)} dB of the {f(design, 2)} dB between the "
-            "design values of the two output powers; the bounds D1c and D1g have the same distance there, so "
-            "this value follows from the two power limits and not from the precoders. "
+            "design values of the two output powers"
         )
+        why = advantage(r)
+        if not (why["rule"] or why["unknown"] or why["lowered"]):
+            text += ", so this value follows from the two power limits and not from the precoders"
+        text += ". "
     text += (
         f"D4 is {triple(d1cd4)} dB below its own bound D1c. After pulse shaping, with the achieved rate and the "
         f"in-band illumination measured on the waveform, D4 − D3 is {triple(d4d3s, True)} dB. "
@@ -1115,7 +1251,8 @@ def _envelope_text(r: Results) -> list[str]:
     if evm := evm_text(r, cases):
         text += " " + evm
     judged = (
-        " D2, D3 and D4 are judged on their calibration measurement, D2c on the block shown."
+        " SINDR and error-vector magnitude of D2, D3 and D4 are judged on their calibration measurement; the "
+        "leakage ratio, the mask and all values of D2c are read on the block shown."
         if calibration_facts(r, cases)["n"]
         else ""
     )
@@ -1153,8 +1290,9 @@ def _envelope_text(r: Results) -> list[str]:
         "the ratio of the permitted output powers at the same level of evaluation.",
         "",
         "![The same designs after pulse shaping, with the clipping-and-filtering baseline D2c. A hollow "
-        "marker is a point that misses its SINDR target, the leakage ratio by more than "
-        f"{f(ACLR_TOL_DB, 1)} dB or the error-vector magnitude rule of its case.{judged}"
+        "marker is a point that misses its SINDR target or the error-vector magnitude rule of its case, reads "
+        "short of the leakage ratio or the emission mask by however little, or lacks a measured value for a "
+        f"rule (Section “Variants and checks” gives the shortfalls).{judged}"
         "](fig_fronts_shaped.png){width=100%}",
         "",
     ]
@@ -1164,14 +1302,21 @@ def _clipping_text(r: Results) -> list[str]:
     m = MAIN
     cases = r.cases(LIMITED, "D4 - D2c, shaped")
     if m not in cases or r.gap(m, "D2c - D3, shaped") is None:
-        return ["The clipping-and-filtering baseline D2c is not in the stored results.", ""]
+        n = r.d2c(m)["n"]
+        if n:
+            return [
+                f"The stored results hold {n} point{'s' if n > 1 else ''} of the clipping-and-filtering "
+                "baseline D2c in the main case, too few for a comparison over a common range of rates.",
+                "",
+            ]
+        return ["The clipping-and-filtering baseline D2c has no point in the main case.", ""]
     d2c, d4c = r.need(m, "D2c - D3, shaped"), r.need(m, "D4 - D2c, shaped")
     up, left = (r.span(cases, k, "middle") for k in ("D2c - D3, shaped", "D4 - D2c, shaped"))
     far = max(cases, key=lambda c: within(r.need(c, "D4 - D2c, shaped")))
     fm = r.d2c(m)
     resolution = r.summary.get("d2c_block_change_db_max")
-    shares = [
-        r.need(c, "D2c - D3, shaped")["middle"] / r.need(c, "D4 - D3, shaped")["middle"]
+    gains = [
+        (r.need(c, "D2c - D3, shaped")["middle"], r.need(c, "D4 - D3, shaped")["middle"])
         for c in cases
     ]
     text = (
@@ -1185,7 +1330,8 @@ def _clipping_text(r: Results) -> list[str]:
         f"rate and D4 is {span_signed(left)} dB relative to D2c; the largest distance of the two fronts is "
         f"{at_most(within(r.need(far, 'D4 - D2c, shaped')))} dB ({CASE_TEXT[far]}). "
     )
-    if min(shares) > 0:
+    if min(min(g) for g in gains) > 0:  # a share needs an advantage of D4
+        shares = [a / b for a, b in gains]
         text += (
             f"In dB, D2c thus has {100 * min(shares):.0f} to {100 * max(shares):.0f} % of the advantage of D4 "
             "over D3 at the middle rate. "
@@ -1215,14 +1361,7 @@ def _clipping_text(r: Results) -> list[str]:
     facts = [r.d2c(c) for c in cases]
     total, leaky = sum(x["n"] for x in facts), sum(x["n_leaky"] for x in facts)
     missed = sum(x["n_sindr_missed"] for x in facts)
-    other_rules = [
-        f"{n} the {name}"
-        for key, name in (
-            ("n_mask_missed", "emission mask"),
-            ("n_evm_missed", "error-vector magnitude rule"),
-        )
-        if (n := sum(x.get(key, 0) for x in facts))
-    ]
+    masked, over = (sum(x.get(k, 0) for x in facts) for k in ("n_mask_missed", "n_evm_missed"))
     n_clip, n_high, n_low, n_drive = (
         sum(x.get(k, 0) for x in facts)
         for k in ("n_hardest", "n_margin_high", "n_margin_low", "n_drive_edge")
@@ -1262,21 +1401,28 @@ def _clipping_text(r: Results) -> list[str]:
         )
     cautions.append(
         protocol
-        + f"; on the reporting block {leaky} of the {total} points miss the leakage limit by more than "
-        f"{f(ACLR_TOL_DB, 1)} dB{''.join(', ' + x for x in other_rules)} and {missed} miss the SINDR target"
+        + f"; on the reporting block {leaky} of the {total} points read short of the leakage ratio"
+        + (f", {masked} of the emission mask" if masked else "")
+        + (
+            f", {over} miss the error-vector magnitude rule by more than the tolerance for a short block"
+            if over
+            else ""
+        )
+        + f" and {missed} miss the SINDR target"
         + (
             f" (by up to {at_most(max(x['worst_sindr_shortfall_db'] for x in facts))} dB)"
             if missed
             else ""
         )
     )
-    leak = r.summary.get("leakage", {})
-    d4 = leak.get("designs", {}).get("D4")
-    if d4 and d4["missed"]:
-        cautions.append(
-            f"D4 also misses the leakage limit by more than {f(ACLR_TOL_DB, 1)} dB at {d4['missed']} of its "
-            f"{d4['points']} points ({'; '.join(CASE_TEXT.get(c, c) for c in d4['cases'])})"
-        )
+    if leaky or masked:
+        read = [r.summary["emission_readings"].get(c, {}) for c in cases]
+        own = [e["designs"]["D2c"] for e in read if "D2c" in e.get("designs", {})]
+        if own:
+            cautions.append(
+                "Removing the shortfall of one of these D2c points from the leakage ratio or the mask would cost "
+                + cost_text(largest_cost(own))
+            )
     if above := evm_above(r, cases):
         cautions.append(
             (
@@ -1287,12 +1433,6 @@ def _clipping_text(r: Results) -> list[str]:
             )
             + ", ".join(f"{e['n']} of {e['points']} points of {d}" for d, e in above.items())
             + f", by at most {at_most(100 * (max(e['largest'] for e in above.values()) - 1), 1)} % of the rule"
-        )
-    if leak.get("gain_db_per_db") and (leaky or (d4 and d4["missed"])):
-        worst = max(e["worst_shortfall_db"] for e in leak["designs"].values())
-        cautions.append(
-            f"From a drive sweep of the constant envelope, the largest shortfall of {f(worst, 2)} dB is worth "
-            f"about {f(worst * leak['gain_db_per_db'], 2)} dB of illumination, by which such a point is too good"
         )
     cautions.append(
         "The comparison is at achieved rate, not at target: a point that misses its SINDR target is plotted at "
@@ -1625,6 +1765,11 @@ def _ku_text(r: Results) -> list[str]:
         text += ". "
     if evm := evm_text(r, cases):
         text += evm + " "
+    if d32 := r.gap(m, "D3 - D2"):
+        text += (
+            f"At symbol rate D3 − D2 is {f(d32['low'], 2, True)} dB at the lowest common rate and "
+            f"{f(d32['middle'], 2, True)} dB in the middle in the case with Rapp $s = 2$. "
+        )
     d43 = r.gap(m, "D4 - D3, shaped")
     if d43 and d43["middle"] is not None:
         sign = (
@@ -1735,15 +1880,116 @@ def _opposite(s: dict) -> bool:
     return max(s["capped"]["low"], s["capped"]["middle"]) < 0 < min(s["low"] + s["middle"])
 
 
+def largest_cost(entries) -> float | None:
+    """Largest cost (dB) in entries of ``emission_readings``; None if one is beyond the estimate."""
+    costs = [e["largest_cost_db"] for e in entries]
+    return None if None in costs else max(costs, default=0.0)
+
+
+def small(x: float) -> str:
+    """A positive number of dB; "less than 0.01" where two decimals would print zero."""
+    return f(x) if x >= 0.005 else "less than 0.01"
+
+
+def cost_text(cost: float | None) -> str:
+    if cost is None:
+        return "more output power than the estimate covers"
+    return f"at most {at_most(cost)} dB of output power"
+
+
+def readings(r: Results) -> dict:
+    """The emission readings per case, in the order in which the paper names the cases."""
+    read = r.summary["emission_readings"]
+    order = [c for c in LIMITED + KU + SENSITIVITY if c in read]
+    return {c: read[c] for c in [*order, *(c for c in read if c not in order)]}
+
+
+def emission_text(r: Results) -> list[str]:
+    """How far the stored designs read short of leakage ratio and mask, and what that is worth."""
+    read = readings(r)
+    if not read:
+        return []
+    points, short, unread, unranked = (
+        sum(e[k] for e in read.values()) for k in ("points", "short", "not_measured", "not_ranked")
+    )
+    tie = max(e["tie_db"] for e in read.values())
+    text = (
+        "The drive caps make long test signals of one element meet the leakage ratio and the emission mask. A "
+        "stored design is read on its reported block, which is short, and its reading is not corrected. "
+        + (f"{short} of the" if short else "None of the")
+        + f" {points} designs without a DC cap in the cases with an emission limit "
+        + (
+            "read below one of these two rules, by however little."
+            if short
+            else "reads below one of these two rules."
+        )
+    )
+    if short:
+        cost = largest_cost(read.values())
+        text += (
+            " The table gives the largest shortfall of each case and the output power that removing a shortfall "
+            "would cost, estimated on the test signal of the same family (constant envelope for D4, Gaussian for "
+            "the others), whose drive is lowered from the cap until it has gained the shortfall. "
+        )
+        if cost is not None and cost < tie:
+            text += (
+                f"Every such cost is below {tie:g} dB, the smallest difference by which the detection report "
+                "ranks two designs."
+            )
+        else:
+            n = sum(
+                e["largest_cost_db"] is None or e["largest_cost_db"] >= tie for e in read.values()
+            )
+            text += (
+                f"In {n} of the {len(read)} cases such a cost reaches {tie:g} dB, the smallest difference by which "
+                "the detection report ranks two designs, or is beyond the estimate."
+            )
+    if unread:
+        text += (
+            f" For {unread} of the {points} designs a value is missing under a rule of the case."
+        )
+    if unranked:
+        text += (
+            f" The detection report leaves {unranked} of the {points} designs out of its ranking for such a "
+            "cost, a missing value or an error-vector magnitude above the rule."
+        )
+    rows = []
+    for case, e in read.items():
+        cells = ["–"] * 3
+        if e["short"]:
+            design, rule, target = e["largest_shortfall_at"]
+            cost = e["largest_cost_db"]
+            cells = [small(e["largest_shortfall_db"])]
+            cells += [f"{design}, {SPECTRAL[rule]}, target {f(target)} dB"]
+            cells += ["beyond the estimate" if cost is None else small(cost)]
+        rows.append([case_text(case), e["points"], e["short"], *cells])
+    head = ["Case", "designs", "short of a rule", "largest shortfall [dB]", "where"]
+    return [
+        text,
+        "",
+        table([*head, "largest cost of removing one [dB of output power]"], rows),
+        "",
+        ": Readings of the stored designs D2, D2c, D3 and D4 against the leakage ratio and the emission mask. "
+        "The largest shortfall and the largest cost of a case can belong to different designs.",
+        "",
+    ]
+
+
 def _checks_text(r: Results) -> list[str]:
     s, chk = r.summary, r.summary["checks"]
     cases = r.cases(LIMITED, "D4 - D3, shaped")
     spans = [r.span(cases, "D4 - D3, shaped", k) for k in ("low", "middle")]
-    out = (
-        "The tables above include the variants: a sharper amplifier (Rapp $s = 3$, soft limiter), two or "
-        "seven users, a 16 × 16 array, a cell at 45° and fixed terminals. After pulse shaping D4 − D3 is "
-        f"{span_signed(spans[0])} dB at the lowest common rate and {span_signed(spans[1])} dB in the middle over "
-        f"these {len(cases)} cases. At the end of the rate range of a linear design the differences can become "
+    changed, n = [text for _, text in variants(r)], len(cases)
+    out = f"The tables above include the variants: {join(changed)}. " if changed else ""
+    out += (
+        f"After pulse shaping D4 − D3 is {span_signed(spans[0])} dB at the lowest common rate and "
+        f"{span_signed(spans[1])} dB in the middle "
+        + (
+            f"over the {n} emission-limited cases. "
+            if n > 1
+            else "in the one emission-limited case. "
+        )
+        + "At the end of the rate range of a linear design the differences can become "
         "large because that front ends; these values describe where a front stops, not a typical gain."
     )
     health, c = s["search_health"], r.search_counts()
@@ -1819,7 +2065,7 @@ def _checks_text(r: Results) -> list[str]:
             if n
             else "."
         )
-    return ["## Variants and checks", "", out, "", text, ""]
+    return ["## Variants and checks", "", out, "", *emission_text(r), text, ""]
 
 
 def abstract(r: Results, lim: dict) -> str:
@@ -1828,7 +2074,7 @@ def abstract(r: Results, lim: dict) -> str:
     lowmid = max(abs(r.need(c, "D3 - D2")[k]) for c in cases for k in ("low", "middle"))
     bound = r.cases(LIMITED, "D1g - D2")
     g_mid, g_max = (r.span(bound, "D1g - D2", k)[1] for k in ("middle", "max"))
-    d4s = r.need(m, "D4 - D3, shaped")["middle"]
+    d4 = r.need(m, "D4 - D3, shaped")
     ratio, why = r.power(m)["shaped"]["ratio_db"], advantage(r)
     text = (
         "Precoders for integrated sensing and communication (ISAC) from low-Earth-orbit satellites are "
@@ -1851,8 +2097,9 @@ def abstract(r: Results, lim: dict) -> str:
             else "The limits on the emission of a single amplifier permit an output power that is "
             f"{values(ratio, 1, True)} dB for a pulse-shaped signal of constant envelope relative to a Gaussian one. "
         )
-        + f"The constant-envelope design illuminates the sensing direction {more_text(d4s)} than the "
+        + f"The constant-envelope design illuminates the sensing direction {more_text(d4['middle'])} than the "
         "amplifier-aware linear design at the middle rate of the main case."
+        + behind_text(d4)
         + ("" if why["follows"] else f" {cause_text(why, counts=False)}.")
     )
     d4c = r.gap(m, "D4 - D2c, shaped")
@@ -1949,13 +2196,14 @@ def discussion(r: Results, lim: dict) -> str:
             "the amplifiers into saturation. Once the baseline is allowed to choose its back-off and "
             "margin and the drive is capped by the emission rules, the gain is at most "
             f"{at_most(lowmid)} dB at low and middle rates and at most {at_most(whole)} dB at any common rate of the "
-            f"{len(cases)} emission-limited cases, and the bound D1g limits what any other optimiser could add at "
+            f"{len(cases)} emission-limited cases in S band, and the bound D1g limits what any other optimiser could add at "
             f"these rates{bound_note(r, r.cases(LIMITED, 'D1g - D2'))}. The finding depends on the cap: a memoryless Rapp amplifier at a drive of "
             f"{f(p2['drive_db'], 1)} dB compresses a Gaussian signal by {f(p2['compression_db'], 1)} dB and leaves "
             f"its distortion {f(p2['sdr_db'], 1)} dB below the useful part at the element output: distortion is "
             "present but not dominant. A requirement that allowed "
             "a harder drive, or an amplifier with memory or phase distortion, could change it"
-            + (f"; without any limit D3 gains up to {at_most(max(free))} dB." if free else "."),
+            + (f"; without any limit D3 gains up to {at_most(max(free))} dB." if free else ".")
+            + linear_gain_text(r),
             "",
             source
             + "A constant envelope is paid for with a non-convex optimisation per block, knowledge of all "
@@ -1977,11 +2225,31 @@ def discussion(r: Results, lim: dict) -> str:
     )
 
 
+def waveform_pays(r: Results, case: str) -> bool:
+    """D4 - D3 after pulse shaping is more than twice the largest distance of D3 from D2."""
+    d4 = r.need(case, "D4 - D3, shaped")
+    return within(r.need(case, "D3 - D2")) < 0.5 * min(d4["low"], d4["middle"])
+
+
 def conclusion(r: Results, lim: dict) -> str:
     m = MAIN
     g, d32 = r.need(m, "D1g - D2"), r.need(m, "D3 - D2")
     d4 = r.need(m, "D4 - D3, shaped")
     d4c, s, why = r.gap(m, "D4 - D2c, shaped"), dc_signs(r, m), advantage(r)
+    limited = [
+        c for c in r.cases(LIMITED + KU + SENSITIVITY, "D3 - D2") if r.gap(c, "D4 - D3, shaped")
+    ]
+    others = [
+        name
+        for group, name in ((KU, "in Ku band"), (SENSITIVITY, "with another saturation power"))
+        if any(c in group for c in limited)
+    ]
+    scope = (
+        "In the one emission-limited case computed"
+        if len(limited) == 1
+        else f"In all {len(limited)} emission-limited cases computed"
+        + (f", those {join(others)} included," if others else "")
+    )
     text = (
         "For a LEO direct-radiating array with a saturating amplifier per element and "
         f"{rules_text(r)}, a distortion-unaware linear ISAC precoder with a well-chosen "
@@ -1996,6 +2264,8 @@ def conclusion(r: Results, lim: dict) -> str:
             else "; the ratio of the permitted output powers is "
             f"{values(r.power(m)['shaped']['ratio_db'], 1)} dB. {cause_text(why)}."
         )
+        + behind_text(d4)
+        + linear_gain_text(r)
     )
     if d4c is not None:
         text += (
@@ -2017,9 +2287,11 @@ def conclusion(r: Results, lim: dict) -> str:
         )
     text += (
         (
-            " Under an emission-limited drive, effort is better spent on the waveform and the amplifier "
-            "operating point than on amplifier-aware precoder optimisation."
-            if within(d32) < 0.5 * min(d4["low"], d4["middle"])
+            f" {scope} D4 gains more than twice as much over D3 after pulse shaping, at the lowest and at the middle "
+            "rate, as D3 gains over D2 at any common rate. Under an emission-limited drive and with given amplifiers, "
+            "effort is better spent on the waveform and the amplifier operating point than on amplifier-aware "
+            "precoder optimisation."
+            if all(waveform_pays(r, c) for c in limited)
             else ""
         )
         + " The study is numerical, uses one memoryless "

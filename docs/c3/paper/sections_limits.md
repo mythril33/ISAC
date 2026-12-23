@@ -4,10 +4,11 @@ The findings hold inside the following model, and each item could change them.
 
 - *Design level.* D2, D3 and D4 are designed at one sample per symbol. Leakage ratio and mask enter as a
   per-element drive cap derived from a single-element signal; on the array signal they are measured, not
-  constrained. SINDR target and error-vector magnitude are enforced as measured on the pulse-shaped signal,
+  constrained, and a reading can fall short of a rule (Section 5 gives by how much). SINDR target and error-vector magnitude are enforced as measured on the pulse-shaped signal,
   through settings of the symbol-rate design that are adjusted per point with a limited number of designs; two
   designs at one target are therefore equal in SINDR to within the {{cal_window_db}} dB window of that calibration
-  at best, and can exceed the target by more where the calibration ends outside it. Where D4 has to lower its
+  at best, and a design can exceed its target by much more where the SINDR aim no longer sets it, as D2 does at
+  low targets under the error-vector magnitude rule. Where D4 has to lower its
   amplitude, it is resolved to {{amplitude_step_db}} dB of output power. Only D2c is searched at waveform level. A
   constant-envelope design made at waveform level could do better than D4 as evaluated here.
 - *Emission rules.* The limits are those of TS 38.108 for the LEO class: a leakage ratio of 24 dB, specified for

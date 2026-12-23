@@ -199,6 +199,35 @@ def cause_notes(a: dict) -> str:
     return text
 
 
+def behind_notes(gap: dict) -> str:
+    """The sentences of :func:`c3_paper.behind_text`."""
+    text, low, middle = "", gap["low"], gap["middle"]
+    if min(low, middle) < -0.005 <= max(low, middle):
+        text += (
+            f" En düşük ortak hızda D4, D3'ten {t(abs(low))} dB daha {'fazla' if low >= 0 else 'az'} "
+            "aydınlatma veriyor."
+        )
+    if gap["min"] < min(low, middle, 0.0) - 0.005:
+        text += f" Ortak aralığın bir yerinde D4, D3'ün {up(-gap['min'])} dB altında."
+    return text
+
+
+def linear_gain_notes(r: cp.Results) -> str:
+    """The sentence of :func:`c3_paper.linear_gain_text`."""
+    most = cp.within(r.need(cp.MAIN, "D3 - D2"))
+    parts = [
+        f"{tr_case(c)}: {_pair(g)}"
+        for c in r.cases(cp.KU, "D3 - D2")
+        if cp.within(g := r.need(c, "D3 - D2")) > most + 0.005
+    ]
+    if not parts:
+        return ""
+    return (
+        " Ku bandında iki tasarım ana durumdakinden daha ayrık; D3 − D2, düşük / orta hız, simge hızı "
+        f"modelinde: {'; '.join(parts)}."
+    )
+
+
 def calibration_notes(r: cp.Results, cases, fronts: bool = True) -> list[str]:
     """At which measured SINDR the designs are compared, and what the calibration leaves open; empty
     without a stored calibration. ``fronts``: the cases are fronts, not targets of the sweep."""
@@ -216,6 +245,19 @@ def calibration_notes(r: cp.Results, cases, fronts: bool = True) -> list[str]:
         text += (
             f". Ayar ölçümünde en küçük SINDR ile hedef arasındaki fark {t(c['below'], 2, True)} ile "
             f"{t(c['above'], 2, True)} dB arasında ({c['n']} nokta{', DC sınırlılar dahil' if c['capped'] else ''}). "
+        )
+        if c["idle"]:
+            text += (
+                f"Pencerenin üstünde kalan noktaların {c['idle']} tanesinde tasarımı artık SINDR nişanı belirlemiyor; "
+                "nişanı düşürmek noktayı hedefe geri getirmez"
+            )
+            if c["idle_d2"]:
+                text += (
+                    f" (EVM kuralının bağladığı D2 noktası: {c['idle_d2']}; D2'nin hatasını yalnızca daha büyük geri "
+                    "çekilme ya da pay düşürür)"
+                )
+            text += ". "
+        text += (
             "Aynı hedefteki bir karşılaştırmada pencere içindeki bir SINDR farkının yol açacağı aydınlatma farkı "
             "ayırt edilemez"
         )
@@ -231,9 +273,21 @@ def calibration_notes(r: cp.Results, cases, fronts: bool = True) -> list[str]:
             )
         if worth["evm"] is not None:
             text += (
-                f" EVM kuralının bağladığı yerde ayarlama kuralın en çok %{100 * study.EVM_CLOSE:g} altında "
+                f" EVM sınırının saklanan tasarımı belirlediği yerde ayarlama kuralın en çok %{100 * study.EVM_CLOSE:g} altında "
                 f"bitebilir; bunun karşılığı bu cephelerde en çok {up(worth['evm'])} dB aydınlatmadır ve tasarımlar "
                 "arasında bu büyüklükteki farklar ayırt edilemez."
+            )
+        if c["far"]:
+            text += (
+                f" {c['n']} noktanın {len(c['far'])} tanesinde EVM kuralı bağlıyor, ama saklanan tasarım kuralın "
+                f"%{100 * study.EVM_CLOSE:g}'ten fazla altında: ya sınır o tasarımı belirlemiyor ya da tasarım bütçesi "
+                "bitti (hedef, parantezde ölçülen değer): "
+                + "; ".join(
+                    f"{tr_case(case)}, {tr_design(name)}: "
+                    + ", ".join(f"{t(g)} dB (%{t(100 * v, 1)})" for g, v in points)
+                    for (case, name), points in cp.by_front(c["far"]).items()
+                )
+                + "."
             )
         text += f" Nokta başına tasarım sayısı: {rng((n[0], n[-1]), 0)}."
         if c["block"] is not None:
@@ -309,6 +363,7 @@ def _summary_text(r: cp.Results, lowmid: float, n: int) -> str:
         f"yaklaşık {t(abs(d4s['middle']), 1)} dB daha {more} aydınlatma veriyor. Darbe biçimlendirilmiş iki "
         f"sinyalin izinli ortalama çıkış güçleri arasındaki oran {rng(r.power(m)['shaped']['ratio_db'])} dB."
         + ("" if why["follows"] else f" {cause_notes(why)}.")
+        + behind_notes(d4s)
     )
     if d4c is not None:
         text += (
@@ -522,7 +577,13 @@ def _clipping_notes(r: cp.Results) -> list[str]:
     out = ["### B4. Kırpma ve süzme eklenmiş doğrusal tasarım (D2c)", ""]
     d2c, d4c = r.gap(m, "D2c - D3, shaped"), r.gap(m, "D4 - D2c, shaped")
     if d2c is None or d4c is None:
-        return [*out, "- D2c saklanan sonuçlarda yok.", ""]
+        n = r.d2c(m)["n"]
+        line = (
+            f"- Ana durumda saklanan {n} D2c noktası var; ortak bir hız aralığında karşılaştırmaya yetmiyor."
+            if n
+            else "- Ana durumda D2c noktası yok."
+        )
+        return [*out, line, ""]
     cases = r.cases(cp.LIMITED, "D4 - D2c, shaped")
     out += [
         f"- Ana durumda D2c − D3 (dalga biçimi düzeyinde): {three(d2c, True)}.",
@@ -565,11 +626,7 @@ def _clipping_notes(r: cp.Results) -> list[str]:
         for k in ("n_hardest", "n_margin_high", "n_margin_low", "n_drive_edge")
     )
     missed = sum(x["n_sindr_missed"] for x in facts)
-    others = [
-        f"{n} tanesi {name}"
-        for key, name in (("n_mask_missed", "yayın maskesini"), ("n_evm_missed", "EVM kuralını"))
-        if (n := sum(x.get(key, 0) for x in facts))
-    ]
+    masked, over = (sum(x.get(k, 0) for x in facts) for k in ("n_mask_missed", "n_evm_missed"))
     v = cp.d2c_validation(facts)
     warn = []
     if hard or high:
@@ -606,12 +663,15 @@ def _clipping_notes(r: cp.Results) -> list[str]:
             "ölçülüp raporlanır."
         )
     text += (
-        f" Raporlama bloğunda {total} noktadan {leaky} tanesi sızıntı sınırını "
-        f"{t(cp.ACLR_TOL_DB, 1)} dB'den fazla kaçırıyor, {''.join(x + ', ' for x in others)}{missed} tanesi SINDR hedefini kaçırıyor."
+        f" Raporlama bloğunda {total} noktadan {leaky} tanesi sızıntı oranı kuralının altında okunuyor"
+        + (f", {masked} tanesi yayın maskesinin altında okunuyor" if masked else "")
+        + (
+            f", {over} tanesi EVM kuralını kısa blok için tanınan paydan fazla kaçırıyor"
+            if over
+            else ""
+        )
+        + f", {missed} tanesi SINDR hedefini kaçırıyor. Eksiklerin büyüklüğü ve bedeli Bölüm 4'te."
     )
-    d4 = r.summary.get("leakage", {}).get("designs", {}).get("D4")
-    if d4 and d4["missed"]:
-        text += f" D4'te de {d4['points']} noktadan {d4['missed']} tanesi sızıntı sınırını o kadar kaçırıyor."
     warn.append(text)
     warn.append(
         "Karşılaştırma hedefte değil, ulaşılan hızdadır: SINDR hedefini kaçıran nokta ulaştığı hızda çizilir."
@@ -625,8 +685,9 @@ def _clipping_notes(r: cp.Results) -> list[str]:
     out += [
         "- Uyarılar. " + " ".join(f"({i}) {w}" for i, w in enumerate(warn, 1)),
         "- Bakılacak yer: `RESULTS.md`, D2c için seçilen çalışma noktaları ve arama sağlığı tabloları; "
-        f"`fig_fronts_shaped.png` (içi boş işaret: SINDR hedefini ya da EVM kuralını kaçıran, ya da sızıntı "
-        f"oranını {t(cp.ACLR_TOL_DB, 1)} dB'den fazla kaçıran nokta).",
+        "`fig_fronts_shaped.png` (içi boş işaret: SINDR hedefini ya da EVM kuralını kaçıran, sızıntı oranı ya "
+        "da yayın maskesi kuralının ne kadar az olursa olsun altında okunan, ya da bir kural için ölçülmüş "
+        "değeri olmayan nokta).",
         "",
     ]
     return out
@@ -852,6 +913,7 @@ def _answers(r: cp.Results, cases: list, lowmid: float) -> list[str]:
     )
     if free:
         one += f" Yayın sınırı yokken D3 en çok {up(max(free))} dB kazandırıyor."
+    one += linear_gain_notes(r)
     ahead = _ahead(r, cases)
     two = (
         "aynı donanımda ve aynı yayın sınırında, hesaplanan durumlarda "
@@ -874,6 +936,68 @@ def _answers(r: cp.Results, cases: list, lowmid: float) -> list[str]:
         f"- **Soru 2** (sabit zarf doğrusal tasarımdan iyi mi?): {two}",
         "",
     ]
+
+
+RULE_READ = {"aclr": "sızıntı oranı", "mask": "yayın maskesi"}
+
+
+def small(x: float) -> str:
+    """A positive number of dB; "0,01'den az" where two decimals would print zero."""
+    return t(x) if x >= 0.005 else "0,01'den az"
+
+
+def emission_notes(r: cp.Results) -> list[str]:
+    """How far the stored designs read short of leakage ratio and mask, and what that is worth."""
+    read = cp.readings(r)
+    if not read:
+        return []
+    points, short, unread, unranked = (
+        sum(e[k] for e in read.values()) for k in ("points", "short", "not_measured", "not_ranked")
+    )
+    tie, cost = max(e["tie_db"] for e in read.values()), cp.largest_cost(read.values())
+    text = (
+        "- Yayın kurallarına göre okumalar: sürüş sınırları uzun deneme sinyallerinin sızıntı oranını ve maskeyi "
+        "tutmasını sağlar; saklanan tasarımlar ise kısa olan raporlama bloğunda okunur ve okuma düzeltilmez. "
+        f"DC sınırı olmayan {points} tasarımın {short} tanesi bu iki kuraldan birinin altında okunuyor."
+    )
+    if short:
+        text += (
+            " Bedel, aynı ailenin deneme sinyalinde, eksiği kazanana kadar sürüşü düşürmenin yaklaşık çıkış gücü "
+            "kaybıdır. "
+        )
+        if cost is not None and cost < tie:
+            text += (
+                f"Bedellerin hepsi {t(tie, 1)} dB'nin altında; tespit raporunun iki tasarımı sıralamak için "
+                "aradığı en küçük fark budur."
+            )
+        else:
+            n = sum(
+                e["largest_cost_db"] is None or e["largest_cost_db"] >= tie for e in read.values()
+            )
+            text += (
+                f"{len(read)} durumun {n} tanesinde bir bedel, tespit raporunun iki tasarımı sıralamak için aradığı "
+                f"en küçük fark olan {t(tie, 1)} dB'ye ulaşıyor ya da kestirimin dışında kalıyor."
+            )
+    if unread:
+        text += f" {unread} tasarımda bir kural için ölçülmüş değer yok."
+    if unranked:
+        text += (
+            f" Tespit raporu {unranked} tasarımı böyle bir bedel, eksik değer ya da kuralın üstündeki EVM yüzünden "
+            "sıralamaya almıyor."
+        )
+    out = [text]
+    for case, e in read.items():
+        line = f"  - {tr_case(case)}: {e['points']} tasarımın {e['short']} tanesi"
+        if e["short"]:
+            design, rule, target = e["largest_shortfall_at"]
+            cost = e["largest_cost_db"]
+            line += (
+                f"; en büyük eksik {small(e['largest_shortfall_db'])} dB ({design}, {RULE_READ[rule]}, hedef "
+                f"{t(target)} dB), en büyük bedel "
+                + ("kestirimin dışında" if cost is None else f"{small(cost)} dB çıkış gücü")
+            )
+        out.append(line + ".")
+    return out
 
 
 def _trust(r: cp.Results) -> list[str]:
@@ -919,6 +1043,7 @@ def _trust(r: cp.Results) -> list[str]:
             f"tasarımın iki çalışma noktası arasında zaman paylaşımı en çok "
             f"{up(max(g['gain_db'] for g in judged))} dB kazandırıyor."
         )
+    out += emission_notes(r)
     td = [v["model_vs_time_domain_sindr_db"] for v in s.get("robustness", {}).values()]
     if td:
         out.append(

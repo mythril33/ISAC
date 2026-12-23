@@ -198,12 +198,12 @@ def test_the_power_ratio_is_the_reason_only_where_the_numbers_agree_and_the_rule
     assert "dB altında; oran tek başına" in notes.notes(r, lim)
     # just inside and just outside the stated tolerance
     for shift, follows in ((-0.01, True), (0.01, False)):
-        gap |= {"low": ratio[0], "middle": ratio[0] + paper.POWER_TOL_DB + shift}
+        gap |= {"low": ratio[0], "middle": ratio[0] + 0.2 + shift}
         r.power(paper.MAIN)["shaped"]["ratio_db"] = [ratio[0], ratio[0]]
         assert paper.advantage(r)["follows"] is follows
 
 
-@pytest.mark.parametrize("how", [{}, {"binding": 0, "stopped": [1.0]}])
+@pytest.mark.parametrize("how", [{}, {"binding": 0, "stopped": [-10.0]}])
 def test_a_binding_rule_forbids_the_simple_reason(stored, how):
     r, lim = copy.deepcopy(stored)
     bind(r, [paper.MAIN], **how)
@@ -220,6 +220,8 @@ def test_a_binding_rule_forbids_the_simple_reason(stored, how):
     assert "practical question behind Q2" not in paper.discussion(r, lim)
     turkish = notes.notes(r, lim)
     assert "belirleyici olan" not in turkish and turkish.count("net bir etkisi görünmüyor") == 2
+    own = "D3: kuralı tutan tasarım bulunmayan 1 hedef" if how else "D3: 5 noktanın 2 tanesinde"
+    assert turkish.count(own) >= 2
     r, lim = copy.deepcopy(stored)
     bind(r, [paper.MAIN], designs=("D2",))  # the rule binds for neither of the two compared
     for part, claim in zip(PARTS, SOLE_CAUSE, strict=True):
@@ -295,6 +297,78 @@ def test_the_sign_of_the_advantage_follows_the_data(stored):
     assert "0.3 dB less than the amplifier-aware" in paper.abstract(r, lim)
     assert "0.3 dB less than the amplifier-aware" in paper.conclusion(r, lim)
     assert "0,3 dB daha az" in notes.notes(r, lim)
+
+
+@pytest.mark.parametrize("shift", [1.0, -1.0])
+def test_a_rule_without_counts_can_explain_a_deviation_of_either_sign(stored, shift):
+    r, _ = copy.deepcopy(stored)
+    bind(r, [paper.MAIN], binding=None)
+    ratio = r.power(paper.MAIN)["shaped"]["ratio_db"][0]
+    r.gaps[paper.MAIN]["D4 - D3, shaped"] |= {"low": ratio + shift, "middle": ratio + shift}
+    assert paper.causes(paper.advantage(r)) == (["unknown"], [])
+
+
+@pytest.mark.parametrize("position, near", [(0, True), (-1, False)])
+@pytest.mark.parametrize("design, how", [("D3", "binds"), ("D3", "stops"), ("D4", "lowered")])
+def test_only_points_that_set_the_quoted_rates_count_as_a_cause(
+    stored, position, near, design, how
+):
+    """The low and middle rates are quoted; a point above them cannot act on these values."""
+    r, _ = copy.deepcopy(stored)
+    points = [p for p in r.front[paper.MAIN]["points"] if p["designs"][design].get("feasible")]
+    p = points[position]
+    if how == "lowered":
+        p["designs"][design]["amplitude_factor"] = 0.9
+    else:
+        stopped = [p["gamma_db"]] if how == "stops" else []
+        bind(r, [paper.MAIN], designs=(design,), binding=int(how == "binds"), stopped=stopped)
+        if how == "binds":
+            p["designs"][design]["evm"] = {"rule": RULE, "binding": True}
+        r.summary["evm_rule"][paper.MAIN]["D4"]["stopped"] = []
+    why = paper.advantage(r)
+    assert bool(why["rule"] or why["lowered"]) is near and why["follows"] is not near
+    assert not why["unknown"]
+
+
+def test_the_last_point_that_counts_is_the_first_one_past_the_rate(stored):
+    r, _ = stored
+    points = sorted(
+        (rec["shaped"]["min_rate"], p["gamma_db"])
+        for p in r.front[paper.MAIN]["points"]
+        if (rec := p["designs"]["D3"]).get("feasible")
+    )
+    (a, _), (b, target) = points[1:3]
+    assert paper.last_target(r, "D3", 0.5 * (a + b)) == target == paper.last_target(r, "D3", b)
+    assert paper.last_target(r, "D3", points[-1][0] + 0.1) == float("inf")
+
+
+def test_counts_of_the_rule_are_summed_over_cases(stored):
+    r, _ = copy.deepcopy(stored)
+    cases = [paper.MAIN, "s8_nadir_p3_k4"]
+    bind(r, cases, stopped=[1.0])
+    counts = paper.evm_counts(r, cases)
+    assert counts["D2"] == {"found": 10, "binding": 4, "stopped": 2}
+
+
+def test_abstract_and_conclusion_say_where_d4_falls_below_d3(stored):
+    r, lim = copy.deepcopy(stored)
+    low = "At the lowest common rate the constant envelope gives"
+    some = "At some common rate the constant envelope gives"
+    gap = r.gaps[paper.MAIN]["D4 - D3, shaped"]
+    for values, expected, own in (
+        ((1.0, 1.5, 0.9), "", ""),
+        ((-0.27, 1.0, -0.27), f"{low} 0.27 dB less", "D3'ten 0,27 dB daha az"),
+        ((0.3, -0.2, -0.2), f"{low} 0.30 dB more", "D3'ten 0,30 dB daha fazla"),
+        ((0.3, 1.0, -0.4), f"{some} 0.40 dB less", "D3'ün 0,40 dB altında"),
+        ((-0.2, -0.3, -0.3), "", ""),
+    ):
+        gap |= dict(zip(("low", "middle", "min"), values, strict=True))
+        turkish = notes._summary_text(r, 0.1, 8)
+        assert ("En düşük ortak hızda" in turkish or "Ortak aralığın bir" in turkish) is bool(own)
+        assert own in turkish
+        for part in (paper.abstract, paper.conclusion):
+            text = part(r, lim)
+            assert (low in text or some in text) is bool(expected) and expected in text
 
 
 # ----------------------------------------------------------------------- reservations on the bounds
@@ -389,6 +463,289 @@ def test_the_sweep_names_targets_that_no_design_reaches(stored):
     assert f"{r.sweep['aclr_db'][-1]:g} dB" in line and "hedefi tutmadı" in line
 
 
+def test_every_mark_in_the_sweep_is_explained_only_if_it_is_there(stored):
+    r, _ = copy.deepcopy(stored)
+    row = r.summary["limits_cells"][f"D2@{max(r.sweep['gamma_db']):g}"]
+    row[:] = ["-1.00"] * len(row)
+    for other in r.summary["limits_cells"].values():
+        other[:] = ["-1.00"] * len(other)
+    for mark, words, own in (
+        (paper.NOT_FOUND, "At the entries marked n.f. the search found no point", "nokta bulamadı"),
+        (paper.NOT_ALLOWED, "At the entries marked EVM no design was found", "EVM kuralını tutan"),
+        (paper.NOT_REACHED, "At the entries marked SINDR designs were made", "hedefi tutmadı"),
+    ):
+        for value in ("-1.00", mark):
+            row[-1] = value
+            assert (words in "\n".join(paper._limit_text(r))) is (value == mark)
+            line = [x for x in notes._limit_notes(r) if x.startswith("- D2: ")]
+            assert (own in "".join(line)) is (value == mark)
+        row[-1] = "-1.00"
+
+
+def test_a_growing_advantage_is_stated_only_if_it_grows_at_every_step(stored):
+    r, _ = copy.deepcopy(stored)
+    g = max(r.sweep["gamma_db"])
+    n = len(r.sweep["aclr_db"])
+    d3, d4 = (r.summary["limits"][f"{d}@{g:g}"] for d in ("D3", "D4"))
+    d3[:] = [0.0] * n
+    for gains, grows in ((range(n), True), ([*range(n - 1), n - 2], False)):
+        d4[:] = map(float, gains)
+        assert ("It grows as the limit tightens" in "\n".join(paper._limit_text(r))) is grows
+        assert ("Sınır sıkılaştıkça" in "\n".join(notes._limit_notes(r))) is grows
+
+
+@pytest.mark.parametrize(
+    "low, coincide, heading", [(0.04, True, True), (0.06, False, True), (0.12, False, False)]
+)
+def test_d3_and_d2_coincide_only_below_the_threshold(stored, low, coincide, heading):
+    r, lim = copy.deepcopy(stored)
+    for c in r.cases(paper.LIMITED, "D3 - D2"):
+        r.gaps[c]["D3 - D2"] |= {"low": 0.0, "middle": 0.0}
+    r.gaps["s8_nadir_p3_k4"]["D3 - D2"]["low"] = low  # one case is enough
+    text = "\n".join(paper._linear_text(r, lim))
+    assert ("coincide at low and middle rates" in text) is coincide
+    assert ("differs from the distortion-unaware baseline D2 also at low" in text) is not coincide
+    turkish = notes.notes(r, lim)
+    assert ("düşük ve orta hızlarda kazandırmıyor" in turkish) is coincide
+    assert ("neredeyse hiçbir şey kaybetmiyor" in turkish) is coincide
+    text = paper.discussion(r, lim)
+    assert ("not the precoder, is the binding constraint" in text) is heading
+    assert ("*What the amplifier model inside the optimisation adds.*" in text) is not heading
+
+
+def test_d4_above_d3_everywhere_is_said_only_if_it_holds_in_every_case(stored):
+    r, _ = copy.deepcopy(stored)
+    words = "lies above D3 at every common rate"
+    for lowest in (0.01, -0.01):
+        r.gaps["s8_nadir_p3_k4"]["D4 - D3"]["min"] = lowest
+        text = "\n".join(paper._envelope_text(r))
+        assert (words in text) is (lowest > 0)
+        assert ("does not lie above D3 everywhere" in text) is (lowest < 0)
+
+
+def test_the_shaped_value_equals_the_power_ratio_only_if_it_is_close(stored):
+    r, _ = copy.deepcopy(stored)
+    ratio = sum(r.power(paper.MAIN)["shaped"]["ratio_db"]) / 2
+    for shift in (0.09, 0.11, -0.11):
+        r.gaps[paper.MAIN]["D4 - D3, shaped"]["low"] = ratio + shift
+        text = "\n".join(paper._envelope_text(r))
+        assert ("At low rates this equals the ratio" in text) is (abs(shift) < 0.1)
+
+
+def test_the_symbol_rate_value_follows_from_the_limits_only_if_nothing_else_acts(stored):
+    words = "so this value follows from the two power limits and not from the precoders"
+    near = "The value at the lowest rate is within"
+
+    def text(r):
+        return "\n".join(paper._envelope_text(r))
+
+    r, _ = copy.deepcopy(stored)
+    design = r.power(paper.MAIN)["symbol"]["ratio_db"]
+    for shift in (0.06, 0.04):
+        r.gaps[paper.MAIN]["D4 - D3"]["low"] = design + shift
+        assert (words in text(r)) is (near in text(r)) is (shift < 0.05)
+    for binding in (2, None):
+        other = copy.deepcopy(r)
+        bind(other, [paper.MAIN], designs=("D4",), binding=binding)
+        assert near in text(other) and words not in text(other)
+    r.front[paper.MAIN]["points"][0]["designs"]["D4"]["amplitude_factor"] = 0.9
+    assert near in text(r) and words not in text(r)
+
+
+def test_the_two_estimates_with_resized_amplifiers_are_described_as_they_are(stored):
+    r, _ = copy.deepcopy(stored)
+    a = r.gaps[paper.MAIN]["D4 - D3 per unit DC power, shaped"]
+    b = r.gaps[paper.MAIN]["D4 - D3 resized, noise-limited, shaped"]
+    for low, middle, apart, ahead in (
+        ((1.0, 1.1), (1.0, 1.5), True, True),
+        ((1.0, 1.5), (1.0, 1.1), False, True),
+        ((-0.1, 0.1), (1.0, 1.5), True, False),
+    ):
+        a |= {"low": low[0], "middle": middle[0]}
+        b |= {"low": low[1], "middle": middle[1]}
+        text, own = "\n".join(paper._dc_text(r)), "\n".join(notes._dc_notes(r))
+        assert ("They move apart as the rate grows" in text) is apart
+        assert ("Hız arttıkça ikisi ayrışıyor" in own) is apart
+        assert ("in favour of the constant envelope" in text) is ahead
+
+
+def test_the_ku_section_gives_sign_and_gain_of_its_own_case(ruled):
+    r, lim = copy.deepcopy(ruled)
+    ku = r.gaps["k8_vsat_p2_k4"]
+    for middle, word in ((0.3, "above"), (-0.3, "below"), (0.0, "level with")):
+        ku["D4 - D3, shaped"]["middle"] = middle
+        assert f"D4 is {word} D3 in the case" in "\n".join(paper._ku_text(r))
+    ku["D3 - D2"] |= {"low": 1.2, "middle": 1.07}
+    assert "D3 − D2 is +1.20 dB at the lowest common rate and +1.07 dB in" in "\n".join(
+        paper._ku_text(r)
+    )
+    # outside this section only where the two differ by more than in the main case
+    most = paper.within(r.need(paper.MAIN, "D3 - D2"))
+    for largest in (most + 0.5, most):
+        ku["D3 - D2"] |= {"max": largest, "min": 0.0}
+        for part in (paper.discussion, paper.conclusion):
+            assert ("In Ku band the amplifier-aware" in part(r, lim)) is (largest > most)
+        assert ("Ku bandında iki tasarım" in notes.notes(r, lim)) is (largest > most)
+
+
+@pytest.mark.parametrize("case", [paper.MAIN, "s8_nadir_p3_k4", "k8_vsat_p2_k4", "obo"])
+def test_the_recommendation_needs_every_emission_limited_case(stored, case):
+    r, lim = copy.deepcopy(stored)
+    case = paper.SENSITIVITY[0] if case == "obo" else case
+    if case not in r.gaps:
+        r.gaps[case] = copy.deepcopy(r.gaps[paper.MAIN])
+    words = "effort is better spent on the waveform"
+    cases = r.cases(paper.LIMITED + paper.KU + paper.SENSITIVITY, "D3 - D2")
+    for c in cases:
+        r.gaps[c]["D3 - D2"] |= {"min": 0.0, "max": 0.1}
+        r.gaps[c]["D4 - D3, shaped"] |= {"low": 2.0, "middle": 2.0}
+    for key, gain, holds in (("low", 0.21, True), ("low", 0.19, False), ("middle", 0.19, False)):
+        r.gaps[case]["D4 - D3, shaped"] |= {"low": 2.0, "middle": 2.0} | {key: gain}
+        text = paper.conclusion(r, lim)
+        assert (words in text) is holds
+        assert (f"In all {len(cases)} emission-limited cases computed" in text) is holds
+        named = ("those in Ku band included" in text, "another saturation power incl" in text)
+        assert named == (holds and case in paper.KU, holds and case in paper.SENSITIVITY)
+
+
+def test_variants_and_budgets_are_those_that_are_stored(stored, ruled):
+    text = "\n".join(paper._checks_text(stored[0]))
+    full = (
+        "a sharper amplifier (Rapp $s = 3$, soft limiter), two or seven users, a 16 × 16 array, a "
+    )
+    assert full + "cell at 45° and fixed terminals. " in text and "over the 8 emission-" in text
+    r, lim = copy.deepcopy(ruled)  # the main case alone
+    text = "\n".join(paper._checks_text(r))
+    assert "include the variants" not in text and "in the one emission-limited case. " in text
+    assert "Variants change" not in "\n".join(paper._scenario_text(r, lim))
+    assert "at symbol rate for one link budget." in "\n".join(paper._linear_text(r, lim))
+    assert "for three link budgets." in "\n".join(paper._linear_text(*stored))
+    r.gaps["s8_nadir_p2_k7"] = copy.deepcopy(r.gaps[paper.MAIN])
+    r.front["s8_nadir_p2_k7"] = r.front[paper.MAIN]
+    assert "include the variants: seven users. " in "\n".join(paper._checks_text(r))
+    assert "Variants change the number of users. " in "\n".join(paper._scenario_text(r, lim))
+
+
+# ------------------------------------------------------------------------- the clipping baseline
+
+
+def test_stored_clipping_points_without_a_common_range_are_not_called_absent(stored):
+    r, _ = copy.deepcopy(stored)
+    del r.gaps[paper.MAIN]["D2c - D3, shaped"]
+    n = r.d2c(paper.MAIN)["n"]
+    text, own = "\n".join(paper._clipping_text(r)), "\n".join(notes._clipping_notes(r))
+    assert f"hold {n} points of" in text and "has no point" not in text
+    assert f"saklanan {n} D2c noktası var" in own
+    r.summary["d2c"][paper.MAIN] = {"n": 0}
+    text, own = "\n".join(paper._clipping_text(r)), "\n".join(notes._clipping_notes(r))
+    assert "D2c has no point in the main case" in text and "D2c noktası yok" in own
+
+
+def test_a_share_of_the_advantage_needs_an_advantage(stored):
+    r, _ = copy.deepcopy(stored)
+    words = "of the advantage of D4"
+    assert words in "\n".join(paper._clipping_text(r))
+    for d4, d2c in ((-1.0, -0.5), (0.0, 0.5), (1.0, -0.5)):
+        other = copy.deepcopy(r)
+        other.gaps[paper.MAIN]["D4 - D3, shaped"]["middle"] = d4
+        other.gaps[paper.MAIN]["D2c - D3, shaped"]["middle"] = d2c
+        assert words not in "\n".join(paper._clipping_text(other))
+
+
+def test_d2c_readings_short_of_a_rule_are_counted_with_their_cost(stored):
+    r, _ = copy.deepcopy(stored)
+    cases = r.cases(paper.LIMITED, "D4 - D2c, shaped")
+    for c in cases:
+        r.summary["d2c"][c] |= {"n_leaky": 0, "n_mask_missed": 0, "n_evm_missed": 0}
+    text = "\n".join(paper._clipping_text(r))
+    assert "0 of the" in text and "of the emission mask" not in text and "would cost" not in text
+    assert "yayın maskesinin altında" not in "\n".join(notes._clipping_notes(r))
+    r.summary["d2c"][cases[0]] |= {"n_leaky": 2, "n_mask_missed": 3, "n_evm_missed": 1}
+    for i, c in enumerate(cases):
+        r.summary["emission_readings"][c]["designs"]["D2c"]["largest_cost_db"] = 0.1 + 0.1 * i
+    text = "\n".join(paper._clipping_text(r))
+    assert (
+        "points read short of the leakage ratio, 3 of the emission mask, 1 miss the error" in text
+    )
+    assert f"would cost at most 0.{len(cases)}0 dB of output power" in text
+    own = "\n".join(notes._clipping_notes(r))
+    assert "noktadan 2 tanesi sızıntı oranı kuralının altında" in own
+    assert "3 tanesi yayın maskesinin altında" in own and "1 tanesi EVM kuralını kısa" in own
+    r.summary["emission_readings"][cases[0]]["designs"]["D2c"]["largest_cost_db"] = None
+    assert "more output power than the estimate covers" in "\n".join(paper._clipping_text(r))
+
+
+# --------------------------------------------------------- readings against leakage ratio and mask
+
+
+def reading(points=5, short=0, shortfall=0.0, at=None, cost=0.0, unread=0, unranked=0):
+    e = {"points": points, "short": short, "largest_shortfall_db": shortfall}
+    e |= {"largest_shortfall_at": at, "largest_cost_db": cost, "not_measured": unread}
+    return e | {"evm_above": 0, "not_ranked": unranked, "tie_db": 0.5, "designs": {}}
+
+
+def test_texts_give_the_emission_readings_of_the_report(ruled):
+    r, _ = ruled
+    stored = r.summary["emission_readings"]
+    assert set(stored) == set(r.front) and any(e["short"] for e in stored.values())
+    table = "\n".join(paper.emission_text(r)).splitlines()
+    own = notes.emission_notes(r)
+    for case, e in stored.items():
+        line = next(x for x in table if x.startswith(f"| {paper.CASE_TEXT[case]} |"))
+        assert f"| {e['points']} | {e['short']} |" in line
+        turkish = next(x for x in own if x.startswith(f"  - {notes.tr_case(case)}: "))
+        assert f"{e['points']} tasarımın {e['short']} tanesi" in turkish
+        if e["short"]:
+            design, rule, target = e["largest_shortfall_at"]
+            assert f"| {paper.small(e['largest_shortfall_db'])} | {design}, " in line
+            assert f"{paper.SPECTRAL[rule]}, target {paper.f(target)} dB" in line
+            assert line.endswith(f"| {paper.small(e['largest_cost_db'])} |")
+            assert (
+                f"en büyük eksik {notes.small(e['largest_shortfall_db'])} dB ({design}" in turkish
+            )
+            assert f"en büyük bedel {notes.small(e['largest_cost_db'])} dB" in turkish
+    n, short = (sum(e[k] for e in stored.values()) for k in ("points", "short"))
+    assert f"{short} of the {n} designs without a DC cap" in "\n".join(paper._checks_text(r))
+    assert f"{n} tasarımın {short} tanesi" in own[0]
+    assert own[0] in notes._trust(r)
+
+
+def test_what_a_shortfall_is_worth_is_said_as_it_is(stored):
+    r, _ = copy.deepcopy(stored)
+    main, ku = paper.MAIN, "k8_vsat_p2_k4"
+
+    def texts(**kwargs):
+        r.summary["emission_readings"] = {ku: reading(**kwargs), main: reading()}
+        return "\n".join(paper.emission_text(r)), "\n".join(notes.emission_notes(r))
+
+    english, turkish = texts()
+    assert "None of the 10 designs" in english and "ranks two designs" not in english
+    assert "10 tasarımın 0 tanesi" in turkish and "Bedel" not in turkish
+    assert english.index(paper.CASE_TEXT[main]) < english.index(paper.CASE_TEXT[ku])
+    at = {"short": 2, "shortfall": 0.35, "at": ["D4", "mask", 4.4]}
+    for cost, below in ((0.49, True), (0.5, False), (None, False)):
+        english, turkish = texts(**at, cost=cost)
+        assert "2 of the 10 designs" in english
+        assert ("Every such cost is below 0.5 dB" in english) is below
+        assert ("In 1 of the 2 cases such a cost reaches 0.5 dB" in english) is not below
+        assert ("Bedellerin hepsi 0,5 dB'nin altında" in turkish) is below
+        assert ("2 durumun 1 tanesinde bir bedel" in turkish) is not below
+        assert ("beyond the estimate |" in english) is (cost is None)
+        assert ("en büyük bedel kestirimin dışında" in turkish) is (cost is None)
+    assert "0.35 | D4, emission mask, target 4.40 dB" in english
+    english, turkish = texts(short=1, shortfall=0.001, at=["D4", "aclr", 1.0], cost=0.001)
+    assert "| less than 0.01 | D4, leakage ratio" in english and "0,01'den az dB" in turkish
+    for key, words, own in (
+        ("unread", "For 1 of the 10 designs a value is missing", "1 tasarımda bir kural için"),
+        ("unranked", "leaves 1 of the 10 designs out of its", "raporu 1 tasarımı böyle"),
+    ):
+        for n in (0, 1):
+            english, turkish = texts(**at, cost=0.1, **{key: n})
+            assert (words in english) is (own in turkish) is bool(n)
+    r.summary["emission_readings"] = {}
+    assert paper.emission_text(r) == [] and notes.emission_notes(r) == []
+
+
 def test_the_largest_difference_is_put_at_the_end_only_if_it_is_there(stored):
     r, _ = copy.deepcopy(stored)
     gap = r.gaps[paper.MAIN]["D4 - D3"]
@@ -464,6 +821,69 @@ def test_texts_say_at_which_measured_sindr_designs_are_compared(ruled, stored):
     assert "*Calibration of these cases.*" in "\n".join(paper._ku_text(r))
     assert paper.calibration_text(stored[0], paper.LIMITED) == ""
     assert notes.calibration_notes(stored[0], paper.LIMITED) == []
+
+
+def one_point(r, name, index=1):
+    p = r.front[paper.MAIN]["points"][index]
+    return p, p["designs"][name]
+
+
+@pytest.mark.parametrize("over, beyond", [(0.09, False), (0.15, True)])
+def test_a_point_above_the_window_is_counted(ruled, over, beyond):
+    r, _ = copy.deepcopy(ruled)
+    before = paper.calibration_facts(r, [paper.MAIN])["over"]["D3"]
+    p, rec = one_point(r, "D3")
+    rec["calibration"]["sindr_measured_db"] = p["gamma_db"] + over
+    assert paper.calibration_facts(r, [paper.MAIN])["over"]["D3"] == before + beyond
+
+
+def test_why_a_design_exceeds_its_target_is_said_from_the_records(ruled):
+    r, _ = copy.deepcopy(ruled)
+    aim, back_off = "the SINDR aim no longer sets the design", "D2 where the error-vector magnitude"
+    for p in r.front[paper.MAIN]["points"]:
+        for rec in p["designs"].values():
+            if "calibration" in rec:
+                rec["calibration"] |= {"sindr_measured_db": p["gamma_db"] + 0.05, "in_window": True}
+    assert aim not in paper.calibration_text(r, [paper.MAIN])
+    p, rec = one_point(r, "D2", 0)
+    rec["calibration"]["sindr_measured_db"] = p["gamma_db"] + 14.0
+    for inside, binding in ((True, True), (True, False), (False, True)):
+        rec["calibration"]["in_window"], rec["evm"]["binding"] = inside, binding
+        text = paper.calibration_text(r, [paper.MAIN])
+        turkish = "\n".join(notes.calibration_notes(r, [paper.MAIN]))
+        assert (f"At 1 of the points above the window {aim}" in text) is inside
+        assert ("SINDR nişanı belirlemiyor" in turkish) is inside
+        assert (f"({back_off} rule binds: 1;" in text) is (inside and binding)
+        assert ("bağladığı D2 noktası: 1;" in turkish) is (inside and binding)
+
+
+def test_points_far_below_a_binding_rule_are_listed(ruled):
+    r, _ = copy.deepcopy(ruled)
+    english, own = "the kept design measures more than 3 % below it", "%3'ten fazla altında"
+    assert english not in paper.calibration_text(r, [paper.MAIN])
+    p, rec = one_point(r, "D4")
+    where = f", D4: {p['gamma_db']:.2f} dB".replace("-", "−")
+    for share, binding in ((0.971, True), (0.965, True), (0.965, False)):
+        rec["evm"] |= {"binding": binding, "calibration_measured": share * RULE}
+        text = paper.calibration_text(r, [paper.MAIN])
+        turkish = "\n".join(notes.calibration_notes(r, [paper.MAIN]))
+        listed = binding and share < 0.97
+        assert (english in text) is (own in turkish) is listed
+        assert (f"{where} (16.9 %)" in text) is listed
+        assert (f"{where} (%16.9)".replace(".", ",") in turkish) is listed
+
+
+def test_the_two_windows_are_quoted_with_their_own_worth(ruled):
+    r, _ = copy.deepcopy(ruled)
+    r.summary["calibration"]["window_worth"] = {
+        paper.MAIN: {"D2": {"sindr": [0.1, 0.21], "evm": [0.1, 0.43]}}
+    }
+    text = paper.calibration_text(r, [paper.MAIN])
+    assert "is not resolved (up to 0.21 dB along" in text
+    assert "Where the limit on the error-vector magnitude acts on the kept design" in text
+    assert "3 % below the rule; this is worth up to 0.43 dB of" in text
+    turkish = "\n".join(notes.calibration_notes(r, [paper.MAIN]))
+    assert "en çok 0,21 dB)" in turkish and "en çok 0,43 dB aydınlatmadır" in turkish
 
 
 def shift_sindr(r, case, value):
@@ -650,11 +1070,12 @@ def test_a_summary_of_an_earlier_report_stops_with_a_message(stored, tmp_path, c
     args = ["--results", str(tmp_path), "--out", str(out)]
     assert script.main(args) == 1 and "run scripts/c3_report.py" in capsys.readouterr().err
     summary = copy.deepcopy(stored[0].summary)
-    del summary["search_health"], summary["checks"]["d3_by_group"]
+    del summary["emission_readings"], summary["checks"]["d3_by_group"]
     (tmp_path / "summary.json").write_text(json.dumps(summary))
     assert script.main(args) == 1
     message = capsys.readouterr().err
     assert "earlier version of scripts/c3_report.py" in message and "d3_by_group" in message
+    assert "emission_readings" in message
     # a run without the main case
     summary = copy.deepcopy(stored[0].summary)
     del summary["gaps"][paper.MAIN]
@@ -683,6 +1104,8 @@ def test_the_design_section_describes_the_calibration(ruled):
         "0.1 dB above the SINDR target, and 3 % below the rule",
         "no admissible design was found within the budget, not that none exists",
         "judged on the calibration measurement",
+        "to within the window only where the SINDR aim still sets the design",
+        "neither met their own model nor came near the measured target",
     ):
         assert words in text
     assert "mutation" not in text and "{{" not in text
