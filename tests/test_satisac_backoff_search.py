@@ -402,6 +402,45 @@ def test_limit_met_below_the_largest_margin_only():
     assert res is None and len(table) <= 5
 
 
+def test_limit_met_in_a_narrow_range_of_margins():
+    """The limit is 0.05 dB above the smallest value: none of the few first margins meets it."""
+    scn, offset = _close_users(), 7.0
+    top = design_with_backoff(scn, None, _start(10.0) + offset)
+    top_db, w = _db(top.value), top.info["w_design"]
+
+    def evm(below):
+        aim = 10 ** ((top_db - below) / 10)
+        res = design_with_backoff(scn, aim, _start(10.0) + offset, w0=w)
+        return evaluate(scn, res.w).evm.max()
+
+    below = np.arange(0.0, 4.01, 0.1)
+    values = np.array([evm(b) for b in below])
+    limit = values.min() * 10 ** (0.052 / 20)
+    probes = (0.0, 0.5, 1.5, 3.0)
+    assert all(evm(b) > limit for b in probes)
+    res, ev, table = _search(scn, top_db - 6.0, 10.0, (offset,), backoff_refine=0, evm_max=limit)
+    assert res is not None and ev.evm.max() <= limit
+    margin = pick(table)["margin_db"]
+    assert min(abs(6.0 - margin - b) for b in probes) > 0.05
+    inside = below[values <= limit]
+    assert inside.min() - 0.1 <= 6.0 - margin <= inside.max() + 0.1
+
+
+def test_limit_that_no_design_misses_changes_no_search():
+    """At the smallest back-off the largest margin misses the SINDR target, not the limit."""
+    scn, offsets = _close_users(), (0.0, 1.0, 2.0)
+    best = max(
+        design_with_backoff(scn, None, _start(10.0) + x, p_drive_max=10.0).value for x in offsets
+    )
+    free, limited = (
+        _search(scn, _db(best) - 4.0, 10.0, offsets, evm_max=evm_max) for evm_max in (None, 1e3)
+    )
+    assert [(r["backoff_db"], r["margin_db"], r["meets_target"]) for r in free[2]] == [
+        (r["backoff_db"], r["margin_db"], r["meets_target"]) for r in limited[2]
+    ]
+    np.testing.assert_array_equal(free[0].w, limited[0].w)
+
+
 def test_earlier_designs_do_not_change_a_search_under_the_limit():
     scn, p_max, evm_max = _scenario(), 10**0.1, 0.12
     offsets = (0.0, 0.75, 1.5, 2.25, 3.0)
