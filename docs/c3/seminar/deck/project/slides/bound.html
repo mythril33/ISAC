@@ -1,0 +1,33 @@
+<section id="bound">
+<div class="head"><p class="eyebrow">MODEL AND METHOD · UPPER BOUND</p><h2>How much could distortion awareness add?</h2></div>
+<div style="position:relative; width:1664px; height:668px"><div class="card" style="position:absolute; left:0; top:0; width:1664px; box-sizing:border-box; gap:12px"><h3>Statement</h3><p style="font-size:30px">If no element may put out more than power P on average, then no scheme reaches more illumination, at the user quality (SINDR) it achieves, than the best ideal-amplifier design with the same per-element limit P.</p></div><p style="position:absolute; left:0px; top:214px; width:900px; margin:0; font-size:24px; line-height:32px; color:#475569; text-align:left; font-weight:400">Illumination at one user-quality target (schematic, not to scale)</p><svg aria-label="Schematic: along an illumination axis, the distortion-unaware design and the distortion-aware design both lie below the upper bound" style="position:absolute; left:0; top:250px" width="900" height="180" viewBox="0 0 900 180"><path d="M20 90 L870 90" stroke="#64748B" stroke-width="4" fill="none"/><path d="M850 78 L876 90 L850 102" stroke="#64748B" stroke-width="4" fill="none"/><rect x="290" y="70" width="390" height="40" fill="#C2410C" opacity="0.16"/><circle cx="290" cy="90" r="16" fill="#64748B"/><circle cx="470" cy="90" r="16" fill="#1D4ED8"/><rect x="672" y="50" width="12" height="80" fill="#C2410C"/></svg><p style="position:absolute; left:190px; top:366px; width:200px; margin:0; font-size:26px; line-height:35px; color:#475569; text-align:center; font-weight:600">D2<br>unaware</p><p style="position:absolute; left:370px; top:366px; width:200px; margin:0; font-size:26px; line-height:35px; color:#1D4ED8; text-align:center; font-weight:600">D3<br>aware</p><p style="position:absolute; left:580px; top:390px; width:200px; margin:0; font-size:26px; line-height:35px; color:#9A3412; text-align:center; font-weight:600">bound D1g</p><p style="position:absolute; left:290px; top:290px; width:390px; margin:0; font-size:24px; line-height:32px; color:#9A3412; text-align:center; font-weight:600">room for aware linear designs</p><div class="card" style="position:absolute; left:960px; top:214px; width:704px; height:200px; box-sizing:border-box; gap:12px"><h3>Why it holds</h3><p>Split the amplifier output into the part carrying the users’ symbols and the rest. The two together form a legal design for ideal amplifiers</p></div><div class="card" style="position:absolute; left:960px; top:436px; width:704px; height:220px; box-sizing:border-box; gap:12px"><h3>What it is not</h3><p>Set to the Gaussian signal’s permitted power, it covers linear Gaussian precoding only. It need not be reachable. It is a tool, not a new theory</p></div></div>
+<div class="foot"><p>Proof sketch in the backup slides</p><p class="num"></p></div>
+<aside>**EN**
+How much, at most, could a design gain by knowing how the amplifier behaves?
+
+The statement: suppose no element may put out more than a power P on average. Then no scheme gets more illumination (power towards the sensing direction), for the user quality it reaches, than the best design with perfect amplifiers and the same limit. This holds in the study’s model: the users’ data streams are uncorrelated, and user quality is the SINDR, wanted signal against interference, distortion and noise.
+
+The drawing on the left is a sketch, not a result. From left to right: D2, which ignores the amplifier; D3, which knows it; and the bound D1g, where P is the power permitted to a Gaussian-like signal. The shaded stretch is the room left. It says “room for aware linear designs”: designs that use Gaussian signals and linear precoding, a weighted mix of the streams. Signals with clipped peaks or constant envelope (fixed strength) may go beyond the line.
+
+Why it holds: split the amplifier output into the part that follows the users’ symbols and the rest. Together they form an allowed plan for perfect amplifiers, with the same user quality and illumination. So the best such design cannot do worse. The steps are in the backup slides.
+
+The bound may not be reachable, and it is a tool, not a new theory.
+
+So far sensing means illumination; next, why that is not yet detection.
+
+- Likely question: Can constant envelope beat the bound? It can beat D1g. D1c covers the constant-envelope design, and only D1, at saturation power, covers every scheme through these amplifiers.
+
+**TR**
+Yükselteci bilen bir tasarım en fazla ne kazandırabilir?
+
+En üstteki ifade şöyle: hiçbir elemanın ortalamada P gücünden fazlasını veremediğini varsayalım. O zaman hiçbir yöntem, ulaştığı kullanıcı kalitesinde, aynı sınıra sahip en iyi kusursuz yükselteçli tasarımdan daha fazla aydınlatma, yani algılama yönüne güç, elde edemez. Bu, çalışmanın modelinde geçerli; orada kullanıcıların veri akışları birbiriyle ilintisiz ve kullanıcı kalitesi SINDR, yani istenen sinyalin girişim, bozulma ve gürültüye oranı.
+
+Soldaki çizim yalnızca bir şema, bir sonuç değil. Soldan sağa: yükselteci yok sayan D2, onu bilen D3 ve üst sınır D1g; burada P, Gauss benzeri bir sinyale izin verilen güç. Taralı aralık geriye kalan pay. Üzerinde “room for aware linear designs”, yani “farkında olan doğrusal tasarımlar için pay” yazıyor. Kastedilen, Gauss sinyali ve doğrusal ön kodlama, yani veri akışlarının ağırlıklı bir karışımını kullanan tasarımlar. Tepeleri kırpılmış ya da sabit zarflı (gücü sabit) sinyaller bu çizginin ötesine geçebilir.
+
+Neden doğru: yükselteç çıkışını kullanıcı sembollerini izleyen kısım ve geri kalan olarak ikiye ayırın. İkisi birlikte, kusursuz yükselteçler için aynı kullanıcı kalitesini ve aynı aydınlatmayı veren geçerli bir plan oluşturuyor. Dolayısıyla en iyi kusursuz yükselteçli tasarım daha kötü olamaz. Adımlar yedek slaytlarda.
+
+Sınıra ulaşmak mümkün olmayabilir; bu yeni bir kuram değil, bir araç.
+
+Buraya kadar algılama, aydınlatma demekti; sırada bunun neden henüz tespit olmadığı var.
+
+- Olası soru: Sabit zarf bu sınırı aşabilir mi? D1g’yi aşabilir. Sabit zarf tasarımını D1c kapsıyor; bu yükselteçlerden geçen her yöntemi ise yalnızca doyum gücündeki D1 kapsıyor.</aside></section>

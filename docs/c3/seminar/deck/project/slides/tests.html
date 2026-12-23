@@ -1,0 +1,32 @@
+<section id="tests">
+<div class="head"><p class="eyebrow">PLANNED MEASUREMENT · ACCEPTANCE RULES</p><h2>What will be tested, and what counts as success</h2></div>
+<p class="pill plan" style="position:absolute; left:1432px; top:104px; width:360px; box-sizing:border-box; margin:0; text-align:center">PLANNED</p>
+<p class="lead">The pass rules are written before the first measurement and are not changed afterwards.</p><table style="font-size:26px; line-height:1.3"><tr><th style="text-align:left; width:340px">Test</th><th style="text-align:left; width:720px">Question</th><th style="text-align:left">Rule fixed in advance</th></tr><tr><td><b>E1</b> Permitted power</td><td>How much more power may constant envelope use than a Gaussian-like signal?</td><td>At least 1.5 dB, allowing for scatter, and within 0.3 dB of the prediction</td></tr><tr><td><b>E2</b> Clipping</td><td>Does a hard-clipped signal reach the same power, and at what quality?</td><td>Within 0.2 dB of the prediction; in-band quality at least 10 dB worse</td></tr><tr><td><b>E3</b> Simple model</td><td>Can a memoryless amplifier model predict the power at which the measured leakage reaches the limit?</td><td>Largest mean error in permitted power at most 0.2 dB</td></tr><tr><td><b>E4</b> Array in software</td><td>Play the element signals one by one and combine them: does the result match simulation?</td><td>Within 0.3 dB (user quality) and 0.2 dB (illumination) of simulation with the measured curve</td></tr><tr><td><b>E5</b> DC current</td><td>How does supply current depend on the signal type?</td><td>Descriptive only; needs a second kind of amplifier</td></tr></table><p class="body">Entry condition: a leakage limit is tested only if the radio on its own is at least 10 dB cleaner than that limit.</p>
+<div class="foot"><p>Thresholds are a proposal tried on simulated data; not yet approved by the advisor</p><p class="num"></p></div>
+<aside>**EN**
+Tests E1 to E5. Pass rules are fixed before measuring, so they cannot be bent to fit the result.
+
+- **E1**: under the 24 dB leakage limit, how much more power may constant envelope (nearly steady strength) use than a noise-like, Gaussian signal? Passing needs at least 1.5 dB (decibels; 3 dB is double) even allowing for scatter, and at most 0.3 dB from a prediction made with that amplifier’s curve, once it has been measured.
+- **E2**: does a hard-clipped signal, peaks cut off, reach the same power? Its gap to constant envelope must be within 0.2 dB of prediction, its in-band quality (cleanness inside its channel) at least 10 dB worse.
+- **E3**: can a memoryless model, in which the output now depends only on the input now, predict the power at which the measured leakage reaches the limit? The largest average error in that permitted power must be at most 0.2 dB.
+- **E4**: play the antenna array’s element signals one at a time and add them in the computer. The result must match a simulation that uses the measured curve: within 0.3 dB for user signal quality and 0.2 dB for illumination, the power towards the sensed direction. Ranking is checked on illumination only, for clearly different designs.
+- **E5**: supply current per signal type. Only reported, with no pass mark; it needs a second kind of amplifier.
+
+Entry condition: the radio alone must be at least 10 dB cleaner than a leakage limit, or the test would measure the radio. These thresholds are a proposal tried on simulated data, not yet approved by the advisor.
+
+Next, a rehearsal in software.
+- Likely question: Why 1.5 dB when about 2 dB is expected? E1 asks whether there is a clear advantage; closeness to the prediction is judged separately. At least 1.5 dB even allowing for scatter supports it, clearly below 1.0 dB refutes it, and anything else counts as partial or undecided.
+
+**TR**
+Planlanan testler bunlar: E1’den E5’e. Geçme kuralları ilk ölçümden önce yazılıyor; böylece sonradan sonuca göre eğilip bükülemiyor.
+
+- **E1**: 24 dB’lik sızıntı sınırında sabit zarflı (gücü neredeyse sabit) sinyal, Gauss benzeri, gürültü gibi dalgalanan sinyalden ne kadar fazla güç kullanabilir? Geçmek için bu farkın, ölçüm saçılması hesaba katıldıktan sonra bile en az 1,5 dB (desibel; 3 dB iki kat demek) olması ve aynı yükselteçten ölçülecek eğriyle yapılan öngörüden en fazla 0,3 dB sapması gerekiyor.
+- **E2**: Tepeleri sertçe kesilmiş, yani kırpılmış sinyal aynı güce ulaşıyor mu? Sabit zarflı sinyalle arasındaki fark öngörüye 0,2 dB içinde uymalı, bant içi kalitesi (kendi kanalındaki temizliği) de en az 10 dB daha kötü olmalı.
+- **E3**: Belleksiz bir model, yani o andaki çıkışın yalnızca o andaki girişe bağlı olduğu bir model, ölçülen sızıntının sınıra hangi güçte ulaşacağını öngörebiliyor mu? Bu izinli güçteki en büyük ortalama hata en fazla 0,2 dB olmalı.
+- **E4**: Dizinin eleman sinyalleri tek tek çalınıp bilgisayarda toplanıyor. Sonuç, ölçülecek eğriyle yapılan simülasyonla kullanıcı sinyal kalitesinde 0,3 dB, aydınlatmada, yani algılama yönüne giden güçte 0,2 dB içinde uyuşmalı. Sıralama yalnızca aydınlatmada ve birbirinden belirgin ayrılan tasarımlar arasında sınanıyor.
+- **E5**: Her sinyal türü için besleme akımı. Yalnızca raporlanacak, geçme eşiği yok; ayrıca ikinci tür bir yükselteç gerektiriyor.
+
+En altta bir giriş koşulu var: bir sızıntı sınırı ancak radyo tek başına o sınırdan en az 10 dB daha temizse sınanıyor; yoksa ölçülen şey radyonun kendisi olurdu. Bu eşikler simüle edilmiş veride denenmiş bir öneri; danışman henüz onaylamadı.
+
+Sırada yazılımda yapılan kuru koşu var.
+- Olası soru: Yaklaşık 2 dB beklenirken neden 1,5 dB? E1 belirgin bir üstünlük var mı diye soruyor; öngörüye yakınlık ayrıca değerlendiriliyor. Saçılma hesaba katıldığında da en az 1,5 dB ise iddia desteklenir, açıkça 1,0 dB’nin altında kalırsa çürür; diğer durumlar kısmi ya da kararsız sayılır.</aside></section>

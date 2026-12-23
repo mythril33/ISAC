@@ -1,0 +1,30 @@
+<section id="dc">
+<div class="head"><p class="eyebrow">PRELIMINARY RESULTS · A SECOND VIEW</p><h2>“Equal DC power” can mean two things</h2></div>
+<p class="pill sim" style="position:absolute; left:1432px; top:104px; width:360px; box-sizing:border-box; margin:0; text-align:center">SIMULATED</p>
+<p class="lead">A satellite is limited by its amplifiers, and also by the electrical (DC) power from its solar panels. That power can be held equal in two ways.</p><div class="row" style="align-items:stretch"><div class="card grow" style="gap:20px"><h3 style="color:#C2410C">Same amplifiers, same DC cap</h3><p style="font-size:30px">Identical amplifiers; every signal draws the same, capped DC power</p><p style="font-family:'Space Grotesk'; font-size:56px; line-height:1.2; font-weight:600; color:#C2410C">0.3 to 2.6 dB behind</p><p style="font-size:28px">Constant envelope against plain linear precoding. Clipping is level with linear: under a cap it does not clip</p></div><div class="card grow" style="gap:20px"><h3 style="color:#1D4ED8">Amplifiers resized for the waveform</h3><p style="font-size:30px">Each amplifier is sized to suit the signal; both designs then draw equal DC power (estimate)</p><p style="font-family:'Space Grotesk'; font-size:56px; line-height:1.2; font-weight:600; color:#1D4ED8">0.4 to 0.8 dB ahead</p><p style="font-size:28px">Up to about 1 bit/s/Hz; open above that. In this estimate the lead ends near 1.6, clipping’s near 1.1</p></div></div><div class="card"><h3 style="color:#14213D">Why both are reported</h3><p>The ranking depends on how DC power is held equal and on the data rate. Supply power is assumed (ideal class B), not measured</p></div>
+<div class="foot"><p>8 × 8, 4 users, 24 dB, Rapp p = 2; caps 45 % and 60 % of the all-saturated draw; resized: noise-limited estimate; one layout and seed</p><p class="num"></p></div>
+<aside>**EN**
+“Better at equal power” needs a definition. A satellite is limited by its amplifiers, and also by the electricity from its solar panels, called DC (direct current) power. There are two reasonable ways to hold that electricity equal, and this study reports both.
+
+The left card keeps the amplifiers identical and lets every signal draw the same, capped amount of electrical power. In this preliminary simulation, constant envelope, the signal of nearly steady strength, then ends up 0.3 to 2.6 dB (decibels) **behind** plain linear precoding, the ordinary mixing of signals. The gap grows with the data rate and with a tighter cap. Clipping, cutting off the peaks, is level with linear, because under a cap the best choice is not to clip at all.
+
+The right card lets each amplifier be sized to suit the signal it carries, so that both designs draw equal electrical power. This is an estimate that assumes receiver noise dominates. Now constant envelope is 0.4 to 0.8 dB **ahead** up to about 1 bit per second per hertz. At higher rates the answer is open: in this estimate the lead shrinks, is gone near 1.6 and then reverses, while a second way of estimating, illumination per unit of electrical power, keeps constant envelope ahead. Clipping also leads at low rates, but in this estimate its lead ends earlier, near 1.1.
+
+So the answer to “which signal is better” depends on whether the amplifiers are already fixed or can still be chosen, and on the data rate. The study therefore does not pick one. How the drawn power depends on the output is a simplified assumption here, not a measurement.
+
+Next, how part of this is planned to be checked on real hardware.
+
+- Likely question: Which definition is right? It depends on whether the amplifiers are given or can be designed for the waveform, that is, for the shape of the signal. Neither version models a real flight amplifier.
+
+**TR**
+Bir sinyalin “eşit güçte” daha iyi olduğunu söylemek için neyin eşit olduğunu tanımlamak gerekir. Uyduyu hem yükselteçleri hem de güneş panellerinden gelen elektrik, yani DC (doğru akım) gücü sınırlar. Bu elektriği eşit tutmanın makul iki yolu var ve çalışma ikisini de raporluyor.
+
+Soldaki kartta yükselteçler aynı kalıyor ve her sinyal aynı, sınırlandırılmış elektrik gücünü çekiyor. Bu ön simülasyonda, gücü neredeyse sabit olan sabit zarflı sinyal o zaman sade doğrusal ön kodlamanın, yani sinyallerin olağan karıştırılmasının, 0,3 ile 2,6 dB (desibel) **gerisinde** kalıyor. Fark, veri hızı arttıkça ve sınır sıkılaştıkça büyüyor. Kırpma, yani tepeleri kesme, doğrusal ön kodlamayla aynı düzeyde; çünkü sınır varken en iyi seçim hiç kırpmamak.
+
+Sağdaki kartta her yükselteç taşıyacağı sinyale göre boyutlandırılıyor ve iki tasarım eşit elektrik gücü çekiyor. Bu, alıcı gürültüsünün baskın olduğunu varsayan bir tahmin. Bu kez sabit zarf, saniyede hertz başına yaklaşık 1 bit’e kadar 0,4 ile 0,8 dB **önde**. Daha yüksek hızlarda sonuç belirsiz: bu tahminde üstünlük azalıyor, 1,6 civarında yok oluyor ve sonra tersine dönüyor; ikinci bir tahmin yolu, yani birim elektrik gücü başına aydınlatma, sabit zarfı önde tutuyor. Kırpma da düşük hızlarda önde, ama bu tahminde üstünlüğü daha erken, 1,1 civarında bitiyor.
+
+Yani “hangi sinyal daha iyi” sorusunun cevabı, yükselteçlerin hazır mı yoksa hâlâ seçilebilir mi olduğuna ve veri hızına bağlı. Bu yüzden çalışma birini seçmiyor. Çekilen elektriğin çıkış gücüne nasıl bağlı olduğu burada ölçüm değil, basitleştirilmiş bir varsayım.
+
+Sırada, bunun bir kısmının gerçek donanımda nasıl sınanmasının planlandığı var.
+
+- Olası soru: Hangi tanım doğru? Yükselteçlerin hazır ve sabit mi olduğuna, yoksa dalga biçimine, yani sinyalin şekline göre tasarlanabildiğine mi bağlı. İki biçim de gerçek bir uydu yükseltecini modellemiyor.</aside></section>

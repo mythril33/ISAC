@@ -1,0 +1,27 @@
+<section id="budget">
+<div class="head"><p class="eyebrow">BACKUP · LINK BUDGET</p><h2>From one amplifier to one user</h2></div>
+<div class="row" style="gap:48px"><div style="width:1080px"><table style="font-size:26px; line-height:1.3"><tr><th style="text-align:left; width:800px">Step (user 1, main case of the current 30 MHz runs)</th><th style="text-align:left">Value</th></tr><tr><td>Saturation power of one element (4.65 W)</td><td>+6.7 dBW</td></tr><tr><td>Element gain toward the user</td><td>+5.0 dBi</td></tr><tr><td>Free-space path loss, 602 km at 2 GHz</td><td>−154.1 dB</td></tr><tr><td>Handheld terminal antenna gain</td><td>0 dBi</td></tr><tr><td>Received power from one element</td><td>−142.4 dBW</td></tr><tr><td>Receiver noise (1453 K, 30 MHz)</td><td>−122.2 dBW</td></tr><tr><td>Signal-to-noise ratio from one element</td><td>−20.2 dB</td></tr><tr><td>All 64 elements in phase (64² = 4096)</td><td>+36.1 dB</td></tr><tr><td><b>Signal-to-noise ratio, full beam</b></td><td><b>15.9 dB</b></td></tr></table></div><div class="col grow" style="gap:20px"><div class="card"><h3 style="color:#14213D">Why 64²</h3><p>64 amplifiers give 64 times the power; adding their waves in step gives another factor of 64</p></div><div class="card"><h3 style="color:#14213D">Shared among four users</h3><p>Splitting the power equally leaves about 6 dB less for each</p></div></div></div>
+<div class="foot"><p>TR 38.821 parameters; array mapping and 5 dB back-off assumed. Full beam is a ceiling; no atmosphere margins</p><p class="num"></p></div>
+<aside>**EN**
+Backup: the link budget, gains and losses added in decibels (dB), for one user almost below the satellite (the current simulations, with a 30 MHz channel).
+
+One amplifier at saturation, its maximum, gives 4.65 watts, or +6.7 dBW (relative to one watt). The antenna element adds 5 dBi (gain over radiating equally everywhere). Spreading over 602 km costs 154 dB, and the handheld antenna adds nothing. So −142.4 dBW arrives, against receiver noise of −122.2 dBW (noise temperature 1453 kelvin). One element alone is 20 dB below the noise, about a hundred times weaker.
+
+With all 64 elements you get 64 times the power and, with the waves arriving in step, another factor of 64. That gives a signal-to-noise ratio (signal over noise) of 15.9 dB. Shared among four users, each gets about 6 dB less.
+
+This is a ceiling (full saturation, no atmosphere or shadowing losses); the leakage limit forces amplifiers lower. Parameters follow TR 38.821, a 3GPP study report.
+
+Last, the references.
+- Likely question: How was this checked? The same code reproduces the 3GPP standards body’s reference link values, which checks geometry, path loss and noise, not the assumed array mapping or back-off.
+
+**TR**
+Bu yedek slayt, 30 MHz’lik kanalla yapılan şu anki simülasyonlarda, uydunun neredeyse tam altındaki bir kullanıcıya giden sinyali izliyor. Buna bağlantı bütçesi denir: kazançları ve kayıpları desibel (dB) cinsinden toplamak.
+
+Doyumdaki, yani en yüksek gücündeki tek yükselteç 4,65 watt verir; bu +6,7 dBW demek (1 watta göre). Anten elemanı 5 dBi ekler (her yöne eşit yayan antene göre kazanç). 602 km boyunca yayılma 154 dB götürür, el terminalinin anteni bir şey eklemez. Kullanıcıya −142,4 dBW ulaşır; alıcı gürültüsü ise −122,2 dBW (gürültü sıcaklığı 1453 kelvin). Yani tek eleman gürültünün 20 dB altında, yaklaşık yüz kat zayıf.
+
+64 elemanın hepsiyle 64 kat güç elde edilir; dalgalar aynı fazda vardığı için bir 64 kat daha gelir. Sinyal-gürültü oranı (sinyalin gürültüye oranı) 15,9 dB olur. Dört kullanıcıya paylaştırılınca her biri yaklaşık 6 dB daha az alır.
+
+Bu bir tavan değer: yükselteçlerin tam doyumda olduğu varsayılıyor; atmosfer ya da gölgeleme kaybı da yok. Sızıntı sınırı ise yükselteçleri gerçekte daha aşağıda çalışmaya zorluyor. Parametreler, 3GPP’nin bir çalışma raporu olan TR 38.821’den geliyor.
+
+Son olarak kaynaklar var.
+- Olası soru: Bu hesap nasıl kontrol edildi? Aynı kod, 3GPP’nin referans bağlantı değerlerini yeniden veriyor. Bu, geometriyi, yol kaybını ve gürültüyü doğrular; varsayılan dizi eşlemesini ya da geri çekilmeyi doğrulamaz.</aside></section>

@@ -14,6 +14,7 @@ results/c3/data/pattern.json
 results/c3/data/bench_dryrun_quick.json
 results/c3/bench_dryrun_quick.md
 bench_data/
-
-# worktrees of parallel work sessions
-.claude/worktrees/
+docs/c3/seminar/video/out/
+docs/c3/seminar/video/fonts/
+docs/c3/seminar/video/stills/
+docs/c3/seminar/video/page.html

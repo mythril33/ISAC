@@ -1,0 +1,37 @@
+<section id="designs">
+<div class="head"><p class="eyebrow">MODEL AND METHOD · DESIGNS</p><h2>Six ways to build the transmit signal</h2></div>
+<p class="lead">All designs do the same job: send as much power as possible toward the sensing direction while every user gets at least a target quality γ. Sweeping γ traces the trade-off curve.</p><table style="font-size:26px; line-height:1.3"><tr><th style="text-align:left; width:240px">Design</th><th style="text-align:left; width:520px">Amplifier in the design</th><th style="text-align:left; width:660px">Idea</th><th style="text-align:left">Role</th></tr><tr><td><b>D0</b></td><td>Ideal, one shared power budget</td><td>Textbook design</td><td>Reference</td></tr><tr><td><b>D1</b>, D1c, D1g</td><td>Ideal, but each element limited to a chosen output power</td><td>Same optimisation, stricter limit</td><td>Upper bounds</td></tr><tr><td><b>D2</b></td><td>Real, ignored while designing</td><td>Linear precoding, then the best back-off is searched</td><td>Common practice</td></tr><tr><td><b>D2c</b></td><td>Real, ignored while designing</td><td>D2 plus clipping and filtering of the peaks</td><td>Common practice</td></tr><tr><td><b>D3</b></td><td>Real, inside the optimisation</td><td>Distortion-aware precoding</td><td>Aware design</td></tr><tr><td><b>D4</b></td><td>Real, constant envelope</td><td>Every element sends a constant amplitude per symbol; only phases are optimised</td><td>Constant-envelope family</td></tr></table>
+<div class="foot"><p></p><p class="num"></p></div>
+<aside>**EN**
+All designs in this table have one job: send as much power as possible towards the sensing direction while every user gets at least a quality level called gamma. Repeating this for many values of gamma draws the trade-off curve between users and sensing.
+
+D0 is the textbook design: perfect amplifiers and one shared power budget. It may ask more of an element than real hardware can give, so it is only a reference.
+
+D1, D1c and D1g keep perfect amplifiers but cap every element’s output power. D1 caps it at saturation, the most the real amplifier can give. D1c caps it at what the leakage limit allows a constant-envelope signal, and D1g at what it allows a Gaussian-like one. They serve as upper bounds: ceilings for any signal that stays within the cap.
+
+D2 designs a linear precoder, a weighted mix of the signals, as if the amplifier were perfect, then searches the best back-off, the distance kept below saturation. D2c adds clipping and filtering: cut the tall peaks, then filter what spills outside the channel. Both stand for common practice.
+
+D3 is distortion-aware: the amplifier model sits inside the optimisation.
+
+D4 is constant envelope: every element sends the same amplitude at every symbol, and only the phases are optimised. Smoothing this into a continuous wave, called pulse shaping, makes the strength vary again. D4 also needs a block of data in advance, so it is a benchmark, not a real-time method.
+
+Next: how much could knowing the amplifier add, at most?
+
+- Likely question: Is D2 handicapped on purpose? No: its back-off is searched and it must meet the same user target. Its numbers on the results slides come from a new run with the corrected code.
+
+**TR**
+Bu tablodaki bütün tasarımların tek bir görevi var: her kullanıcı en az gama denen bir kalite düzeyini alırken algılama yönüne olabildiğince çok güç göndermek. Bunu birçok gama değeri için tekrarlamak, kullanıcılar ile algılama arasındaki ödünleşim eğrisini çiziyor.
+
+D0 ders kitabı tasarımı: kusursuz yükselteçler ve ortak tek bir güç bütçesi. Bir elemandan gerçek donanımın verebileceğinden fazlasını isteyebildiği için yalnızca bir referans.
+
+D1, D1c ve D1g yine kusursuz yükselteç varsayıyor ama her elemanın çıkış gücüne bir tavan koyuyor. D1’de tavan doyum, yani gerçek yükseltecin verebileceği en yüksek güç. D1c’de tavan, sızıntı sınırının sabit zarflı bir sinyale izin verdiği güç; D1g’de ise Gauss benzeri bir sinyale izin verdiği güç. Bunlar üst sınır görevi görüyor: tavanın altında kalan her sinyal için aşılamayacak bir değer veriyorlar.
+
+D2, yükselteç kusursuzmuş gibi doğrusal bir ön kodlayıcı, yani sinyallerin ağırlıklı bir karışımını tasarlıyor; sonra en iyi geri çekilmeyi, yani doyumun ne kadar altında kalınacağını arıyor. D2c buna kırpma ve süzme ekliyor: yüksek tepeleri kes, sonra kanal dışına taşanı süz. İkisi de yaygın uygulamayı temsil ediyor.
+
+D3 bozulmanın farkında: yükselteç modeli optimizasyonun içinde.
+
+D4 sabit zarflı: her eleman her sembolde aynı genliği gönderiyor, yalnızca fazlar optimize ediliyor. Bunu sürekli bir dalgaya yumuşatmak, yani darbe şekillendirme, gücü yeniden dalgalandırıyor. D4 ayrıca bir veri bloğunu önceden bilmek zorunda; bu yüzden gerçek zamanlı bir yöntem değil, bir kıyas noktası.
+
+Sırada şu soru var: yükselteci bilmek en fazla ne kazandırabilir?
+
+- Olası soru: D2 bilerek mi zayıf bırakılıyor? Hayır: geri çekilmesi aranıyor ve aynı kullanıcı hedefini sağlaması gerekiyor. Sonuç slaytlarındaki D2 sayıları, düzeltilmiş kodla yapılan yeni bir simülasyondan geliyor.</aside></section>
