@@ -652,21 +652,30 @@ SCENES.summary = (S) => {
 };
 
 // ---------------------------------------------------------------- timeline
-function buildTimeline() {
+// With narration, each caption starts when its line is spoken (narr[scene] = {starts, dur} in seconds
+// of the scene's audio clip, which begins LEAD seconds into the scene).
+const LEAD = 0.6;
+function buildTimeline(narr = {}) {
   TIMELINE = []; TOTAL = 0;
   for (const sc of window.CAPTIONS) {
     const items = [];
-    let at = 0.6;
+    const voice = narr[sc.id];
+    let at = LEAD;
     for (const pair of sc.caps) {
       const len = pair[LANG].length;
       let d = Math.max(4.0, 1.2 + len / 15.5);
       if (sc.id === "title") d = 6.5;
       if (sc.id === "echo" && items.length === 1) d += 1.5;
+      if (voice) {
+        const i = items.length, s = voice.starts;
+        at = LEAD + s[i];
+        d = i + 1 < s.length ? s[i + 1] - s[i] : voice.dur - s[i] + 0.4;
+      }
       items.push({ at, d, pair });
       at += d;
     }
     const dur = at + (sc.id === "summary" ? 2.0 : 0.7);
-    TIMELINE.push({ sc, items, start: TOTAL, dur });
+    TIMELINE.push({ sc, items, start: TOTAL, dur, voiced: !!voice });
     TOTAL += dur;
   }
 }
@@ -693,17 +702,18 @@ function draw(t) {
   g.fillStyle = C.blueD; g.fillRect(0, 1072, W * t / TOTAL, 8);
 }
 
-window.init = async (data, trade, lang) => {
+window.init = async (data, trade, lang, narr) => {
   DATA = data; TRADE = trade; LANG = lang;
   cv = document.getElementById("c"); g = cv.getContext("2d");
   window.CAPTIONS.find((s) => s.id === "tradeoff").caps = trade.caps;
   await Promise.all(["500 40px 'Space Grotesk'", "700 40px 'Space Grotesk'", "500 40px Inter", "600 40px Inter", "700 40px Inter"]
     .map((f) => document.fonts.load(f, "Aağşıİ")));
   field = makeField();
-  buildTimeline();
+  buildTimeline(narr);
   return {
     total: TOTAL,
-    scenes: TIMELINE.map((e) => ({ id: e.sc.id, start: e.start, dur: e.dur,
+    lead: LEAD,
+    scenes: TIMELINE.map((e) => ({ id: e.sc.id, start: e.start, dur: e.dur, voiced: e.voiced,
       caps: e.items.map((i) => ({ from: e.start + i.at, to: e.start + i.at + i.d, text: i.pair[lang] })) })),
   };
 };

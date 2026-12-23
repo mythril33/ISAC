@@ -1,5 +1,7 @@
 // Renders the explainer video.
 //   node render.js --lang en|tr [--out video.mp4] [--stills 12,40,80] [--fps 30]
+//                  [--narr narration] [--only scene]
+// --narr adds the voice: <dir>/clips.json and <dir>/<lang>_<scene>.mp3 for every rendered scene.
 // Needs data.json (python data.py data.json), tradeoff.json, ffmpeg and Playwright.
 const fs = require("fs");
 const path = require("path");
@@ -12,6 +14,8 @@ const lang = arg("lang", "en");
 const fps = Number(arg("fps", 30));
 const out = path.resolve(arg("out", path.join(here, `out/thesis_video_${lang}.mp4`)));
 const stills = arg("stills", null);
+const narrDir = arg("narr", null) && path.resolve(arg("narr", null));
+const only = arg("only", null);
 
 const stamp = (s) => {
   const ms = Math.round(s * 1000);
@@ -34,7 +38,20 @@ body{margin:0}</style></head><body><canvas id="c" width="1920" height="1080"></c
   await page.goto("file://" + html);
   const data = JSON.parse(fs.readFileSync(path.join(here, "data.json")));
   const trade = JSON.parse(fs.readFileSync(path.join(here, "tradeoff.json")));
-  const info = await page.evaluate(([d, t, l]) => window.init(d, t, l), [data, trade, lang === "tr" ? 1 : 0]);
+  const narr = {};
+  if (narrDir) {
+    const clips = JSON.parse(fs.readFileSync(path.join(narrDir, "clips.json")));
+    for (const [k, v] of Object.entries(clips)) if (k.startsWith(lang + "_")) narr[k.slice(lang.length + 1)] = v;
+  }
+  const info = await page.evaluate(([d, t, l, n]) => window.init(d, t, l, n), [data, trade, lang === "tr" ? 1 : 0, narr]);
+  const shown = only ? info.scenes.filter((s) => s.id === only) : info.scenes;
+  if (!shown.length) throw new Error("no scene called " + only);
+  if (narrDir) {
+    const silent = shown.filter((s) => !s.voiced).map((s) => s.id);
+    if (silent.length) throw new Error(`no narration for: ${silent.join(", ")}`);
+  }
+  const from = only ? shown[0].start : 0;
+  const length = only ? shown[0].dur : info.total;
   const frameAt = async (t, q) => {
     const url = await page.evaluate(([x, y]) => window.frame(x, y), [t, q]);
     return Buffer.from(url.slice(url.indexOf(",") + 1), "base64");
@@ -61,22 +78,32 @@ body{margin:0}</style></head><body><canvas id="c" width="1920" height="1080"></c
   }
 
   let n = 1;
-  const srt = info.scenes.flatMap((s) => s.caps).map((c) => `${n++}\n${stamp(c.from)} --> ${stamp(c.to)}\n${c.text}\n`).join("\n");
+  const srt = shown.flatMap((s) => s.caps).map((c) => `${n++}\n${stamp(c.from - from)} --> ${stamp(c.to - from)}\n${c.text}\n`).join("\n");
   fs.writeFileSync(out.replace(/\.mp4$/, ".srt"), srt);
 
-  const ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(fps), "-c:v", "mjpeg", "-i", "-",
+  const voice = [];  // one input per clip, delayed to its place, then mixed and levelled
+  if (narrDir) {
+    const chains = shown.map((s, i) => {
+      voice.push("-i", path.join(narrDir, `${lang}_${s.id}.mp3`));
+      const ms = Math.round((s.start - from + info.lead) * 1000);
+      return `[${i + 1}:a]aresample=48000,adelay=${ms}:all=1[a${i}]`;
+    });
+    const mix = shown.map((_, i) => `[a${i}]`).join("") + `amix=inputs=${shown.length}:normalize=0,loudnorm=I=-16:TP=-1.5,aresample=48000,apad[aout]`;
+    voice.push("-filter_complex", [...chains, mix].join(";"), "-map", "0:v", "-map", "[aout]", "-c:a", "aac", "-b:a", "160k", "-t", String(length));
+  }
+  const ff = spawn("ffmpeg", ["-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", String(fps), "-c:v", "mjpeg", "-i", "-", ...voice,
     "-c:v", "libx264", "-preset", "medium", "-crf", "21", "-pix_fmt", "yuv420p", "-movflags", "+faststart",
     "-metadata", `title=${lang === "tr" ? "Tez anlatım videosu" : "Thesis explainer video"}`, out], { stdio: ["pipe", "inherit", "inherit"] });
   const done = new Promise((res, rej) => ff.on("close", (c) => (c ? rej(new Error("ffmpeg " + c)) : res())));
-  const frames = Math.round(info.total * fps);
+  const frames = Math.round(length * fps);
   const t0 = Date.now();
   for (let i = 0; i < frames; i++) {
-    const buf = await frameAt(i / fps, 0.93);
+    const buf = await frameAt(from + i / fps, 0.93);
     if (!ff.stdin.write(buf)) await new Promise((r) => ff.stdin.once("drain", r));
     if (i % 600 === 0) console.log(`${lang}: frame ${i}/${frames} ${((Date.now() - t0) / 1000).toFixed(0)} s`);
   }
   ff.stdin.end();
   await done;
   await browser.close();
-  console.log(JSON.stringify({ out, seconds: info.total, frames, errors }));
+  console.log(JSON.stringify({ out, seconds: length, frames, errors }));
 })().catch((e) => { console.error(e); process.exit(1); });
