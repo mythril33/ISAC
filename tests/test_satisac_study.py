@@ -11,7 +11,11 @@ from scipy.linalg import sqrtm
 from satisac import pa, study, symbols, waveform
 from satisac.array import UPA
 from satisac.designs.common import DesignResult
-from satisac.designs.constant_envelope import saturated_amplitude, solve_blocks
+from satisac.designs.constant_envelope import (
+    drive_for_amplitude,
+    saturated_amplitude,
+    solve_blocks,
+)
 from satisac.designs.firstorder import solve_first_order
 from satisac.evaluate import evaluate
 from satisac.scenario import Scenario
@@ -786,6 +790,11 @@ def _check(found, rule):
     for t in trials:
         meets = t["ok"] and t["excess_db"] >= _db(1 - study.SINDR_SLACK) and t["evm"] <= rule
         assert t["admissible"] == meets
+        at_aim = t["ok"] and t["model_db"] <= t["aim_db"] + 0.05
+        at_limit = t["limit"] is not None and t["ok"] and t["model"] >= 0.96 * t["limit"]
+        high = at_aim and t["excess_db"] > 0.1
+        low = rule is not None and at_limit and t["evm"] < 0.97 * rule
+        assert t["in_window"] == (meets and not high and not low)
     good = [t for t in trials if t["admissible"]]
     assert (found.kept is not None) == bool(good)
     if good:
@@ -921,6 +930,140 @@ def test_calibration_budget_and_polishing():
     stuck = {"ok": True, "sindr_model": 1.0, "sindr": 0.8, "evm_model": 0.1, "evm": 0.1, "gs": 1.0}
     found = study._Calibration(1.0, None, lambda aim, limit: stuck, budget=4).run()
     assert found.kept is None and len(found.trials) == 4
+    assert len(study._Calibration(1.0, None, lambda aim, limit: stuck).run().trials) == 10
+
+
+def _scripted(*steps, rule=0.175):
+    """A calibration whose designs are given one after the other, and the knobs it asked for.
+
+    A step is None (no design) or (measured SINDR in dB, measured error-vector magnitude) of a
+    design that is at its aim and its limit (0.4 without one).
+    """
+    left, asked = list(steps), []
+
+    def design(aim, limit):
+        asked.append((_db(aim), limit))
+        step = left.pop(0)
+        if step is None:
+            return None
+        got = {"ok": True, "sindr_model": aim, "sindr": 10 ** (step[0] / 10), "evm": step[1]}
+        return got | {"evm_model": limit or 0.4, "gs": 1.0}
+
+    return study._Calibration(1.0, rule, design), asked
+
+
+def test_calibration_finds_the_reason_if_the_limit_moves_the_sindr():
+    """The designs with a limit measure less SINDR than the free one led to expect, and more than
+    any lower limit could remove: only a further design without a limit tells whether the target
+    or the rule is out of reach."""
+    first = (-0.5, 0.4), (-0.05, 0.30)
+    aims = [0.0, 0.54, 0.54 + 0.09]
+    # the target is within reach without the limit
+    cal, asked = _scripted(*first, (0.02, 0.4))
+    found = cal.run()
+    assert [a for a, _ in asked] == pytest.approx(aims)
+    assert [k is None for _, k in asked] == [True, False, True]
+    rec = study._calibration_records(1.0, 0.175, found.trials, found.shown, False, 0.0)
+    assert found.kept is None and rec["reason"] == study.EVM_REASON
+    # it is not: one more design half-way up, and no more than that
+    for last in (None, (-0.05, 0.4)):
+        cal, asked = _scripted(*first, None, last)
+        found = cal.run()
+        assert [a for a, _ in asked] == pytest.approx([*aims, (aims[2] + 0.54) / 2]) and asked[3][
+            1
+        ] is None
+        rec = study._calibration_records(1.0, 0.175, found.trials, found.shown, False, 0.0)
+        assert found.kept is None and rec["reason"] == study.SINDR_REASON
+    cal, asked = _scripted(*first)  # not asked for at the lower amplitudes of D4
+    cal.probe = False
+    assert len(cal.run().trials) == 2
+
+
+def test_calibration_stops_after_a_failure_if_it_has_a_design():
+    # admissible but 0.8 dB too high; the design for the lower aim cannot be made
+    cal, asked = _scripted((0.8, 0.1), None)
+    found = cal.run()
+    assert found.shown == 0 and [a for a, _ in asked] == pytest.approx([0.0, -0.76])
+    assert not found.trials[0]["in_window"]
+    # just below the target, far below the rule: an aim between the two would be left to try
+    cal, asked = _scripted((-0.005, 0.12), None)
+    assert cal.run(0.0, 0.1).shown == 0 and asked[1] == (pytest.approx(0.045), pytest.approx(0.14))
+    assert len(asked) == 2
+
+
+def test_calibration_gives_up_at_limits_far_above_the_rule():
+    """It starts from the limit of another amplitude, and no design can be made: limits 25 % apart
+    up to the first one above 1.5 times the rule."""
+    cal, asked = _scripted(*[None] * 10)
+    assert cal.run(0.3, 0.15).kept is None
+    assert [k for _, k in asked] == pytest.approx([0.15, 0.1875, 0.234375, 0.29296875])
+    assert {round(a, 9) for a, _ in asked} == {0.3}
+
+
+def test_calibration_keeps_a_design_that_did_not_converge_if_it_measures_admissible():
+    """DEC-39: the aim and the limit are knobs; the measured values decide."""
+
+    def law(converged, evm, shaping_db=-0.7):
+        def design(aim, limit):
+            own = 1.0 if limit is None else limit
+            got = {"ok": True, "converged": converged(limit), "sindr_model": aim, "gs": own}
+            return got | {"sindr": aim * 10 ** (shaping_db / 10), "evm_model": own, "evm": evm(own)}
+
+        return design
+
+    # only limits above 0.12 converge, and these measure above the rule (floor 0.15)
+    design = law(lambda k: k is None or k > 0.12, lambda x: np.hypot(0.15, 0.8 * x))
+    found = study._Calibration(1.0, 0.175, design).run()
+    kept = found.trials[found.shown]
+    assert found.kept is found.made[found.shown] and kept["admissible"] and kept["ok"]
+    assert not kept["converged"] and kept["in_window"] and kept["limit"] < 0.12
+    # above the rule: the next limit is a lower one if it measures on the target ...
+    design = law(lambda k: k is None or k > 0.2, lambda x: 0.05 + x)
+    trials = study._Calibration(1.0, 0.175, design).run().trials
+    assert [t["converged"] for t in trials[:2]] == [True, False] and trials[1]["evm"] > 0.175
+    assert trials[1]["excess_db"] > 0 and trials[2]["limit"] < trials[1]["limit"]
+    # ... and a higher one if it does not: it counts as not made
+    offsets = iter((-0.5, -0.4, 0.04, 0.04, 0.04))
+
+    def scripted(aim, limit):
+        own = limit or 1.0
+        got = {"ok": True, "converged": limit is None or limit > 0.14, "sindr_model": aim}
+        return got | {"sindr": 10 ** (next(offsets) / 10), "evm_model": own, "evm": own, "gs": 1.0}
+
+    trials = study._Calibration(1.0, 0.175, scripted, budget=4).run().trials
+    assert not trials[1]["converged"] and trials[2]["limit"] is None  # the aim or the limit?
+    assert trials[3]["limit"] > trials[1]["limit"]
+    # the first design misses its aim but measures on the target: a limit is tried next
+    design = law(lambda k: k is not None, lambda x: 0.9 * x, shaping_db=0.02)
+    found = study._Calibration(1.0, 0.175, design).run()
+    assert not found.trials[0]["converged"] and found.trials[1]["limit"] is not None
+    assert found.kept is not None and found.trials[found.shown]["converged"]
+    # another requirement (a cap) is not a knob
+    got = {"ok": False, "converged": True, "sindr_model": 1.0, "sindr": 1.0, "gs": 1.0}
+    cal = study._Calibration(1.0, 0.175, lambda *a: got | {"evm": 0.1, "evm_model": 0.1})
+    assert cal.run().kept is None
+
+
+def test_aim_steps_by_hand():
+    def step(*trials):
+        cal = study._Calibration(1.0, 0.2, None)
+        cal.trials = [
+            _trial(ok, excess, 0.19 if ok else None, limit=limit)
+            | {"aim_db": aim, "model_db": aim if ok else None}
+            for ok, aim, excess, limit in trials
+        ]
+        return cal.next_aim([t for t in cal.trials if t["ok"]][-1])
+
+    assert step((True, 0.0, -0.5, 0.1)) == (pytest.approx(0.54), True)
+    assert step((True, 0.3, 0.05, 0.1)) == (pytest.approx(0.29), False)
+    # the slope of two designs, here 0.5; one outside 0.5 to 1.5 is not believed
+    assert step((True, 0.0, -0.5, 0.1), (True, 0.5, -0.25, 0.1))[0] == pytest.approx(1.08)
+    assert step((True, 0.0, -0.5, 0.1), (True, 0.5, -0.45, 0.1))[0] == pytest.approx(0.99)
+    # an aim of 0.4 dB failed: the middle, unless the target would still be out of reach there
+    assert step((False, 0.4, None, 0.1), (True, 0.0, -0.3, 0.1)) == (pytest.approx(0.2), True)
+    assert step((False, 0.4, None, 0.1), (True, 0.0, -0.6, 0.1))[1] is None
+    # it failed under another limit, which says nothing here
+    assert step((False, 0.4, None, 0.05), (True, 0.0, -0.3, 0.1))[0] == pytest.approx(0.34)
 
 
 def test_calibration_keeps_the_largest_illumination():
@@ -989,6 +1132,55 @@ def test_limit_steps_from_two_and_three_designs():
     expected = np.sqrt(0.01 + (aim2 - 0.0225) / (0.0484 - 0.0225) * (0.0225 - 0.01))
     assert step((0.10, 0.15), (0.15, 0.22)) == pytest.approx(expected)
     assert step((0.3, 0.4), (0.10, 0.15), (0.15, 0.22)) == pytest.approx(expected)
+    # not closer to either of the two than a tenth of the range
+    assert step((0.10, 0.195), (0.15, 0.22)) == pytest.approx(np.sqrt(0.01 + 0.1 * 0.0125))
+    assert step((0.10, 0.10), (0.15, 0.2005)) == pytest.approx(np.sqrt(0.01 + 0.9 * 0.0125))
+    # one far above the rule: the range ends at 1.5 times the rule, 0.3 here
+    share = (aim2 - 0.17**2) / (0.9**2 - 0.17**2)
+    expected = np.sqrt(0.0225 + share * (0.81 - 0.0225))
+    assert step((0.9, 0.9), (0.15, 0.17)) == pytest.approx(expected) and expected < 0.19
+    assert step((0.9, 0.9), (0.15, 0.19)) == pytest.approx(np.sqrt(0.0225 + 0.1 * 0.0675))
+    assert step((0.9, 0.205), (0.15, 0.10)) == pytest.approx(np.sqrt(0.0225 + 0.9 * 0.0675))
+
+
+def test_limit_steps_leave_out_designs_that_cannot_be_compared():
+    aim2 = (0.985 * 0.2) ** 2
+
+    def limited(limit, seen, **other):
+        return _trial(True, 0.02, seen, limit=limit) | {"model": limit} | other
+
+    def step(*trials):
+        cal = study._Calibration(1.0, 0.2, None)
+        cal.trials = list(trials)
+        return cal.next_limit(cal.trials[-1])
+
+    # a design 0.4 dB away in SINDR: the step is that without it
+    alone = np.sqrt(0.0225 + (aim2 - 0.21**2) / 0.8)
+    assert step(limited(0.15, 0.21)) == (pytest.approx(alone), True)
+    assert step(limited(0.10, 0.15, model_db=0.5), limited(0.15, 0.21))[0] == pytest.approx(alone)
+    assert step(limited(0.10, 0.15, model_db=0.2), limited(0.15, 0.21))[0] > alone * 1.005
+    # limits 1 % apart on both sides of the rule: the search ends if one of them is admissible
+    pair = limited(0.15, 0.192), limited(0.1515, 0.21)
+    assert step(pair[0] | {"admissible": True}, pair[1]) == (0.1515, False)
+    assert step(*pair) == (pytest.approx(0.97 * 0.15), True)
+    # the same limit measured below the rule before, off the target: that was by chance
+    new, move = step(limited(0.12, 0.19, excess_db=-0.1), limited(0.12, 0.205))
+    assert new == pytest.approx(np.sqrt(0.0144 + (aim2 - 0.205**2) / 0.8)) and move
+    assert new < 0.12
+
+
+def test_calibration_gives_up_only_if_no_limit_can_help():
+    cal = study._Calibration(1.0, 0.175, None)
+    for evm, hopeless in ((0.21, False), (0.24, False), (0.244, True)):
+        # without any error at a limit of zero: at most 1.25 * 0.15**2 less in squares
+        t = _trial(True, 0.02, evm, limit=0.15) | {"model": 0.15}
+        cal.trials = [t]
+        assert cal.hopeless(t, 0.1) is hopeless
+    # the largest slope that was seen, 1.1, with a floor just below the rule: found
+    law = _Law(lambda x: np.sqrt(0.0285 + 1.1 * x**2), offset=-0.6)
+    found = law.run()
+    _check(found, 0.175)
+    assert found.kept is not None
 
 
 def test_windows_count_only_where_their_knob_acts():
@@ -1009,7 +1201,9 @@ def _trial(ok, excess_db, evm, gs=0.5, limit=0.1):
         "aim_db": 0.1,
         "limit": limit,
         "ok": ok,
+        "converged": ok,
         "admissible": False,
+        "in_window": False,
         "model_db": 0.1,
         "excess_db": excess_db,
         "model": 0.1,
@@ -1026,6 +1220,7 @@ def test_infeasible_records_show_designs_that_meet_the_most_and_tell_the_reason(
 
     not_made = _trial(False, None, None) | {"model_db": None, "model": None, "gs": None}
     missed_solver = _trial(False, 0.0, 0.11)  # below the rule, but not a design that counts
+    not_converged = _trial(True, -0.2, 0.3) | {"converged": False}  # neither does this one
     off_target = _trial(True, -0.3, 0.115)
     above = _trial(True, 0.02, 0.14)
     higher = _trial(True, 0.05, 0.13)
@@ -1035,15 +1230,22 @@ def test_infeasible_records_show_designs_that_meet_the_most_and_tell_the_reason(
     assert rec["calibration"]["sindr_measured_db"] == pytest.approx(_db(2.0) + 0.05)
     assert [t["ok"] for t in rec["evm"]["trials"]] == [False, False, True, True, True]
     assert rec["calibration"]["designs"] == 5 and rec["calibration"]["seconds"] == 3.0
-    rec = record([not_made, missed_solver, off_target, _trial(True, -0.5, 0.2)])
+    rec = record([off_target, above | {"converged": False}])  # but this one is on the target
+    assert rec["reason"] == "error-vector magnitude rule" and not rec["calibration"]["in_window"]
+    assert rec["evm"]["calibration_measured"] == 0.14
+    rec = record([not_made, missed_solver, not_converged, off_target, _trial(True, -0.5, 0.2)])
     assert rec["reason"] == "SINDR target after pulse shaping"
     assert rec["evm"]["calibration_measured"] == 0.115
-    for trials in ([not_made], [not_made, missed_solver]):
+    for trials in ([not_made], [not_made, missed_solver], [not_converged]):
         rec = record(trials)
         assert "reason" not in rec and not rec["evm"]["binding"]
         assert rec["evm"]["calibration_measured"] is None
         assert rec["calibration"]["sindr_measured_db"] is None
     json.dumps(rec)
+    # a kept design without a limit after one above the rule: the rule does not bind it
+    kept = _trial(True, 0.02, 0.11, limit=None) | {"admissible": True, "in_window": True}
+    rec = study._calibration_records(2.0, 0.12, [above | {"limit": None}, kept], 1, True, 3.0)
+    assert rec["evm"]["binding"] is False and rec["calibration"]["in_window"] is True
 
 
 POINT = {
@@ -1063,6 +1265,7 @@ CALIBRATION_KEYS = {
     "sindr_target_db",
     "sindr_aim_db",
     "sindr_measured_db",
+    "in_window",
     "designs",
     "seconds",
     "trials",
@@ -1085,6 +1288,13 @@ def _recorded_designs(monkeypatch):
     monkeypatch.setattr(study, "_evaluated", keep)
     monkeypatch.setattr(study, "shaped_blocks", keep_blocks)
     return linear, blocks
+
+
+def _block_values(scn, block, a_out):
+    """Measured SINDR (dB) and error-vector magnitude of one constant-envelope block alone."""
+    drive = block.y * (drive_for_amplitude(scn.amp, a_out) / a_out)
+    wf = waveform.evaluate_block(scn, drive, block.symbols)
+    return _db(wf.sindr.min()), float(wf.evm.max())
 
 
 def test_designs_meet_target_and_rule_as_measured(monkeypatch):
@@ -1118,8 +1328,12 @@ def test_designs_meet_target_and_rule_as_measured(monkeypatch):
         assert cal["seconds"] == pytest.approx(sum(t["seconds"] for t in cal["trials"]), rel=0.05)
         assert rec["seconds"] >= cal["seconds"]
         assert cal["trials"][0]["sindr_aim_db"] == 0.0 and cal["trials"][0]["evm_limit"] is None
+        assert ("converged" in evm["trials"][0]) == ("converged" in rec) == name.startswith("D4")
+        if name.startswith("D3"):
+            assert rec["taken"] == "D3"
         good = [t for t in cal["trials"] if t["admissible"]]
         kept = max(good, key=lambda t: t["gs"])
+        assert cal["in_window"] is True
         assert rec["gs"] == pytest.approx(kept["gs"], rel=1e-12)
         assert cal["sindr_measured_db"] == kept["sindr_measured_db"]
         assert -0.0088 <= cal["sindr_measured_db"]
@@ -1134,6 +1348,10 @@ def test_designs_meet_target_and_rule_as_measured(monkeypatch):
     assert not out["D2@dc0.55"]["evm"]["binding"]  # every cap is calibrated on its own
     assert searches[0][1].get("evm_max") is None  # the one for all caps
     assert all(k["evm_max"] is not None and k["dc_cap"] is None for _, k in searches[1:])
+    # designs are remembered for their own aim, and for the same aim over all calls
+    memos = {aim: k["memo"] for aim, k in searches}
+    assert 1 < len(memos) == len({id(m) for m in memos.values()})
+    assert all(k["memo"] is memos[aim] for aim, k in searches)
     # the calibration block of D2 and D3 is not the block of the report
     for w, name in zip(linear, names, strict=True):
         rng = np.random.default_rng([seed, 20261223])
@@ -1159,7 +1377,12 @@ def test_designs_meet_target_and_rule_as_measured(monkeypatch):
             rec["shaped"]["min_sindr_db"], abs=1e-12
         )
         assert rec["evm"]["model_max"] == pooled.evm.max() > pooled.evm.min()
-        assert rec["amplitude_factor"] == 1.0
+        assert rec["amplitude_factor"] == 1.0 and rec["amplitude_resolution"] is None
+        assert rec["converged"] is True
+        single = [_block_values(scn, b, pooled.a_out) for b in pooled.blocks]
+        assert rec["block_sindr_measured_db"] == pytest.approx([v[0] for v in single], abs=1e-8)
+        assert rec["block_evm_measured"] == pytest.approx([v[1] for v in single], rel=1e-8)
+        assert len(single) == 2 and single[0] != single[1]
         assert rec["dc_load"] == (0.88 if name == "D4" else 0.55)
 
 
@@ -1225,6 +1448,7 @@ def test_rule_out_of_reach_is_the_reason():
     limit = _with_rule(0.02).emission
     d4, _ = study._constant_envelope(scn, 10**0.3, 0.88, w, 1, 32, 0, limit)
     assert {t["amplitude_factor"] for t in d4["calibration"]["trials"]} == {1.0, 0.9, 0.8}
+    assert d4["amplitude_factor"] is None and d4["amplitude_resolution"] is None
     for rec in (out["D2"], out["D3"], d4):
         assert not rec["feasible"] and rec["reason"] == "error-vector magnitude rule"
         assert rec["evm"]["binding"] and not any(t["admissible"] for t in rec["evm"]["trials"])
@@ -1232,9 +1456,13 @@ def test_rule_out_of_reach_is_the_reason():
 
 
 class _Blocks:
-    """Stand-in for the solver of D4: the measured error grows with the amplitude."""
+    """Stand-in for the solver of D4.
 
-    def __init__(self, monkeypatch, evm, feasible=lambda a, limit: True):
+    ``evm(design)`` is the measured error-vector magnitude, ``feasible(amplitude, limit)`` tells
+    whether the solver converges; the measured SINDR is ``shaping`` times the aim.
+    """
+
+    def __init__(self, monkeypatch, evm, feasible=lambda a, limit: True, shaping=0.9):
         self.calls = []
 
         def solve(scn, aim, n_blocks, n_symbols, rng, start=None, a_out=None, evm_max=None, **_):
@@ -1249,13 +1477,13 @@ class _Blocks:
                 blocks=[SimpleNamespace(info={"violation": 0.0}, sindr=np.array([1.0]))],
                 limit=evm_max,
             )
-            self.calls.append((a_out, evm_max, start))
+            self.calls.append(SimpleNamespace(a_out=a_out, limit=evm_max, start=start, aim=aim))
             self.last = pooled
             return pooled
 
         def measure(scn, *args, **kwargs):
             top = self.last
-            return SimpleNamespace(sindr=0.9 * top.sindr, evm=np.array([0.0, evm(top)]))
+            return SimpleNamespace(sindr=shaping * top.sindr, evm=np.array([0.0, evm(top)]))
 
         monkeypatch.setattr(study, "solve_blocks", solve)
         monkeypatch.setattr(study, "_block_drive", lambda *a: ())
@@ -1263,79 +1491,261 @@ class _Blocks:
         monkeypatch.setattr(study.waveform, "evaluate_block", measure)
 
 
-def test_constant_envelope_lowers_its_amplitude_if_the_rule_asks_for_it(monkeypatch):
-    def evm(top):  # an error that no limit removes, above the rule at the full amplitude only
-        return np.hypot(1.7 * max(top.a_out - 0.8, 0.0), top.evm.max())
+def _envelope(a_out=1.0, rule=0.15, start=None):
+    emission = None if rule is None else waveform.EmissionLimit(evm_max=rule)
+    return study._constant_envelope(_scenario(), 1.0, a_out, None, 1, 32, 0, emission, start)
 
-    scn, emission = _scenario(), waveform.EmissionLimit(evm_max=0.15)
-    for a_out, factor in ((0.85, 1.0), (0.95, 0.9), (1.0, 0.8)):
-        # at 0.85, 0.855 and 0.8 the floor is at most 0.093; at 0.95 and 1.0, 0.9 it is above 0.15
-        solver = _Blocks(monkeypatch, evm)
-        rec, last = study._constant_envelope(scn, 1.0, a_out, None, 1, 32, 0, emission)
-        assert rec["feasible"] and rec["amplitude_factor"] == factor
-        assert rec["dc_load"] == pytest.approx(factor * a_out)
-        assert rec["obo_db"] == pytest.approx(-20 * np.log10(factor * a_out))
-        trials = rec["calibration"]["trials"]
-        assert [t["amplitude_factor"] * a_out for t in trials] == [c[0] for c in solver.calls]
-        kept = max((t for t in trials if t["admissible"]), key=lambda t: t["gs"])
-        assert kept["amplitude_factor"] == factor and kept["gs"] == pytest.approx(rec["gs"])
-        assert rec["evm"]["calibration_measured"] == kept["evm_measured"] <= 0.15
-        assert rec["evm"]["binding"] and rec["evm"]["rule"] == 0.15
-        assert kept["evm_model"] == kept["evm_limit"]  # the value of the worst user
-        # only the first design is made without a limit: the lower amplitudes go on from above
-        assert [c[1] is None for c in solver.calls] == [True] + [False] * (len(trials) - 1)
-        assert solver.calls[1][2] is None  # the first one with a limit starts from w_init
-        for before, call in zip(solver.calls[1:], solver.calls[2:], strict=False):
-            assert call[2].limit == before[1]
-        assert last.limit is not None
+
+LADDER = [  # largest amplitude that can meet the rule, amplitudes tried, resolution
+    (1.0, [1.0], None),
+    (0.99, [1.0, 0.9, 0.95, 0.975], 0.025),
+    (0.96, [1.0, 0.9, 0.95, 0.975], 0.025),
+    (0.93, [1.0, 0.9, 0.95, 0.925], 0.025),
+    (0.91, [1.0, 0.9, 0.95, 0.925], 0.025),
+    (0.88, [1.0, 0.9, 0.8, 0.85, 0.875], 0.025),
+    (0.84, [1.0, 0.9, 0.8, 0.85, 0.825], 0.025),
+    (0.81, [1.0, 0.9, 0.8, 0.85, 0.825], 0.025),
+    (0.79, [1.0, 0.9, 0.8], None),
+]
+
+
+@pytest.mark.parametrize("top,tried,resolution", LADDER)
+def test_constant_envelope_lowers_its_amplitude_if_the_rule_asks_for_it(
+    monkeypatch, top, tried, resolution
+):
+    def evm(design):  # an error that no limit removes, above the rule at high amplitudes only
+        return np.hypot(0.05 if design.a_out <= top * 0.95 else 0.4, design.evm.max())
+
+    solver = _Blocks(monkeypatch, evm)
+    rec, last = _envelope(0.95)
+    trials = rec["calibration"]["trials"]
+    assert [t["amplitude_factor"] * 0.95 for t in trials] == [c.a_out for c in solver.calls]
+    assert list(dict.fromkeys(t["amplitude_factor"] for t in trials)) == tried
+    assert rec["amplitude_resolution"] == resolution
+    # only the first design is made without a limit: the other amplitudes go on from there
+    assert [c.limit is None for c in solver.calls] == [True] + [False] * (len(trials) - 1)
+    assert solver.calls[1].start is None  # the first one with a limit starts from w_init
+    for before, call in zip(solver.calls[1:], solver.calls[2:], strict=False):
+        assert call.start.limit == before.limit and call.start.a_out == before.a_out
+    assert last.limit == solver.calls[-1].limit
+    if top == 0.79:
+        assert not rec["feasible"] and rec["amplitude_factor"] is None
+        assert rec["reason"] == study.EVM_REASON
+        return
+    factor = max(f for f in tried if f <= top)
+    assert rec["feasible"] and rec["amplitude_factor"] == factor
+    assert rec["dc_load"] == pytest.approx(factor * 0.95)
+    assert rec["obo_db"] == pytest.approx(-20 * np.log10(factor * 0.95))
+    good = [t for t in trials if t["admissible"] and t["amplitude_factor"] == factor]
+    kept = max(good, key=lambda t: t["gs"])
+    assert kept["gs"] == pytest.approx(rec["gs"])
+    assert rec["evm"]["calibration_measured"] == kept["evm_measured"] <= 0.15
+    assert rec["evm"]["binding"] and rec["evm"]["rule"] == 0.15
+    assert kept["evm_model"] == kept["evm_limit"]  # the value of the worst user
+
+
+def test_constant_envelope_hands_its_knobs_and_blocks_to_the_next_amplitude(monkeypatch):
+    def evm(design):
+        return np.hypot(0.05 if design.a_out <= 0.96 else 0.4, design.evm.max())
+
+    begin = SimpleNamespace(limit="earlier call")
+    solver = _Blocks(monkeypatch, evm)
+    rec, _ = _envelope(start=begin)
+    trials = rec["calibration"]["trials"]
+    assert solver.calls[0].start is None and solver.calls[1].start is begin
+    first = {}  # index of the first design at each amplitude
+    for i, t in enumerate(trials):
+        first.setdefault(t["amplitude_factor"], i)
+    # pulse shaping takes 10 % of the aim, so that the aim goes to 0.04 dB above the target
+    settled = 10**0.004 / 0.9
+    assert solver.calls[first[0.9]].aim == pytest.approx(settled, rel=1e-9)
+    assert trials[first[0.9]]["evm_limit"] == trials[first[0.9] - 1]["evm_limit"]
+    # 0.95 goes on from the design kept at 0.9, and 0.975 from the one kept at 0.95
+    for factor, source in ((0.95, 0.9), (0.975, 0.95)):
+        good = [t for t in trials if t["amplitude_factor"] == source and t["admissible"]]
+        kept = max(good, key=lambda t: t["gs"])
+        assert trials[first[factor]]["evm_limit"] == kept["evm_limit"]
+        assert solver.calls[first[factor]].aim == pytest.approx(settled, rel=1e-9)
+    assert rec["amplitude_factor"] == 0.95
+    # a last design without a limit is not what the next amplitude goes on with
+    cal = study._Calibration(1.0, 0.15, None)
+    cal.trials = [_trial(True, 0.02, 0.2, limit=0.1), _trial(True, 0.02, 0.3, limit=None)]
+    assert cal.last_good()[1] == 0.1
+    # nor is the last one if another was kept
+    cal.trials = [_trial(True, 0.02, 0.14, limit=0.1), _trial(True, 0.02, 0.16, limit=0.13)]
+    cal.trials[1]["model"] = 0.13
+    cal.kept, cal.shown = {}, 0
+    assert cal.last_good()[1] == 0.1
+    cal.kept = None
+    assert cal.last_good()[1] == 0.13
+    cal.trials = [_trial(False, None, None), _trial(True, -1.0, 0.3) | {"converged": False}]
+    assert cal.last_good() is None
+
+
+def test_constant_envelope_spends_few_designs_between_two_amplitudes(monkeypatch):
+    # up to 0.9 the measured value follows the limit; above it scatters just above the rule
+    def evm(design):
+        return design.evm.max() if design.a_out <= 0.9 else 0.151
+
+    _Blocks(monkeypatch, evm)
+    trials = _envelope()[0]["calibration"]["trials"]
+    counts = [sum(t["amplitude_factor"] == f for t in trials) for f in (0.95, 0.925)]
+    assert max(counts) <= 4 and study.HALVING_DESIGNS == 4
+
+
+def test_constant_envelope_that_measures_admissible_is_kept_without_convergence(monkeypatch):
+    """As in the stored Ku-band case at 4.44 dB: at the full amplitude only a limit that one block
+    misses gives a measured value within the rule."""
+
+    def evm(design):
+        return np.hypot(0.14 * design.a_out, 0.5 * design.evm.max())
+
+    solver = _Blocks(monkeypatch, evm, feasible=lambda a, limit: limit is None or limit > 0.11)
+    rec, last = _envelope()
+    assert rec["feasible"] and rec["amplitude_factor"] == 1.0 and rec["converged"] is False
+    trials = rec["calibration"]["trials"]
+    kept = [t for t in trials if t["admissible"]]
+    assert kept and not any(t["converged"] for t in kept) and all(t["ok"] for t in trials)
+    assert [t["converged"] for t in rec["evm"]["trials"]] == [t["converged"] for t in trials]
+    # blocks that did not converge are no starting point
+    for call in solver.calls:
+        assert call.start is None or call.start.feasible
+    assert last is None or last.feasible
+    # the caps of the record are those of the amplitude, whatever the solver says
+    assert rec["dc_load"] == 1.0
 
 
 def test_constant_envelope_keeps_its_amplitude_if_less_power_cannot_help(monkeypatch):
     # the solver does not even reach the target of the symbol-rate model
     solver = _Blocks(monkeypatch, lambda top: 0.1, feasible=lambda a, limit: False)
-    emission = waveform.EmissionLimit(evm_max=0.15)
-    rec, last = study._constant_envelope(_scenario(), 1.0, 0.9, None, 1, 32, 0, emission)
+    rec, last = _envelope(0.9)
     assert not rec["feasible"] and "reason" not in rec and last is None
     assert len(solver.calls) == 1 and rec["calibration"]["designs"] == 1
+    # it misses its aim, but the measured target is met: the rule is the reason to go on
+    solver = _Blocks(monkeypatch, lambda top: 0.3 * top.a_out**9, lambda a, limit: False, 1.0)
+    rec, last = _envelope(0.95)
+    assert {t["amplitude_factor"] for t in rec["calibration"]["trials"]} >= {1.0, 0.9}
+    assert rec["feasible"] and not rec["converged"] and last is None
     # without a rule there is one calibration at the full amplitude, and no "evm" entry
     solver = _Blocks(monkeypatch, lambda top: 0.9)
-    rec, _ = study._constant_envelope(_scenario(), 1.0, 0.9, None, 1, 32, 0, None)
+    rec, _ = _envelope(0.9, rule=None)
     assert rec["feasible"] and rec["amplitude_factor"] == 1.0 and "evm" not in rec
-    assert [c[0] for c in solver.calls] == [0.9, 0.9] and solver.calls[1][2] is not None
+    assert [c.a_out for c in solver.calls] == [0.9, 0.9] and solver.calls[1].start is not None
+
+
+def test_constant_envelope_at_a_cap_starts_from_the_design_without_one(monkeypatch):
+    calls = []
+
+    def design(scn, gamma, a_out, *args):
+        calls.append((a_out, args[-1]))
+        return {"feasible": False}, f"blocks {len(calls)}"
+
+    monkeypatch.setattr(study, "_constant_envelope", design)
+    study.point(_scenario(), 0.0, LIMITS, designs=("D4",), dc_caps=(0.7, 0.55), **POINT)
+    assert calls == [(0.88, None), (0.7, "blocks 1"), (0.55, "blocks 1")]
+
+
+class _Aware:
+    """Stand-in for the solver of D3: scaled versions of one precoder with given measurements.
+
+    ``steps`` holds, for every design, its scale and its measured (SINDR ratio, error-vector
+    magnitude), or None for no design. All other precoders are measured as they are.
+    """
+
+    def __init__(self, monkeypatch, scn, w, steps):
+        self.begins, self.made, self.knobs = [], [], []
+        left, seen = list(steps), {}
+        calibrate = study.calibration_values
+
+        def best(scn_, aim, starts, limits, cap, evm_max):
+            self.begins.append(starts)
+            self.knobs.append((aim, evm_max, cap))
+            step, tried = left.pop(0), [{"n": len(self.begins)}]
+            if step is None:
+                return None, tried
+            self.made.append(step[0] * w)
+            seen[id(self.made[-1])] = step[1]
+            ev = evaluate(scn_, self.made[-1])
+            return (DesignResult("D3", self.made[-1], True, 1.0, {}), ev, "x"), tried
+
+        def values(scn_, w_, *args):
+            return seen[id(w_)] if id(w_) in seen else calibrate(scn_, w_, *args)
+
+        monkeypatch.setattr(study, "_best_amplifier_aware", best)
+        monkeypatch.setattr(study, "calibration_values", values)
 
 
 def test_amplifier_aware_calibration_keeps_its_best_design_and_starts_from_the_known_ones(
     monkeypatch,
 ):
     """The kept D3 is not the last one made; the record belongs to it."""
+    scn, cap = _scenario(), 0.55
+    w = solve_first_order(scn, 1.0, "amplifier", p_drive_max=LIMITS.p_gauss).w
+    free = [
+        (1.0, (1.0, 0.30)),
+        (0.9, (1.01, 0.12)),
+        (0.8, (1.01, 0.10)),
+        (0.85, (1.01, 0.16)),
+        (0.86, (1.01, 0.16)),
+    ]
+    capped = [(0.5, (1.01, 0.30)), (0.45, (1.01, 0.148))]
+    solver = _Aware(monkeypatch, scn, w, free + capped)
+    out = study.point(scn, 0.0, _with_rule(0.15), designs=("D3",), dc_caps=(cap,), **POINT)
+    rec = out["designs"]["D3"]
+    assert [t["admissible"] for t in rec["evm"]["trials"]] == [False, True, True, False, False]
+    assert rec["evm"]["calibration_measured"] == 0.12 and rec["starts"] == [{"n": 2}]
+    assert rec["taken"] == "D3" and not rec["calibration"]["in_window"]
+    assert rec["gs"] == pytest.approx(evaluate(scn, 0.9 * w).sensing_gain / scn.n**2, rel=1e-12)
+    assert [label for label, _ in solver.begins[0]] == ["D2", "D1c", "D1c x 0.7"]
+    for k, starts in enumerate(solver.begins[1:5]):
+        assert [label for label, _ in starts] == ["D3", "D2", "D1c", "D1c x 0.7"]
+        assert starts[0][1] is solver.made[k]
+    # the solver is given the calibrated aim and limit, not the target
+    trials = rec["calibration"]["trials"] + out["designs"]["D3@dc0.55"]["calibration"]["trials"]
+    for (aim, limit, _), t in zip(solver.knobs, trials, strict=True):
+        assert _db(aim) == pytest.approx(t["sindr_aim_db"], abs=1e-9)
+        assert limit == t["evm_limit"]
+    assert [at for *_, at in solver.knobs] == [None] * 5 + [cap] * 2
+    assert abs(trials[1]["sindr_aim_db"]) > 0.03
+    # under the cap: from the first design without a cap, scaled
+    begin = dict(solver.begins[5])
+    assert list(begin) == ["D2", "D1c", "D3 scaled", "D1c scaled"]
+    np.testing.assert_array_equal(begin["D3 scaled"], cap * solver.made[0])
+
+
+def test_calibrated_backoff_design_is_a_candidate_of_the_amplifier_aware_one(monkeypatch):
+    """DEC-39: the D2 of the same call is taken if it illuminates more, or if there is no other."""
     scn = _scenario()
     w = solve_first_order(scn, 1.0, "amplifier", p_drive_max=LIMITS.p_gauss).w
-    scales = iter((1.0, 0.9, 0.8, 0.85, 0.86, 0.87))
-    measured = iter(((1.0, 0.30), (1.01, 0.12), (1.01, 0.10), (1.01, 0.16), (1.01, 0.16)))
-    begins, made = [], []
+    names = ("sindr_aim_db", "sindr_measured_db", "in_window")
+    for steps, designs in (([(0.5, (1.01, 0.1))], 1), ([None] * 3, 3)):
+        solver = _Aware(monkeypatch, scn, w, steps)
+        out = study.point(scn, 0.0, _with_rule(0.15), designs=("D2", "D3"), **POINT)["designs"]
+        d2, d3 = out["D2"], out["D3"]
+        json.dumps(out)
+        assert d2["feasible"] and d3["feasible"] and d3["taken"] == "D2" and d3["start"] == "D2"
+        assert "taken" not in d2 and "reason" not in d3
+        for key in ("gs", "min_sindr_db", "dc_load", "shaped"):
+            assert d3[key] == d2[key]
+        assert [d3["calibration"][k] for k in names] == [d2["calibration"][k] for k in names]
+        for key in ("rule", "binding", "design_limit", "model_max", "calibration_measured"):
+            assert d3["evm"][key] == d2["evm"][key]
+        # the designs counted are those made for D3
+        assert d3["calibration"]["designs"] == len(solver.knobs) == designs
+        assert len(d3["calibration"]["trials"]) == len(d3["evm"]["trials"]) == designs
+        assert d3["starts"] == [{"n": designs}]
+        monkeypatch.undo()
 
-    def best(scn_, aim, starts, limits, cap, evm_max):
-        begins.append(starts)
-        made.append(next(scales) * w)
-        ev = evaluate(scn_, made[-1])
-        return (DesignResult("D3", made[-1], True, 1.0, {}), ev, "x"), [{"n": len(made)}]
 
-    calibrate = study.calibration_values
-    monkeypatch.setattr(study, "_best_amplifier_aware", best)
-    monkeypatch.setattr(
-        study,
-        "calibration_values",
-        lambda scn_, w_, *a: next(measured) if begins else calibrate(scn_, w_, *a),
-    )
-    out = study.point(scn, 0.0, _with_rule(0.15), designs=("D3",), **POINT)["designs"]
-    rec = out["D3"]
-    assert [t["admissible"] for t in rec["evm"]["trials"]][:3] == [False, True, True]
-    assert rec["evm"]["calibration_measured"] == 0.12 and rec["starts"] == [{"n": 2}]
-    assert rec["gs"] == pytest.approx(evaluate(scn, 0.9 * w).sensing_gain / scn.n**2, rel=1e-12)
-    assert [label for label, _ in begins[0]] == ["D2", "D1c", "D1c x 0.7"]
-    for k, starts in enumerate(begins[1:]):
-        assert [label for label, _ in starts] == ["D3", "D2", "D1c", "D1c x 0.7"]
-        assert starts[0][1] is made[k]
+def test_amplifier_aware_record_without_any_design_shows_the_last_starts(monkeypatch):
+    scn = _scenario()
+    w = solve_first_order(scn, 1.0, "amplifier", p_drive_max=LIMITS.p_gauss).w
+    _Aware(monkeypatch, scn, w, [None] * 3)
+    monkeypatch.setattr(study, "best_backoff", lambda *a, **k: (None, None, []))
+    out = study.point(scn, 0.0, _with_rule(0.15), designs=("D2", "D3"), **POINT)["designs"]
+    assert not out["D2"]["feasible"] and not out["D3"]["feasible"]
+    assert out["D3"]["taken"] is None and out["D3"]["starts"] == [{"n": 3}]
+    assert out["D3"]["calibration"]["in_window"] is False
 
 
 def test_amplifier_aware_result_beyond_the_design_limit_is_rejected(monkeypatch):

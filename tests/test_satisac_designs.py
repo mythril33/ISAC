@@ -1,5 +1,7 @@
 """Designs D0-D4: agreement between independent solvers, bounds, and limiting cases."""
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
@@ -481,6 +483,17 @@ def test_constant_envelope_design_continues_from_an_earlier_one(monkeypatch):
     assert solve(GAMMA, start=free, evm_max=limit)[2] == {1000}
     with pytest.raises(ValueError, match="same symbols"):
         solve(GAMMA, start=first, seed=6)
+    with pytest.raises(ValueError, match="2 blocks instead of 3"):
+        solve_blocks(scn, GAMMA, 3, 64, np.random.default_rng(5), start=first, w_init=d1.w)
+    # the multipliers of the other form belong to other constraints: only the phases are used
+    bare = replace(first.blocks[0], info=first.blocks[0].info | {"multipliers": np.zeros(0)})
+    found = [
+        solve_constant_envelope(
+            scn, None, 64, np.random.default_rng(5), w_init=d1.w, start=start, outer_iters=1
+        ).y
+        for start in (first.blocks[0], bare)
+    ]
+    np.testing.assert_array_equal(*found)
 
 
 @pytest.mark.parametrize("fixed", [False, True])
