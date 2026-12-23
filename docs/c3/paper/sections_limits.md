@@ -2,13 +2,18 @@
 
 The findings hold inside the following model, and each item could change them.
 
-- *Design level.* D2, D3 and D4 are designed at one sample per symbol. The emission limit enters as a
-  per-element drive cap derived from a single-element signal; on the array signal it is measured, not
-  constrained. Only D2c is searched at waveform level. A constant-envelope design made at waveform level
-  could do better than D4 as evaluated here.
-- *Emission limit.* The 24 dB requirement is specified for channel bandwidths of 3 to 20 MHz; the scenario
-  uses 30 MHz. Our leakage measurement approximates the 3GPP definition, and the out-of-band emission mask
-  of the same specification is not modelled. Section 5.4 sweeps the limit.
+- *Design level.* D2, D3 and D4 are designed at one sample per symbol. Leakage ratio and mask enter as a
+  per-element drive cap derived from a single-element signal; on the array signal they are measured, not
+  constrained. The error-vector magnitude is enforced on the pulse-shaped signal of every design, through a
+  limit on the symbol-rate model that is adjusted per point. Only D2c is searched at waveform level. A
+  constant-envelope design made at waveform level could do better than D4 as evaluated here.
+- *Emission rules.* The limits are those of TS 38.108 for the LEO class: a leakage ratio of 24 dB, specified for
+  channels of 3 to 20 MHz (the scenario uses 20 MHz), the out-of-band emission mask, and an error-vector
+  magnitude of 17.5 %, the limit for QPSK. Our measurements approximate the 3GPP definitions. For the
+  error-vector magnitude the standard measures a CP-OFDM signal of a given modulation after its own equaliser;
+  here the streams are Gaussian, there is a single carrier and the reference is a least-squares fit, so the
+  number is a model of the rule and not a conformance value. For the constant-envelope design it includes
+  interference between the users. Section 5.4 sweeps the leakage ratio.
 - *Amplifier.* Memoryless and identical Rapp amplifiers without phase distortion; the smoothness values are
   not taken from a satellite amplifier. No predistortion model beyond the soft limiter. The class-B law for
   DC power is a textbook model without quiescent current or thermal limits.
@@ -24,4 +29,4 @@ The findings hold inside the following model, and each item could change them.
   variant each), one sensing direction. The mapping from 3GPP beam parameters to an array and the saturation
   power per element are assumptions.
 - *Literature.* The related-work statements rest on two search interfaces; most works were read partly or at
-  abstract level by automated readers, and the nearest works have not yet been read in full by the authors.
+  abstract level, and the nearest works have not yet been read in full.

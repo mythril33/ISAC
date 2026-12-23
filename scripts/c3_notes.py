@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 import c3_paper as cp
@@ -53,9 +54,66 @@ def tr_case(case: str) -> str:
         ("nadir cell", "nadir hücre"),
         ("45° cell", "45° hücre"),
         ("soft limiter", "yumuşak sınırlayıcı"),
+        ("Ku band", "Ku bandı"),
+        ("main case", "ana durum"),
     ):
         text = text.replace(a, b)
-    return text
+    return re.sub(r"reference back-off (\S+) dB", r"referans geri çekilme \1 dB", text)
+
+
+RULE_TR = {
+    "aclr": "sızıntı oranı",
+    "mask": "yayın maskesi",
+    "evm": "hata vektörü büyüklüğü",
+    "drive cap": "aşırı sürüş sınırı",
+    "none": "hiçbir kural",
+}
+D4_EVM_NOTE = (
+    "D4'ün hata vektörü büyüklüğü kullanıcılar arası girişimi de sayar, çünkü D4'ün simge akışları yoktur; "
+    "doğrusal tasarımlarınki saymaz."
+)
+
+
+def rules_tr(r: cp.Results, case: str = cp.MAIN) -> str:
+    """The emission rules a case was computed with, in words."""
+    stored = (r.front.get(case, {}).get("limits") or {}).get("emission")
+    e = stored or {"aclr_min_db": cp.ACLR_DB}
+    parts = [f"en az {e['aclr_min_db']:g} dB komşu kanal sızıntı oranı"]
+    if e.get("mask_delta_db") is not None:
+        parts.append("bant dışı yayın maskesi")
+    if e.get("evm_max") is not None:
+        limit = f"{100 * e['evm_max']:g}".replace(".", ",")
+        parts.append(f"her kullanıcıda en çok %{limit} hata vektörü büyüklüğü (EVM)")
+    return parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " ve " + parts[-1]
+
+
+def evm_notes(r: cp.Results, cases, designs=("D2", "D3", "D4")) -> list[str]:
+    """Where the error-vector magnitude rule binds, and what that means for the bounds."""
+    counts = cp.evm_counts(r, cases, designs)
+    if not counts:
+        return []
+    parts = [
+        f"{d}: {c['found']} noktanın {c['binding']} tanesinde"
+        for d, c in counts.items()
+        if c["binding"] is not None
+    ]
+    out = []
+    if parts:
+        out.append(f"- EVM kuralının bağladığı noktalar. {'; '.join(parts)}.")
+    stopped = [f"{d}: {c['stopped']}" for d, c in counts.items() if c["stopped"]]
+    if stopped:
+        out.append(
+            f"- EVM kuralını tutan tasarımı olmayan hedef sayısı. {'; '.join(stopped)}. Bu noktalar aramanın "
+            "değil kuralın sonucudur (tablolarda `EVM`)."
+        )
+    if cp.evm_binds(counts):
+        out.append(
+            "- D1c ve D1g sınırları bu kuralı bilmez. Kuralın bağladığı yerde tasarımın sınırına uzaklığı "
+            "kuralın bedelini de içerir."
+        )
+    if "D4" in designs:
+        out.append(f"- {D4_EVM_NOTE}")
+    return out
 
 
 def _summary_text(r: cp.Results, lowmid: float, n: int) -> str:
@@ -116,6 +174,13 @@ def _power_notes(r: cp.Results, lim: dict) -> list[str]:
     out = [
         "### B1. Aynı yayın sınırı iki sinyal ailesine farklı çıkış gücü bırakıyor",
         "",
+        f"- Ana durumun kuralları: {rules_tr(r)}. "
+        + (
+            "İlk ikisi elemanın sürüşünü sınırlar. Sonuncusu kullanıcının aldığı sinyalle ilgilidir; "
+            "tasarımları sınırlar, aşağıdaki iki sürüşe girmez."
+            if cp.evm_rule(r) is not None
+            else "Aşağıdaki sürüşler bu kurallardan gelir."
+        ),
         f"- Gauss benzeri sinyal (D2, D3): sürüş en çok {t(p2['drive_db'])} dB (doyma giriş gücüne göre); "
         f"eleman başına çıkış gücünün simge hızındaki tasarım değeri P_g = {t(p2['p_g'])} P_sat.",
         f"- Sabit zarflı sinyal (D4): {t(p2['ce_obo_db'])} dB çıkış geri çekilmesi; simge hızındaki tasarım "
@@ -129,15 +194,15 @@ def _power_notes(r: cp.Results, lim: dict) -> list[str]:
         "ön kodlayıcıya bağlı değildir.",
         f"- Rapp s = 3 için tasarım değerleri: P_g = {t(p3['p_g'])}, P_c = {t(p3['p_c'])}, oran "
         f"{t(p3['ratio_db'])} dB.",
-        "- Güven: sürüş sınırları zaman bölgesinde, darbe biçimlendirilmiş sinyalin sızıntı oranı ölçülerek "
-        "bulunur (`study.drive_limits`). Tek bir yükselteç ve bir spektrum ölçümüyle sınanabilecek olan, "
+        "- Güven: sürüş sınırları zaman bölgesinde, darbe biçimlendirilmiş sinyalin sızıntı oranı ve maske "
+        "payı ölçülerek bulunur (`study.drive_limits`). Tek bir yükselteç ve bir spektrum ölçümüyle sınanabilecek olan, "
         "darbe biçimlendirilmiş sinyallerin oranıdır (`QUESTIONS.md`, K7).",
         "",
     ]
     return out
 
 
-def _linear_notes(r: cp.Results, cases: list, lowmid: float) -> list[str]:
+def _linear_notes(r: cp.Results, lim: dict, cases: list, lowmid: float) -> list[str]:
     m, chk = cp.MAIN, r.summary["checks"]
     whole = max(cp.within(r.need(c, "D3 - D2")) for c in cases)
     n_lim, bad = chk["d3_by_group"].get("emission limit", (0, 0))
@@ -181,11 +246,13 @@ def _linear_notes(r: cp.Results, cases: list, lowmid: float) -> list[str]:
         )
     if small:
         out.append(
-            "- Yorum: 24 dB sızıntı sınırını tutan sürüşte yükselteç Gauss sinyali o kadar az bozuyor ki, "
-            "bozulmayı yok sayıp geri çekilmesini ve payını iyi seçen tasarım düşük ve orta hızlarda neredeyse "
-            "hiçbir şey kaybetmiyor. Yüksek hız ucundaki değerler bir cephenin bittiği yeri gösterir, tipik "
+            f"- Yorum: sızıntı oranını ve maskeyi tutan en yüksek sürüşte Gauss sinyalin bozulması eleman "
+            f"çıkışında yararlı kısmın {t(lim['p2']['sdr_db'], 1)} dB altında. Bozulmayı yok sayıp geri "
+            "çekilmesini ve payını iyi seçen tasarım düşük ve orta hızlarda neredeyse hiçbir şey kaybetmiyor. "
+            "Yüksek hız ucundaki değerler bir cephenin bittiği yeri gösterir, tipik "
             "kazancı değil."
         )
+    out += evm_notes(r, cases, ("D2", "D3"))
     out += [
         "- Güven: D1g bir önermeye (Önerme 1) dayanır ve her noktada ikili sertifikayla denetlenir "
         f"(ikili boşluk {sci(chk['certificate_gap_db_min'])} ile {sci(chk['certificate_gap_db_max'])} dB "
@@ -221,6 +288,7 @@ def _envelope_notes(r: cp.Results, lim: dict, cases: list) -> list[str]:
         f"biçimlendirilmiş sinyallerin güç oranıdır ({rng(r.power(m)['shaped']['ratio_db'])} dB). Simge hızı "
         "modeli sabit zarflı sinyalin gücünü yalnızca simge anlarındaki değeriyle sayar; ölçümde beklenecek "
         "olan ikinci değerdir.",
+        *evm_notes(r, cases, ("D4",)),
         "- Bedeli: blok başına dışbükey olmayan eniyileme, bloğun bütün simgelerini önceden bilme, "
         "CP-OFDM ile uyumsuzluk, aynı donanımda daha yüksek DC tüketimi.",
         "",
@@ -275,6 +343,11 @@ def _clipping_notes(r: cp.Results) -> list[str]:
         for k in ("n_hardest", "n_margin_high", "n_margin_low", "n_drive_edge")
     )
     missed = sum(x["n_sindr_missed"] for x in facts)
+    others = [
+        f"{n} tanesi {name}"
+        for key, name in (("n_mask_missed", "yayın maskesini"), ("n_evm_missed", "EVM kuralını"))
+        if (n := sum(x.get(key, 0) for x in facts))
+    ]
     v = cp.d2c_validation(facts)
     warn = []
     if hard or high:
@@ -312,7 +385,7 @@ def _clipping_notes(r: cp.Results) -> list[str]:
         )
     text += (
         f" Raporlama bloğunda {total} noktadan {leaky} tanesi sızıntı sınırını "
-        f"{t(cp.ACLR_TOL_DB, 1)} dB'den fazla kaçırıyor, {missed} tanesi SINDR hedefini kaçırıyor."
+        f"{t(cp.ACLR_TOL_DB, 1)} dB'den fazla kaçırıyor, {''.join(x + ', ' for x in others)}{missed} tanesi SINDR hedefini kaçırıyor."
     )
     d4 = r.summary.get("leakage", {}).get("designs", {}).get("D4")
     if d4 and d4["missed"]:
@@ -330,8 +403,8 @@ def _clipping_notes(r: cp.Results) -> list[str]:
     out += [
         "- Uyarılar. " + " ".join(f"({i}) {w}" for i, w in enumerate(warn, 1)),
         "- Bakılacak yer: `RESULTS.md`, D2c için seçilen çalışma noktaları ve arama sağlığı tabloları; "
-        f"`fig_fronts_shaped.png` (içi boş işaret: sızıntı oranı sınırın {t(cp.ACLR_TOL_DB, 1)} dB'den fazla "
-        "altında).",
+        f"`fig_fronts_shaped.png` (içi boş işaret: sızıntı oranını ya da EVM kuralını {t(cp.ACLR_TOL_DB, 1)} "
+        "dB'den fazla kaçıran nokta).",
         "",
     ]
     return out
@@ -435,6 +508,9 @@ def _limit_notes(r: cp.Results) -> list[str]:
             out.append(
                 f"- {d}: {', '.join(none)} üst sınırın da tasarımı yok; bu hedef ulaşılamaz."
             )
+        stopped = [x for x, c in zip(labels, row, strict=True) if c == cp.NOT_ALLOWED]
+        if stopped:
+            out.append(f"- {d}: {', '.join(stopped)} EVM kuralını tutan tasarım yok.")
         if lost:
             out.append(
                 f"- {d}: {', '.join(lost)} arama nokta bulamadı, ama üst sınır noktaya izin veriyor. Bu, "
@@ -451,6 +527,73 @@ def _limit_notes(r: cp.Results) -> list[str]:
             "- Yayın sınırı yokken D1g ile D2 arasında kalan yerin ne kadarının gerçek olduğu bu deneylerle "
             "ayırt edilemiyor: sınır yükselteç sert sürüldüğünde gevşek olabilir (bozulmayı yok sayar) ya da "
             "D3 zayıf bir durağan noktada kalıyor olabilir."
+        )
+    return [*out, ""]
+
+
+def _pair(g: dict | None) -> str:
+    """Values at the lowest and the middle rate."""
+    if g is None:
+        return "yok"
+    return " / ".join("–" if g[k] is None else t(g[k], 2, True) for k in ("low", "middle")) + " dB"
+
+
+def _ku_notes(r: cp.Results) -> list[str]:
+    """The Ku-band cases, read from the stored summary; nothing if they are not stored."""
+    cases = [c for c in cp.KU if r.gaps.get(c)]
+    if not cases:
+        return []
+    out = [
+        "### B7. İkinci durum: Ku bandı",
+        "",
+        f"- Kurallar: {rules_tr(r, cases[0])}. Bu durumun sayıları S bandı cümlelerinin hiçbirine girmez.",
+    ]
+    b = cp.binding_values(r, cases[0])
+    if b:
+        out.append(
+            f"- Sürüşü durduran kural (Rapp s = 2 deneme sinyalleri): Gauss sinyalde {RULE_TR[b['gaussian'][0]]} "
+            f"({t(b['gaussian'][1], 2, True)} dB sürüş), sabit zarfta {RULE_TR[b['ce'][0]]} "
+            f"({t(b['ce'][1], 2, True)} dB)."
+        )
+    power = r.summary.get("permitted_power", {}).get(cases[0])
+    if power:
+        out.append(
+            f"- İzinli çıkış güçlerinin oranı: tasarım değeri {t(power['symbol']['ratio_db'])} dB, darbe "
+            f"biçimlendirilmiş sinyallerde {rng(power['shaped']['ratio_db'])} dB."
+        )
+    for c in cases:
+        out.append(
+            f"- {tr_case(c)}, düşük / orta hız: D3 − D2 {_pair(r.gap(c, 'D3 - D2'))}; darbe biçimlendirmeden "
+            f"sonra D4 − D3 {_pair(r.gap(c, 'D4 - D3, shaped'))}, D4 − D2c "
+            f"{_pair(r.gap(c, 'D4 - D2c, shaped'))}."
+        )
+    return [*out, *evm_notes(r, cases), ""]
+
+
+def _sensitivity_notes(r: cp.Results) -> list[str]:
+    """The main case with other saturation powers, read from the stored summary."""
+    s = r.summary.get("sensitivity") or {}
+    cases = [c for c in s if r.gaps.get(c)]
+    if len(cases) < 2:
+        return []
+    out = [
+        "### B8. Doyma gücüne duyarlılık",
+        "",
+        "- Doyma gücünün kaynağı yok: 3GPP EIRP değerinin doymanın ne kadar altında yayıldığı varsayımından "
+        "gelir. Ana durum başka referans geri çekilmelerle yinelendi; sürüş sınırları değişmez.",
+    ]
+    for c in cases:
+        short = s[c]["reference_point"]["shortfall_db"]
+        out.append(
+            f"- {tr_case(c)} ({t(s[c]['p_sat_w'])} W), düşük / orta hız: D3 − D2 "
+            f"{_pair(r.gap(c, 'D3 - D2'))}; darbe biçimlendirmeden sonra D4 − D3 "
+            f"{_pair(r.gap(c, 'D4 - D3, shaped'))}."
+            + (
+                f" Bu durum kendi varsayımıyla {t(short)} dB çelişiyor: sürüş sınırları Gauss sinyalden "
+                "referans geri çekilmeden fazlasını istiyor."
+                if short > 0.005
+                else ""
+            )
         )
     return [*out, ""]
 
@@ -494,10 +637,11 @@ def _answers(r: cp.Results, cases: list, lowmid: float) -> list[str]:
 def _trust(r: cp.Results) -> list[str]:
     s, chk = r.summary, r.summary["checks"]
     health = s["search_health"]
-    n = health["counts"]
+    n = health.get("counts_by_group", {}).get("emission limit", health["counts"])
+    n_d2c = health.get("d2c_points_by_group", {}).get("emission limit", health["d2c_points"])
     out = ["## 4. Ne kadar güvenilir", ""]
     out.append(
-        f"- Saklanan çalışma noktası: {chk['points']}. Tutarsızlık sayısı: {chk['failures']}. DC sınırı olmayan "
+        f"- Saklanan çalışma noktası (bütün durumlar): {chk['points']}. Tutarsızlık sayısı: {chk['failures']}. DC sınırı olmayan "
         f"{chk['bound_checked']} D2, D3 ve D4 noktası D1c ile, {chk['gauss_bound_checked']} D2 ve D3 noktası "
         f"D1g ile karşılaştırıldı; sınırın üstünde kalan {chk['bound_violations'] + chk['gauss_bound_violations']}. "
         f"DC sınırlı {chk['bound_loose_checked']} nokta ayrı sayıldı; orada sınır gevşektir, çünkü DC sınırını "
@@ -509,9 +653,10 @@ def _trust(r: cp.Results) -> list[str]:
     )
     missing = n["max-min"] + n["d3-d2"] + n["d2c-plain"]
     out.append(
-        f"- Arama sağlığı (`RESULTS.md`): {health['entries']} kayıt. {missing} hedefte nokta eksik, oysa başka "
-        f"bir sonuç noktanın var olduğunu gösteriyor; {health['d2c_points']} D2c noktasından "
-        f"{n['d2c-miss']} tanesi raporlama bloğunda hedefi ya da sızıntı sınırını kaçırıyor; {n['edge']} tanesi "
+        f"- Arama sağlığı (`RESULTS.md`): bütün durumlarda {health['entries']} kayıt. {cp.ACLR_DB:g} dB "
+        f"sınırlı, referans doyma güçlü S bandı durumlarında {missing} hedefte nokta eksik, oysa başka "
+        f"bir sonuç noktanın var olduğunu gösteriyor; {n_d2c} D2c noktasından "
+        f"{n['d2c-miss']} tanesi raporlama bloğunda hedefi ya da bir yayın kuralını kaçırıyor; {n['edge']} tanesi "
         "arama aralığının ucunda. Bunlar aramadan gelir, tasarımın özelliği sayılmaz."
         + (
             f" Ayrıca {n['d2-d3']} hedefte D3 noktası var, D2 noktası yok. Bu bir arama hatası olabilir, D2'nin "
@@ -522,13 +667,14 @@ def _trust(r: cp.Results) -> list[str]:
     )
     judged = [
         g
-        for e in s.get("time_sharing", {}).values()
+        for case, e in s.get("time_sharing", {}).items()
+        if case in cp.LIMITED + cp.FREE
         for g in e.values()
         if g is not None and g.get("gain_db") is not None
     ]
     if judged:
         out.append(
-            f"- DC sınırı olmayan ve yeterince noktası bulunan {len(judged)} cephede, saklanan noktalarda, aynı "
+            f"- DC sınırı olmayan ve yeterince noktası bulunan {len(judged)} S bandı cephesinde, saklanan noktalarda, aynı "
             f"tasarımın iki çalışma noktası arasında zaman paylaşımı en çok "
             f"{up(max(g['gain_db'] for g in judged))} dB kazandırıyor."
         )
@@ -567,8 +713,8 @@ def notes(r: cp.Results, lim: dict) -> str:
         "",
         "> **Bu dosya nasıl üretildi.** Sonuç sayıları `scripts/c3_notes.py` tarafından "
         "`results/c3/summary.json` ve yanındaki sonuç dosyalarından alınır. Senaryo değerleri (dizi, "
-        "kullanıcı sayısı, 24 dB, 30 MHz) ve kaynaklardan alınan değerler (−45 dB, 3–20 MHz) elle "
-        "yazılmıştır. Çevresindeki cümleler asistanın yorumudur; doğruluğu sayılara bağlı olanlar sayılara "
+        "kullanıcı sayısı, 24 dB) ve kaynaklardan alınan değer (−45 dB) elle "
+        "yazılmıştır. Çevresindeki cümleler yorumdur; doğruluğu sayılara bağlı olanlar sayılara "
         "göre seçilir. Aday ve danışman bu yorumu henüz kontrol etmedi. İncelemelerin durumu: "
         "`docs/c3/VALIDATION.md`, Bölüm 4.",
         "",
@@ -579,7 +725,7 @@ def notes(r: cp.Results, lim: dict) -> str:
         "aydınlatma farkıdır. Üçlü değerler sırasıyla iki tasarımın birlikte ulaştığı hız aralığının başı, "
         "ortası ve sonu içindir. Sondaki değer cephelerden birinin bittiği yerdedir. “En çok” ve “içinde” "
         "diyen değerler yukarı yuvarlanır. “Ana durum”: 8 × 8 dizi, dört elde taşınır kullanıcı, nadir "
-        "hücre, Rapp yükselteç (s = 2), 24 dB sızıntı sınırı.",
+        f"hücre, Rapp yükselteç (s = 2); yayın kuralları: {rules_tr(r)}.",
         "",
         " ".join(_range_notes(r)),
         "",
@@ -590,11 +736,13 @@ def notes(r: cp.Results, lim: dict) -> str:
         "## 2. Bulgular",
         "",
         *_power_notes(r, lim),
-        *_linear_notes(r, cases, lowmid),
+        *_linear_notes(r, lim, cases, lowmid),
         *_envelope_notes(r, lim, r.cases(cp.LIMITED, "D4 - D3, shaped")),
         *_clipping_notes(r),
         *_dc_notes(r),
         *_limit_notes(r),
+        *_ku_notes(r),
+        *_sensitivity_notes(r),
         *_answers(r, r.cases(cp.LIMITED, "D4 - D3"), lowmid),
         *_trust(r),
         "## 5. Gösterilmeyenler",
@@ -605,7 +753,7 @@ def notes(r: cp.Results, lim: dict) -> str:
         "eleman.",
         "- CP-OFDM; sabit zarflı sinyalin dalga biçimi düzeyinde tasarımı.",
         "- Yeniden boyutlanmış yükselteçlerle tasarım: eşit DC güçteki o karşılaştırma bir kestirimdir.",
-        "- 3GPP bant dışı yayın maskesi; 24 dB değeri 3–20 MHz kanallar için tanımlı, senaryo 30 MHz.",
+        *([] if cp.has_mask(r) else ["- 3GPP bant dışı yayın maskesi."]),
         "- Donanım ölçümü.",
         "- Literatürde aynı sorunun çalışılmadığı: tarama ön düzeydedir, özgünlük iddiası yoktur.",
         "",
@@ -616,8 +764,8 @@ def notes(r: cp.Results, lim: dict) -> str:
         "kodlamanın tükettiği gücü yaklaşık eşit bulur. "
         + relation
         + "Onların düzenini yeniden üretmedik ve onların tüketilen güç tanımı bizimkinden farklı; bu yüzden "
-        "buradaki sonuç onların bulgusunu ne doğrular ne çürütür. Makale asistan tarafından kısmen okundu; "
-        "aday tam metni okumadan atıf yapılmamalı.",
+        "buradaki sonuç onların bulgusunu ne doğrular ne çürütür. Makalenin yalnızca bir kısmı okundu; "
+        "tam metin okunmadan atıf yapılmamalı.",
         "",
         "## 7. Beklenenle fark",
         "",
@@ -639,7 +787,7 @@ def main(argv=None) -> int:
     args = ap.parse_args(argv)
     r = cp.Results(args.results)
     path = args.out or (args.results / "RESULTS_NOTES.md")
-    path.write_text(notes(r, cp.drive_limit_values()))
+    path.write_text(notes(r, cp.drive_limit_values(r)))
     print(f"wrote {path}")
     return 0
 

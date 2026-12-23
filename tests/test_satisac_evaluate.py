@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from satisac import metrics, pa
+from satisac import metrics, pa, symbols
 from satisac.array import UPA
 from satisac.evaluate import evaluate, evaluate_monte_carlo
 from satisac.scenario import Scenario
@@ -155,3 +155,22 @@ def test_dc_load_is_the_mean_output_envelope():
     x = (rng.standard_normal(400_000) + 1j * rng.standard_normal(400_000)) / np.sqrt(2)
     assert ev.dc_load == pytest.approx(float(np.mean(np.abs(pa.amplify(amp, x)))), abs=2e-3)
     assert ev.p_out[0] + 0.05 < ev.dc_load < ev.dc_load_rms - 0.02
+
+
+@pytest.mark.parametrize("scale", [0.15, 0.35])
+def test_error_vector_magnitude_matches_a_symbol_rate_simulation(scale):
+    """Residual of a fit on all streams over the user's own part, from 400 000 symbols."""
+    scn = _scenario(pa.Rapp(2.0))
+    rng = np.random.default_rng(21)
+    w = scale * (rng.standard_normal((scn.n, 4)) + 1j * rng.standard_normal((scn.n, 4)))
+    w[:, : scn.k] += scale * scn.hh.conj().T / np.abs(scn.hh).max()
+    s = symbols.draw("gaussian", (4, 400_000), rng)
+    r = scn.hh @ pa.amplify(scn.amp, w @ s)
+    fit = r @ s.conj().T @ np.linalg.inv(s @ s.conj().T)
+    error = np.mean(np.abs(r - fit @ s) ** 2, axis=1)
+    own = np.abs(np.diagonal(fit)) ** 2
+    ev = evaluate(scn, w)
+    assert ev.evm.shape == (scn.k,) and ev.evm.max() > 0.01
+    np.testing.assert_allclose(ev.evm, np.sqrt(error / own), rtol=0.02)
+    # ideal amplifiers leave nothing, however strong the interference between the streams is
+    np.testing.assert_allclose(evaluate(_scenario(pa.Linear()), w).evm, 0.0, atol=1e-6)

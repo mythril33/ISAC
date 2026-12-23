@@ -23,6 +23,9 @@ REACH_TOL = 1e-4  # relative power excess over the drive limit; the design solve
 CAP_TOL = 1e-4  # the back-off under a DC cap is accepted when the load is this close to the cap
 MARGIN_TOL_DB = 0.005  # a margin bracket below this width is not divided further
 NEAR_DB = 1.0  # a back-off whose max-min design misses by more than this is given up
+EVM_NEAR_DB = 6.0  # the same for the error-vector magnitude, whose minimum can lie far below it
+EVM_PROBES_DB = (1.5, 0.5, 3.0)  # margins below the largest one tried for that minimum
+EVM_GIVE_UP_DB = 0.5  # a back-off that misses the limit by more than this after them is given up
 MIN_STEP_DB = 0.02  # smallest back-off step of the interval halving
 
 
@@ -93,15 +96,32 @@ class _Search:
     What is done at a back-off (:meth:`advance`) depends on that back-off alone, not on the DC
     cap it is searched for. The searches for several caps therefore share their designs without
     influencing each other.
+
+    ``evm_max`` is the limit on the error-vector magnitude of a row (None: no limit). ``memo``
+    holds the designs and evaluations of earlier searches of the same problem; they do not depend
+    on ``evm_max`` and are taken from there instead of being made again.
     """
 
     def __init__(
-        self, scn, gamma, margins, hardware, rel_tol, reference, p_drive_max, refine, kwargs
+        self,
+        scn,
+        gamma,
+        margins,
+        hardware,
+        rel_tol,
+        reference,
+        p_drive_max,
+        refine,
+        kwargs,
+        evm_max=None,
+        memo=None,
     ):
         self.scn, self.gamma, self.hardware = scn, gamma, hardware
         self.margins = sorted(float(m) for m in margins)
         self.rel_tol, self.reference, self.p_drive_max = rel_tol, reference, p_drive_max
         self.refine, self.kwargs = refine, kwargs
+        self.evm_max = evm_max
+        self.memo = {} if memo is None else memo
         self.table = []
         self.rows = {}  # back-off -> rows of the table
         self.done = set()  # back-offs whose margin search has ended
@@ -159,17 +179,28 @@ class _Search:
             "max_min": max_min,
         }
         if row["designed"]:
-            ev = evaluate(self.scn, res.w)
+            key = ("evaluation", backoff_db, margin_db, max_min)
+            if key not in self.memo:
+                self.memo[key] = evaluate(self.scn, res.w)
+            ev = self.memo[key]
             ratio = float(np.min(ev.sindr / self.gamma))
+            excess_db = sindr_excess_db = 10.0 * np.log10(ratio / (1 - self.rel_tol))
+            meets = bool(np.all(ev.sindr >= self.gamma * (1 - self.rel_tol)))
+            if self.evm_max is not None:
+                evm = float(np.max(ev.evm))
+                meets = meets and evm <= self.evm_max
+                excess_db = min(excess_db, 20.0 * np.log10(self.evm_max / max(evm, 1e-300)))
             row |= {
-                "meets_target": bool(np.all(ev.sindr >= self.gamma * (1 - self.rel_tol))),
+                "meets_target": meets,
                 "sensing_gain": ev.sensing_gain,
                 "min_sindr": float(ev.sindr.min()),
                 "dc_load": ev.dc_load,
                 "result": res,
                 "evaluation": ev,
-                # achieved SINDR over the smallest accepted one, worst user (dB)
-                "excess_db": 10.0 * np.log10(ratio / (1 - self.rel_tol)),
+                # achieved SINDR over the smallest accepted one, worst user (dB); under a limit
+                # on the error-vector magnitude the smaller of this and the distance to the limit
+                "excess_db": excess_db,
+                "sindr_excess_db": sindr_excess_db,
             }
         self.table.append(row)
         self.rows[backoff_db].append(row)
@@ -177,15 +208,28 @@ class _Search:
 
     def run(self, backoff_db, margin_db):
         """Design, evaluate and record one back-off and margin of the designable range."""
+        key = ("design", backoff_db, margin_db)
+        if key not in self.memo:
+            self.memo[key] = self._run(backoff_db, margin_db)
+        return self._record(backoff_db, margin_db, self.memo[key])
+
+    def _run(self, backoff_db, margin_db):
         gamma = self.gamma * 10 ** (margin_db / 10)
         res = self._design(gamma, backoff_db, self._start(backoff_db, margin_db))
         if not res.feasible and "reachable" not in res.info:
             # the design exists, so the starting point is to blame
             res = self._design(gamma, backoff_db, self.w_top[backoff_db])
-        return self._record(backoff_db, margin_db, res)
+        return res
 
     def _largest_margin(self, backoff_db):
         """``(margin_db, design)`` with the largest margin the ideal design can have."""
+        key = ("largest margin", backoff_db)
+        if key not in self.memo:
+            self.memo[key] = (*self._solve_largest_margin(backoff_db), self.w_top[backoff_db])
+        top, res, self.w_top[backoff_db] = self.memo[key]
+        return top, res
+
+    def _solve_largest_margin(self, backoff_db):
         w0 = self._scaled(self.w_top, backoff_db)
         res = self._design(None, backoff_db, w0)
         if w0 is not None and not res.feasible:  # the starting point may be the reason
@@ -250,11 +294,29 @@ class _Search:
             self.done.add(backoff_db)
             return
         row = self._record(backoff_db, top, res, max_min=True)
-        if row["excess_db"] < -NEAR_DB or top <= low:
+        far = row["sindr_excess_db"] < -NEAR_DB or row["excess_db"] < -EVM_NEAR_DB
+        if far or top <= low:
             self.done.add(backoff_db)
             return
         if self.run(backoff_db, low)["meets_target"]:
             self.done.add(backoff_db)  # no smaller margin is allowed
+
+    def _probe_for_evm(self, backoff_db):
+        """Look for a hit under a limit on the error-vector magnitude.
+
+        The error-vector magnitude falls with the margin at first. Close to the largest margin it
+        can rise again, by up to 3 dB for users less than a beamwidth apart, because the designs
+        there separate the users at the cost of their received power. The minimum is broad and was
+        found up to 2 dB below the largest margin. A few margins tell whether the limit is within
+        reach; if so, :meth:`_probe_below_top` looks more closely.
+        """
+        low, top = self.margins[0], self.rows[backoff_db][0]["margin_db"]
+        for distance in EVM_PROBES_DB:
+            if top - distance > low and self.run(backoff_db, top - distance)["meets_target"]:
+                return
+        best = max(r["excess_db"] for r in self.rows[backoff_db] if r["designed"])
+        if best >= -EVM_GIVE_UP_DB:
+            self._probe_below_top(backoff_db)
 
     def _probe_below_top(self, backoff_db):
         """Look for a hit where the design with the largest margin misses the target.
@@ -272,12 +334,14 @@ class _Search:
             return row["meets_target"]
 
         for distance in (1.0, 0.5, 0.2, 0.05, 0.01, 2.0):
+            if self.evm_max is not None and distance in EVM_PROBES_DB:
+                continue  # tried already
             if top - distance > low and attempt(top - distance):
                 return
         for _ in range(3):
             tried.sort(key=lambda r: r["margin_db"])
             k = max(range(len(tried)), key=lambda i: tried[i]["excess_db"])
-            if tried[k]["excess_db"] < -0.1:
+            if tried[k]["excess_db"] < (-0.1 if self.evm_max is None else -EVM_GIVE_UP_DB):
                 return  # the maximum is not that sharp
             for other in (
                 tried[k - 1] if k else None,
@@ -294,7 +358,10 @@ class _Search:
             return
         miss, hit = self._bracket(backoff_db)
         if hit is None:
-            self._probe_below_top(backoff_db)
+            if self.evm_max is None:
+                self._probe_below_top(backoff_db)
+            else:
+                self._probe_for_evm(backoff_db)
             if self._bracket(backoff_db)[1] is None:
                 self.done.add(backoff_db)
             return
@@ -467,6 +534,9 @@ def best_backoff(
     refine_dc_caps=(),
     cap_refine: int = 6,
     backoff_refine: int = 3,
+    evm_max: float | None = None,
+    memo: dict | None = None,
+    only_dc_cap: bool = False,
     **kwargs,
 ) -> tuple[DesignResult | None, Evaluation | None, list[dict]]:
     """Best distortion-unaware operating point that really meets ``gamma_target``.
@@ -494,6 +564,15 @@ def best_backoff(
     (0: grid values only). The design returned therefore usually lies below ``gamma_target`` by
     most of ``rel_tol``; a design that meets the target exactly is at a disadvantage against it.
 
+    *Error-vector magnitude.* With ``evm_max`` (a ratio) a design counts as meeting the target only
+    if its symbol-rate error-vector magnitude (:attr:`satisac.evaluate.Evaluation.evm`) is at most
+    ``evm_max`` at every user. The searches above and below then work with the smaller of the two
+    distances, that of the SINDR to the target and that of the error-vector magnitude to its
+    limit, both in dB of power. What they assume about the margin holds for the second distance up
+    to its maximum, which can lie some decibels below the largest margin when users are close to
+    each other. A back-off is therefore not given up because the design with the largest margin
+    misses the limit; margins below it are tried first.
+
     *Back-off.* The values of ``backoff_grid_db`` are searched best first: the illumination falls
     with the margin, so the largest margin that misses the target bounds what a back-off can
     give, and a margin search is broken off once that bound is below the best design found. The
@@ -510,7 +589,12 @@ def best_backoff(
     the interval towards the smallest grid value. The search then runs on that back-off and the
     larger grid values, including the interval halving. ``cap_refine=0`` leaves the grid values
     alone. The rows used for a cap are marked with it, so the result for one cap does not depend
-    on the other caps passed.
+    on the other caps passed. ``only_dc_cap`` leaves out the search without a cap.
+
+    *Repeated searches.* ``memo``, a dictionary the caller keeps, collects the designs made and
+    their evaluations. A search of the same problem (every argument but ``evm_max``, the grids,
+    the caps and the numbers of refinements unchanged) that is given the same dictionary uses
+    them again.
     """
     if backoff_grid_db is None:
         if reference != "output":
@@ -519,10 +603,21 @@ def best_backoff(
     grid = sorted({float(b) for b in backoff_grid_db})
     gamma = np.broadcast_to(np.asarray(gamma_target, dtype=float), (scn.k,))
     search = _Search(
-        scn, gamma, margin_grid_db, hardware, rel_tol, reference, p_drive_max, refine, kwargs
+        scn,
+        gamma,
+        margin_grid_db,
+        hardware,
+        rel_tol,
+        reference,
+        p_drive_max,
+        refine,
+        kwargs,
+        evm_max,
+        memo,
     )
     used = {}  # cap -> back-offs searched for it
-    for cap in dict.fromkeys((None, dc_cap, *refine_dc_caps)):
+    free = () if only_dc_cap and dc_cap is not None else (None,)
+    for cap in dict.fromkeys((*free, dc_cap, *refine_dc_caps)):
         values = set(grid)
         if cap is not None and cap_refine > 0:
             b_cap = search.cap_backoff(cap, grid[0], cap_refine)

@@ -28,9 +28,9 @@ point with the largest achieved illumination among those that really meet the ta
 **D2c.** The standard remedy against envelope peaks is to clip the signal and filter it back into the channel
 before the amplifier. D2c takes the precoder of an ideal per-element design, clips the pulse-shaped signal of
 each element at a chosen level, filters it, and drives the amplifiers at a chosen mean level. Precoder margin,
-clip level and drive are searched at waveform level; a point is admissible if the matched-filter SINDR meets
-the target and the measured leakage ratio meets the limit. The search uses one block of symbols. Its
-candidates are then measured on a second block, the best one that is also admissible there is taken, and its
+clip level and drive are searched at waveform level; a point is admissible if the matched-filter SINDR meets the
+target and the measured waveform meets every emission rule of the case. The search uses one block of symbols.
+Its candidates are then measured on a second block, the best one that is also admissible there is taken, and its
 values on the second block are reported. The second block therefore takes part in the choice. If no candidate
 passes, the best point of the search block is reported and marked as not validated.
 
@@ -43,6 +43,15 @@ amplitude $a_\mathrm{out}$ so that the users receive their symbols and the block
 directions. It needs all symbols of a block in advance and one non-convex optimisation per block. It is
 included as an upper reference for symbol-level transmission, not as a real-time scheme.
 
+**The error-vector magnitude in D2, D3 and D4.** Leakage ratio and mask reach these designs through the drive
+caps. The error-vector magnitude is enforced on the design itself. A point is designed without it at the start.
+If the pulse-shaped signal exceeds the rule at a user, the design is repeated with a limit on the value that the
+symbol-rate model predicts: D2 accepts only back-offs and margins that respect it, D3 and D4 have it as a
+constraint. The limit is set from the ratio of the measured to the predicted value, with at most three such
+designs per point. D2 and D3 are set on one block of symbols and reported on another; D4 is reported on the
+blocks it was designed for. A target at which no design meets the rule is reported as infeasible for that
+reason. The largest common SINDR of a design is computed without the rule.
+
 **Proposition 1 (upper bound).** Consider any transmission scheme whose amplifier outputs satisfy
 $\mathrm{E}|y_n|^2 \le P$ for every element, and let $v_k = \mathrm{E}[y\, s_k^*]$ for unit-power, mutually
 uncorrelated user symbols. Then $R_y - \sum_k v_k v_k^H \succeq 0$ and $[R_y]_{nn} \le P$, and the
@@ -54,8 +63,9 @@ per-element limit $P$ is an upper bound on the illumination of the scheme at the
 element of a Gaussian linear precoder radiates more than $P_\mathrm{g}$, so D1g bounds D2 and D3; no element
 of the constant-envelope design radiates more than $P_\mathrm{c}$, so D1c bounds D4. The distance of D2 from
 D1g is therefore the largest gain that *any* amplifier-aware optimisation of a Gaussian linear precoder can
-have under the same drive cap. The bounds ignore the shape of the amplifier characteristic and are not
-claimed to be achievable.
+have under the same drive cap. The bounds ignore the shape of the amplifier characteristic and do not know the
+rule on the error-vector magnitude: where that rule binds, they remain valid but loose, and the distance to them
+contains the cost of the rule. They are not claimed to be achievable.
 
 # 4. Verification
 

@@ -5,10 +5,17 @@ direct-radiating array has its own saturating amplifier and an out-of-band emiss
 the trade-off between user rate and illumination of a sensing direction, and which transmit design should be
 used?
 
-Who did what: the assistant wrote the specification, the code, the tests and these documents; parallel
-agents read the literature, reviewed the specification and checked documents; the candidate decides, reads
-the nearest works and checks the items in `QUESTIONS.md`. Nothing here has been read or checked by the
-candidate yet, and every novelty statement is provisional.
+**State on 22 Dec 2026: between two scenarios.** The package (`src/satisac`) already implements the
+scenario of DEC-32 to DEC-35: S band with a 20 MHz channel (leakage ratio 24 dB) as the main case, Ku band
+with a 100 MHz channel (16 dB) as the second case, the out-of-band emission mask and the error-vector
+magnitude next to the leakage ratio, and one bandwidth convention. The documents listed below, the results
+under `results/c3`, the paper draft and the slides still describe the earlier scenario (30 MHz, leakage ratio
+only) and code from before the review fixes of DEC-30 and DEC-31. Their numbers are provisional until the
+experiments have been run again. The detection model of DEC-35 is specified in `DETECTION_MODEL.md` and is
+not implemented yet.
+
+Every novelty statement is provisional (`OZGUNLUK.md`); the works a statement rests on carry their read
+level, and the items to check are in `QUESTIONS.md`.
 
 ## Read in this order
 
@@ -16,6 +23,7 @@ candidate yet, and every novelty statement is provisional.
 |---|---|---|
 | 1 | `OKUMA_REHBERI.md` | Turkish guide: the study explained from zero, and how to read the rest |
 | 2 | `FORMULATION.md` | The specification: questions, model, designs D0–D4, bound, experiments, limitations |
+| 2a | `DETECTION_MODEL.md` | Specification of the detection model (DEC-35): cooperative ground receiver, references, detection signal-to-noise ratio, checks. Implemented in `satisac.detect` and `satisac.post.detection`; no results yet |
 | 3 | `../../results/c3/RESULTS.md` | Generated tables and figures; `RESULTS_NOTES.md` next to it interprets them |
 | 4 | `QUESTIONS.md` | Open questions for the candidate and the supervisor, and the list of things to check |
 | 5 | `PARAMETERS.md` | Every number, its source and its status (sourced, derived, assumption) |
@@ -40,6 +48,7 @@ agent, three not) and `review/` (the three review reports as delivered).
 | `src/satisac/scenario.py`, `scenarios.py` | Normalised scenario; 3GPP-anchored payloads, terminals, cell layouts |
 | `src/satisac/metrics.py`, `evaluate.py` | SINDR, illumination, Fisher information; analytical and time-domain evaluation |
 | `src/satisac/symbols.py`, `waveform.py` | Symbol alphabets; pulse shaping, leakage ratio, compliant drive, iterative clipping and filtering |
+| `src/satisac/detect.py` | What a sensing receiver can explain of the waveform with each of its references (`DETECTION_MODEL.md`): coherence, spectral overlap, binned in-channel spectra |
 | `src/satisac/designs/` | `sdr.py` (semidefinite reference), `firstorder.py` (D0, D1, D3), `certificate.py` (dual bound), `backoff.py` (D2), `constant_envelope.py` (D4) |
 | `src/satisac/study.py` | All designs at one operating point, as plain numbers; drive limits; the clipping-and-filtering baseline D2c |
 | `scripts/c3_experiments.py`, `scripts/c3_report.py` | Experiments E1–E5, the D2c stage (`cfr`) and their report |

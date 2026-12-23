@@ -4,11 +4,19 @@ Sensing gains are reported as a fraction of ``N**2`` (the illumination of one co
 with every element at saturation); powers are in units of the per-element saturation power.
 Every amplifier-limited record carries two evaluations: the symbol-rate one the designs are
 made with, and ``"shaped"``, the same transmit signal after root-raised-cosine shaping at
-eight samples per symbol (matched-filter SINDR, in-band illumination, leakage ratio).
+eight samples per symbol (matched-filter SINDR, in-band illumination, leakage ratio). Its key
+``"sensing"`` holds the record of :func:`satisac.detect.sensing_record`: what a sensing receiver
+can explain of the waveform, per sensing direction; powers there are not divided by ``N**2``.
+
+*Modulation quality.* If the rules of the drive limits hold an error-vector magnitude, the designs
+D2, D3 and D4 of :func:`point` meet it as measured after pulse shaping. The designs know a
+symbol-rate value of it only, which reads higher for D2 and D3 because part of the distortion falls
+outside the matched filter; the limit on that value is therefore calibrated for every operating
+point (:func:`_meet_evm_rule`), and the record holds the calibration under ``"evm"``.
 """
 
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 from scipy.optimize import nnls
@@ -25,6 +33,13 @@ DEFAULT_MARGIN_GRID_DB = (0.0, 1.0, 2.0, 4.0, 6.0, 9.0)
 SINDR_SLACK = 2e-3  # relative shortfall of an achieved SINDR that still counts as meeting a target
 D3_AIM_SHARE = 0.75  # share of that tolerance the amplifier-aware design aims to use
 ACLR_MIN_DB = 24.0  # reference leakage limit (see docs/c3/PARAMETERS.md)
+EVM_SLACK = 1e-3  # relative excess over a design limit on the error-vector magnitude D3 may have
+EVM_AIM = 0.99  # share of the error-vector-magnitude rule the calibration aims at
+EVM_CLOSE = 0.02  # a design this close (relative) below the rule ends the calibration
+EVM_DESIGNS = 3  # largest number of designs with a limit on the error-vector magnitude
+EVM_STREAM = 20261223  # second entry of the seed of the calibration block of D2 and D3
+EVM_BLOCK = 8  # length of that block in units of the block of the report
+EVM_REASON = "error-vector magnitude rule"  # of a record without an admissible design
 
 
 def _db(x) -> float:
@@ -48,6 +63,15 @@ class DriveLimits:
     would show: the mean output power of the pulse-shaped Gaussian and constant-envelope test
     signals from which the drives were found. The shaped constant-envelope signal fluctuates and
     radiates less than ``a_out**2``. The designs and bounds do not use these two values.
+
+    ``emission`` holds all rules of the case. The drives were found from the leakage ratio and
+    the mask among them (:func:`drive_rules`), which every element can be held to; ``label``
+    names these. ``binding_gauss`` and ``binding_ce`` name the rule that stops each test signal
+    ("aclr", "mask", or "drive cap" if none does below the overdrive cap). The error-vector
+    magnitude is a rule about the signal a user receives, which the designs shape: it does not
+    limit the drives, and :func:`point` enforces it on the designs. ``evm_gauss`` and ``evm_ce``
+    are its values (ratios) for the two single-element test signals at their drives, for
+    information.
     """
 
     label: str
@@ -56,6 +80,11 @@ class DriveLimits:
     p_out_max: float
     p_out_gauss_shaped: float | None = None
     p_out_ce_shaped: float | None = None
+    emission: waveform.EmissionLimit | None = None
+    binding_gauss: str | None = None
+    binding_ce: str | None = None
+    evm_gauss: float | None = None
+    evm_ce: float | None = None
 
 
 def largest_gaussian_output(amp, p_cap: float) -> float:
@@ -68,42 +97,92 @@ def largest_gaussian_output(amp, p_cap: float) -> float:
     return float(np.max(pa.output_power(amp, drives)))
 
 
-def drive_limits(amp, aclr_min_db: float | None = ACLR_MIN_DB, overdrive: float = 10.0):
-    """Drive limits from a leakage limit, or (``aclr_min_db=None``) a plain overdrive cap.
+_DRIVE_LIMITS = {}  # (amplifier, rules, overdrive) -> DriveLimits; the search takes seconds
 
-    The amplifier must saturate: every power is in units of the saturation power and the bound
-    D1 assumes that no element radiates more than that.
+
+def drive_rules(limit) -> waveform.EmissionLimit | None:
+    """The rules of ``limit`` that cap the drive of an element: all but the error-vector magnitude.
+
+    None if no other rule is set.
+    """
+    limit = waveform.as_limit(limit)
+    return None if limit is None else waveform.as_limit(replace(limit, evm_max=None))
+
+
+def drive_limits(amp, limit=ACLR_MIN_DB, overdrive: float = 10.0):
+    """Drive limits from emission rules, or (``limit=None``) a plain overdrive cap.
+
+    ``limit`` is a leakage ratio in dB or a :class:`satisac.waveform.EmissionLimit` (leakage
+    ratio, emission mask, error-vector magnitude; whichever are set). The error-vector magnitude
+    is kept in ``emission`` of the result and has no influence on the caps. The amplifier must
+    saturate: every power is in units of the saturation power and the bound D1 assumes that no
+    element radiates more than that.
     """
     if not np.isfinite(amp.p_sat):
         raise ValueError(
             f"{type(amp).__name__} has no saturation power; the drive limits and the bounds D1, "
             "D1c and D1g need a saturating amplifier"
         )
-    if aclr_min_db is None:
-        p_gauss, p_ce, label = overdrive, overdrive, f"drive <= {_db(overdrive):.0f} dB"
-    else:
-        p_gauss = waveform.compliant_drive(amp, aclr_min_db, "gaussian", hi_db=_db(overdrive))
-        p_ce = waveform.compliant_drive(amp, aclr_min_db, "ce", hi_db=_db(overdrive))
-        label = f"ACLR >= {aclr_min_db:.0f} dB"
+    emission = waveform.as_limit(limit)
+    limit = drive_rules(emission)
+    if emission != limit:
+        return replace(drive_limits(amp, limit, overdrive), emission=emission)
+    key = (amp, limit, float(overdrive))
+    if key in _DRIVE_LIMITS:
+        return _DRIVE_LIMITS[key]
+    hi_db = _db(overdrive)
+    found = {}
+    for kind in ("gaussian", "ce"):
+        if limit is None:
+            drive = float(overdrive)
+            margins = waveform.stream_margins(amp, drive, None, kind)
+        else:
+            drive = waveform.compliant_drive(amp, limit, kind, hi_db=hi_db)
+            margins = waveform.stream_margins(amp, drive, limit, kind)
+        at_cap = drive >= overdrive * (1 - 1e-9)
+        n = waveform._stream_length(limit or waveform.EmissionLimit(), None)
+        found[kind] = (
+            drive,
+            waveform.binding_rule(margins, at_cap),
+            margins["evm_value"],
+            waveform.shaped_output_power(amp, drive, kind, n_symbols=n),
+        )
+    (p_gauss, bind_g, evm_g, shaped_g), (p_ce, bind_c, evm_c, shaped_c) = (
+        found["gaussian"],
+        found["ce"],
+    )
+    label = f"drive <= {hi_db:.0f} dB" if limit is None else limit.label
     a_out = saturated_amplitude(amp, p_ce)
     p_out = largest_gaussian_output(amp, p_gauss)
-    p_out_max = float(max(p_out, a_out**2))
-    return DriveLimits(
+    out = DriveLimits(
         label,
         float(p_gauss),
         float(a_out),
-        p_out_max,
-        waveform.shaped_output_power(amp, p_gauss, "gaussian"),
-        waveform.shaped_output_power(amp, p_ce, "ce"),
+        float(max(p_out, a_out**2)),
+        shaped_g,
+        shaped_c,
+        limit,
+        bind_g,
+        bind_c,
+        evm_g,
+        evm_c,
     )
+    _DRIVE_LIMITS[key] = out
+    return out
 
 
-def _shaped(scn: Scenario, x_block: np.ndarray, sym: np.ndarray) -> dict:
-    return _shaped_record(scn, waveform.evaluate_block(scn, x_block, sym))
+def _shaped(scn: Scenario, x_block, sym, emission=None, streams=None) -> dict:
+    wf = waveform.evaluate_block(
+        scn, x_block, sym, emission=emission, streams=streams, sensing=True
+    )
+    return _shaped_record(scn, wf)
 
 
 def _shaped_record(scn: Scenario, wf) -> dict:
-    return {
+    mask = {} if wf.mask_margin_db is None else {"mask_margin_db": wf.mask_margin_db}
+    sensing = {} if wf.sensing is None else {"sensing": wf.sensing}
+    return mask | {
+        "evm_max": float(wf.evm.max()),
         "min_sindr_db": _db(wf.sindr.min()),
         "min_rate": float(np.log2(1.0 + wf.sindr.min())),
         "gs": wf.sensing_gain / scn.n**2,
@@ -114,6 +193,7 @@ def _shaped_record(scn: Scenario, wf) -> dict:
         "dc_load_rms": wf.dc_load_rms,
         "input_papr_db": wf.input_papr_db,
         "max_element_drive_db": _db(wf.p_in.max()),
+        **sensing,
     }
 
 
@@ -133,7 +213,7 @@ def _normalised_block(n_streams: int, n_symbols: int, rng) -> np.ndarray:
 def linear_cfr(
     scn: Scenario,
     gamma,
-    aclr_min_db: float | None,
+    limit,
     dc_caps=(),
     margins_db=(0.0, 1.0, 2.0, 3.0, 4.0, 5.0, 6.0, 8.0, 10.0, 12.0),
     clip_grid_db=(-12.0, -9.0, -6.0, -3.0, -1.5, 0.0, 1.0, 2.0, 3.0, 4.0, 6.0),
@@ -150,9 +230,13 @@ def linear_cfr(
     A point is a precoder shape, a clipping level (none, or ``clip_grid_db`` relative to the
     root-mean-square amplitude of each element) and a mean drive over the array. Its pulse-shaped
     waveform is clipped and filtered, amplified and measured. It is admissible if every
-    matched-filter SINDR reaches ``gamma``, the measured leakage ratio is at least
-    ``aclr_min_db`` (if given), no element is driven above the upper end of ``drive_range_db``
-    (10 dB, the overdrive cap of the other designs) and the DC load is within the cap. Returns
+    matched-filter SINDR reaches ``gamma``, the measured waveform meets every rule of ``limit``
+    (None, a leakage ratio in dB, or an :class:`satisac.waveform.EmissionLimit` with leakage
+    ratio, emission mask and error-vector magnitude), no element is driven above the upper end
+    of ``drive_range_db`` (10 dB, the overdrive cap of the other designs) and the DC load is
+    within the cap. The mask margin of a block of ``n_symbols`` symbols reads low by its
+    sampling scatter (:func:`satisac.waveform.mask_margin_db`), so that a point near the mask
+    is found a little below it. Returns
     one record per operating region, keyed ``"D2c"`` (no DC cap) and ``"D2c@dc0.60"``; the
     largest in-band illumination wins.
 
@@ -190,11 +274,12 @@ def linear_cfr(
     independent block; at most ``max_candidates`` points are measured on it. A point is passed
     over without a measurement if a better one missed a limit there by some decibels and this one
     does not have at least half of them as additional reserve to that limit on the search block.
-    The reported values (``"shaped"``) are those of the second block, with ``"validated": True``;
-    the values of the search block are kept under ``"selection"``, and
-    ``"search_best_gs_matched"`` is the illumination of the point at the top of the ranking. If
-    no candidate passes, that point is reported with its values on the second block and
-    ``"validated": False``: it can then miss a limit by the sampling noise of a block.
+    The reported values (``"shaped"``) are those of the second block, with ``"validated": True``,
+    and only they hold the record for sensing receivers (``"sensing"``); the values of the search
+    block are kept under ``"selection"``, and ``"search_best_gs_matched"`` is the illumination of
+    the point at the top of the ranking. If no candidate passes, that point is reported with its
+    values on the second block and ``"validated": False``: it can then miss a limit by the
+    sampling noise of a block.
 
     ``"at_edge"`` tells whether the chosen margin is an end of ``margins_db``, the clipping level
     the lowest of ``clip_grid_db`` (above the highest one lies "no clipping", which is searched),
@@ -210,6 +295,8 @@ def linear_cfr(
     symbol-rate values: this design exists at waveform level only.
     """
     t0 = time.perf_counter()
+    limit = waveform.as_limit(limit)
+    spectral = limit is not None and bool(set(limit.rules) & {"aclr", "mask"})
     gamma = np.broadcast_to(np.asarray(gamma, dtype=float), (scn.k,))
     margins = sorted(float(m) for m in margins_db)
     clips = (None, *sorted((float(c) for c in clip_grid_db), reverse=True))
@@ -253,14 +340,27 @@ def linear_cfr(
         """Element signals of one block, scaled to unit mean power over the array."""
         return normalised(waveform.shape(w @ block, 8, taps), clip_db)
 
+    def evaluated(unit, drive_db, block, sensing=False):
+        x_t = unit * 10.0 ** (drive_db / 20.0)
+        return waveform.evaluate_waveform(
+            scn, x_t, block[: scn.k], emission=limit, streams=block, sensing=sensing
+        )
+
     def measure(unit, drive_db, block):
         nonlocal tried
         tried += 1
-        wf = waveform.evaluate_waveform(scn, unit * 10.0 ** (drive_db / 20.0), block[: scn.k])
+        wf = evaluated(unit, drive_db, block)
         ok = bool(np.all(wf.sindr >= gamma * (1 - SINDR_SLACK)))
         ok = ok and bool(wf.p_in.max() <= 10.0 ** (drive_hi / 10.0) * (1 + 1e-9))
-        ok = ok and (aclr_min_db is None or wf.aclr_db >= aclr_min_db)
+        ok = ok and wf.complies(limit)
         return ok, wf
+
+    def quality(wf):
+        """Smallest reserve (as a power ratio) of the limits that distortion works against."""
+        worst = np.min(wf.sindr / gamma)
+        if limit is not None and limit.evm_max is not None:
+            worst = min(worst, (limit.evm_max / wf.evm.max()) ** 2)
+        return worst
 
     def admissible(ok, wf, cap):
         return ok and (cap is None or wf.dc_load <= cap * (1 + 1e-9))
@@ -271,7 +371,7 @@ def linear_cfr(
         return drive_hi - _db(np.max(np.mean(np.abs(unit) ** 2, axis=1))) - 1e-9
 
     def permitted_drive(unit, cap, guess):
-        """Largest mean drive within the leakage limit, the DC cap and the drive cap.
+        """Largest mean drive within the spectral rules, the DC cap and the drive cap.
 
         Secant steps inside a bracket on the reserve to the nearest limit, which falls with the
         drive (expressed in roughly decibels of drive); stops at a reserve below 0.02 dB.
@@ -279,7 +379,7 @@ def linear_cfr(
         """
         nonlocal checks
         end = drive_top(unit)
-        if aclr_min_db is None and cap is None:
+        if not spectral and cap is None:
             return end
         below = above = None  # (drive, reserve) known to respect / to violate the limits
         d = min(max(guess, drive_lo), end)
@@ -287,8 +387,8 @@ def linear_cfr(
             checks += 1
             y = pa.amplify(scn.amp, unit * 10.0 ** (d / 20.0))
             reserve = np.inf
-            if aclr_min_db is not None:
-                reserve = (waveform.aclr_db(y, 8, 0.25) - aclr_min_db) / 2.5
+            if spectral:
+                reserve = min(waveform.spectral_margins(y, 8, 0.25, limit).values()) / 2.5
             if cap is not None:
                 reserve = min(reserve, 2.0 * _db(cap / np.mean(np.abs(y))))
             if reserve >= 0.0:
@@ -351,15 +451,15 @@ def linear_cfr(
         ok, wf = look(p, margin, clip_db, top)
         if admissible(ok, wf, cap):
             return row(top, wf)
-        worst, d, found = np.min(wf.sindr / gamma), top, None
+        worst, d, found = quality(wf), top, None
         while found is None and d - 1.0 >= drive_lo:
             d -= 1.0
             ok, wf = look(p, margin, clip_db, d)
             if admissible(ok, wf, cap):
                 found = row(d, wf)
-            elif np.min(wf.sindr / gamma) <= worst:
+            elif quality(wf) <= worst:
                 return None  # noise, not distortion, keeps the SINDR below the target
-            worst = np.min(wf.sindr / gamma)
+            worst = quality(wf)
         if found is None:
             return None
         width = 1.0
@@ -476,8 +576,8 @@ def linear_cfr(
             "sindr": _db(np.min(wf.sindr / gamma) / (1 - SINDR_SLACK)),
             "drive": drive_hi - _db(wf.p_in.max()),
         }
-        if aclr_min_db is not None:
-            out["aclr"] = wf.aclr_db - aclr_min_db
+        if limit is not None:
+            out.update(wf.margins(limit))
         if cap is not None:
             out["dc"] = _db(cap / wf.dc_load)
         return out
@@ -519,6 +619,9 @@ def linear_cfr(
             key, wf = ranked[0]
             chosen = (key, wf, second_block(key)[1])
         (p, margin, clip_db, drive_db), wf, wf_fresh = chosen
+        # the reported point alone is evaluated once more, now with the sensing record
+        unit = unit_wave(design(p, margin), clip_db, s_fresh)
+        wf_fresh = evaluated(unit, drive_db, s_fresh, sensing=True)
         shaped = _shaped_record(scn, wf_fresh)
         end = drive_hi - _db(wf.p_in.max() / np.mean(wf.p_in))  # mean drive at the element cap
         out[name] = {
@@ -549,18 +652,129 @@ def linear_cfr(
     return out
 
 
-def shaped_linear(scn: Scenario, w: np.ndarray, n_symbols: int, seed: int) -> dict:
-    """Pulse-shaped evaluation of a linear precoder driven by Gaussian symbol streams."""
+def shaped_linear(scn: Scenario, w: np.ndarray, n_symbols: int, seed: int, emission=None) -> dict:
+    """Pulse-shaped evaluation of a linear precoder driven by Gaussian symbol streams.
+
+    With ``emission`` (an :class:`satisac.waveform.EmissionLimit`) the record also holds the
+    margin to its mask, and the leakage ratio is measured with its occupancy. ``"evm_max"`` is
+    the largest error-vector magnitude over the users, fitted on all streams of the precoder.
+    """
     s = symbols.draw("gaussian", (w.shape[1], n_symbols), np.random.default_rng(seed))
-    return _shaped(scn, w @ s, s[: scn.k])
+    return _shaped(scn, w @ s, s[: scn.k], emission, s)
 
 
-def shaped_blocks(scn: Scenario, pooled) -> dict:
-    """Pulse-shaped evaluation of the blocks of a constant-envelope design."""
+def _block_drive(scn: Scenario, pooled) -> tuple[np.ndarray, np.ndarray]:
+    """Amplifier inputs (N, L) of the blocks of a constant-envelope design, and their symbols."""
     y = np.concatenate([b.y for b in pooled.blocks], axis=1)
     sym = np.concatenate([b.symbols for b in pooled.blocks], axis=1)
     r_in = drive_for_amplitude(scn.amp, pooled.a_out)
-    return _shaped(scn, r_in * y / pooled.a_out, sym)
+    return r_in * y / pooled.a_out, sym
+
+
+def shaped_blocks(scn: Scenario, pooled, emission=None) -> dict:
+    """Pulse-shaped evaluation of the blocks of a constant-envelope design."""
+    return _shaped(scn, *_block_drive(scn, pooled), emission)
+
+
+def calibration_evm(scn: Scenario, w: np.ndarray, n_symbols: int, seed: int) -> float:
+    """Pulse-shaped error-vector magnitude (largest over the users) on the calibration block.
+
+    The block has ``EVM_BLOCK * n_symbols`` symbols from the seed ``[seed, EVM_STREAM]``,
+    normalised as those of :func:`linear_cfr`; the reported record of :func:`shaped_linear` has
+    ``n_symbols`` symbols from ``seed``. The distortion has heavy tails: over blocks of 2048
+    symbols the value scatters by 2 to 4 % (standard deviation, 64 elements), more than the
+    calibration tolerates, and over the longer block by less than 1 %.
+    """
+    rng = np.random.default_rng([seed, EVM_STREAM])
+    s = _normalised_block(w.shape[1], EVM_BLOCK * n_symbols, rng)
+    return float(waveform.evaluate_block(scn, w @ s, s[: scn.k], streams=s).evm.max())
+
+
+def _next_evm_limit(points, aim: float) -> float:
+    """Design limit expected to give the measured value ``aim``.
+
+    ``points`` are the pairs (design limit, measured value) so far, the first one with the value of
+    the free design in place of a limit. After one design the measured value is taken as
+    proportional to the limit. After more, a straight line through the squares (error powers) of
+    the last two is used: pulse shaping adds an error power to a constant-envelope design that does
+    not fall with the limit, and proportional steps would approach the rule too slowly from above.
+    A line whose slope is not within a factor of two of the proportional one is not trusted, and
+    the proportional step is taken.
+    """
+    (limit, measured) = points[-1]
+    if len(points) > 1:
+        before, measured_before = points[-2]
+        run, rise = limit**2 - before**2, measured**2 - measured_before**2
+        slope = rise / run if run != 0.0 else 0.0
+        if 0.5 <= slope * (limit / measured) ** 2 <= 2.0:
+            square = limit**2 + (aim**2 - measured**2) / slope
+            if square > 0.0:
+                return float(np.sqrt(square))
+    return float(limit * aim / measured)
+
+
+def _meet_evm_rule(rule: float, design) -> tuple[dict | None, dict]:
+    """Design under a rule on the pulse-shaped error-vector magnitude (a ratio).
+
+    ``design(limit)`` makes a design whose own value of the error-vector magnitude is at most
+    ``limit`` (None: no limit) and returns None if it finds none, or a dictionary with ``ok``
+    (it meets the other requirements), ``model_max`` (its own value), ``measured`` (the value
+    after pulse shaping), both the largest over the users, and ``gs`` (its illumination).
+
+    The first design has no limit; if it meets the rule it is kept, and the rule does not bind.
+    Otherwise the limit is set to the design's own value times ``EVM_AIM * rule / measured`` and
+    the design is repeated with new limits (:func:`_next_evm_limit`). This ends with a design that
+    measures within ``EVM_CLOSE`` below the rule, when no design is found, or after
+    ``EVM_DESIGNS`` designs. The design with the largest illumination among those that measure at
+    most ``rule`` is kept.
+
+    Returns ``(design or None, record)``. The record holds ``rule``, ``binding``, the
+    ``design_limit``, ``model_max`` and ``calibration_measured`` of the kept design, and one entry
+    per design under ``trials``. If no design is kept, the three values are those of the design
+    with the smallest measured value (None if there is no design at all).
+    """
+    trials, made = [], []
+
+    def attempt(limit):
+        got = design(limit)
+        trial = {"design_limit": limit, "model_max": None, "measured": None, "gs": None}
+        if got is not None:
+            trial |= {k: float(got[k]) for k in ("model_max", "measured", "gs")}
+        fine = got is not None and bool(got["ok"])
+        trial["admissible"] = fine and trial["measured"] <= rule
+        trials.append(trial)
+        made.append(got)
+        return trial if fine else None
+
+    trial = attempt(None)
+    binding = trial is not None and not trial["admissible"]
+    if binding:
+        points = [(trial["model_max"], trial["measured"])]
+        for _ in range(EVM_DESIGNS):
+            limit = _next_evm_limit(points, EVM_AIM * rule)
+            trial = attempt(limit)
+            if trial is None:
+                break
+            if trial["admissible"] and trial["measured"] >= (1.0 - EVM_CLOSE) * rule:
+                break
+            points.append((limit, trial["measured"]))
+    admissible = [i for i, t in enumerate(trials) if t["admissible"]]
+    if admissible:
+        shown = max(admissible, key=lambda i: trials[i]["gs"])
+        kept = made[shown]
+    else:
+        there = [i for i, t in enumerate(trials) if t["measured"] is not None]
+        shown = min(there, key=lambda i: trials[i]["measured"], default=0)
+        kept = None if binding else made[0]
+    record = {
+        "rule": float(rule),
+        "binding": binding,
+        "design_limit": trials[shown]["design_limit"],
+        "model_max": trials[shown]["model_max"],
+        "calibration_measured": trials[shown]["measured"],
+        "trials": trials,
+    }
+    return kept, record
 
 
 def _evaluated(scn, ev: Evaluation, w, gamma, limits, seconds, shaped_symbols, seed, **extra):
@@ -579,7 +793,7 @@ def _evaluated(scn, ev: Evaluation, w, gamma, limits, seconds, shaped_symbols, s
         "dc_load_rms": ev.dc_load_rms,
         "radiated": float(ev.radiated) / scn.n,
         "distortion_share": float(ev.radiated_distortion / ev.radiated),
-        "shaped": shaped_linear(scn, w, shaped_symbols, seed),
+        "shaped": shaped_linear(scn, w, shaped_symbols, seed, limits.emission),
         "seconds": seconds,
         **extra,
     }
@@ -684,15 +898,14 @@ def _ideal(scn: Scenario, gamma: float, hardware: str, p_elem: float = 1.0):
     return rec, res.w
 
 
-def _amplifier_aware(scn, gamma, starts, limits, shaped_symbols, seed, dc_cap=None):
-    """D3 from several starting points; the best result the evaluator accepts is kept.
+def _best_amplifier_aware(scn, gamma, starts, limits, dc_cap=None, evm_max=None):
+    """D3 from several starting points: ``((result, evaluation, start) or None, starts tried)``.
 
-    Accepted means: every SINDR reaches the target, no element is driven above the drive cap
-    (the bounds D1g and D1c rely on it) and the DC load is within ``dc_cap``.
-    ``solver_feasible`` in the record of a failed point tells a point no start could reach
-    (possibly infeasible) from one the solver reached but the evaluator rejected.
+    The best result the evaluator accepts is kept. Accepted means: every SINDR reaches the
+    target, no element is driven above the drive cap (the bounds D1g and D1c rely on it), the DC
+    load is within ``dc_cap`` and the symbol-rate error-vector magnitude of every user is within
+    ``evm_max`` (up to the relative ``EVM_SLACK``).
     """
-    start_time = time.perf_counter()
     best, tried = None, []
     # The back-off search of D2 ends within the acceptance tolerance below its target. D3 aims
     # at the same place, so that neither design is favoured by the tolerance (DEC-30).
@@ -701,12 +914,19 @@ def _amplifier_aware(scn, gamma, starts, limits, shaped_symbols, seed, dc_cap=No
         if w0 is None:
             continue
         res = solve_first_order(
-            scn, aim, "amplifier", w0=w0, dc_cap=dc_cap, p_drive_max=limits.p_gauss
+            scn,
+            aim,
+            "amplifier",
+            w0=w0,
+            dc_cap=dc_cap,
+            p_drive_max=limits.p_gauss,
+            evm_max=evm_max,
         )
         ev = evaluate(scn, res.w)
         ok = bool(np.all(ev.sindr >= gamma * (1 - SINDR_SLACK)))
         ok = ok and bool(ev.p_in.max() <= limits.p_gauss * (1 + 1e-3))
         ok = ok and (dc_cap is None or ev.dc_load <= dc_cap * (1 + SINDR_SLACK))
+        ok = ok and (evm_max is None or bool(ev.evm.max() <= evm_max * (1 + EVM_SLACK)))
         tried.append(
             {
                 "start": label,
@@ -717,7 +937,24 @@ def _amplifier_aware(scn, gamma, starts, limits, shaped_symbols, seed, dc_cap=No
         )
         if ok and (best is None or ev.sensing_gain > best[1].sensing_gain):
             best = (res, ev, label)
+    return best, tried
+
+
+def _amplifier_aware(scn, gamma, starts, limits, shaped_symbols, seed, dc_cap=None, evm_max=None):
+    """Record and precoder of D3, the best of several starting points.
+
+    ``solver_feasible`` in the record of a failed point tells a point no start could reach
+    (possibly infeasible) from one the solver reached but the evaluator rejected
+    (:func:`_best_amplifier_aware`). ``evm_max`` limits the symbol-rate error-vector magnitude;
+    the rule of ``limits`` on the measured one is not enforced here but in :func:`point`.
+    """
+    start_time = time.perf_counter()
+    best, tried = _best_amplifier_aware(scn, gamma, starts, limits, dc_cap, evm_max)
     seconds = time.perf_counter() - start_time
+    return _amplifier_aware_record(scn, gamma, best, tried, limits, seconds, shaped_symbols, seed)
+
+
+def _amplifier_aware_record(scn, gamma, best, tried, limits, seconds, shaped_symbols, seed):
     if best is None:
         return {"feasible": False, "starts": tried, "seconds": seconds}, None
     rec = _evaluated(
@@ -735,16 +972,55 @@ def _amplifier_aware(scn, gamma, starts, limits, shaped_symbols, seed, dc_cap=No
     return rec, best[0].w
 
 
-def _constant_envelope(scn, gamma, a_out, w_init, ce_blocks, ce_symbols, seed):
+def _constant_envelope(scn, gamma, a_out, w_init, ce_blocks, ce_symbols, seed, emission=None):
+    """Record of D4. An error-vector magnitude among the rules of ``emission`` is enforced.
+
+    It is measured on the designed blocks themselves: they are the design, and there is no other
+    block to calibrate or to report it on. The amplitude stays at ``a_out``. Close to saturation
+    the pulse-shaped envelope alone can then give more than the rule allows, whatever the residual
+    at symbol rate is: "infeasible" is a statement about this amplitude, and a smaller one (a DC cap
+    in :func:`point`) can meet the rule at the same target.
+    """
     start = time.perf_counter()
-    pooled = solve_blocks(
-        scn, gamma, ce_blocks, ce_symbols, np.random.default_rng(seed), a_out=a_out, w_init=w_init
-    )
-    ok = pooled.feasible
-    if gamma is not None:
-        ok = ok and bool(np.all(pooled.sindr >= gamma * (1 - SINDR_SLACK)))
+
+    def design(evm_max=None):
+        pooled = solve_blocks(
+            scn,
+            gamma,
+            ce_blocks,
+            ce_symbols,
+            np.random.default_rng(seed),
+            a_out=a_out,
+            w_init=w_init,
+            evm_max=evm_max,
+        )
+        ok = pooled.feasible
+        if gamma is not None:
+            ok = ok and bool(np.all(pooled.sindr >= gamma * (1 - SINDR_SLACK)))
+        return pooled, bool(ok)
+
+    def attempt(evm_max):
+        pooled, ok = design(evm_max)
+        return {
+            "pooled": pooled,
+            "ok": ok,
+            "model_max": pooled.evm.max(),
+            "measured": waveform.evaluate_block(scn, *_block_drive(scn, pooled)).evm.max(),
+            "gs": pooled.sensing_gain / scn.n**2,
+        }
+
+    evm = {}
+    if emission is None or emission.evm_max is None:
+        pooled, ok = design()
+    else:
+        kept, record = _meet_evm_rule(emission.evm_max, attempt)
+        evm = {"evm": record}
+        if kept is None:
+            seconds = time.perf_counter() - start
+            return {"feasible": False, "reason": EVM_REASON, "seconds": seconds} | evm
+        pooled, ok = kept["pooled"], kept["ok"]
     return {
-        "feasible": bool(ok),
+        "feasible": ok,
         "gs": pooled.sensing_gain / scn.n**2,
         "min_sindr_db": _db(pooled.sindr.min()),
         "min_rate": pooled.min_rate,
@@ -755,8 +1031,9 @@ def _constant_envelope(scn, gamma, a_out, w_init, ce_blocks, ce_symbols, seed):
         "n_symbols": ce_symbols,
         "block_sindr_db": [_db(b.sindr.min()) for b in pooled.blocks],
         "violation": float(max(b.info["violation"] for b in pooled.blocks)),
-        "shaped": shaped_blocks(scn, pooled),
+        "shaped": shaped_blocks(scn, pooled, emission),
         "seconds": time.perf_counter() - start,
+        **evm,
     }
 
 
@@ -787,6 +1064,16 @@ def point(
     over the elements, class-B law) is limited; for D4 the cap sets the envelope amplitude. Returns
     ``{"gamma_db", "limits", "designs": {name: record}}``; records of capped points are named
     like ``"D3@dc0.70"``.
+
+    *Error-vector magnitude.* If it is among the rules (``limits.emission.evm_max``), D2, D3 and
+    D4 are made to meet it as measured after pulse shaping, separately for every DC cap
+    (:func:`_meet_evm_rule`), and their records hold the calibration under ``"evm"``. D2 and D3
+    are measured for this on a block of ``EVM_BLOCK * shaped_symbols`` symbols drawn from the seed
+    ``[seed, EVM_STREAM]`` (:func:`calibration_evm`) and reported on the shorter block of the seed
+    ``seed``, so that the reported ``"evm_max"`` can exceed the rule by the scatter of that
+    block; D4 is measured on the blocks it consists of. A target that no design meets together
+    with the rule has the reason ``"error-vector magnitude rule"``. The bounds D0, D1, D1c and
+    D1g do not know the rule.
     """
     limits = drive_limits(scn.amp) if limits is None else limits
     gamma = float(10.0 ** (gamma_db / 10.0))
@@ -824,39 +1111,111 @@ def point(
             if name not in ("D0", "D1", "D1c"):
                 rec[name] = {"feasible": False, "reason": reason}
         return out
-    table, seconds = None, 0.0
+    rule = None if limits.emission is None else limits.emission.evm_max
+    table, seconds, memo = None, 0.0, {}
     if "D2" in designs or "D3" in designs:
         start = time.perf_counter()
         grid = backoff_grid(scn.amp, limits.p_gauss, backoff_points)
-        _, _, table = best_backoff(
-            scn,
-            gamma,
-            grid,
-            margin_grid_db,
-            rel_tol=SINDR_SLACK,
-            p_drive_max=limits.p_gauss,
-            refine_dc_caps=dc_caps,
-        )
+
+        def search(**kwargs):
+            return best_backoff(
+                scn,
+                gamma,
+                grid,
+                margin_grid_db,
+                rel_tol=SINDR_SLACK,
+                p_drive_max=limits.p_gauss,
+                memo=memo,
+                **kwargs,
+            )[2]
+
+        table = search(refine_dc_caps=dc_caps)
         seconds = time.perf_counter() - start
+
+    def backoff_under_rule(cap, row):
+        """D2 under the rule, from the row of the search without it: ``(row, record, seconds)``."""
+        start = time.perf_counter()
+
+        def attempt(evm_max):
+            got = row
+            if evm_max is not None:
+                got = pick(search(dc_cap=cap, only_dc_cap=True, evm_max=evm_max), cap)
+            if got is None:
+                return None
+            return {
+                "row": got,
+                "ok": True,
+                "model_max": got["evaluation"].evm.max(),
+                "measured": calibration_evm(scn, got["result"].w, shaped_symbols, seed),
+                "gs": got["sensing_gain"] / scn.n**2,
+            }
+
+        kept, record = _meet_evm_rule(rule, attempt)
+        seconds = time.perf_counter() - start
+        return None if kept is None else kept["row"], record, seconds
+
+    def aware_under_rule(cap, starts, d2_row):
+        """D3 under the rule: ``(record, precoder of the design without the rule)``."""
+        start = time.perf_counter()
+        made, last_tried = [], []
+
+        def attempt(evm_max):
+            nonlocal last_tried
+            begin = starts
+            if evm_max is not None:
+                begin = [("D3", made[-1][0].w)]
+                begin += [("D2", d2_row["result"].w)] if d2_row is not None else []
+                begin += starts[1:] if d2_row is not None else starts
+            best, tried = _best_amplifier_aware(scn, gamma, begin, limits, cap, evm_max)
+            last_tried = tried
+            if best is None:
+                return None
+            made.append(best)
+            return {
+                "best": best,
+                "tried": tried,
+                "ok": True,
+                "model_max": best[1].evm.max(),
+                "measured": calibration_evm(scn, best[0].w, shaped_symbols, seed),
+                "gs": best[1].sensing_gain / scn.n**2,
+            }
+
+        kept, record = _meet_evm_rule(rule, attempt)
+        seconds = time.perf_counter() - start
+        free = made[0][0].w if made else None
+        if kept is None:
+            rec = {"feasible": False, "starts": last_tried, "seconds": seconds}
+            return rec | ({"reason": EVM_REASON} if made else {}) | {"evm": record}, free
+        rec, _ = _amplifier_aware_record(
+            scn, gamma, kept["best"], kept["tried"], limits, seconds, shaped_symbols, seed
+        )
+        return rec | {"evm": record}, free
+
     w3_free = None
     for cap in [None, *dc_caps]:
         tag = "" if cap is None else f"@dc{cap:.2f}"
         row = pick(table, cap) if table is not None else None
+        kept, evm, more = row, {}, 0.0  # the row D2 keeps, with the calibration if there is a rule
+        if table is not None and rule is not None:
+            kept, record, more = backoff_under_rule(cap, row)
+            evm = {"evm": record}
         if "D2" in designs:
-            if row is None:
-                rec["D2" + tag] = {"feasible": False, "seconds": seconds}
+            if kept is None:
+                why = {} if row is None else {"reason": EVM_REASON}
+                rec["D2" + tag] = {"feasible": False, "seconds": seconds + more} | why | evm
             else:
                 rec["D2" + tag] = _evaluated(
                     scn,
-                    row["evaluation"],
-                    row["result"].w,
+                    kept["evaluation"],
+                    kept["result"].w,
                     gamma,
                     limits,
-                    seconds,
+                    seconds + more,
                     shaped_symbols,
                     seed,
-                    design_backoff_db=row["backoff_db"],
-                    design_margin_db=row["margin_db"],
+                    design_backoff_db=kept["backoff_db"],
+                    design_margin_db=kept["margin_db"],
+                    **evm,
                 )
         if "D3" in designs:
             starts = [("D2", None if row is None else row["result"].w), ("D1c", w1c)]
@@ -865,15 +1224,18 @@ def point(
             else:
                 starts.append(("D3 scaled", None if w3_free is None else cap * w3_free))
                 starts.append(("D1c scaled", cap * w1c))
-            rec["D3" + tag], w3 = _amplifier_aware(
-                scn, gamma, starts, limits, shaped_symbols, seed, cap
-            )
+            if rule is None:
+                rec["D3" + tag], w3 = _amplifier_aware(
+                    scn, gamma, starts, limits, shaped_symbols, seed, cap
+                )
+            else:
+                rec["D3" + tag], w3 = aware_under_rule(cap, starts, kept)
             if cap is None:
                 w3_free = w3
         if "D4" in designs:
             a_out = limits.a_out if cap is None else min(cap, limits.a_out)
             rec["D4" + tag] = _constant_envelope(
-                scn, gamma, a_out, w1c, ce_blocks, ce_symbols, seed
+                scn, gamma, a_out, w1c, ce_blocks, ce_symbols, seed, limits.emission
             )
     return out
 
