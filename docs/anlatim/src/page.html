@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LEO uydu ISAC tezi</title>
+<style>/*{{CSS}}*/</style>
+</head>
+<body>
+<a class="skip" href="#ozet">İçeriğe geç</a>
+
+<header class="masthead">
+  <div class="wrap">
+    <p class="eyebrow">Yüksek lisans tez çalışması · baştan sona anlatım · durum: 23 Aralık 2026</p>
+    <h1>Bir uydu, tek sinyal, iki iş</h1>
+    <p class="sub">Alçak yörüngedeki bir uydu, kullanıcılarına veri gönderirken aynı sinyalle bir yönü de algılayabilir mi? Her anten elemanının doyabilen kendi yükselteci ve bir bant dışı yayın sınırı varken bunun bedeli ne?</p>
+    <svg class="maskline" viewBox="0 0 1000 48" preserveAspectRatio="none" aria-hidden="true"><path id="maskpath" d=""/></svg>
+  </div>
+</header>
+
+<div class="layout wrap">
+<nav class="toc" aria-label="İçindekiler">
+  <details class="toc-box" open>
+    <summary>İçindekiler</summary>
+    <ol>
+      <li><a href="#ozet">Özet</a></li>
+      <li><a href="#denetim">Denetim</a></li>
+      <li><a href="#c1">İlk yön: konumlama</a></li>
+      <li><a href="#c3">Yeni yön: uydu ISAC</a></li>
+      <li><a href="#yukseltec">Yükselteç laboratuvarı</a></li>
+      <li><a href="#dizi">Dizi ve hüzme</a></li>
+      <li><a href="#sonuclar">Tasarımlar ve sonuçlar</a></li>
+      <li><a href="#inceleme">İnceleme ve özgünlük</a></li>
+      <li><a href="#birlesik">Birleşik tez</a></li>
+      <li><a href="#tespit">Algılama modeli</a></li>
+      <li><a href="#deney">Deney planı</a></li>
+      <li><a href="#sonrasi">Açık işler</a></li>
+      <li><a href="#sozluk">Sözlük</a></li>
+      <li><a href="#gunluk">Karar günlüğü</a></li>
+    </ol>
+  </details>
+</nav>
+
+<main>
+
+<!-- ================= ÖZET ================= -->
+<section id="ozet" aria-labelledby="ozet-h">
+  <h2 id="ozet-h">Özet</h2>
+  <p class="lead">Çalışmanın bugünkü sorusu, her elemanı ayrı bir yükselteçle beslenen bir LEO anten dizisinde <strong>haberleşme ve algılamanın aynı sinyalle</strong> yapılması (ISAC). Zorluk üç gerçekten geliyor: güç sınırı toplamda değil eleman başınadır, yükselteç doyuma yaklaştıkça sinyali bozar ve bozulma komşu kanala taştığı için yayın kuralları yükseltecin ne kadar sert sürülebileceğini belirler.</p>
+  <p>İlk benzetim turunun mesajı: yayın sınırı altında belirleyici olan, ön kodlayıcının inceliğinden çok <strong>sinyalin zarfı ve bu zarfın yükselteçten çıkarmaya izin verdiği güç</strong>. Bu, yeni bir içgörü olarak sunulmuyor (benzeri karasal sistemlerde biliniyor) ve sayıların bir kısmı yeniden koşu bekliyor. Aşağıdaki grafik bu fikrin kendisi.</p>
+
+  <figure class="panel" id="hero">
+    <figcaption><strong>Aynı yayın sınırı, iki sinyal.</strong> Tek bir yükselteç (Rapp s = 2) giderek daha sert sürülüyor. Sağa gittikçe çıkış gücü artıyor ama komşu kanala sızıntı da büyüyor, yani sızıntı oranı (ACLR) düşüyor. Yatay çizgi sınır: eğri onun altına inemez.</figcaption>
+    <div class="controls">
+      <label class="ctl grow">Sızıntı sınırı: <output id="hero-limit-out">24 dB</output>
+        <input type="range" id="hero-limit" min="16" max="36" step="0.5" value="24">
+      </label>
+      <fieldset class="seg">
+        <legend>Komşu kanal tanımı</legend>
+        <label><input type="radio" name="hero-def" id="hero-def-3gpp" value="3gpp" checked><span>3GPP yerleşimi (S bandı 20 MHz)</span></label>
+        <label><input type="radio" name="hero-def" id="hero-def-bench" value="tezgah"><span>Bitişik kanallar (tezgâh planı)</span></label>
+      </fieldset>
+    </div>
+    <div class="stats" id="hero-stats" aria-live="polite"></div>
+    <div class="plot" id="hero-plot"></div>
+    <p class="note">Eğriler depodaki <code>satisac</code> paketiyle hesaplandı (65 536 sembol, kök yükseltilmiş kosinüs 0,25). Çıkış gücü yükseltecin doyum gücüne göre. Kesik dikey çizgiler her sinyalin izinli en büyük gücü; aradaki fark tezin tezgâhta ölçmeyi planladığı sayı.</p>
+  </figure>
+
+  <h3>Bugün neredeyiz</h3>
+  <div class="tablewrap">
+    <table class="status">
+      <thead><tr><th scope="col">Parça</th><th scope="col">Durum</th><th scope="col">Not</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Denetim ve ilk yön (konumlama, C1)</th><td><span class="chip good">tamam</span></td><td>Taban çizgisi doğrulandı; C1 paralel sürecek.</td></tr>
+        <tr><th scope="row">Uydu ISAC (C3) ilk benzetim turu</th><td><span class="chip warn">geçici</span></td><td>Saklanan sayılar eski senaryoda; kod incelemesinden sonra yeniden koşulmadı.</td></tr>
+        <tr><th scope="row">Yeni senaryo ve yayın kuralları</th><td><span class="chip info">kodda</span></td><td>20 MHz S bandı ve 100 MHz Ku bandı; sızıntı, maske, EVM. Deneyler koşulmadı.</td></tr>
+        <tr><th scope="row">Algılama (tespit) modeli</th><td><span class="chip info">kodda</span></td><td>Belirtim 0.3; çalışma sonucu yok.</td></tr>
+        <tr><th scope="row">Tezgâh deneyi</th><td><span class="chip idle">planlandı</span></td><td>Hiçbir ölçüm yapılmadı.</td></tr>
+        <tr><th scope="row">En yakın çalışmaların okunması</th><td><span class="chip warn">bekliyor</span></td><td>Özgünlük değerlendirmesi ön okumaya dayanıyor; aday tam metin okumadı.</td></tr>
+        <tr><th scope="row">Danışman onayı (birleşik tez)</th><td><span class="chip idle">kayıt yok</span></td><td>Karar günlüğünde danışman yanıtı henüz yok.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Nasıl geldik</h3>
+  <ol class="timeline">
+    <li><a href="#denetim"><time datetime="2026-12-08">8 Aralık</time><span>Eski projenin denetimi</span></a></li>
+    <li><a href="#c1"><time datetime="2026-12-09">9–11 Aralık</time><span>Konumlama yönü, kod ve taban çizgisi</span></a></li>
+    <li><a href="#c3"><time datetime="2026-12-19">19 Aralık</time><span>Danışman görüşmesi: üç aday</span></a></li>
+    <li><a href="#sonuclar"><time datetime="2026-12-22">22 Aralık</time><span>Uydu ISAC benzetimi ve ilk sonuçlar</span></a></li>
+    <li><a href="#inceleme"><time datetime="2026-12-22">22 Aralık</time><span>Kod incelemesi ve özgünlük değerlendirmesi</span></a></li>
+    <li><a href="#birlesik"><time datetime="2026-12-22">22 Aralık</time><span>Birleşik tez, yeni kurallar, tespit modeli</span></a></li>
+    <li><a href="#birlesik"><time datetime="2026-12-23">23 Aralık</time><span>Kalibrasyon ve kabul kuralları</span></a></li>
+    <li class="next"><a href="#sonrasi"><time>sırada</time><span>Yeniden koşu, okuma, ilk ölçüm</span></a></li>
+  </ol>
+</section>
+
+<!-- ================= DENETİM ================= -->
+<section id="denetim" aria-labelledby="denetim-h">
+  <h2 id="denetim-h">Nereden başladık: denetim</h2>
+  <p>Projenin ilk hâli 36 dosya ve 8 betikten oluşuyordu. 8 Aralık'ta yapılan denetim betikleri yeniden çalıştırdı ve sonuçların neye dayandığını sınadı. Yön seçimini değiştiren başlıca bulgular aşağıda.</p>
+  <div class="accordion">
+    <details><summary>1 · Bir ayda üç ayrı “ana konu” vardı</summary>
+      <p>Çok statik ISAC'ta senkronizasyon (11 Ekim), LEO ile konumlama (11 ve 27 Ekim) ve koruma aralığı radarı (9 Kasım). Hangisinin neden seçildiğini anlatan bir karar kaydı yoktu. Karar günlüğü bu yüzden açıldı.</p></details>
+    <details open><summary>2 · “Efemeris hatası konumlamayı 100 kat kötüleştiriyor” cümlesi bir varsayıma bağlıydı</summary>
+      <p>Oran, Doppler ölçüm gürültüsü 1 Hz alınınca 192; 10 Hz alınınca 19; 100 Hz'te 2,3; 1 kHz'te yaklaşık 1. Yani sonucun büyüklüğünü ölçüm gürültüsü varsayımı belirliyordu.</p>
+      <figure class="panel small" id="audit-fig">
+        <figcaption>Efemeris hatasının etkisi (hata oranı), varsayılan Doppler gürültüsüne göre</figcaption>
+        <div class="plot" id="audit-plot"></div>
+      </figure></details>
+    <details><summary>3 · Saat modeli kendi içinde tutarsızdı</summary>
+      <p>Sözde mesafede saat sapması sabitti, mesafe hızında ise sıfır olmayan bir sürüklenme vardı. Benzetim de kestirici de aynı tutarsız modeli kullandığı için bu, sonuçlarda görünmüyordu. Sapma sürüklenmeyle birlikte büyütülünce 300 saniyelik pencerede hata 0,15 m'den 3,28 m'ye çıkıyor.</p></details>
+    <details><summary>4 · Yörünge hatası modeli fazla basitti</summary>
+      <p>Her uydu için tek ve sabit bir yörünge-boyu sapması vardı. Bu modelde problem neredeyse kendiliğinden tam ranklı olduğundan sonuç gerçekçi hatalara taşınamaz.</p></details>
+    <details><summary>5 · Algılama bağlantı bütçesi düzenleme sınırını aşıyordu</summary>
+      <p>Kullanılan 55 dBW EIRP, o bantta yeryüzündeki güç akı yoğunluğu sınırının (ITU Radyo Tüzüğü Madde 21) yaklaşık 19 dB üstünde. Sınıra uyulunca algılama menzilleri 41 ve 129 km'den 4,5 ve 14 km'ye iniyor.</p></details>
+    <details><summary>6 · Ana fikir yayımlanmış işlerin yakınındaydı</summary>
+      <p>Kassas grubunun çalışmaları, Emenonye ve arkadaşları, Ma ve arkadaşları (arXiv:2511.06060). Denetim sırasında hiçbiri tam metinden okunmamıştı.</p></details>
+  </div>
+  <p>Olumlu bulgu: efemerise kör kestiricinin hatası için birinci mertebe bir formül Monte Carlo sonucuyla %7 içinde uyuşuyor ve ulaşılabilir sınır kör hatanın çok altında (yalnız Doppler, 60 s: 93 m'ye karşı 3,65 m). Sonuç: yön daraltıldı (DEC-01) ve kod sıfırdan yazıldı (DEC-02).</p>
+</section>
+
+<!-- ================= C1 ================= -->
+<section id="c1" aria-labelledby="c1-h">
+  <h2 id="c1-h">İlk yön: uydudan konum bulmak (C1)</h2>
+  <p><span class="chip idle">donduruldu, 22 Aralık</span> <span class="chip info">paralel sürdürülecek (DEC-32)</span></p>
+  <p>GNSS'i olmayan (ya da aldatılan) bir terminal, LEO uydusunun aşağı bağlantısında gecikme ve Doppler ölçerek kendi konumunu kestirebilir. Ama uydunun yayımladığı yörünge bilgisi (efemeris) hatalıdır ve terminalin saati bilinmez. Soru: konum ne zaman belirlenebilir, ne doğrulukla, ve bu doğruluk yukarı bağlantıyı önceden düzeltmeye yeter mi?</p>
+
+  <figure class="panel">
+    <figcaption>Problemin şeması</figcaption>
+    <div class="tablewrap">
+    <svg class="diagram" viewBox="0 0 640 300" role="img" aria-label="Uydunun yayımlanan ve gerçek konumu, terminale giden gecikme ve Doppler ölçümü, yukarı bağlantı ön düzeltmesi">
+      <path class="orbit" d="M20 92 Q 320 8 620 92"/>
+      <g class="sat" transform="translate(236 46)"><rect x="-10" y="-7" width="20" height="14" rx="3"/><rect x="-34" y="-4" width="20" height="8"/><rect x="14" y="-4" width="20" height="8"/></g>
+      <g class="sat ghost" transform="translate(330 40)"><rect x="-10" y="-7" width="20" height="14" rx="3"/><rect x="-34" y="-4" width="20" height="8"/><rect x="14" y="-4" width="20" height="8"/></g>
+      <line class="err" x1="248" y1="34" x2="318" y2="30" marker-end="url(#arr)"/>
+      <text class="lbl" x="283" y="20" text-anchor="middle">efemeris hatası</text>
+      <text class="lbl" x="200" y="76" text-anchor="end">gerçek konum</text>
+      <text class="lbl muted" x="368" y="44">yayımlanan konum</text>
+      <line class="ray" x1="236" y1="58" x2="140" y2="238" marker-end="url(#arr)"/>
+      <line class="ray ghost" x1="330" y1="52" x2="148" y2="236"/>
+      <text class="lbl" x="178" y="150" text-anchor="end">gecikme + Doppler</text>
+      <path class="ground" d="M10 262 Q 320 232 630 262"/>
+      <g class="term" transform="translate(134 244)"><rect x="-9" y="-6" width="18" height="12" rx="2"/><line x1="4" y1="-6" x2="12" y2="-18"/></g>
+      <text class="lbl" x="134" y="282" text-anchor="middle">terminal: konum ve saat bilinmiyor</text>
+      <line class="ul" x1="156" y1="232" x2="232" y2="64" marker-end="url(#arr)"/>
+      <text class="lbl" x="410" y="160">yukarı bağlantı ön düzeltmesi:</text>
+      <text class="lbl" x="410" y="178">zamanlama ve frekans, kestirilen</text>
+      <text class="lbl" x="410" y="196">konumdan hesaplanır</text>
+      <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M0 0 L10 5 L0 10 z"/></marker></defs>
+    </svg>
+    </div>
+    <p class="swipe">Şema yana kaydırılabilir →</p>
+    <p class="note">3GPP sayıları: ilk iletimde zamanlama hatası 0,72–0,94 µs'yi geçmemeli (bunun 0,17 µs'si konum hatası payı, yaklaşık 25 m); frekans ±0,1 ppm içinde kalmalı (2 GHz'te ±200 Hz). TR 38.742, çok uydulu öz konumlamanın elverişli koşullarda yaklaşık 1 km verebileceğini aktarıyor; RAN1 ise ağ destekli ön düzeltmeyi önerdi.</p>
+  </figure>
+
+  <div class="cols">
+    <div>
+      <h3>Alt sorular</h3>
+      <ul class="plain">
+        <li><b>SQ1 · Tanımlanabilirlik.</b> Uydu ve yörünge düzlemi sayısının, pencerenin, ölçümlerin ve önselin hangi bileşimlerinde konum iyi koşullu belirlenir?</li>
+        <li><b>SQ2 · Sınır.</b> Konumun hibrit Cramér-Rao sınırı, kusursuz efemeris sınırından ne kadar uzak; model kullanan kestirici ona ulaşıyor mu?</li>
+        <li><b>SQ3 · Uplink.</b> Bu konum ve efemerisle yapılan ön düzeltme zamanlama ve frekans gereksinimini karşılıyor mu?</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Sınanacak hipotezler</h3>
+      <ul class="plain">
+        <li><b>H1.</b> Yörünge-boyu hata ile terminalin yer izi boyunca kayması ancak farklı iz yönlü düzlemlerden uydu görülünce ayrışır.</li>
+        <li><b>H2.</b> Kısa pencerelerde yörünge-boyu hata, uyduya özgü frekans ofsetinden ayrılamaz.</li>
+        <li><b>H3.</b> Gecikmede radyal hata ile uydu zaman ofseti yalnızca geçiş boyunca değişen geometriyle ayrışır.</li>
+        <li><b>H4.</b> Yörünge hatası uplink zamanlamasını, konumu bozduğundan daha az bozar. Yönü belli olmayan bir sanı; aşağıda deneyebilirsiniz.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Bilinmeyenler aşama aşama ekleniyor</h3>
+  <figure class="panel" id="stages">
+    <div class="controls">
+      <fieldset class="seg wide">
+        <legend>Aşama</legend>
+        <label><input type="radio" name="stage" id="stage-0" value="0"><span>N0</span></label>
+        <label><input type="radio" name="stage" id="stage-1" value="1"><span>N1</span></label>
+        <label><input type="radio" name="stage" id="stage-2" value="2"><span>N2</span></label>
+        <label><input type="radio" name="stage" id="stage-3" value="3" checked><span>N3</span></label>
+        <label><input type="radio" name="stage" id="stage-4" value="4"><span>N4</span></label>
+        <label><input type="radio" name="stage" id="stage-5" value="5"><span>N5</span></label>
+      </fieldset>
+      <label class="ctl">Görünen uydu sayısı K: <output id="stage-k-out">8</output>
+        <input type="range" id="stage-k" min="4" max="18" step="1" value="8"></label>
+    </div>
+    <div id="stage-body" aria-live="polite"></div>
+    <p class="note">Asgari tez N0–N3 aşamalarını ve H1 ile H4'ü kapsar (DEC-10). N4 ve N5 isteğe bağlı.</p>
+  </figure>
+
+  <h3>Taban çizgisi: kestirici kendi sınırına ulaşıyor</h3>
+  <p>Kod iki sınavdan geçti: denetimin sayıları birebir yeniden üretildi (49/49 satır) ve Monte Carlo sonuçları, koşulardan önce yazılan kabul kuralına göre kuramsal sınırla uyuştu (M2 raporu: A 18/18, C 6/6, D 5/5, E 17/17 satır).</p>
+  <div class="controls">
+    <fieldset class="seg">
+      <legend>Ölçüm kümesi</legend>
+      <label><input type="radio" name="c1-meas" id="c1-meas-d" value="Doppler" checked><span>Yalnız Doppler</span></label>
+      <label><input type="radio" name="c1-meas" id="c1-meas-dd" value="Doppler + gecikme"><span>Doppler + gecikme</span></label>
+    </fieldset>
+  </div>
+  <div class="cols">
+    <figure class="panel" id="c1-crb">
+      <figcaption>Eşleşen model: hata (RMSE) ve sınır, gözlem penceresine göre</figcaption>
+      <div class="plot" id="c1-crb-plot"></div>
+    </figure>
+    <figure class="panel" id="c1-blind">
+      <figcaption>Efemerise kör kestirici (60 s): yörünge hatası büyüdükçe</figcaption>
+      <div class="plot" id="c1-blind-plot"></div>
+    </figure>
+  </div>
+  <p class="note">Gürültü değerleri (1 Hz Doppler, 3 m gecikme) kaynaklı değil; bu sayılar kestiricinin tutarlılık testidir, sistem başarımı değil (DEC-17).</p>
+
+  <h3>H4'ü kendiniz deneyin</h3>
+  <p>Basit model: tek an, yalnız sözde mesafe, gürültüsüz. Öz konumlayan terminal hatalı efemeristen konumunu bulur, sonra hizmet uydusuna olan gecikmeyi aynı efemerisle hesaplar. Soru, gecikmedeki hatanın konum hatasından küçük olup olmadığı.</p>
+  <figure class="panel" id="h4">
+    <div class="controls">
+      <label class="ctl">Yörünge hatasının biçimi
+        <select id="h4-mode">
+          <option value="0">1 · Bütün uydular aynı vektör kadar kaymış</option>
+          <option value="1">2 · Her mesafeye aynı miktar eklenmiş</option>
+          <option value="2">3 · Ortak zaman ofseti</option>
+          <option value="3" selected>4 · Uydudan uyduya bağımsız yatay hata</option>
+        </select></label>
+      <label class="ctl">Yükseklik maskesi
+        <select id="h4-mask"><option value="10">10°</option><option value="20" selected>20°</option><option value="30">30°</option></select></label>
+      <label class="ctl">Uydu sayısı: <output id="h4-k-out">18</output><input type="range" id="h4-k" min="5" max="30" step="1" value="18"></label>
+      <label class="ctl">Hata büyüklüğü: <output id="h4-err-out">100 m</output><input type="range" id="h4-err" min="10" max="1000" step="10" value="100"></label>
+      <button type="button" id="h4-new">Yeni geometri göster</button>
+    </div>
+    <div class="cols">
+      <div>
+        <div class="plot" id="h4-sky"></div>
+        <p class="note">Gökyüzü görünümü: merkez başucu, dış çember ufuk. Oklar her uydunun yörünge hatasının yatay bileşeni (uzunlukları ölçekli değil). Dolu nokta hizmet uydusu.</p>
+      </div>
+      <div>
+        <div class="tablewrap" id="h4-table"></div>
+        <p class="note" id="h4-note"></p>
+      </div>
+    </div>
+    <p class="note">Sınırlar (DEC-19): hizmet uydusu en yakın uydu; 4. durumdaki “yörünge-boyu” hata rastgele yatay yöndedir; tek tohum ve tek an. Bu bir tez sonucu değil, sorunun yönünü gösteren bir denemedir.</p>
+  </figure>
+</section>
+
+<!-- ================= C3 ================= -->
+<section id="c3" aria-labelledby="c3-h">
+  <h2 id="c3-h">Yön değişikliği: yük kısıtlarıyla uydu ISAC (C3)</h2>
+  <p>19 Aralık'taki danışman görüşmesinde üç aday konu sayıldı. Danışmanın ölçütü özgünlük ile zamanında bitirilebilirliğin birlikte sağlanmasıydı. 22 Aralık'ta ilk tercih olan C3 üzerinde çalışma başladı; C1'in kodu olduğu gibi saklandı.</p>
+  <ul class="cards">
+    <li class="card pick"><p class="card-kicker">C3 · ilk tercih</p><p>RF ve yük (payload) kısıtlarıyla uydu ISAC.</p></li>
+    <li class="card"><p class="card-kicker">C1 · o günkü yön</p><p>LEO NTN terminal konumlama. Önemli, ama literatürün doygunluğu konusunda kuşku.</p></li>
+    <li class="card"><p class="card-kicker">C13 · öneri</p><p>SDR ile LEO yer istasyonu alıcısı: Doppler ve taşıyıcı fazının birlikte kestirimi (deneysel).</p></li>
+  </ul>
+
+  <h3>Sistem</h3>
+  <figure class="panel">
+    <div class="tablewrap">
+    <svg class="diagram wide" viewBox="0 0 800 210" role="img" aria-label="Semboller ön kodlayıcıdan geçip her elemandaki yükselteçle diziden kullanıcılara ve algılama yönüne yayılıyor">
+      <g class="box"><rect x="8" y="70" width="118" height="70" rx="8"/><text x="67" y="100">semboller</text><text x="67" y="120" class="muted">4 kullanıcı + 2</text></g>
+      <g class="box"><rect x="160" y="70" width="128" height="70" rx="8"/><text x="224" y="100">ön kodlayıcı W</text><text x="224" y="120" class="muted">tasarım burada</text></g>
+      <g class="box hot"><rect x="322" y="52" width="128" height="106" rx="8"/><text x="386" y="90">64 yükselteç</text><text x="386" y="110" class="muted">her elemanda</text><text x="386" y="130" class="muted">doyabilir</text></g>
+      <g class="box"><rect x="484" y="60" width="92" height="90" rx="8"/><g class="dots"></g><text x="530" y="142" class="muted">8×8 dizi</text></g>
+      <line class="flow" x1="128" y1="105" x2="156" y2="105" marker-end="url(#arr2)"/>
+      <line class="flow" x1="290" y1="105" x2="318" y2="105" marker-end="url(#arr2)"/>
+      <line class="flow" x1="452" y1="105" x2="480" y2="105" marker-end="url(#arr2)"/>
+      <line class="ray" x1="578" y1="90" x2="680" y2="40" marker-end="url(#arr2)"/>
+      <line class="ray" x1="578" y1="105" x2="680" y2="105" marker-end="url(#arr2)"/>
+      <line class="sense" x1="578" y1="122" x2="680" y2="176" marker-end="url(#arr2)"/>
+      <text class="lbl" x="688" y="44">kullanıcılar</text><text class="lbl muted" x="688" y="60">hız (SINDR)</text>
+      <text class="lbl" x="688" y="180">algılama yönü</text><text class="lbl muted" x="688" y="196">aydınlatma G_s</text>
+      <text class="lbl limit" x="386" y="188" text-anchor="middle">bant dışı yayın sınırı → sürüş üst sınırı</text>
+      <path class="limitline" d="M386 176 L386 160" marker-end="url(#arr2)"/>
+      <defs><marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M0 0 L10 5 L0 10 z"/></marker></defs>
+    </svg>
+    </div>
+    <p class="swipe">Şema yana kaydırılabilir →</p>
+  </figure>
+
+  <h3>Sorular</h3>
+  <ul class="plain">
+    <li><b>B1 (taban).</b> Eleman başına güç sınırı, toplam güç sınırına göre nerede bir şey kaybettirir? Katkı olarak sunulmaz.</li>
+    <li><b>RQ2 (bozulma ve sürüş).</b> Bozulmayı bilmeyen ama iyi geri çekilen bir tasarım üst sınırdan ne kadar uzakta; yükselteç modelini eniyilemeye katmak ne kazandırır; bozulma nereye ışınır?</li>
+    <li><b>RQ3 (ana soru).</b> Aynı donanımda ve aynı yayın sınırında sabit zarflı gönderim, geri çekilmiş doğrusal ön kodlamayı geçiyor mu? Doğrusal tasarıma tepe azaltma verilince de geçiyor mu?</li>
+  </ul>
+
+  <h3>Model</h3>
+  <dl class="formulas">
+    <div><dt>Yükselteç (Rapp)</dt><dd><code>|y| = r / (1 + r^(2s))^(1/(2s))</code><br>s büyüdükçe sert sınırlayıcıya yaklaşır; ana değer s = 2.</dd></div>
+    <div><dt>Kullanıcı</dt><dd><code>r_k = h_k^H y + n_k</code>, <code>SINDR_k = |c_k|² / (E|e_k|² + 1)</code>, hız <code>log2(1 + SINDR)</code>. Sinyalle ilişkili olmayan her şey (girişim, bozulma) gürültü sayılır.</dd></div>
+    <div><dt>Aydınlatma</dt><dd><code>G_s = a(u_t)^H R a(u_t)</code>, 0 dB = bütün elemanlar doyumda ve tek hüzme (<code>N² P_sat</code>).</dd></div>
+    <div><dt>DC güç (B sınıfı)</dt><dd>Çekilen akım çıkış zarfının ortalamasıyla orantılı: <code>P_dc ∝ E|y|</code>. Ders kitabı modeli.</dd></div>
+  </dl>
+</section>
+
+<!-- ================= YÜKSELTEÇ LAB ================= -->
+<section id="yukseltec" aria-labelledby="yukseltec-h">
+  <h2 id="yukseltec-h">Yükselteç laboratuvarı</h2>
+  <p>Tek bir elemanın yükselteci. Sinyali ve sürüş seviyesini değiştirin; eğrinin neresinde çalıştığını, spektrumun sınıra nasıl yaklaştığını ve kullanıcının gördüğü bozulmayı izleyin. Hesaplar tarayıcıda (8 192 sembol) yapılır; aynı işlevler depodaki Python paketiyle karşılaştırılarak doğrulandı, kısa kayıt yüzünden birkaç yüzde birlik dB oynayabilir.</p>
+  <figure class="panel" id="lab">
+    <div class="controls">
+      <label class="ctl">Yükselteç
+        <select id="lab-amp">
+          <option value="1">Rapp s = 1 (yumuşak)</option>
+          <option value="2" selected>Rapp s = 2 (çalışmanın modeli)</option>
+          <option value="3">Rapp s = 3</option>
+          <option value="5">Rapp s = 5</option>
+          <option value="inf">Sert sınırlayıcı</option>
+        </select></label>
+      <label class="ctl">Sinyal
+        <select id="lab-signal">
+          <option value="gaussian" selected>Gauss benzeri (doğrusal ön kodlama)</option>
+          <option value="ce">Sabit zarflı semboller</option>
+          <option value="clipped">Kırpılmış ve süzülmüş Gauss</option>
+          <option value="qpsk">QPSK</option>
+        </select></label>
+      <label class="ctl">Kırpma düzeyi: <output id="lab-clip-out">−6 dB</output><input type="range" id="lab-clip" min="-6" max="6" step="1" value="-6"></label>
+      <label class="ctl">Kural seti
+        <select id="lab-rules">
+          <option value="S" selected>S bandı: sızıntı ≥ 24 dB + maske</option>
+          <option value="Ku">Ku bandı: sızıntı ≥ 16 dB + maske</option>
+          <option value="bench">Tezgâh: bitişik kanal ≥ 24 dB</option>
+        </select></label>
+      <label class="check"><input type="checkbox" id="lab-evm"><span>EVM'yi de kural say (QPSK sınırı %17,5)</span></label>
+    </div>
+    <div class="controls">
+      <label class="ctl grow">Sürüş (doyum giriş gücüne göre): <output id="lab-drive-out">−1,0 dB</output>
+        <input type="range" id="lab-drive" min="-12" max="10" step="0.05" value="-1"></label>
+      <button type="button" id="lab-tolimit" class="primary">Sınıra getir</button>
+    </div>
+    <div class="stats" id="lab-stats" aria-live="polite"></div>
+    <div class="cols three">
+      <div><p class="plot-title">AM/AM eğrisi ve giriş genliği dağılımı</p><canvas id="lab-amam" height="240"></canvas></div>
+      <div><p class="plot-title">Çıkış spektrumu ve maske</p><canvas id="lab-psd" height="240"></canvas></div>
+      <div><p class="plot-title">Eşleşmiş süzgeç sonrası semboller</p><canvas id="lab-const" height="240"></canvas></div>
+    </div>
+    <p class="note">AM/AM: kalın eğri yükselteç, ince kesik çizgi doğrusal karşılığı; alttaki taralı alan sinyalin giriş genliğinin ne sıklıkla nerede olduğunu gösterir. Spektrum: düz çizgi ölçülen güç yoğunluğu (kanal içi ortalamaya göre), basamaklı çizgi maske, taralı şeritler komşu kanallar.</p>
+    <h3>Bu kurallarda hangi sinyal ne kadar güç çıkarabilir?</h3>
+    <div class="plot" id="lab-compare"></div>
+    <p class="note" id="lab-compare-note"></p>
+  </figure>
+</section>
+
+<!-- ================= DİZİ ================= -->
+<section id="dizi" aria-labelledby="dizi-h">
+  <h2 id="dizi-h">Bozulma nereye gider?</h2>
+  <p>8×8 dizi, ana senaryonun dört kullanıcısı ve bir algılama yönü. Soldaki harita yararlı (doğrusal) ışımayı, ortadaki bozulmayı gösterir; ikisi de yön kosinüsü düzleminde, daire dışı görünmeyen bölge. Buradaki MRT ve sıfır zorlama (ZF) ön kodlayıcıları tezin tasarımları değildir, dizinin davranışını göstermek içindir.</p>
+  <figure class="panel" id="arraylab">
+    <div class="controls">
+      <fieldset class="seg">
+        <legend>Ön kodlayıcı</legend>
+        <label><input type="radio" name="arr-scheme" id="arr-mrt" value="mrt" checked><span>MRT</span></label>
+        <label><input type="radio" name="arr-scheme" id="arr-zf" value="zf"><span>Sıfır zorlama</span></label>
+      </fieldset>
+      <label class="ctl">Algılama akışının payı: <output id="arr-share-out">%30</output><input type="range" id="arr-share" min="0" max="0.8" step="0.05" value="0.3"></label>
+      <label class="ctl">Ortalama sürüş: <output id="arr-drive-out">−1,5 dB</output><input type="range" id="arr-drive" min="-12" max="10" step="0.5" value="-1.5"></label>
+      <label class="ctl">Yükselteç
+        <select id="arr-amp"><option value="1">Rapp s = 1</option><option value="2" selected>Rapp s = 2</option><option value="5">Rapp s = 5</option><option value="inf">Sert sınırlayıcı</option></select></label>
+    </div>
+    <div class="stats" id="arr-stats" aria-live="polite"></div>
+    <div class="cols three">
+      <div><p class="plot-title">Yararlı ışıma</p><canvas id="arr-useful" height="300"></canvas></div>
+      <div><p class="plot-title">Bozulma</p><canvas id="arr-dist" height="300"></canvas></div>
+      <div><p class="plot-title">Eleman başına giriş gücü</p><canvas id="arr-power" height="300"></canvas></div>
+    </div>
+    <p class="note">Renk ölçeği iki yön haritasında aynı ve altlarında: tek doygun hüzmeye (<code>N² P_sat</code>) göre dB. Sayılar kullanıcıya (numaralı daireler) ve algılama yönüne (baklava) bakar. Fareyi haritanın üzerine getirin. Bozulma özellikle <code>u_i + u_j − u_k</code> yönlerine gider; tek hüzmede hüzmeyi izler. MRT'de her eleman aynı güçte çalışır; sıfır zorlamada güçler farklılaşır.</p>
+  </figure>
+</section>
+
+<!-- ================= SONUÇLAR ================= -->
+<section id="sonuclar" aria-labelledby="sonuclar-h">
+  <h2 id="sonuclar-h">Tasarımlar ve ilk sonuçlar</h2>
+  <div class="banner warn" role="note">
+    <b>Geçici sayılar.</b> Bu bölümdeki grafikler 22 Aralık kod incelemesinden önceki kodla ve eski senaryoda (2 GHz, 30 MHz) üretildi. İnceleme şunları güvenilmez buldu: D2 (yüksek hızda ve DC sınırı altında), D2c ve bunlara göre hesaplanan her fark; eşit DC güç satırları; “en büyük 2,17 dB kayıp” sayısı. Deneyler yeni senaryoda yeniden koşulacak (DEC-30).
+  </div>
+
+  <h3>Karşılaştırılan tasarımlar</h3>
+  <div class="tablewrap">
+    <table>
+      <thead><tr><th scope="col">Ad</th><th scope="col">Ne yapıyor</th><th scope="col">Ne işe yarıyor</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">D0</th><td>İdeal yükselteç, toplam güç sınırı</td><td>Eleman başına sınırın bedelini görmek için referans</td></tr>
+        <tr><th scope="row">D1</th><td>İdeal yükselteç, eleman başına <code>P_sat</code></td><td>Üst sınır</td></tr>
+        <tr><th scope="row">D1c</th><td>D1, sabit zarfın izinli çıkış gücünde</td><td>Yayın sınırı altında üst sınır (D4 için)</td></tr>
+        <tr><th scope="row">D1g</th><td>D1, Gauss sinyalin izinli çıkış gücünde</td><td>Gauss sinyalli doğrusal tasarımların üst sınırı</td></tr>
+        <tr><th scope="row">D2</th><td>Bozulmayı bilmeyen tasarım, en iyi geri çekmeyle</td><td>Bugünkü pratik</td></tr>
+        <tr><th scope="row">D2c</th><td>D2 + yinelemeli kırpma ve süzme</td><td>İyileştirilmiş pratik; yalnız dalga biçimi düzeyinde</td></tr>
+        <tr><th scope="row">D3</th><td>Yükselteç modeli optimizasyonun içinde</td><td>“Bozulmayı bilen” tasarım</td></tr>
+        <tr><th scope="row">D4</th><td>Sabit zarflı bloklar (sembol düzeyi)</td><td>Doyuma yakın çalışan seçenek; gerçek zamanlı değil</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Sınırlar bir önermeye dayanır: çıkış gücü eleman başına <code>P</code> ile sınırlı olan doğrusal bir Gauss şeması, aynı sınırlı ideal yükselteçli tasarımı geçemez. Bu yüzden “yükselteç farkındalığı en çok ne kazandırabilir?” sorusu, D2 ile D1g arasındaki farkla yanıtlanır. Daha fazla güce izin verilen kırpılmış sinyali D1c sınırlamaz.</p>
+
+  <h3>Cephe gezgini</h3>
+  <p>Her nokta bir tasarımın bir SINDR hedefindeki sonucu: yatay eksen en kötü kullanıcının hızı, düşey eksen algılama yönüne giden güç. Yukarıda ve sağda olan daha iyidir.</p>
+  <figure class="panel" id="fronts">
+    <div class="controls">
+      <label class="ctl">Durum<select id="front-case"></select></label>
+      <fieldset class="seg">
+        <legend>Değerlendirme düzeyi</legend>
+        <label><input type="radio" name="front-level" id="front-wave" value="wave" checked><span>Darbe biçimlendirmeden sonra</span></label>
+        <label><input type="radio" name="front-level" id="front-sym" value="sym"><span>Sembol hızında (tasarım modeli)</span></label>
+      </fieldset>
+      <label class="ctl">DC sınırı<select id="front-dc"><option value="none" selected>yok</option><option value="0.60">0,60</option><option value="0.45">0,45</option></select></label>
+      <fieldset class="checks">
+        <legend>Eğriler</legend>
+        <label class="check"><input type="checkbox" id="show-D2" checked><span>D2</span></label>
+        <label class="check"><input type="checkbox" id="show-D2c" checked><span>D2c</span></label>
+        <label class="check"><input type="checkbox" id="show-D3" checked><span>D3</span></label>
+        <label class="check"><input type="checkbox" id="show-D4" checked><span>D4</span></label>
+        <label class="check"><input type="checkbox" id="show-D1"><span>D1</span></label>
+        <label class="check"><input type="checkbox" id="show-D1c" checked><span>D1c</span></label>
+        <label class="check"><input type="checkbox" id="show-D1g" checked><span>D1g</span></label>
+        <label class="check"><input type="checkbox" id="show-D0"><span>D0</span></label>
+      </fieldset>
+    </div>
+    <div class="plot" id="front-plot"></div>
+    <p class="note" id="front-note"></p>
+    <details class="tableview"><summary>Tablo görünümü</summary><div class="tablewrap" id="front-table"></div></details>
+    <h4>Eşit kullanıcı hızında aydınlatma farkları (dB)</h4>
+    <div class="tablewrap" id="gap-table"></div>
+  </figure>
+
+  <h3>Yayın sınırı sıkılaştıkça</h3>
+  <figure class="panel" id="sweep">
+    <div class="controls">
+      <fieldset class="seg">
+        <legend>SINDR hedefi</legend>
+        <label><input type="radio" name="sweep-gamma" id="sweep-g-3" value="-3"><span>−3 dB</span></label>
+        <label><input type="radio" name="sweep-gamma" id="sweep-g3" value="3" checked><span>3 dB</span></label>
+      </fieldset>
+      <fieldset class="seg">
+        <legend>Düzey</legend>
+        <label><input type="radio" name="sweep-level" id="sweep-wave" value="wave"><span>Biçimlendirilmiş</span></label>
+        <label><input type="radio" name="sweep-level" id="sweep-sym" value="sym" checked><span>Sembol hızı</span></label>
+      </fieldset>
+    </div>
+    <div class="plot" id="sweep-plot"></div>
+    <p class="note">Ana durum (S bandı 8×8, nadir, 4 kullanıcı). Soldaki “yok” sütunu yayın sınırı olmadan (10 dB aşırı sürüşe kadar); sağa gittikçe sınır sıkılaşır. Eksik nokta, hedefin o sınırda tutulamadığı anlamına gelir.</p>
+  </figure>
+
+  <h3>B1: eleman başına güç sınırının bedeli</h3>
+  <figure class="panel" id="b1">
+    <div class="controls">
+      <fieldset class="seg">
+        <legend>Dizi</legend>
+        <label><input type="radio" name="b1-key" id="b1-s8" value="s8_nadir" checked><span>8×8</span></label>
+        <label><input type="radio" name="b1-key" id="b1-s16" value="s16_nadir"><span>16×16</span></label>
+      </fieldset>
+      <fieldset class="seg">
+        <legend>Yakınlaşan</legend>
+        <label><input type="radio" name="b1-sweep" id="b1-uu" value="user-user" checked><span>iki kullanıcı</span></label>
+        <label><input type="radio" name="b1-sweep" id="b1-ut" value="user-target"><span>kullanıcı ve hedef</span></label>
+      </fieldset>
+    </div>
+    <div class="plot" id="b1-plot"></div>
+    <p class="note">İdeal yükselteçlerle, toplam güç yerine eleman başına sınırın aydınlatma kaybı. Aralık hüzme genişliği cinsinden. Kayıp ancak hüzmeler yakınsa ve hedef hız yüksekse büyür.</p>
+  </figure>
+
+  <h3>İlk turun tek paragrafı</h3>
+  <blockquote>
+    <p>Yayın sınırı altında belirleyici olan ön kodlayıcının inceliği değil, sinyal ailesinin yükselteçten çıkarmasına izin verilen güçtür. Yükselteç modelini eniyilemeye katan D3, iyi ayarlanmış D2'ye göre düşük ve orta hızda en çok 0,01 dB kazandırıyor ve sertifikalı üst sınır bunun eniyileyicinin değil problemin özelliği olduğunu gösteriyor. Sabit zarflı gönderim biçimlendirmeden sonra orta hızda yaklaşık 2,0 dB daha fazla aydınlatıyor; sert kırpma ve süzme eklenmiş doğrusal tasarım düşük ve orta hızlarda aynı yere ulaşıyor. Eşit DC güçte sonucun işareti “eşit”in tanımına bağlı.</p>
+    <footer>Sonuç yorumundan özet; D2, D2c ve eşit DC güce dayanan kısımlar güvenilmez; yeniden koşuyla değişebilir.</footer>
+  </blockquote>
+</section>
+
+<!-- ================= İNCELEME ================= -->
+<section id="inceleme" aria-labelledby="inceleme-h">
+  <h2 id="inceleme-h">Kendi sonuçlarını sınamak</h2>
+  <h3>Kod incelemesi (22 Aralık)</h3>
+  <p>Kod, sonuçlar ve belgeler dokuz ayrı açıdan incelendi ve her bulgu ikinci kez denetlendi.</p>
+  <ul class="tiles">
+    <li><span class="num">117</span><span>bulgu</span></li>
+    <li><span class="num">95</span><span>doğrulandı</span></li>
+    <li><span class="num">21</span><span>kısmen doğrulandı</span></li>
+    <li><span class="num">1</span><span>çürütüldü</span></li>
+  </ul>
+  <p>Doğrulanan kod hataları düzeltildi: taban tasarımın (D2) arama yöntemi, kırpma araması, izinli çıkış gücü, eşit DC karşılaştırması, D2 ile D3 için aynı kabul toleransı. Dikkat çeken düzeltmeler:</p>
+  <ul>
+    <li>İzinli güç oranı 2,37 dB simge düzeyindeki <em>tasarım</em> değeridir; darbe biçimlendirilmiş sinyallerde 1,99 dB (eski kanal tanımıyla).</li>
+    <li>“Yayın sınırındaki yükselteç neredeyse doğrusal” ifadesi yanlıştı: Gauss sinyalinde sıkışma 2,07 dB, sinyal/bozulma oranı 14,9 dB.</li>
+    <li>“D2c ile D4 0,22 dB içinde” cümlesi bütün aralık için doğru değil (en büyük fark 0,41 dB).</li>
+  </ul>
+
+  <h3>Özgünlük değerlendirmesi</h3>
+  <p>74 çalışma için okuma kaydı çıkarıldı (56'sı tam metin, 18'i yalnız özet) ve çalışmanın sekiz iddiası bunlara karşı sınandı. <strong>Sekiz iddianın hiçbiri bugünkü hâliyle bir tezin ana katkısını taşımıyor;</strong> önerilen 21 yeni yönün hepsi de “kısmen yapılmış” çıktı. Aday bu çalışmaların hiçbirini henüz okumadı; “bulunamadı”, okunanlarda bulunamadı demektir. Taramaların bulduğu 56 aday çalışma ise hiç okunmadı.</p>
+  <div class="tablewrap" id="claims"></div>
+
+  <details class="box"><summary>Makalede ve tezde söylenmemesi gerekenler</summary>
+    <ul>
+      <li>“İlk kez gösteriyoruz” ya da “yeni bulgu”.</li>
+      <li>“Yayın sınırı altında kazanılacak bir şey kalmıyor” (D3 en yüksek hızda kazanıyor, kırpma yaklaşık 1,9 dB ekliyor).</li>
+      <li>“Yayın sınırındaki yükselteç neredeyse doğrusal.”</li>
+      <li>“Ön kodlayıcı değil, yayın sınırı belirleyici” cümlesini yeni bir içgörü olarak sunmak (Mollén vd. 2016).</li>
+      <li>“Bozulma baskın değilken farkındalık gereksiz” cümlesini kendi bulgumuz olarak sunmak.</li>
+      <li>Üst sınırın her iletim şeması için geçerli olduğu (yalnız doğrusal Gauss ön kodlama için).</li>
+      <li>“Sabit zarfın üstünlüğü 2,4 dB” (biçimlendirilmiş sinyallerde yaklaşık 2,0 dB).</li>
+      <li>Geçmiş zamanlı herhangi bir ölçüm cümlesi: henüz ölçüm yok.</li>
+    </ul>
+  </details>
+
+  <h3>Konu kesinleşmeden tam metinden okunacak beş çalışma</h3>
+  <ul class="reading">
+    <li><b>Akca, Memişoğlu, Çırpan, Arslan</b>, “Integrated Sensing and Communication with Power Amplifier Impairment”, ICCSPA 2024. <a href="https://doi.org/10.1109/iccspa61559.2024.10794378">doi:10.1109/iccspa61559.2024.10794378</a><span>Referansa yükselteç modelini koyan OFDM radar karşılaştırması.</span></li>
+    <li><b>“Güç yükselteci destekli ISAC”</b>, yüksek lisans/doktora tezi, İTÜ, 2024. <a href="https://hdl.handle.net/11527/27367">hdl.handle.net/11527/27367</a><span>Aynı konu; eşit sızıntıda karşılaştırma içeriyor mu bilinmiyor.</span></li>
+    <li><b>Michev, Sridhar, Hasch, Waldschmidt</b>, IEEE Journal of Microwaves 3, 2023. <a href="https://doi.org/10.1109/jmw.2023.3247128">doi:10.1109/jmw.2023.3247128</a><span>Sıkıştırılmış yükselteçle ölçülmüş 78 GHz OFDM radar.</span></li>
+    <li><b>Michev, Shu, Werbunat, Hasch vd.</b>, IEEE TMTT, 2023–2024. <a href="https://doi.org/10.1109/tmtt.2023.3285438">doi:10.1109/tmtt.2023.3285438</a><span>Verici ve alıcı düzeltmesinin yüksek geri çekmeyle karşılaştırması.</span></li>
+    <li><b>Searle, Lechner, Doğançay</b>, IEEE Trans. Radar Systems 2, 2024. <a href="https://doi.org/10.1109/trs.2024.3462471">doi:10.1109/trs.2024.3462471</a><span>Verici doğrusalsızlığı altında bistatik alıcıda bastırma.</span></li>
+  </ul>
+  <p class="note">Beşi de yalnızca özet düzeyinde biliniyor. Mevcut çalışmanın savunması için ayrıca Pang, Zhou, Zhang 2022, Jee vd. 2020 ve Gökçeli vd. 2020 (üçü de yalnız özet).</p>
+</section>
+
+<!-- ================= BİRLEŞİK TEZ ================= -->
+<section id="birlesik" aria-labelledby="birlesik-h">
+  <h2 id="birlesik-h">Birleşik tez ve yeni senaryo</h2>
+  <p>22 Aralık'ta adayın seçimi: tek bir tez, üç parça.</p>
+  <ul class="cards">
+    <li class="card pick"><p class="card-kicker">1 · Deneysel çekirdek</p><p>Üç sinyal ailesi tek bir gerçek yükselteçte, aynı ölçülmüş sızıntıda: izinli güç ve yankı tespiti, ölçümden önce yazılan öngörüye karşı.</p></li>
+    <li class="card"><p class="card-kicker">2 · Düzeltilmiş benzetim</p><p>Mevcut çalışma, iddiaları “biliniyor” diye yazılarak ve yeni senaryoda yeniden koşularak.</p></li>
+    <li class="card"><p class="card-kicker">3 · İsteğe bağlı</p><p>TS 38.108 sınırlarından bir gereksinim tablosu.</p></li>
+  </ul>
+  <p>Ayrıca benzetime bir <a href="#tespit">tespit modeli</a> eklenecek ve ölçümü beklemeyen, yalnız benzetimle yayımlanabilir bir katkı aranacak.</p>
+
+  <h3>Yanıtlanan kararlar</h3>
+  <div class="tablewrap"><table>
+    <thead><tr><th scope="col">Soru</th><th scope="col">Yanıt</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Zayıf ana bulguyla sürsün mü?</th><td>Birleşik tez.</td></tr>
+      <tr><th scope="row">Algılama ölçütü yalnız aydınlatma mı?</th><td>Hayır, tespit modeli eklenecek.</td></tr>
+      <tr><th scope="row">“Eşit DC güç” hangi anlamda?</th><td>İki tanım yan yana raporlanacak.</td></tr>
+      <tr><th scope="row">Bant ve taşıyıcı</th><td>Ana durum S bandı 20 MHz / 24 dB; ikinci Ku 100 MHz / 16 dB.</td></tr>
+      <tr><th scope="row">Yükselteç modeli</th><td>Rapp kalır; ölçülen yükseltecin eğrisiyle yinelenecek.</td></tr>
+      <tr><th scope="row">Doyum gücü varsayımı</th><td>5 dB referans geri çekme; 3 ve 7 dB duyarlılık.</td></tr>
+      <tr><th scope="row">Yayın</th><td>Ölçümden bağımsız bir benzetim katkısı da aranacak.</td></tr>
+      <tr><th scope="row">C1</th><td>Paralel sürecek.</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Yeni senaryolar</h3>
+  <div class="tablewrap" id="scenario-table"></div>
+  <p>Üç yayın kuralı kodda: <b>sızıntı oranı</b> (TS 38.108, LEO sınıfı: 10 GHz altında 24 dB, Ku bandında 16 dB), <b>bant dışı maske</b> (kanal kenarından iki kanal genişliğine kadar güç yoğunluğu sınırı) ve <b>EVM</b> (vericinin doğrusal olmayan katkısı; QPSK sınırı %17,5). EVM'nin tasarımlarda nasıl uygulanacağı 23 Aralık'ta ayrıntılandı: D2, D3 ve D4 biçimlendirilmiş sinyaldeki SINDR ve EVM'ye göre kalibre edilir; kuralı tutmayan bir nokta sıralamaya girmez.</p>
+
+  <h3>Test sinyalleriyle ilk sayılar</h3>
+  <figure class="panel" id="first">
+    <figcaption>Tek elemanda izinli çıkış gücü (Rapp s = 2), doyuma göre</figcaption>
+    <div class="controls">
+      <label class="check"><input type="checkbox" id="first-evm"><span>EVM'yi sürüş kuralı olarak uygula</span></label>
+    </div>
+    <div class="plot" id="first-plot"></div>
+    <p class="note">Bunlar tek elemanlık test sinyallerinin özellikleridir, tasarımların değil. Tasarımlarda sürüş sınırı yalnız sızıntı ve maskeden gelir; EVM her tasarımın kendi sinyalinde ölçülüp uygulanır (DEC-37).</p>
+  </figure>
+</section>
+
+<!-- ================= TESPİT ================= -->
+<section id="tespit" aria-labelledby="tespit-h">
+  <h2 id="tespit-h">Algılama: yankı gerçekten bulunabiliyor mu?</h2>
+  <p>Aydınlatma, yayılan dalga biçiminin kusursuz bir kopyasını bilen alıcının kullanabileceği şeydir. Gerçek alıcının referansı dalga biçiminin yalnızca bir kısmını açıklar; açıklayamadığı kısım, uydudan doğrudan gelen güçle birlikte bir gürültü tabanı oluşturur. Model, işbirlikçi bir yer alıcısının doğrudan yolu bastırıp ilişkilendirme yaptığını varsayar.</p>
+  <figure class="panel">
+    <div class="tablewrap">
+    <svg class="diagram" viewBox="0 0 640 250" role="img" aria-label="Uydu hedefi aydınlatıyor, yankı yerdeki alıcıya dönüyor, doğrudan yol da alıcıya ulaşıyor">
+      <g class="sat" transform="translate(110 40)"><rect x="-10" y="-7" width="20" height="14" rx="3"/><rect x="-34" y="-4" width="20" height="8"/><rect x="14" y="-4" width="20" height="8"/></g>
+      <text class="lbl" x="110" y="20" text-anchor="middle">uydu</text>
+      <path class="ground" d="M10 222 Q 320 205 630 222"/>
+      <g class="target" transform="translate(360 126)"><path d="M0 -10 L11 8 L-11 8 z"/></g>
+      <text class="lbl" x="378" y="122">hedef (RCS σ)</text>
+      <g class="term" transform="translate(520 206)"><rect x="-14" y="-10" width="28" height="16" rx="2"/><line x1="-6" y1="-10" x2="-18" y2="-28"/><line x1="6" y1="-10" x2="18" y2="-28"/></g>
+      <text class="lbl" x="520" y="240" text-anchor="middle">alıcı</text>
+      <line class="ray" x1="122" y1="48" x2="348" y2="118" marker-end="url(#arr3)"/>
+      <line class="sense" x1="368" y1="134" x2="508" y2="192" marker-end="url(#arr3)"/>
+      <line class="direct" x1="120" y1="52" x2="500" y2="198" marker-end="url(#arr3)"/>
+      <text class="lbl" x="200" y="62">aydınlatma</text>
+      <text class="lbl" x="448" y="156">yankı (G_r), R_r ≤ 10 km</text>
+      <text class="lbl muted" x="250" y="150" text-anchor="middle">doğrudan yol (G_d, G_ref)</text>
+      <defs><marker id="arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M0 0 L10 5 L0 10 z"/></marker></defs>
+    </svg>
+    </div>
+    <p class="swipe">Şema yana kaydırılabilir →</p>
+  </figure>
+  <p class="formula"><code>Γ = a_e · T · I · η  /  (1 + (1 + χ) · a_d · I · (1 − η) · ξ)</code></p>
+  <p class="note"><code>a_e</code>: birim aydınlatma başına yankı gücü / gürültü; <code>a_d</code>: aynı büyüklük doğrudan yol için; <code>T</code>: tutarlı birikim süresi; <code>I</code>: kanal içi aydınlatma; <code>η</code>: referansın açıkladığı pay; <code>ξ</code>: açıklanamayan kısmın spektral örtüşmesi; <code>χ</code>: durağan parazit yankı / doğrudan yol.</p>
+  <div class="tablewrap"><table>
+    <thead><tr><th scope="col">Referans</th><th scope="col">Ne</th><th scope="col">Alıcı neyi bilmeli</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">R1u / R1s</th><td>Kullanıcı (ya da bütün) sembol akışlarının en iyi birleşimi</td><td>verileri</td></tr>
+      <tr><th scope="row">R1x</th><td>Yükselteç girişleri (kırpma dahil)</td><td>vericinin sayısal sinyali</td></tr>
+      <tr><th scope="row">R2</th><td>Girişler + (yanlış olabilecek) yükselteç modeli</td><td>R1x ve model</td></tr>
+      <tr><th scope="row">R3</th><td>Yayılan dalga biçiminin kendisi</td><td>her şeyi (gerçekleştirilemez üst sınır)</td></tr>
+      <tr><th scope="row">R3n</th><td>Referans anteniyle kaydedilen doğrudan yol (gürültülü)</td><td>hiçbir şey; bir anten</td></tr>
+    </tbody>
+  </table></div>
+
+  <h3>Tespit hesaplayıcısı</h3>
+  <p>Tek hüzme, bütün elemanlar aynı test sinyalini hedefe odaklıyor varsayımıyla (tezin tasarımları bunun bir payını verir; payı aşağıdan seçin). Yükselteç Rapp s = 2; her sinyal kendi bant kurallarında izinli en büyük güçte.</p>
+  <figure class="panel" id="detect">
+    <div class="controls">
+      <fieldset class="seg">
+        <legend>Durum</legend>
+        <label><input type="radio" name="det-band" id="det-s" value="S" checked><span>S bandı</span></label>
+        <label><input type="radio" name="det-band" id="det-ku" value="Ku"><span>Ku bandı</span></label>
+      </fieldset>
+      <label class="ctl">Alıcının referansı
+        <select id="det-ref">
+          <option value="R1s" selected>R1s · bütün veri akışlarını biliyor</option>
+          <option value="R1x">R1x · yükselteç girişini biliyor</option>
+          <option value="R3n">R3n · referans anteniyle kayıt</option>
+          <option value="R3">R3 · kusursuz (üst sınır)</option>
+        </select></label>
+      <label class="ctl">Hedef
+        <select id="det-rcs"><option value="-12.81" selected>küçük İHA (−12,81 dBsm)</option><option value="11.25">araç (11,25 dBsm)</option><option value="30">büyük hedef (30 dBsm)</option></select></label>
+      <label class="ctl">Hedef–alıcı uzaklığı: <output id="det-range-out">1 km</output><input type="range" id="det-range" min="-0.7" max="1" step="0.01" value="0"></label>
+    </div>
+    <div class="controls">
+      <label class="ctl">Algılamaya ayrılan pay: <output id="det-share-out">−5 dB</output><input type="range" id="det-share" min="-20" max="0" step="0.5" value="-5"></label>
+      <label class="ctl">Yankı anteninin uyduya kazancı G_d<select id="det-gd"><option value="-10">−10 dBi</option><option value="0" selected>0 dBi</option><option value="10">+10 dBi</option></select></label>
+      <label class="ctl">Referans anteni G_ref<select id="det-gref"><option value="0" selected>0 dBi</option><option value="10">10 dBi</option><option value="rx">alıcının kendi anteni</option></select></label>
+      <label class="ctl">Parazit yankı χ<select id="det-chi"><option value="0" selected>0</option><option value="1">1</option><option value="10">10</option></select></label>
+      <label class="ctl">Birikim süresi T<select id="det-t"><option value="0.01">10 ms</option><option value="0.1" selected>0,1 s</option><option value="1">1 s</option></select></label>
+      <label class="check"><input type="checkbox" id="det-loss" checked><span>5 dB sistem kaybı</span></label>
+    </div>
+    <p class="note warnline" id="det-warn"></p>
+    <div class="stats" id="det-stats" aria-live="polite"></div>
+    <div class="plot" id="det-plot"></div>
+    <details class="tableview"><summary>Sinyallerin referansa göre tutarlılığı</summary><div class="tablewrap" id="det-table"></div></details>
+    <p class="note">P<sub>d</sub>, hücre başına yanlış alarm 10<sup>−6</sup> ve sabit hedef için; faz bilinmiyor. Formül, doğrudan yoldan yaklaşık beş sembolden uzak hücrelerde geçerli. Bu hesaplayıcı tek yükselteçli test sinyalleriyle çalışır, tezin D2–D4 tasarımlarının sonuçları değildir.</p>
+  </figure>
+  <p class="note">“Düşük zarflı tasarımlar daha kötü algılar” ya da “sıralama tersine döner” denmez: öncül denemelerde bu yalnız veriyi bilen ve doğrudan yolu kaydedemeyen bir alıcıda görülüyor; yaklaşık 0 dBi'lik bir referans anteniyle kayboluyor. Savunulabilir ifade, referans kalitesi ve doğrudan yol düzeyi üzerinde bir haritadır.</p>
+</section>
+
+<!-- ================= DENEY ================= -->
+<section id="deney" aria-labelledby="deney-h">
+  <h2 id="deney-h">Deney planı: sayıyı tezgâhta ölçmek</h2>
+  <p><span class="chip idle">planlandı</span> <b>Hiçbir ölçüm yapılmadı.</b> Kablolu döngüde tek bir gerçek yükselteç; hiçbir şey ışımaz ve mutlak güç kalibrasyonu gerekmez, çünkü bütün büyüklükler oran.</p>
+  <figure class="panel">
+    <div class="tablewrap">
+    <svg class="diagram" viewBox="0 0 660 200" role="img" aria-label="Radyonun vericisi ön zayıflatıcıdan geçerek yükselteci sürüyor, çıkış zayıflatıcılardan geçip aynı radyonun alıcısına dönüyor">
+      <g class="box"><rect x="10" y="20" width="640" height="56" rx="8"/><text x="330" y="44">radyo (USRP B210 ya da ADALM-Pluto), tek cihaz, ortak saat</text><text x="90" y="66" class="muted">verici</text><text x="570" y="66" class="muted">alıcı</text></g>
+      <g class="box"><rect x="30" y="104" width="120" height="40" rx="6"/><text x="90" y="128">zayıflatıcı 6–10 dB</text></g>
+      <g class="box hot"><rect x="260" y="100" width="140" height="48" rx="8"/><text x="330" y="129">deney yükselteci</text></g>
+      <g class="box"><rect x="490" y="104" width="160" height="40" rx="6"/><text x="570" y="128">zayıflatıcılar ≥ 30 dB</text></g>
+      <g class="box"><rect x="280" y="166" width="100" height="28" rx="6"/><text x="330" y="185">DC kaynağı</text></g>
+      <line class="flow" x1="90" y1="76" x2="90" y2="102" marker-end="url(#arr4)"/>
+      <line class="flow" x1="152" y1="124" x2="256" y2="124" marker-end="url(#arr4)"/>
+      <line class="flow" x1="402" y1="124" x2="486" y2="124" marker-end="url(#arr4)"/>
+      <line class="flow" x1="570" y1="104" x2="570" y2="78" marker-end="url(#arr4)"/>
+      <line class="flow" x1="330" y1="166" x2="330" y2="150" marker-end="url(#arr4)"/>
+      <defs><marker id="arr4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="arrowhead" d="M0 0 L10 5 L0 10 z"/></marker></defs>
+    </svg>
+    </div>
+    <p class="swipe">Şema yana kaydırılabilir →</p>
+  </figure>
+
+  <h3>Beş soru, ölçümden önce yazılan kabul kuralları</h3>
+  <div class="accordion">
+    <details open><summary>E1 · Aynı sızıntıda sabit zarf, Gauss sinyalinden kaç dB fazla güç çıkarır? <em>öncelik 1</em></summary>
+      <p>Sekiz bağımsız sinyal çiftinde R = P<sub>sabit</sub> − P<sub>Gauss</sub>. Benzetimde beklenen 24 dB'de 2,0 dB (30 dB'de 2,8). <b>E1a:</b> ortalama − 2·SE ≥ 1,5 dB ise destekleniyor; ortalama + 2·SE &lt; 1,0 ise çürütüldü; aralığın tamamı 1,0–1,5 arasındaysa “üstünlük beklenenden küçük”; bir eşiğin iki yanına düşerse bir kez tekrar, yine öyleyse “belirsiz”. <b>E1b:</b> |ölçülen − ölçülen yükseltecin eğrisinden öngörülen| ≤ 0,3 dB. Birinci soruya “evet” yalnız ikisi de tutarsa.</p></details>
+    <details><summary>E2 · Sert kırpma aynı gücü verir mi? <em>öncelik 1</em></summary>
+      <p>Kırpma −6, −3, 0, +3 dB. Benzetimde −6 dB kırpılmış sinyal sabit zarftan 0,3 dB fazla güç çıkarıyor ama bant içi sinyal/bozulma oranı yaklaşık 16 dB daha kötü. <b>Kural:</b> (a) güç farkı öngörünün ±0,2 dB içinde; (b) kırpılmışın SDR'si en az 10 dB düşük (bu zincirin kontrolü).</p></details>
+    <details><summary>E3 · Belleksiz model yeterli mi? <em>öncelik 1</em></summary>
+      <p>Ölçülen statik eğriden öngörülen izinli güç eksi süpürmeyle ölçülen; dört bant genişliğinde. Her aile ve sınır için ortalamaların mutlak değerce en büyüğü ≤ 0,2 dB ise yeterli sayılır. Aşarsa bu bir bulgudur.</p></details>
+    <details><summary>E4 · Tek yükselteçle dizi öykünmesi <em>öncelik 2</em></summary>
+      <p>Tasarımların eleman sinyalleri sırayla yükselteçten geçirilip yazılımda birleştirilir (çalışma noktası s8_nadir_p2_k4, SINDR 3 dB, 24 dB sınırı). SINDR 0,3 dB, aydınlatma 0,2 dB içinde olmalı; aydınlatma sıralaması yalnız benzetimde 0,4 dB'den fazla ayrılan çiftler için sınanır.</p></details>
+    <details><summary>E5 · DC akımı ve sinyal ailesi <em>öncelik 3</em></summary>
+      <p>Eşit çıkış gücünde besleme akımı; hangi DC yasasının ölçümü %10 içinde verdiği raporlanır. Yalnız AB sınıfı bir yükselteçle anlamlı.</p></details>
+  </div>
+
+  <h3>E1 ve E2 hüküm hesaplayıcısı</h3>
+  <figure class="panel" id="verdict">
+    <div class="controls">
+      <label class="ctl grow">Sekiz çiftin farkları R [dB] (boşluk ya da noktalı virgülle ayırın)
+        <input type="text" id="v-values" inputmode="decimal" value="2.03 1.98 2.05 1.96 2.01 2.07 1.99 2.02"></label>
+      <label class="ctl">Öngörü R [dB]<input type="number" id="v-pred" step="0.01" value="2.01"></label>
+      <label class="check"><input type="checkbox" id="v-repeat"><span>Bu, birleştirilmiş tekrar koşusu</span></label>
+    </div>
+    <div id="v-out" aria-live="polite"></div>
+    <p class="note">Varsayılan sayılar örnektir, ölçüm değildir. Kurallar DEC-31.</p>
+  </figure>
+
+  <h3>Kuru provanın beklenen değerleri</h3>
+  <figure class="panel" id="dry">
+    <div class="controls">
+      <label class="ctl">Sızıntı sınırı<select id="dry-limit"><option value="24" selected>24 dB</option><option value="30">30 dB</option><option value="36">36 dB</option></select></label>
+    </div>
+    <div class="tablewrap" id="dry-table"></div>
+    <p class="note">Gürültüsüz benzetim, 16 384 sembol; çıkış güçleri doyuma göre dB. Gerçek bir cihazın değeri değil.</p>
+  </figure>
+
+  <div class="cols">
+    <div>
+      <h3>Güvenlik kuralları (özet)</h3>
+      <ul>
+        <li>B210'un hiçbir RF girişine −15 dBm'den fazla verilmez; hedef tepe yaklaşık −25 dBm.</li>
+        <li>Yükselteç çıkışı hiçbir zaman doğrudan alıcıya bağlanmaz.</li>
+        <li>Yükselteçsiz ilk adımda B210 verici ile en az 40 dB zayıflatma.</li>
+        <li>Önce zayıflatıcı ve kablolar, sonra DC, en son RF; kapatırken tersi.</li>
+        <li>Yüksüz çıkışla besleme ya da sürme yok.</li>
+      </ul>
+      <p class="note">Tam liste <code>docs/c3/EXPERIMENT_PLAN.md</code> Bölüm 5'te; seviyeleri <code>scripts/c3_bench_levels.py</code> hesaplar. Parça değerleri arama özetlerinden; veri sayfaları açılıp doğrulanmadı.</p>
+    </div>
+    <div>
+      <h3>Takvim (tahmin)</h3>
+      <div class="tablewrap"><table>
+        <thead><tr><th scope="col">Hafta</th><th scope="col">İş</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">0</th><td>Donanım yanıtları, sipariş, kuru prova</td></tr>
+          <tr><th scope="row">1</th><td>Yakalama betikleri; radyo tek başına</td></tr>
+          <tr><th scope="row">2</th><td>Yükselteç, seviye ayarı, eğri</td></tr>
+          <tr><th scope="row">3</th><td>Süpürmeler, E1 ve E2 raporu</td></tr>
+          <tr><th scope="row">4</th><td>Öngörü, bant genişliği, çapraz kontrol</td></tr>
+          <tr><th scope="row">5–6</th><td>Dizi öykünmesi (E4)</td></tr>
+          <tr><th scope="row">7</th><td>DC akımı (varsa), yazım</td></tr>
+        </tbody>
+      </table></div>
+      <p class="note">Haftada yaklaşık 10 saat; parçalar geldiğinde başlar.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= AÇIK İŞLER ================= -->
+<section id="sonrasi" aria-labelledby="sonrasi-h">
+  <h2 id="sonrasi-h">Bundan sonra</h2>
+  <ol class="steps">
+    <li><b>Deneyleri yeniden koşmak.</b> Düzeltilmiş kod ve yeni senaryoyla bütün cepheler; ardından rapor, notlar, makale taslağı ve slaytlar.</li>
+    <li><b>Beş belirleyici çalışmayı okumak</b> (<a href="#inceleme">liste</a>). Sonuç, konunun yönünü değiştirebilir.</li>
+    <li><b>Tezgâhta ilk ölçüm (Adım 1):</b> radyonun tek başına sızıntı tabanı ve yalıtımı. Yükselteç gerekmez; 24 dB sınırını sınamak için taban en az 34 dB olmalı.</li>
+    <li><b>Donanım yanıtları ve parça alımı</b> (deney planı Bölüm 13).</li>
+    <li><b>Danışmanla</b> birleşik tez, takvim ve yayın hedefi.</li>
+    <li><b>Yeni süre tahmini.</b> Tespit modeli, Ku durumu ve paralel C1 eklendiği için eski 24–29 haftalık tahmin artık düşük.</li>
+  </ol>
+
+  <h3>Bilinen zayıf noktalar</h3>
+  <ul>
+    <li>Tasarımlar sembol hızında yapılıyor; yayın sınırı bir sürüş sınırı olarak giriyor.</li>
+    <li>Karşılaştırma tam simetrik değil: yalnız D2c dalga biçimi düzeyinde aranıyor; D4 blokların bütün sembollerini önceden biliyor.</li>
+    <li>D3 ve D4 için küresel eniyilik yok (durağan noktalar).</li>
+    <li>Tek taşıyıcı; 3GPP aşağı bağlantısı CP-OFDM kullanır.</li>
+    <li>Az kullanıcı, görüş hattı kanalı; çok kullanıcılı karasal sonuçlar taşınamaz.</li>
+    <li>Belleksiz, faz bozulmasız ve özdeş yükselteçler; 5 dB doyum gücü varsayımı.</li>
+    <li>Özgünlük geçici: en yakın çalışmalar henüz tam metin okunmadı.</li>
+  </ul>
+
+  <h3>Savunmaya hazırlık listesi</h3>
+  <p>Kendi gözünüzle kontrol etmeniz gerekenler. İşaretleriniz bu tarayıcıda saklanır.</p>
+  <ul class="checklist" id="checklist">
+    <li><label><input type="checkbox" id="chk-1"><span><b>Üst sınır ispatı</b> (<code>FORMULATION.md</code> Bölüm 4) elle izlendi <i>45 dk</i></span></label></li>
+    <li><label><input type="checkbox" id="chk-2"><span><b>24 dB sınırı</b> TS 38.108 Tablo 6.6.3.2-2'den okundu. Depoda V20.0.0 ve V19.3.0 ikisi de geçiyor; hangisi olduğunu netleştirin <i>20 dk</i></span></label></li>
+    <li><label><input type="checkbox" id="chk-3"><span><b>3GPP senaryo parametreleri</b> (TR 38.821) kaynakla karşılaştırıldı <i>30 dk</i></span></label></li>
+    <li><label><input type="checkbox" id="chk-4"><span><b>Bağlantı bütçesi</b> bir satır elle hesaplandı <i>30 dk</i></span></label></li>
+    <li><label><input type="checkbox" id="chk-5"><span><b>Yükselteç serisi</b> (Bussgang kazancı) kaynakla karşılaştırıldı <i>45 dk</i></span></label></li>
+    <li><label><input type="checkbox" id="chk-6"><span><b>Bir çalışma noktası</b> kendi bilgisayarında yeniden üretildi <i>15 dk</i></span></label></li>
+    <li><label><input type="checkbox" id="chk-7"><span><b>Testler</b> çalıştırıldı (<code>uv run pytest</code>) <i>5 dk</i></span></label></li>
+    <li><label><input type="checkbox" id="chk-8"><span><b>Şekiller</b> ve D2c'nin seçtiği noktalar gözden geçirildi <i>50 dk</i></span></label></li>
+    <li><label><input type="checkbox" id="chk-9"><span><b>En yakın çalışmalar</b> tam metin okundu <i>15–20 saat</i></span></label></li>
+    <li><label><input type="checkbox" id="chk-10"><span><b>Varsayımlar</b> (<code>FORMULATION.md</code> Bölüm 8) deneyimle sınandı <i>30 dk</i></span></label></li>
+  </ul>
+  <p class="note" id="checklist-count"></p>
+</section>
+
+<!-- ================= SÖZLÜK ================= -->
+<section id="sozluk" aria-labelledby="sozluk-h">
+  <h2 id="sozluk-h">Sözlük</h2>
+  <label class="ctl grow">Ara<input type="search" id="gloss-q" placeholder="örn. ACLR, Bussgang, hibrit"></label>
+  <dl class="glossary" id="glossary">
+    <div><dt>ISAC</dt><dd>Haberleşme ve algılamanın aynı dalga biçimi ve donanımla birlikte yapılması.</dd></div>
+    <div><dt>LEO / NTN</dt><dd>Alçak Dünya yörüngesi / 3GPP'nin karasal olmayan ağları.</dd></div>
+    <div><dt>Ön kodlama (precoding)</dt><dd>Kullanıcı akışlarının anten elemanlarına hangi genlik ve fazla dağıtılacağını belirleyen ağırlıklar.</dd></div>
+    <div><dt>MRT</dt><dd>Her kullanıcıya doğrudan hüzme (eşlenik ağırlık).</dd></div>
+    <div><dt>ZF (sıfır zorlama)</dt><dd>Her hüzme diğer kullanıcılarda sıfır verecek biçimde seçilir.</dd></div>
+    <div><dt>SINDR</dt><dd>Sinyalin girişim + bozulma + gürültüye oranı.</dd></div>
+    <div><dt>Doyum</dt><dd>Yükseltecin çıkış gücünün artık artmadığı bölge.</dd></div>
+    <div><dt>AM/AM, AM/PM</dt><dd>Giriş genliğine bağlı çıkış genliği ve faz kayması.</dd></div>
+    <div><dt>Rapp modeli</dt><dd>Katı hal yükseltecin AM/AM eğrisi için tek parametreli (s) model; s büyüdükçe doyuma geçiş keskinleşir.</dd></div>
+    <div><dt>Geri çekme (back-off, OBO)</dt><dd>Doyum gücünün altında çalışma payı, dB.</dd></div>
+    <div><dt>Bussgang ayrışımı</dt><dd>Doğrusal olmayan çıkış = girişle ilişkili (kazançlı) kısım + ilişkisiz bozulma.</dd></div>
+    <div><dt>ACLR (sızıntı oranı)</dt><dd>Kanal içindeki gücün komşu kanala taşan güce oranı.</dd></div>
+    <div><dt>Maske (OOBE)</dt><dd>Kanal dışında her frekansta izin verilen güç yoğunluğu sınırı.</dd></div>
+    <div><dt>EVM</dt><dd>Alınan sembollerin ideal sembollerden sapmasının (bozulma) genliğe oranı.</dd></div>
+    <div><dt>PAPR</dt><dd>Tepe gücün ortalama güce oranı; yüksekse yükselteç daha çok geri çekilmeli.</dd></div>
+    <div><dt>Sabit zarf (CE)</dt><dd>Genliği sabit, yalnız fazı değişen sinyal. Darbe biçimlendirme sonrası tam sabit kalmaz.</dd></div>
+    <div><dt>Kırpma ve süzme (CFR)</dt><dd>Tepeleri kesip taşan spektrumu süzen, yinelemeli tepe azaltma.</dd></div>
+    <div><dt>RRC</dt><dd>Kök yükseltilmiş kosinüs darbe süzgeci; yuvarlanma katsayısı 0,25.</dd></div>
+    <div><dt>Aydınlatma (G_s)</dt><dd>Algılama yönüne giden güç, tek doygun hüzmeye göre dB.</dd></div>
+    <div><dt>İkili sertifika</dt><dd>Konveks bir problemin çözümünün en iyi değere ne kadar yakın olduğunu kanıtlayan sınır.</dd></div>
+    <div><dt>CRB / hibrit CRB</dt><dd>Kestirim hatasının alt sınırı; hibrit olanda bazı parametreler önsele sahip rastgele sayılır.</dd></div>
+    <div><dt>Nuisance parametresi</dt><dd>Bilinmeyen ama ilgilenilmeyen parametre (örn. yörünge hatası).</dd></div>
+    <div><dt>Tanımlanabilirlik</dt><dd>Verinin bilinmeyenleri tek biçimde belirleyip belirlemediği.</dd></div>
+    <div><dt>Monte Carlo</dt><dd>Rastgele koşuların tekrarıyla hata istatistiğini ölçme.</dd></div>
+    <div><dt>Efemeris</dt><dd>Uydunun yayımlanan yörünge bilgisi.</dd></div>
+    <div><dt>Yörünge-boyu / radyal / çapraz</dt><dd>Hatanın hareket yönünde, yarıçap yönünde ve yörünge düzlemine dik bileşenleri.</dd></div>
+    <div><dt>Bistatik</dt><dd>Verici ve alıcının ayrı yerlerde olduğu algılama.</dd></div>
+    <div><dt>Referans anteni</dt><dd>Doğrudan yolu kaydedip bastırma ve ilişkilendirmede kullanan ikinci anten.</dd></div>
+    <div><dt>P_fa, P_d</dt><dd>Yanlış alarm ve tespit olasılığı.</dd></div>
+    <div><dt>Swerling 1</dt><dd>Hedef yankısının taramadan taramaya Rayleigh dağıldığı model.</dd></div>
+    <div><dt>EIRP</dt><dd>Eşdeğer izotropik yayılan güç.</dd></div>
+    <div><dt>TS 38.108</dt><dd>3GPP'nin uydu erişim düğümü (SAN) radyo gereksinimleri şartnamesi.</dd></div>
+  </dl>
+  <p class="note" id="gloss-empty" hidden>Eşleşen terim yok.</p>
+</section>
+
+<!-- ================= GÜNLÜK ================= -->
+<section id="gunluk" aria-labelledby="gunluk-h">
+  <h2 id="gunluk-h">Karar günlüğü</h2>
+  <p>Konu, kapsam, model ya da karşılaştırma tabanı her değiştiğinde bir kayıt açılır; kayıtlar düzenlenmez. Tam metin İngilizce olarak <code>docs/thesis-audit/DECISION_LOG.md</code> dosyasında.</p>
+  <div class="controls">
+    <label class="ctl grow">Ara<input type="search" id="log-q" placeholder="örn. EVM, C1, maske"></label>
+    <fieldset class="checks">
+      <legend>Tür</legend>
+      <label class="check"><input type="checkbox" id="log-konu" data-cat="konu" checked><span>Konu</span></label>
+      <label class="check"><input type="checkbox" id="log-c1" data-cat="c1" checked><span>C1 yöntemi</span></label>
+      <label class="check"><input type="checkbox" id="log-c3" data-cat="c3" checked><span>C3 modeli</span></label>
+      <label class="check"><input type="checkbox" id="log-deney" data-cat="deney" checked><span>Deney</span></label>
+      <label class="check"><input type="checkbox" id="log-inceleme" data-cat="inceleme" checked><span>İnceleme</span></label>
+      <label class="check"><input type="checkbox" id="log-surec" data-cat="surec" checked><span>Süreç</span></label>
+    </fieldset>
+  </div>
+  <ol class="log" id="log"></ol>
+</section>
+</main>
+</div>
+
+<footer class="colophon">
+  <div class="wrap">
+    <p>Bu sayfa depodaki sonuç dosyaları, raporlar ve karar günlüğünden <code>scripts/build_anlatim.py</code> ile üretildi (veri sürümü <span id="data-commit"></span>). Tarayıcıdaki hesaplar <code>scripts/check_anlatim_models.py</code> ile depodaki Python paketine karşı denetlenir.</p>
+  </div>
+</footer>
+
+<div id="tip" role="tooltip" hidden></div>
+
+<script id="data" type="application/json">{{DATA}}</script>
+<script>/*{{MODELS}}*/</script>
+<script>/*{{APP}}*/</script>
+</body>
+</html>
