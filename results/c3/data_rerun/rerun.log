@@ -619,3 +619,6 @@ done in 0 s; files in results/c3/data_rerun
 2026-12-24T08:43:34Z start front s8_fixed_p2_k4 (code 624096d)
 done in 0 s; files in results/c3/data_rerun
 2026-12-24T08:43:35Z end front s8_fixed_p2_k4, exit 0
+2026-12-24T08:43:37Z start front s8_nadir_p2_k4_free (code a18bdb0)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T08:43:38Z end front s8_nadir_p2_k4_free, exit 0
