@@ -246,6 +246,12 @@ records must stay outside the hashed part.
   it. Values are not read between operating points (DEC-38). Each design's measured SINDR is
   printed; a design that is off its target by more than the stated tolerance is marked and not
   ranked, and with fewer than two ranked designs no order is given (DEC-39).
+- Equal user SINDR, not "at least" (DEC-43): every design in a comparison is the one made for
+  that SINDR target. The fronts of the results report are read differently: they take, at a
+  target, the admissible design at or above it that illuminates most (DEC-42). Where that is a
+  design made for a higher target and it illuminates at least 0.05 dB more, a note under the
+  table names it; the value ranked here is then not the most that design family can illuminate
+  with at least this SINDR, and a text using it says so.
 - Emission rules (DEC-40, `satisac.post.emission`): a leakage ratio or mask margin read at or
   above its rule is met, without a tolerance. One short of the rule is marked with the
   shortfall and with the output power that removing it would cost: the drive of the test signal

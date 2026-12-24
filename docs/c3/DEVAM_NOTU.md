@@ -43,8 +43,9 @@ Betik biten noktaları atlar; yarıda kalan noktalar (en çok üç) baştan hesa
    her hedefte, o hedef ve daha yüksek hedefler için saklanmış uygun tasarımlar içinde en çok
    aydınlatanı alıyor; farklar, şekiller, makale ve notlar bunu kullanıyor, durum tabloları her
    tasarımı hesaplandığı gibi gösteriyor. Biten iki ana cephede D4 için S bandında 2, Ku bandında 4
-   hedef değişti (en çok 0,99 dB). Kalan: tespit raporunun karşılaştırma esası (aşağıda), ve bu
-   değişikliğin bağımsız kontrolü (5. adımla birlikte).
+   hedef değişti (en çok 0,99 dB). Tespit raporu eşit kullanıcı SINDR'ında karşılaştırmayı
+   sürdürüyor (DEC-43, adayın kararı); cephenin başka bir tasarım aldığı hedeflerde bunu bir not
+   söylüyor. Kalan: bu değişikliğin bağımsız kontrolü (5. adımla birlikte).
 3. `data_rerun` içeriğini `results/c3/data` yerine koy (`points/` ve günlük hariç), sonra sırayla
    `c3_report.py`, `c3_detection.py`, `c3_notes.py`, `c3_paper.py`, `c3_slide_figures.py`.
 4. Beşinci turun kalan metin bulguları (sonuç değiştirmez): RESULTS'taki %3 penceresi cümlesi;
@@ -65,7 +66,3 @@ Betik biten noktaları atlar; yarıda kalan noktalar (en çok üç) baştan hesa
 
 - Dalın `main`'e birleştirilmesi (her seferinde ayrıca sorulur).
 - Laboratuvar donanımı ve deney planının 13. bölümü; tam metin okunacak çalışmalar.
-- Tespit raporu hangi esasla karşılaştırsın (DEC-42, açık madde 1): bugünkü gibi "eşit kullanıcı
-  SINDR'ı" mı, yoksa cephelerdeki gibi "en az bu SINDR" mı? İkincisi en düşük seviyelerde D4 için
-  daha yüksek hedefe yapılmış tasarımı sıralamaya sokar; iki tasarımı ayırt etme kuralının da
-  yeniden yazılmasını gerektirir. Tespit sonuçları bir metinde kullanılmadan önce karar gerekir.
