@@ -580,3 +580,6 @@ done in 57 s; files in results/c3/data_rerun
 2026-12-24T08:42:54Z start front s8_nadir_p2_k4 (code 1c4cb46)
 done in 0 s; files in results/c3/data_rerun
 2026-12-24T08:42:55Z end front s8_nadir_p2_k4, exit 0
+2026-12-24T08:42:58Z start front k8_vsat_p2_k4 (code cdbfa70)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T08:42:59Z end front k8_vsat_p2_k4, exit 0
