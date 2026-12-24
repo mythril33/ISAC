@@ -983,9 +983,7 @@ import numpy as np
 
 # ölçüm sinyali ve çalınacak tampon (fr.buffer)
 # (occupancy: komşu kanalların yeri, çalışmanın 20 MHz'lik ana durumundaki gibi)
-wave = bench.probe_wave(
-    "ce", 4096, np.random.default_rng(3), occupancy=scenarios.S8.occupancy
-)
+wave = bench.probe_wave("ce", 4096, np.random.default_rng(3), occupancy=scenarios.S8.occupancy)
 fr = bench.sweep_frame(wave, level_dbfs=-17.5, pilot_dbfs=-36.0)
 
 # fr.buffer radyoda sürekli çalınır; `capture` en az beş çerçevelik kayıttır,
