@@ -589,3 +589,6 @@ done in 0 s; files in results/c3/data_rerun
 2026-12-24T08:43:04Z start pattern (code aabfa0f)
 done in 0 s; files in results/c3/data_rerun
 2026-12-24T08:43:05Z end pattern, exit 0
+2026-12-24T08:43:08Z start robustness (code 1159177)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T08:43:08Z end robustness, exit 0
