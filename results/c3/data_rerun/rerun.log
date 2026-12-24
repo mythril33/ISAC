@@ -102,3 +102,6 @@ done in 0 s; files in results/c3/data_rerun
   [fronts] 9/12 done, 623 s
   [fronts] 10/12 done, 723 s
   [fronts] 11/12 done, 929 s
+  [fronts] 12/12 done, 1424 s
+done in 1437 s; files in results/c3/data_rerun
+2026-12-24T05:06:51Z end front s8_nadir_p2_k4_obo3, exit 0
