@@ -5,9 +5,13 @@
 #
 # What is new under $OUT is committed and pushed every ten minutes and after each stage, so an
 # interrupted run loses at most the points in work. A text given in COMMIT_TRAILER is appended to
-# the commit messages. Start it detached, from the repository root:
+# the commit messages. Start it from the repository root as a job that the session keeps track of:
+# a cloud machine is suspended when its session is idle, and a detached process dies with it.
 #
-#   nohup setsid scripts/c3_rerun.sh > /dev/null 2>&1 &
+#   scripts/c3_rerun.sh
+#
+# The last line of the log says "all stages done" only if every stage ended without an error and
+# every file expected of it is there; otherwise it names what is missing.
 #
 # Settings (environment): OUT, WORKERS, PY, FRONTS (names in the order to run), STAGES_AFTER
 # (stages after the first two fronts), LATE_STAGES (after all fronts), PUSH=0 to commit only.
@@ -48,9 +52,12 @@ stage() { # label, then the arguments of the experiment script
     shift
     echo "$(date -u +%FT%TZ) start $label (code $(git rev-parse --short HEAD))" >> "$LOG"
     "$PY" scripts/c3_experiments.py "$@" --workers "$WORKERS" --out "$OUT" >> "$LOG" 2>&1
-    echo "$(date -u +%FT%TZ) end $label, exit $?" >> "$LOG"
+    local status=$?
+    echo "$(date -u +%FT%TZ) end $label, exit $status" >> "$LOG"
+    [ "$status" = 0 ] || FAILED="$FAILED [$label: exit $status]"
     save "$label"
 }
+FAILED=""
 
 # the saver gives up the lock, so that a timer left behind cannot block the next start
 (
@@ -69,5 +76,21 @@ for front in $FRONTS; do
     fi
 done
 for s in $LATE_STAGES; do stage "$s" "$s"; done
+for front in $FRONTS; do
+    [ -s "$OUT/front_$front.json" ] || FAILED="$FAILED [front_$front.json missing]"
+done
+for s in $STAGES_AFTER $LATE_STAGES; do
+    case $s in
+        b1) f=b1_per_element.json ;;
+        cfr) continue ;; # written into the files of the fronts
+        *) f=$s.json ;;
+    esac
+    [ -s "$OUT/$f" ] || FAILED="$FAILED [$f missing]"
+done
+if [ -n "$FAILED" ]; then
+    echo "$(date -u +%FT%TZ) stages ended, not complete:$FAILED" >> "$LOG"
+    save "stages ended, not complete"
+    exit 1
+fi
 echo "$(date -u +%FT%TZ) all stages done" >> "$LOG"
 save "all stages done"
