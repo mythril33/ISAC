@@ -21,3 +21,4 @@ done in 2360 s; files in results/c3/data_rerun
 2026-12-24T03:21:16Z end front s8_nadir_p2_k4, exit 0
 2026-12-24T03:21:18Z start front k8_vsat_p2_k4 (code d0175a4)
   [max-min] 1/1 done, 24 s
+  [fronts] 1/12 done, 519 s
