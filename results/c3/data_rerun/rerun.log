@@ -47,3 +47,10 @@ done in 2221 s; files in results/c3/data_rerun
   [limits] 9/16 done, 690 s
   [limits] 10/16 done, 708 s
   [limits] 11/16 done, 759 s
+  [limits] 12/16 done, 840 s
+  [limits] 13/16 done, 853 s
+  [limits] 14/16 done, 899 s
+  [limits] 15/16 done, 965 s
+  [limits] 16/16 done, 1038 s
+done in 1038 s; files in results/c3/data_rerun
+2026-12-24T04:15:41Z end limits, exit 0
