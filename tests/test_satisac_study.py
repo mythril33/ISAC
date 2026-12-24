@@ -1724,6 +1724,37 @@ LADDER = [  # largest amplitude that can meet the rule, amplitudes tried, resolu
 ]
 
 
+def test_constant_envelope_reports_the_amplitude_that_illuminates_most(monkeypatch):
+    """A larger amplitude with an admissible design that illuminates less is not reported."""
+
+    def evm(design):  # admissible up to 0.96 of the amplitude given
+        return np.hypot(0.05 if design.a_out <= 0.96 * 0.95 else 0.4, design.evm.max())
+
+    _Blocks(monkeypatch, evm)
+    inner = study.solve_blocks
+
+    def solve(*args, **kwargs):  # above the factor 0.9 the designs lose half of their illumination
+        pooled = inner(*args, **kwargs)
+        if pooled.a_out > 0.9 * 0.95 + 1e-9:
+            pooled.sensing_gain *= 0.5
+        return pooled
+
+    monkeypatch.setattr(study, "solve_blocks", solve)
+    rec, _ = _envelope(0.95)
+    trials = rec["calibration"]["trials"]
+    assert list(dict.fromkeys(t["amplitude_factor"] for t in trials)) == [1.0, 0.9, 0.95, 0.975]
+    good = [t for t in trials if t["admissible"]]
+    assert {t["amplitude_factor"] for t in good} == {0.9, 0.95}
+    kept = max(good, key=lambda t: t["gs"])
+    assert kept["amplitude_factor"] == 0.9 == rec["amplitude_factor"]
+    assert rec["gs"] == pytest.approx(kept["gs"])
+    assert rec["dc_load"] == pytest.approx(0.9 * 0.95)
+    assert rec["evm"]["calibration_measured"] == kept["evm_measured"]
+    assert rec["calibration"]["sindr_measured_db"] == kept["sindr_measured_db"]
+    # the resolution is that of the search: 0.975 without a design, 0.95 with one
+    assert rec["amplitude_resolution"] == 0.025
+
+
 @pytest.mark.parametrize("top,tried,resolution", LADDER)
 def test_constant_envelope_lowers_its_amplitude_if_the_rule_asks_for_it(
     monkeypatch, top, tried, resolution
@@ -1754,6 +1785,7 @@ def test_constant_envelope_lowers_its_amplitude_if_the_rule_asks_for_it(
     good = [t for t in trials if t["admissible"] and t["amplitude_factor"] == factor]
     kept = max(good, key=lambda t: t["gs"])
     assert kept["gs"] == pytest.approx(rec["gs"])
+    assert kept["gs"] == max(t["gs"] for t in trials if t["admissible"])  # of all amplitudes
     assert rec["evm"]["calibration_measured"] == kept["evm_measured"] <= 0.15
     assert rec["evm"]["binding"] and rec["evm"]["rule"] == 0.15
     assert kept["evm_model"] == kept["evm_limit"]  # the value of the worst user

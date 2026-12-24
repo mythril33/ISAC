@@ -1295,8 +1295,9 @@ def _amplitude_note() -> str:
         f"D4 is tried at {', '.join(f'{v:g}' for v in steps)} times the amplitude its cap allows until an "
         "admissible design is found; the search ends earlier if no design at an amplitude converges or measures "
         "the target. The range between that amplitude and the next larger one tried is then "
-        f"halved {study.AMPLITUDE_HALVINGS} times, with at most {study.HALVING_DESIGNS} designs each, and the "
-        f"largest amplitude with an admissible design is stored. The resolution is {fine:g} of the full "
+        f"halved {study.AMPLITUDE_HALVINGS} times, with at most {study.HALVING_DESIGNS} designs each. Of the "
+        "admissible designs of all amplitudes tried the one that illuminates most is stored; it is not always "
+        f"that of the largest amplitude. The amplitudes are resolved to {fine:g} of the full "
         f"amplitude ({_span(db)} dB of output power). A larger amplitude without a design means that "
         f"{BUDGET_TEXT}, not that none exists."
     )

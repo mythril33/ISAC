@@ -75,8 +75,10 @@ D2 and D3 lower their drive as part of their own search. If no admissible D4 des
 that its cap allows, {{amplitudes}} times that amplitude are tried, unless the designs at the full amplitude
 neither met their own model nor came near the measured target, because less power cannot help there. The range between the largest of these
 amplitudes with an admissible design and the next one above it is then halved {{halvings}}, with fewer designs per
-step. The largest amplitude with an admissible design is reported together with its factor; it is resolved to
-{{amplitude_step}} of the amplitude at the cap, or {{amplitude_step_db}} dB of output power.
+step. Of the admissible designs of all amplitudes tried the one that illuminates most is reported, together with
+its factor; a larger amplitude does not always illuminate more, because the limit that the rule asks for changes
+with it. The amplitudes are resolved to {{amplitude_step}} of the amplitude at the cap, or {{amplitude_step_db}} dB
+of output power.
 
 A target without an admissible design is reported as infeasible, with the requirement that rules out the designs
 made, if there is one: the SINDR target after pulse shaping, or the error-vector magnitude rule. Such a record

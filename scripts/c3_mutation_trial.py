@@ -868,6 +868,13 @@ MUT = [
         T("study"),
     ),
     (
+        "st-81 the larger amplitude is reported whatever it illuminates",
+        S,
+        'if tried.kept["pooled"].sensing_gain >= search.kept["pooled"].sensing_gain:',
+        "if True:",
+        T("study"),
+    ),
+    (
         "st-56 amplitudes in between go on from the last design, not the kept one",
         S,
         "        if self.kept is not None:\n            t = self",
