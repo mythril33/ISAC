@@ -6,6 +6,7 @@ import copy
 import dataclasses
 import functools
 import importlib.util
+import itertools
 import json
 import re
 import sys
@@ -69,6 +70,129 @@ def front(points, **extra):
     return {"spec": {"name": "x", "aclr": 24.0}, "points": pts} | extra
 
 
+# ------------------------------------------------------------------ how a front is read
+
+
+def reading_front():
+    """D4 rises with the target up to 2 dB; D3 falls; D2c rises too but is read as computed."""
+    gains = {-10.0: -3.1, -5.0: -2.8, 2.0: -2.2, 5.0: -2.5, 8.0: -4.0}
+    points = {}
+    for g, y in gains.items():
+        points[g] = {"D4": rec(g, y), "D3": rec(g, -3.0 - 0.1 * (g + 10.0)), "D2c": rec(g, y - 1.0)}
+        points[g] |= {"D1": bound(g, 0.0), "D4@dc0.60": rec(g, y - 0.5)}
+    return front(points)
+
+
+def test_a_front_takes_the_best_admissible_design_at_or_above_each_target():
+    fr = reading_front()
+    made_for = {t: at for t, (at, _) in rep.front_reading(fr, "D4").items()}
+    assert made_for == {-10.0: 2.0, -5.0: 2.0, 2.0: 2.0, 5.0: 5.0, 8.0: 8.0}
+    assert rep.front_reading(fr, "D4")[-10.0][1] is fr["points"][2]["designs"]["D4"]
+    for shaped in (False, True):
+        pts = rep._series(fr, "D4", shaped)
+        # the rate stays the one asked for at the target; the illumination is that of the
+        # design taken
+        assert [p[0] for p in pts] == pytest.approx([rate(g) for g in (-10.0, -5.0, 2.0, 5.0, 8.0)])
+        assert [p[1] for p in pts] == pytest.approx([-2.2, -2.2, -2.2, -2.5, -4.0])
+        assert [p[2] for p in pts] == [-10.0, -5.0, 2.0, 5.0, 8.0]
+        assert pts[0][3] is fr["points"][2]["designs"]["D4"]
+    # the capped variant is read by its own records, a falling front stays as it is
+    assert [at for at, _ in rep.front_reading(fr, "D4@dc0.60").values()] == [
+        2.0,
+        2.0,
+        2.0,
+        5.0,
+        8.0,
+    ]
+    assert all(t == at for t, (at, _) in rep.front_reading(fr, "D3").items())
+
+
+def test_the_clipping_baseline_and_the_bounds_are_read_as_computed():
+    fr = reading_front()
+    for name in ("D2c", "D1"):
+        assert all(t == at for t, (at, _) in rep.front_reading(fr, name).items())
+    assert [p[1] for p in rep._series(fr, "D2c", True)] == pytest.approx(
+        [-4.1, -3.8, -3.2, -3.5, -5.0]
+    )
+
+
+@pytest.mark.parametrize("name", ["D2", "D3", "D4", "D4@dc0.60", "D3@dc0.45"])
+def test_no_front_read_rises_with_the_target(name):
+    for seed in range(20):
+        gains = [-2.0 - ((seed * 7919 + i * 104729) % 300) / 100.0 for i in range(9)]
+        fr = front(
+            {float(2 * i - 8): {name: rec(float(2 * i - 8), y)} for i, y in enumerate(gains)}
+        )
+        for shaped, per_dc in ((False, False), (True, False)):
+            read = [p[1] for p in rep._series(fr, name, shaped, per_dc)]
+            assert all(a >= b - 1e-12 for a, b in itertools.pairwise(read))
+
+
+def test_a_design_that_misses_its_target_or_the_quality_rule_is_not_taken_from_above():
+    limits = {"emission": {"evm_max": 0.175}}
+    fr = reading_front() | {"limits": limits}
+    best = fr["points"][2]["designs"]["D4"]
+    best["calibration"] = {"sindr_measured_db": 1.5}  # half a dB short of its own target of 2 dB
+    # the next best design above (-2.5 dB, made for 5 dB) serves the two lower targets; the
+    # design that misses stays at its own target, where it is marked, and nothing is read lower
+    assert [at for at, _ in rep.front_reading(fr, "D4").values()] == [5.0, 5.0, 2.0, 5.0, 8.0]
+    best["calibration"] = {"sindr_measured_db": 2.0}
+    best["evm"] = {"calibration_measured": 0.19}  # above the rule
+    assert [at for at, _ in rep.front_reading(fr, "D4").values()] == [5.0, 5.0, 2.0, 5.0, 8.0]
+    best["evm"] = {"calibration_measured": 0.17}
+    assert [at for at, _ in rep.front_reading(fr, "D4").values()] == [2.0, 2.0, 2.0, 5.0, 8.0]
+
+
+def test_a_leakage_reading_of_the_reported_block_does_not_decide_what_a_front_takes():
+    fr = reading_front()
+    fr["points"][2]["designs"]["D4"]["shaped"]["aclr_db"] = 23.95  # short on the one block
+    assert [at for at, _ in rep.front_reading(fr, "D4").values()] == [2.0, 2.0, 2.0, 5.0, 8.0]
+    # the figure still marks the point by the reading of the design it shows
+    pts = rep._series(fr, "D4", True)
+    assert rep.marked_hollow(pts[0][3], pts[0][2], 24.0, None)
+
+
+def test_without_measured_values_the_symbol_rate_illumination_decides():
+    fr = reading_front()
+    for p in fr["points"]:
+        del p["designs"]["D4"]["shaped"]
+    assert [at for at, _ in rep.front_reading(fr, "D4").values()] == [2.0, 2.0, 2.0, 5.0, 8.0]
+    assert [p[1] for p in rep._series(fr, "D4")] == pytest.approx([-2.2, -2.2, -2.2, -2.5, -4.0])
+    assert rep._series(fr, "D4", True) == []
+
+
+def test_a_target_without_a_design_of_its_own_gets_no_point_from_above():
+    fr = reading_front()
+    fr["points"][0]["designs"]["D4"] = NONE
+    assert [p[2] for p in rep._series(fr, "D4")] == [-5.0, 2.0, 5.0, 8.0]
+    assert -10.0 not in rep.front_reading(fr, "D4")
+
+
+def test_the_report_lists_what_was_taken_from_above_and_the_gaps_use_it():
+    fr = reading_front()
+    facts = rep.reading_facts({"x": fr})
+    assert set(facts["x"]) == {"D4", "D4@dc0.60"}
+    assert [(e["target_db"], e["made_for_db"]) for e in facts["x"]["D4"]] == [
+        (-10.0, 2.0),
+        (-5.0, 2.0),
+    ]
+    first = facts["x"]["D4"][0]
+    assert first["measured"] and first["own_db"] == pytest.approx(-3.1)
+    assert first["taken_db"] == pytest.approx(-2.2)
+    md, summary = [], {}
+    rep._report_reading({"x": fr}, md, summary)
+    assert summary["front_reading"] == facts
+    text = "\n".join(md)
+    assert "| x | D4 | -10.00 | 2.00 | -3.100 | -2.200 | 0.900 | after pulse shaping |" in text
+    # D4 - D3 at the lowest rate: the design taken (-2.2 dB) against D3 (-3.0 dB), not the own one
+    assert rep._gap(fr, "D4", "D3")["low"] == pytest.approx(0.8)
+    md, summary = [], {}
+    rep._report_reading(
+        {"x": front({0.0: {"D4": rec(0.0, -2.0)}, 3.0: {"D4": rec(3.0, -3.0)}})}, md, summary
+    )
+    assert summary["front_reading"] == {} and "No front takes a design" in "\n".join(md)
+
+
 # ------------------------------------------------------------------ differences of fronts
 
 
@@ -92,7 +216,9 @@ def test_gap_does_not_read_the_longer_front_on_the_chord_past_the_last_common_po
 
 def test_gap_reports_the_extremes_over_the_whole_range():
     diffs = {-6.0: 0.1, -2.0: 0.0, 1.0: 0.9, 3.0: 0.2}
-    pts = {g: {"D4": rec(g, -3.0 + d), "D2c": rec(g, -3.0)} for g, d in diffs.items()}
+    # both fronts fall with the target, so each target keeps the design made for it
+    base = {g: -3.0 - 0.5 * (g + 6.0) for g in diffs}
+    pts = {g: {"D4": rec(g, base[g] + d), "D2c": rec(g, base[g])} for g, d in diffs.items()}
     g = rep._gap(front(pts), "D4", "D2c", shaped=True)
     assert g["max"] == pytest.approx(0.9) and g["max_at"] == pytest.approx(rate(1.0))
     assert g["min"] == pytest.approx(0.0, abs=1e-12) and g["min_at"] == pytest.approx(rate(-2.0))
@@ -154,9 +280,13 @@ def test_time_sharing_is_judged_only_with_enough_points():
     few = {g: {"D3": rec(g, curve(g))} for g in (-8.0, -4.0, 0.0)}
     assert rep._time_sharing(front(few), "D3")["gain_db"] is None
     # a dent in the front: sharing between its neighbours is better there
-    pts = {g: {"D3": rec(g, -6.0 if g == 0.0 else -3.0)} for g in range(-8, 5, 2)}
-    ts = rep._time_sharing(front(pts), "D3")
+    dent = {g: -6.0 if g == 0.0 else -3.0 for g in range(-8, 5, 2)}
+    pts = {g: {"D2c": rec(g, y), "D3": rec(g, y)} for g, y in dent.items()}
+    ts = rep._time_sharing(front(pts), "D2c")
     assert ts["gain_db"] == pytest.approx(3.0, abs=1e-6) and ts["rate"] == pytest.approx(rate(0.0))
+    # D3 needs no sharing there: the design made for the next target serves this one and
+    # fills the dent
+    assert rep._time_sharing(front(pts), "D3")["gain_db"] == pytest.approx(0.0, abs=1e-9)
     assert rep._time_sharing(front(pts), "D2") is None
 
 
@@ -889,6 +1019,37 @@ def texts(r, lim):
     english = paper.results_section(r, lim) + paper.abstract(r, lim)
     english += paper.discussion(r, lim) + paper.conclusion(r, lim)
     return english, notes.notes(r, lim)
+
+
+def test_texts_say_how_a_front_is_read_and_which_fronts_that_raises(stored):
+    r, lim = copy.deepcopy(stored)
+    r.summary["front_reading"] = {}
+    english, turkish = texts(r, lim)
+    assert "The fronts of D2, D3 and D4 therefore take, at each target, the admissible" in english
+    assert "no front changes by 0.05 dB or more through this" in english
+    assert "hiçbir cephe bu yüzden 0,05 dB ya da daha fazla değişmiyor" in turkish
+
+    def taken(own, got):
+        return {"target_db": -9.0, "made_for_db": -5.0, "own_db": own, "taken_db": got}
+
+    r.summary["front_reading"] = {
+        paper.MAIN: {
+            "D4": [taken(-3.0, -2.262), taken(-2.5, -2.4)],
+            "D2": [taken(-4.394, -4.39)],  # a trifle: not named
+            "D4@dc0.60": [taken(-5.0, -3.0)],  # the capped variants are listed in the report only
+        }
+    }
+    english, turkish = texts(r, lim)
+    assert "This raises the front of D4 at 2 of its targets, by at most 0.74 dB (" in english
+    assert "No other front of these cases changes by 0.05 dB or more." in english
+    assert (
+        "D2 at 1 of its targets" not in english
+        and "2.00 dB" not in english.split("This raises")[1][:200]
+    )
+    assert "D4 2 hedefte, en çok 0,74 dB" in turkish and "D2 1 hedefte" not in turkish
+    del r.summary["front_reading"]
+    with pytest.raises(KeyError):
+        texts(r, lim)
 
 
 def test_texts_use_the_largest_difference_over_the_range(stored):

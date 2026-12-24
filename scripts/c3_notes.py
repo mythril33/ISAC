@@ -380,6 +380,41 @@ def _summary_text(r: cp.Results, lowmid: float, n: int) -> str:
     return text + " Sonuç başta umduğumuzdan zayıf."
 
 
+def _reading_notes(r: cp.Results) -> list[str]:
+    """How a front is read, and where that changes a stored front by more than a trifle."""
+    out = [
+        "Cephelerin okunması: bir SINDR hedefi için yapılmış tasarım daha düşük her hedefe de hizmet "
+        "eder; kullanıcılar istenenden fazlasını alır. Hata vektörü büyüklüğü kuralının bağladığı yerde "
+        "böyle bir tasarım, düşük hedef için yapılmış olandan daha çok aydınlatabilir, çünkü istenen "
+        "sinyal büyüdükçe bağıl hata küçülür ve dizi daha çok güç yayabilir. Bu yüzden D2, D3 ve D4 "
+        "cepheleri her hedefte, o hedef ve daha yüksek hedefler için saklanmış uygun tasarımlar içinde "
+        "en çok aydınlatanı alır; noktanın hızı o hedefte istenen hız olarak kalır."
+    ]
+    cases = [c for c in (cp.MAIN, *cp.KU, *cp.SENSITIVITY) if c in r.gaps]
+    items = []
+    for c in cases:
+        counts = cp.reading_counts(r, c)
+        large = {d: n for d, n in counts.items() if n["gain_db"] >= cp.READING_SMALL_DB}
+        if large:
+            parts = [
+                f"{d} {n['n']} hedefte, en çok {up(n['gain_db'])} dB" for d, n in large.items()
+            ]
+            items.append(f"{tr_case(c)}: {'; '.join(parts)}")
+    small = t(cp.READING_SMALL_DB)
+    if items:
+        out.append(
+            "Bu okuma şu cepheleri yükseltiyor: "
+            + ". ".join(items)
+            + f". Bu durumların başka hiçbir "
+            f"cephesi {small} dB ya da daha fazla değişmiyor."
+        )
+    else:
+        out.append(
+            f"Burada verilen durumlarda hiçbir cephe bu yüzden {small} dB ya da daha fazla değişmiyor."
+        )
+    return out
+
+
 def _range_notes(r: cp.Results) -> list[str]:
     """Definition of the common rate range, with what it leaves out."""
     out = [
@@ -1094,6 +1129,8 @@ def notes(r: cp.Results, lim: dict) -> str:
         f"hücre, Rapp yükselteç (s = 2); yayın kuralları: {rules_tr(r)}.",
         "",
         " ".join(_range_notes(r)),
+        "",
+        " ".join(_reading_notes(r)),
         "",
         "## 1. Tek paragrafta",
         "",

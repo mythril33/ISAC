@@ -141,6 +141,34 @@ def test_measured_sindr_comes_from_the_calibration_where_there_is_one():
     assert [c.series[d][0]["comparable"] for d in ("D2", "D3", "D4")] == [True, True, False]
 
 
+def test_a_design_the_front_takes_from_a_higher_target_is_named_and_changes_no_value(tmp_path):
+    # D4 illuminates more at 4 dB than at 0 dB; D2 and D3 fall with the target
+    low = {"D1c": bound(-1.0), "D2": rec(0.0, -4.5, 0.9), "D3": rec(0.0, -4.0, 0.98)}
+    high = {"D1c": bound(-2.0), "D2": rec(4.0, -6.5, 0.9), "D3": rec(4.0, -6.0, 0.98)}
+    low["D4"], high["D4"] = rec(0.0, -3.5, 0.78), rec(4.0, -2.5, 0.78)
+    fr = front({0.0: low, 4.0: high})
+    c = case(fr)
+    at_low, at_high = c.series["D4"]
+    # every value stays that of the design made for the target
+    assert at_low["shaped"] is low["D4"]["shaped"] and at_low["sindr_db"] == 0.0
+    assert at_low["on_target"] and at_low["comparable"]
+    assert (at_low["front_made_for_db"], at_high["front_made_for_db"]) == (4.0, 4.0)
+    note = at_low["states"][-1]
+    assert "takes at this target the design made for 4.00 dB" in note
+    assert "illuminates 1.00 dB more and gives the users 4.00 dB" in note
+    assert "keeps the design made for this target" in note and at_high["states"] == []
+    assert all(q["front_made_for_db"] == q["target_db"] for d in ("D2", "D3") for q in c.series[d])
+    md, summary = [], {}
+    det.report_detection({"x": fr}, tmp_path, md, summary, None, None, det.Budget())
+    assert "- D4, target 0.00 dB: the front of D4 in the results report takes" in "\n".join(md)
+    # a gain below what is worth a remark, or a design above that misses its own target: no note
+    high["D4"] = rec(4.0, -3.5 + 0.5 * det.FRONT_NOTE_DB, 0.78)
+    assert case(front({0.0: low, 4.0: high})).series["D4"][0]["states"] == []
+    high["D4"] = rec(3.5, -2.5, 0.78)
+    quiet = case(front({0.0: low, 4.0: high})).series["D4"][0]
+    assert quiet["states"] == [] and quiet["front_made_for_db"] == 0.0
+
+
 def test_a_design_off_its_target_is_marked_on_both_sides_and_not_ranked():
     for off, fine in ((0.14, True), (-0.14, True), (0.16, False), (-0.16, False)):
         fr = three_designs()

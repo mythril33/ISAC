@@ -11,7 +11,11 @@ computed here. :func:`report_detection` adds the same section to another report.
 
 Designs are compared at stored operating points with the same user SINDR target; nothing is read
 between two points. The measured SINDR of every design is printed. A design that measures more than
-``SINDR_TOL_DB`` from the target is marked and not ranked. The readings of the emission rules are
+``SINDR_TOL_DB`` from the target is marked and not ranked. The fronts of the results report can
+take, at a target, a design made for a higher one because it illuminates more
+(:func:`c3_report.front_reading`); such a design gives the users more than the target, so it is
+not at equal user SINDR. Here every design stays the one made for the target, and a note names
+the design the front takes. The readings of the emission rules are
 judged by :mod:`satisac.post.emission`: a design that reads short of the leakage ratio or the mask
 is marked, and ranked only if removing the shortfall would cost less output power than two designs
 must differ by. With fewer than two ranked designs there is no order and no map. Two designs are
@@ -179,9 +183,12 @@ def usable_points(front: dict, design: str) -> list[dict]:
     rule measured and met), ``rules_rank`` (met, or short by an amount that costs less than two
     designs must differ by), ``shortfall_db`` (by rule) and ``shortfall_cost_db``, ``comparable``
     (``on_target`` and ``rules_rank``: the point is ranked), ``shaped``, ``remarks`` (what the
-    measured signal misses) and ``states`` (what the calibration says about the design).
+    measured signal misses) and ``states`` (what the calibration says about the design, and
+    whether the front of the results report takes another design at this target), and
+    ``front_made_for_db`` (the target of the design that front takes; the own target if none).
     """
     out = []
+    reading = rep.front_reading(front, design)
     for p in front["points"]:
         r = p["designs"].get(design)
         shaped = (r or {}).get("shaped")
@@ -192,6 +199,7 @@ def usable_points(front: dict, design: str) -> list[dict]:
         on_target = bool(abs(sindr - p["gamma_db"]) <= SINDR_TOL_DB)
         seen = rep.emission_judgement(design, r, front["spec"], limits)
         unproven = ["not validated by the search"] if r.get("validated") is False else []
+        taken = reading.get(p["gamma_db"], (p["gamma_db"], r))
         out.append(
             {
                 "target_db": p["gamma_db"],
@@ -205,10 +213,29 @@ def usable_points(front: dict, design: str) -> list[dict]:
                 "comparable": on_target and seen["ranked"],
                 "shaped": shaped,
                 "remarks": _rule_remarks(seen, r, rep._evm_rule(limits)) + unproven,
-                "states": _states(design, r),
+                "states": _states(design, r) + _front_note(design, r, *taken),
+                "front_made_for_db": taken[0],
             }
         )
     return sorted(out, key=lambda q: q["target_db"])
+
+
+FRONT_NOTE_DB = 0.05  # a front that gains less than this from another design is not remarked on
+
+
+def _front_note(design: str, own: dict, made_for_db: float, taken: dict) -> list[str]:
+    """Note that the front of the results report takes a design made for a higher target."""
+    if taken is own:
+        return []
+    gain = float(_db(taken["shaped"]["gs_matched"]) - _db(own["shaped"]["gs_matched"]))
+    if gain < FRONT_NOTE_DB:
+        return []
+    return [
+        f"the front of {design} in the results report takes at this target the design made for "
+        f"{made_for_db:.2f} dB, which illuminates {gain:.2f} dB more and gives the users "
+        f"{measured_sindr(taken)[0]:.2f} dB; the comparison here is at equal user SINDR and keeps "
+        "the design made for this target"
+    ]
 
 
 def _rule_remarks(seen: dict, rec: dict, evm_rule: float | None) -> list[str]:
@@ -391,7 +418,7 @@ def probabilities(ratio_db) -> tuple[float, float]:
 
 # what a point says about itself in detection.json
 POINT_KEYS = ("sindr_db", "sindr_from", "on_target", "rules_met", "rules_rank", "shortfall_db")
-POINT_KEYS += ("shortfall_cost_db", "comparable", "remarks", "states")
+POINT_KEYS += ("shortfall_cost_db", "comparable", "remarks", "states", "front_made_for_db")
 
 
 def evaluate_case(case: Case, targets_db=None) -> dict:

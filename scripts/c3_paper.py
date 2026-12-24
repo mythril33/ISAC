@@ -131,6 +131,7 @@ def table(header, rows) -> str:
 
 # keys of the summary
 NEEDED = ("gaps", "search_health", "permitted_power", "calibration", "emission_readings")
+NEEDED += ("front_reading",)
 
 
 class MissingResult(ValueError):
@@ -1013,6 +1014,55 @@ def results_section(r: Results, lim: dict) -> str:
     return "\n".join(out)
 
 
+READING_SMALL_DB = 0.05  # a front that changes by less than this is called unchanged
+
+
+def reading_counts(r: Results, case: str) -> dict:
+    """Per design of a case, without the DC-capped variants: the number of targets at which its front
+    takes a design made for a higher target, and the largest gain in illumination (dB) from it."""
+    by = r.summary["front_reading"].get(case, {})
+    out = {}
+    for name in ("D2", "D3", "D4"):
+        gains = [e["taken_db"] - e["own_db"] for e in by.get(name, [])]
+        out[name] = {"n": len(gains), "gain_db": max(gains, default=0.0)}
+    return out
+
+
+def _reading_case(r: Results, case: str) -> str | None:
+    counts = reading_counts(r, case)
+    large = {d: c for d, c in counts.items() if c["gain_db"] >= READING_SMALL_DB}
+    if not large:
+        return None
+    parts = [
+        f"{d} at {c['n']} of its targets, by at most {at_most(c['gain_db'])} dB"
+        for d, c in large.items()
+    ]
+    return f"{' and '.join(parts)} ({CASE_TEXT[case]})"
+
+
+def _reading_text(r: Results) -> str:
+    """How a front is read, and where that changes a stored front by more than a trifle."""
+    text = (
+        "A design made for a SINDR target serves every lower target as well: its users receive more "
+        "than asked. Where the rule on the error-vector magnitude binds, such a design can illuminate "
+        "more than the one made for the lower target, because a larger wanted signal lowers the "
+        "relative error and lets the array radiate more. The fronts of D2, D3 and D4 therefore take, at "
+        "each target, the admissible stored design that illuminates most among those made for this "
+        "target and for all higher ones; the rate of the point stays the one asked for there."
+    )
+    cases = [c for c in (MAIN, *KU, *SENSITIVITY) if c in r.gaps]
+    changed = [x for c in cases if (x := _reading_case(r, c))]
+    if changed:
+        text += " This raises the front of " + "; of ".join(changed) + "."
+        text += f" No other front of these cases changes by {READING_SMALL_DB:g} dB or more."
+    else:
+        text += (
+            f" In the cases reported here no front changes by {READING_SMALL_DB:g} dB or more "
+            "through this."
+        )
+    return text
+
+
 def _range_text(r: Results) -> str:
     """Definition of the common range, with what it leaves out."""
     text = (
@@ -1072,6 +1122,8 @@ def _scenario_text(r: Results, lim: dict) -> list[str]:
         "the precoder.",
         "",
         _range_text(r),
+        "",
+        _reading_text(r),
         "",
         *([cal, ""] if (cal := calibration_text(r, LIMITED + FREE)) else []),
     ]
