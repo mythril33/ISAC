@@ -17,3 +17,4 @@ bench_data/
 
 # worktrees of parallel work sessions
 .claude/worktrees/
+results/c3/data_rerun/pattern.json
