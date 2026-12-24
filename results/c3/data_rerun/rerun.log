@@ -262,3 +262,7 @@ done in 1618 s; files in results/c3/data_rerun
   [fronts] 8/12 done, 184 s
   [fronts] 9/12 done, 201 s
   [fronts] 10/12 done, 279 s
+  [fronts] 11/12 done, 333 s
+  [fronts] 12/12 done, 517 s
+done in 537 s; files in results/c3/data_rerun
+2026-12-24T07:26:19Z end front s8_nadir_p2_k4_free, exit 0
