@@ -234,3 +234,5 @@ done in 0 s; files in results/c3/data_rerun
   [fronts] 12/12 done, 400 s
 done in 412 s; files in results/c3/data_rerun
 2026-12-24T06:50:16Z end front s8_mid_p2_k4, exit 0
+2026-12-24T06:50:18Z start front s8_fixed_p2_k4 (code ec77563)
+  [max-min] 1/1 done, 26 s
