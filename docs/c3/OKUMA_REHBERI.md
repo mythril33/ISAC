@@ -6,12 +6,14 @@ söyler. Sayıların kendisi burada tekrarlanmaz; `results/c3/RESULTS.md` (üret
 
 **Durum (24 Aralık 2026).** Deneyler bugünkü senaryoyla baştan koşturuldu ve 24 Aralık 2026'da bitti: iki bantta
 14 cephe. Sonuç raporu, tespit raporu, yorum ve makale taslağının metni (`paper.md`) bu verilerden yeniden üretildi.
-Kararlar DEC-43'e kadar geliyor. Açık kalanlar:
+Kararlar DEC-45'e kadar geliyor. Bu sonuçlar ve raporlar bağımsız olarak kontrol edildi (DEC-45): saklanan
+kayıtlarda hata bulunmadı, cephelerin düşük hız ucundaki okuma değişti (DEC-44). Açık kalanlar:
 
-- D4'ün hangi tasarımının saklandığını ve cephelerin nasıl okunduğunu belirleyen iki kararın (DEC-41, DEC-42)
-  bağımsız kontrolü sürüyor. O bitene kadar sayılara bu gözle bakın.
-- Slaytlar ve `EXPERIMENT_PLAN.md` hâlâ eski senaryoyu anlatıyor (30 MHz, yalnızca sızıntı oranı). Ölçümün kuru
-  provası (`results/c3/bench_dryrun.md`) ve `paper/paper.pdf` da 22 Aralık'tan kalma.
+- DEC-44'teki değişikliğin kendisine ikinci bir kontrol yapılmadı; metin düzeltmeleri sürüyor. Ne açık, neye
+  bakmalı: `QUESTIONS.md` Bölüm 2.
+- Slaytlar, `paper/paper.pdf` (22 Aralık) ve `EXPERIMENT_PLAN.md` sürüm 0.3 eski senaryoyu anlatıyor (30 MHz,
+  yalnızca sızıntı oranı). Ölçümün kuru provası (`results/c3/bench_dryrun.md`) 24 Aralık'ta bugünkü senaryoyla
+  yenilendi.
 
 Buradaki hiçbir şeyi aday ya da danışman henüz kontrol etmedi. Her özgünlük ifadesi geçicidir (DEC-25);
 iddiaların tek tek değerlendirmesi `OZGUNLUK.md` dosyasında.
@@ -101,11 +103,13 @@ Cephesi daha yukarıda ve sağda olan tasarım daha iyidir. Sonuçlar iki düzey
 
 - **Ayarlama (DEC-38).** D2, D3 ve D4, darbe biçimlendirilmiş sinyalde ölçülen SINDR ve EVM değerleri koşulları
   tutana kadar ayarlanır.
-- **Cephe "en az bu hız" sorusunu yanıtlar (DEC-41, DEC-42).** Yüksek bir hedef için yapılmış tasarım düşük
-  hedefe de hizmet eder. D2, D3 ve D4 cepheleri bu yüzden her hedefte, o hedef ve daha yüksek hedefler için
-  yapılmış uygun tasarımlar içinde en çok aydınlatanı alır. Durum tabloları her tasarımı kendi hedefinde gösterir.
+- **Cephe "en az bu hız" sorusunu yanıtlar (DEC-41, DEC-42, DEC-44).** Yüksek bir hedef için yapılmış tasarım düşük
+  hedefe de hizmet eder. D2, D2c, D3 ve D4 cepheleri bu yüzden her hedefte, o hedef ve daha yüksek hedefler için
+  yapılmış uygun tasarımlar içinde en çok aydınlatanı alır ve sorulan en düşük hızdan başlar. D2c'nin cephesi
+  kırpmasız D2 tasarımlarını da alabilir. Durum tabloları her tasarımı kendi hedefinde gösterir.
 - **Tespit raporu "tam bu SINDR" sorusunu yanıtlar (DEC-43).** Orada aynı hedef için yapılmış tasarımlar
-  karşılaştırılır. En düşük hedeflerde iki rapor D4 için farklı tasarımlar gösterebilir; rapor bunu notla söyler.
+  karşılaştırılır. Bazı hedeflerde, en belirgin olarak en düşüklerinde, iki rapor D4 ve D2c için farklı tasarımlar
+  gösterebilir; rapor bunu notla söyler.
 
 Bulguların özeti ve yorumu `results/c3/RESULTS_NOTES.md` dosyasındadır. Önce onu, sonra `RESULTS.md`
 içindeki şekilleri okuyun; tespit için `DETECTION.md` dosyasına geçin.
@@ -116,7 +120,7 @@ içindeki şekilleri okuyun; tespit için `DETECTION.md` dosyasına geçin.
 |---|---|---|---|
 | 1 | Bu rehber | Genel resim | 15 dk |
 | 2 | `results/c3/RESULTS_NOTES.md` | Ne bulundu, ne kadar güvenilir | 20 dk |
-| 3 | `QUESTIONS.md` | K1–K10 soruları, verilen yanıtlar (DEC-32, DEC-33) ve kontrol listesi | 30 dk |
+| 3 | `QUESTIONS.md` | K1–K10 soruları ve yanıtları, açık sorular (A1–A9) ve kontrol listesi | 30 dk |
 | 4 | `FORMULATION.md` | Tam tanım: model, tasarımlar, sınır, deneyler, sınırlılıklar | 1–2 saat |
 | 5 | `results/c3/RESULTS.md` | Bütün tablolar ve şekiller | 1 saat |
 | 5a | `DETECTION_MODEL.md`, `results/c3/detection/DETECTION.md` | Tespit modeli ve sonuçları | 1 saat |
@@ -126,11 +130,11 @@ içindeki şekilleri okuyun; tespit için `DETECTION.md` dosyasına geçin.
 | 9 | `paper/paper.md` | Makale taslağı (`paper.pdf` 22 Aralık derlemesi, eski sonuçlarla) | 1 saat |
 
 Slaytların metni henüz yenilenmedi; yeni sonuçlarla çizilmiş şekilleri `results/c3/slides/` altında.
-Kararların kendisi `docs/thesis-audit/DECISION_LOG.md` dosyasında (C3 için DEC-25 … DEC-43); kalan işler
+Kararların kendisi `docs/thesis-audit/DECISION_LOG.md` dosyasında (C3 için DEC-25 … DEC-45); kalan işler
 `DEVAM_NOTU.md` dosyasında.
 
-`REVIEW_RESPONSE.md` ve `review/` klasörü, tanımın üç eleştirmen tarafından nasıl sınandığını gösterir;
-danışman "bunu kim kontrol etti?" diye sorarsa oraya bakın.
+`REVIEW_RESPONSE.md` ve `review/` klasörü, çalışma tanımının 22 Aralık'taki üç incelemesini ve bulgulara verilen
+yanıtları içerir (eski senaryo). Neyin nasıl kontrol edildiği sorulursa oraya, sonuçların kontrolü için DEC-45'e bakın.
 
 ## 6. Kodu çalıştırmak
 
@@ -157,7 +161,8 @@ Dikkat: betik sonuçları depoya işler ve uzak depoya gönderir; göndermemesi 
 
 Saklanan sonuçlardan raporları yeniden üretmek için deneyleri baştan koşturmak gerekmez; yalnızca depoda tutulmayan
 ışıma haritaları önce hesaplanır (`scripts/c3_experiments.py pattern`, yaklaşık 10 dakika). Sırası: `scripts/c3_report.py`,
-`scripts/c3_detection.py`, `scripts/c3_notes.py`, `scripts/c3_paper.py`. Ayrıntılar ve süreler `README.md` içinde.
+`scripts/c3_detection.py`, `scripts/c3_notes.py`, `scripts/c3_paper.py`, `docs/c3/paper/build.sh`,
+`scripts/c3_slide_figures.py`. Ayrıntılar ve süreler `README.md` içinde.
 
 Kodu okumaya `src/satisac/study.py` içindeki `point` işlevinden başlayın: bir çalışma noktasında bütün
 tasarımları sırayla çağırır. Yükselteç istatistikleri `pa.py`, tasarımlar `designs/`, dalga biçimi düzeyindeki

@@ -30,8 +30,8 @@ below.
 
 **D2c.** The standard remedy against envelope peaks is to clip the signal and filter it back into the channel
 before the amplifier. D2c takes the precoder of an ideal per-element design, clips the pulse-shaped signal of
-each element at a chosen level, filters it, and drives the amplifiers at a chosen mean level. Precoder margin,
-clip level and drive are searched at waveform level; a point is admissible if the matched-filter SINDR meets the
+each element at a chosen level, filters it, and drives the amplifiers at a chosen mean level. Precoder margin (up
+to 12 dB), clip level and drive are searched at waveform level; a point is admissible if the matched-filter SINDR meets the
 target and the measured waveform meets every emission rule of the case. The search uses one block of symbols.
 Its candidates are then measured on a second block, the best one that is also admissible there is taken, and its
 values on the second block are reported. The second block therefore takes part in the choice. If no candidate
@@ -61,11 +61,11 @@ limit. D2 respects the limit by accepting only back-offs and margins that keep i
 constraint. The settings are changed until both requirements hold and the design keeps no more than a small
 margin to them, the window of the calibration: {{cal_window_db}} dB above the SINDR target, and {{evm_window}} %
 below the rule. A window applies only where its setting acts on the design: the first where the aim still sets
-the SINDR, the second where the design is at its limit. The search brackets each setting: if the measured value does not follow a
-change as predicted, a larger change is made; if the solver finds no design at a setting, one between it and the
-last setting that had a design is tried. The number of designs per point is limited. Among the designs that meet
-every requirement as measured, the one with the largest illumination is kept, and a design that misses one is
-never reported as a point.
+the SINDR, the second where the design is at its limit. The search brackets each setting: if the measured value
+does not follow a change as predicted, a larger change is made; if the solver finds no design at a setting, one
+between it and the last setting that had a design is tried. The number of designs per point is limited. Among the
+designs that meet every requirement as measured, the one with the largest illumination is kept, and a design that
+misses one is never reported as a point.
 
 The aim and the limit are settings of the search and no requirements. A D4 design is therefore admissible if
 its measured values meet the target and the rule and its amplitude is within the caps, also if its block solver
@@ -73,14 +73,16 @@ missed the aim or the limit in some block. Whether it did is stored, together wi
 block, and steers the next step of the search. A design that misses the measured target by less than the window
 is not admissible either, but its measured values are used in the same way to set the next aim and limit.
 
-D2 and D3 lower their drive as part of their own search. If no admissible D4 design is found at the amplitude
-that its cap allows, {{amplitudes}} times that amplitude are tried, unless the designs at the full amplitude
-neither met their own model nor came near the measured target, because less power cannot help there. The range between the largest of these
-amplitudes with an admissible design and the next one above it is then halved {{halvings}}, with fewer designs per
-step. Of the admissible designs of all amplitudes tried the one that illuminates most is reported, together with
-its factor; a larger amplitude does not always illuminate more, because the limit that the rule asks for changes
-with it. The amplitudes are resolved to {{amplitude_step}} of the amplitude at the cap, or {{amplitude_step_db}} dB
-of output power.
+D2 and D3 lower their drive as part of their own search. If no admissible D4 design is found at the amplitude that
+its cap allows, {{amplitudes}} times that amplitude are tried in turn, up to the first with an admissible design.
+The sequence ends without one at any amplitude, the full one or a lower one, at which the designs neither met
+their own model nor came near the measured target, because less power is not expected to help there; 0.8 is thus
+not tried if the designs at 0.9 end this way. The range between the first amplitude with an admissible design and
+the one tried before it is then halved {{halvings}}, with fewer designs per step. Of the admissible designs of all
+amplitudes tried the one that illuminates most is reported, together with its factor; a larger amplitude does not
+always illuminate more, because the limit that the rule asks for changes with it. The largest amplitude with an
+admissible design is found to within {{amplitude_step}} of the amplitude at the cap, or {{amplitude_step_db}} dB
+of output power; the amplitude that illuminates most is not resolved to this step (Section 7).
 
 A target without an admissible design is reported as infeasible, with the requirement that rules out the designs
 made, if there is one: the SINDR target after pulse shaping, or the error-vector magnitude rule. Such a record
@@ -88,13 +90,22 @@ says that no admissible design was found within the budget, not that none exists
 
 **Fronts.** A design made for one SINDR target also serves every lower target, and where the error-vector
 magnitude rule binds it can illuminate more than the design made for the lower target: a larger wanted signal
-lowers the relative error. At each target the front of D2, D3 or D4 therefore takes, among the admissible
-stored designs made for this target and for all higher ones, the one with the largest illumination after pulse
-shaping. The point keeps the rate of the design made for the target itself, and no new design is computed.
-Designs under a DC cap are read in the same way, each cap by itself. A front thus answers how much illumination
-a design family can give with at least a certain SINDR. The fronts and the differences between them are read
-this way; the counts of the calibration, of the binding rule and of the emission readings concern each design
-as computed for its own target.
+lowers the relative error. At each target the front of D2, D2c, D3 or D4 therefore takes, among the admissible
+stored designs made for this target and for all higher ones, the one with the largest in-band illumination after
+pulse shaping. Admissible means here that the design reaches its own SINDR target and keeps the rule on the
+error-vector magnitude, both as measured. The front of D2c also holds the admissible D2 designs that meet the
+leakage ratio and the mask on their reported block: the signal of D2c without clipping is a design of that kind,
+but the search of D2c reaches it only on a grid of margins, and at the lowest targets D2 can use a larger margin
+than this grid has.
+
+A point is placed at the rate of the design made for the target, or at that of the design taken if that is lower,
+so that the design shown reaches the rate it is shown at. A front starts at the rate asked for at the lowest
+target of its case. Where all designs give the users more than that, as D2 does under the error-vector magnitude
+rule, a first point is added there with the admissible design that illuminates most, because it serves the lower
+rate as well. No new design is computed for a front. Designs under a DC cap are read in the same way, each cap by
+itself. A front thus answers how much illumination a design family can give with at least a certain SINDR. The
+fronts and the differences between them are read this way; the counts of the calibration, of the binding rule and
+of the emission readings concern each design as computed for its own target.
 
 Three consequences matter for reading the results. First, designs made for one target agree in measured SINDR
 to within the window only where the SINDR aim still sets the design. Under the error-vector magnitude rule D2 can

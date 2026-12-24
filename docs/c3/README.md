@@ -14,18 +14,24 @@ are in `results/c3/data`, and `RESULTS.md`, `RESULTS_NOTES.md` and `detection/DE
 - *Scenario (DEC-32 to DEC-37).* Main case: S band, 2 GHz, 20 MHz channel, leakage ratio of at least 24 dB.
   Second case: Ku band, 11 GHz, 100 MHz channel, at least 16 dB. Both also keep the out-of-band emission mask
   and an error-vector magnitude of at most 17.5 % at every served user.
-- *Designs and reading (DEC-38 to DEC-43).* D2, D3 and D4 are calibrated on their pulse-shaped SINDR and
-  error-vector magnitude. A front takes at each target the admissible design that illuminates most among those
-  made for this and all higher targets; the detection report compares designs at equal user SINDR.
-- *Still open.* The independent check of DEC-41 and DEC-42 is under way; until it is finished the numbers are to be
-  read as unchecked in this respect. The slides and `EXPERIMENT_PLAN.md` still describe the earlier scenario (30 MHz,
-  leakage ratio only), and `results/c3/bench_dryrun.md` and `paper/paper.pdf` are still those of 22 Dec. D4 reads
-  short of the emission mask in Ku band always to the same side (DEC-42), and its spread over seeds at low Ku
-  targets has not been stated yet (DEC-41). The sensitivity run with the 16QAM limit of 12.5 % (DEC-36) is not in
-  the stored results. Nothing has been measured on hardware.
+- *Designs and reading (DEC-38 to DEC-44).* D2, D3 and D4 are calibrated on their pulse-shaped SINDR and
+  error-vector magnitude. The front of D2, D2c, D3 or D4 takes at each target the admissible design that illuminates
+  most among those made for this and all higher targets, and starts at the rate asked for at the lowest target; the
+  front of D2c can also take a D2 design. The detection report compares designs at equal user SINDR (DEC-43).
+- *Checked (DEC-45).* The rerun and the reports made from it were checked independently: nine checks, each followed
+  by one that tried to refute it. No error was found in the stored records; the low-rate end of the comparisons with
+  D2 and D2c was changed (DEC-44). The one-sided mask readings of D4 in Ku band (7 of 11 targets of the main Ku case,
+  0.11 to 0.35 dB short) are an effect of the reading, not excess emission. Over three or four seeds the
+  illumination of D4 at low targets of the two main cases ranges over 0.22 to 0.39 dB.
+- *Still open.* DEC-44 has had no second check, and the mutation trial was not run again as a whole on the present
+  code. The search of D2c is weaker than that of D2, and the amplitude search of D4 has limits (`QUESTIONS.md`, A1).
+  Corrections of wording from the check are being applied to the texts. The slides, `paper/paper.pdf` (22 Dec) and
+  version 0.3 of `EXPERIMENT_PLAN.md` describe the earlier scenario (30 MHz, leakage ratio only). The sensitivity run
+  with the 16QAM limit of 12.5 % is stored in `results/c3/data_evm16qam` (two main fronts, without D2c) and is in no
+  report. Nothing has been measured on hardware, and neither the candidate nor the advisor has checked the study.
 
 Where a text written by hand and a generated report disagree, the report and the decision log
-(`../thesis-audit/DECISION_LOG.md`, DEC-25 to DEC-43) hold.
+(`../thesis-audit/DECISION_LOG.md`, DEC-25 to DEC-45) hold.
 
 Every novelty statement is provisional (`OZGUNLUK.md`); the works a statement rests on carry their read
 level, and the items to check are in `QUESTIONS.md`.
@@ -39,13 +45,13 @@ level, and the items to check are in `QUESTIONS.md`.
 | 2a | `DETECTION_MODEL.md` | Specification of the detection model (DEC-35): cooperative ground receiver, references, detection signal-to-noise ratio, checks. Implemented in `satisac.detect` and `satisac.post.detection` |
 | 3 | `../../results/c3/RESULTS.md` | Generated tables and figures; `RESULTS_NOTES.md` next to it interprets them (Turkish) |
 | 3a | `../../results/c3/detection/DETECTION.md` | Generated detection results for a ground receiver, compared at equal user SINDR |
-| 4 | `QUESTIONS.md` | Questions K1–K10 with the answers of DEC-32 and DEC-33, and the list of things to check |
+| 4 | `QUESTIONS.md` | Questions K1–K10 with their answers, what DEC-41 to DEC-45 closed, the open questions A1–A9, and the list of things to check (Turkish) |
 | 5 | `PARAMETERS.md` | Every number, its source and its status (sourced, derived, assumption) |
 | 6 | `LITERATURE.md` | State of the art, nearest works with read levels, what was not found, reading list |
 | 6a | `OZGUNLUK.md` | Turkish assessment of the novelty of each claim, and candidate directions (basis of DEC-32) |
 | 7 | `VALIDATION.md` | What is verified, by which test, and what is not |
 | 8 | `REVIEW_RESPONSE.md` | The three reviews of the specification, finding by finding, as of 22 Dec 2026 (earlier scenario), with status notes on what later decisions changed |
-| 8a | `EXPERIMENT_PLAN.md` | Turkish plan of the conducted bench measurement (DEC-28): questions E1–E5, acceptance criteria fixed before measuring, equipment, safety, steps. Nothing has been measured; expected values come from `../../results/c3/bench_dryrun.md`. Plan and dry run still describe the earlier scenario |
+| 8a | `EXPERIMENT_PLAN.md` | Turkish plan of the conducted bench measurement (DEC-28): questions E1–E5, acceptance criteria fixed before measuring, equipment, safety, steps. Nothing has been measured; expected values come from `../../results/c3/bench_dryrun.md`. The dry run was repeated on 24 Dec 2026 for the present scenario; version 0.3 of the plan still describes the earlier one |
 | 8b | `PARTS_LIST.md` | Turkish proposal of the parts for the bench measurement (DEC-29): staged purchase, level plan of each amplifier candidate, radio limits with their read level, checklist before ordering. Part values and prices come from search summaries, not from opened data sheets. |
 | 9 | `paper/paper.md` | Paper draft, assembled from the section files. The numbers in its results are inserted from `results/c3/summary.json` and the result files next to it. `paper.pdf` is a build of 22 Dec with the earlier results; rebuild it with `paper/build.sh` |
 | 10 | Slides | Turkish deck of 15 slides, kept as an artifact outside the repository: https://claude.ai/artifact/ED2fa3WfN1MpmsS6QQnqBH (private to the candidate). Text and numbers still describe the earlier scenario. The figures in `results/c3/slides/` are regenerated from the present results |
@@ -68,8 +74,8 @@ second pass of the optimisation review).
 | `src/satisac/detect.py` | What a sensing receiver can explain of the waveform with each of its references (`DETECTION_MODEL.md`): coherence, spectral overlap, binned in-channel spectra |
 | `src/satisac/designs/` | `sdr.py` (semidefinite reference), `firstorder.py` (D0, D1, D3), `certificate.py` (dual bound), `backoff.py` (D2), `constant_envelope.py` (D4) |
 | `src/satisac/study.py` | All designs at one operating point, as plain numbers; drive limits; calibration of D2, D3 and D4 on the pulse-shaped signal; the clipping-and-filtering baseline D2c |
-| `src/satisac/post/` | Work on stored records only: `detection.py` (detection ratio, probabilities, smallest cross section), `emission.py` (how the leakage ratio, the mask margin and the error-vector magnitude of a stored design are judged), `fronts.py` (which stored design a front takes at a target, DEC-42) |
-| `scripts/c3_experiments.py` | Experiments E1–E5 and the D2c stage (`cfr`); writes one JSON file per case in `results/c3/data` (`--out` for another folder) |
+| `src/satisac/post/` | Work on stored records only: `detection.py` (detection ratio, probabilities, smallest cross section), `emission.py` (how the leakage ratio, the mask margin and the error-vector magnitude of a stored design are judged), `fronts.py` (which stored design a front takes at a target, DEC-42 and DEC-44) |
+| `scripts/c3_experiments.py` | Experiments E1–E5 and the D2c stage (`cfr`); writes one JSON file per case in `results/c3/data` (`--out` for another folder, `--evm-rule` for another error-vector magnitude limit) |
 | `scripts/c3_rerun.sh` | Complete rerun, stage by stage, resumable; writes to `results/c3/data_rerun` with the log `rerun.log`, and commits and **pushes** the results every ten minutes (`PUSH=0`: commit only) |
 | `scripts/c3_report.py` | Writes `RESULTS.md`, `summary.json` and `fig_*.png` in `results/c3` |
 | `scripts/c3_detection.py` | Detection by a ground receiver from the stored sensing records at the stored targets; writes `DETECTION.md`, `detection.json` and `fig_det_*.png` in `results/c3/detection` |
@@ -124,9 +130,10 @@ Complete rerun of the experiments, about 17 CPU hours:
 PUSH=0 scripts/c3_rerun.sh                              # commits to the current branch, does not push
 ```
 
-The rerun of 24 Dec 2026 took four slices, each started with the same command, with three worker processes on
-four cores. Finished points are cached in `points/` under the output folder (not in the repository) and skipped at
-the next start, as long as the code under `src/satisac` outside `post/` has not changed. The run is complete only
+The rerun of 24 Dec 2026 took four slices after a first start that finished one point, each started with the same
+command, with three worker processes on four cores. Finished points are cached in `points/` under the output folder
+(not in the repository) and skipped at the next start, as long as neither the settings, nor the code under
+`src/satisac` outside `post/`, nor the worker functions in `scripts/c3_experiments.py` have changed. The run is complete only
 if the last line of its log is "all stages done"; its files are then moved to `results/c3/data`. Elapsed times
 from `results/c3/data/rerun.log`:
 
@@ -138,10 +145,12 @@ from `results/c3/data/rerun.log`:
 | `pattern` | 10 minutes |
 | `robustness` | 11 minutes |
 | `b1` | 1 minute |
-| `cfr` (D2c for all cases) | about 45 minutes in two slices |
+| `cfr` (D2c for ten of the fourteen fronts and the sweep of the emission limit) | about 45 minutes in two slices |
 
 `uv run python scripts/c3_experiments.py all` runs the same experiments without the driver, in one process pool
-with one thread per process; files in `results/c3/data` whose key (case, settings, code) is current are kept.
+with one thread per process; files in `results/c3/data` whose key (case, settings, code) is current are kept. The
+16QAM sensitivity used `fronts --only s8_nadir_p2_k4 k8_vsat_p2_k4 --evm-rule 16qam --out results/c3/data_evm16qam`;
+`scripts/c3_report.py --data results/c3/data_evm16qam --out <folder>` writes its tables.
 
 Other scripts:
 

@@ -46,35 +46,47 @@ Loss in dB. `D0 only`: the total-power design meets the target and the per-eleme
 | D2c points, in-band illumination above D1 at the achieved rate | 156 | 0 |
 | Points where D3 is below D2 in symbol-rate illumination although D2 is feasible (Ku band 15, Ku band, DC cap 16, emission limit 55, DC cap 36, no emission limit 20, reference back-off 3 dB 10, reference back-off 7 dB 11, limit sweep 15) | 178 | 0 |
 | D2, D3 or D4 points whose calibration measurement misses the SINDR target or the rule | 521 | 0 |
-| D3 records without a point although the solver reached one (the evaluator rejected it) | 217 | 12 |
+| Starts of D3 that the solver reports as solved and the common evaluator rejects (stored: those of the last calibration trial of each record) | 750 | 0 |
+
+39 of 217 D3 records have no design. At 25 of them designs were made, but none measures the target after pulse shaping; at 14 no design was made at all. This is an outcome of the solver and the calibration and not of the evaluator. The starts of earlier calibration trials are not stored, so the row on the evaluator covers the last trial of each record only.
 
 A calibrated design can meet its target after pulse shaping while its own symbol-rate SINDR lies below it; the bounds hold for symbol-rate values. Such a design is compared with the bound at the next lower stored target it reaches (272 comparisons), which holds but is loose; in 12 cases there is no lower target and no comparison.
 
 ## Search health
 
-Points at which the search decided, or may have decided, the stored result. A missing point of this list must not be read as a target that the design cannot meet. The exception is the kind `D2 missing, D3 found`: D2 is a more restricted design than D3, so these points can be a real limit of D2; the stored data do not decide it. A value at an end of a search range could improve with a wider range; the upper end of the drive range is not such a case, because it is the overdrive cap of all designs. In the tables of this report `n.f.` (not found) marks a missing point that the upper bounds of the design do not exclude, and a dash a point that a bound excludes or that was not run. `EVM` and `SINDR` mark targets for which designs were made, but no admissible design was found within the budget: with `EVM` a design measures the target and none of these meets the error-vector magnitude rule, with `SINDR` none measures the target after pulse shaping. These are outcomes of the calibration with a stored reason; its section lists them, and they are not counted here. 156 D2c points were found in all.
+Points at which the search decided, or may have decided, the stored result. A missing point of this list must not be read as a target that the design cannot meet. Two kinds are exceptions. `D2 missing, D3 found`: D2 is a more restricted design than D3, so these points can be a real limit of D2. `D4 missing, D2 or D3 found`: D4 is a design of another kind, whose amplitude a DC cap limits directly, so these points can be a real limit of D4. The stored data do not decide either. A value at an end of a search range could improve with a wider range; the upper end of the drive range is not such a case, because it is the overdrive cap of all designs: 17 D2c points are there, which is not counted. In the tables of this report `n.f.` (not found) marks a missing point that the upper bounds of the design do not exclude, and a dash a point that a bound excludes or that was not run. `EVM` and `SINDR` mark targets for which designs were made, but no admissible design was found within the budget: with `EVM` a design measures the target and none of these meets the error-vector magnitude rule, with `SINDR` none measures the target after pulse shaping. These are outcomes of the calibration with a stored reason; its section lists them, and except for the kind `D4 missing, D2 or D3 found` they are not counted here. 156 D2c points were found in all.
 
 | kind | meaning | Ku band | emission limit | no emission limit | reference back-off 3 dB | reference back-off 7 dB | limit sweep | all |
 |---|---|---|---|---|---|---|---|---|
-| missing below its own max-min | design marked infeasible although its own max-min SINDR is above the target | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
+| missing below its own max-min | design marked infeasible although its own max-min SINDR, a symbol-rate value, is above the target | 2 | 0 | 0 | 0 | 0 | 0 | 2 |
 | D2 missing, D3 found | D2 without a point where D3 has one (same cap); can be a real limit of D2, above all at targets above its own max-min | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | D3 missing, D2 found | D3 without a point where D2 has one (same cap) | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| D4 missing, D2 or D3 found | D4 without a point where D2 or D3 has one (same cap), whatever the stored reason; can be a real limit of D4 | 4 | 12 | 0 | 0 | 0 | 0 | 16 |
 | D2c missing, unclipped D2 admissible | D2c without a point although the unclipped D2 signal meets target, emission rules and cap as measured | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 | D2c misses on the reporting block | D2c point that misses its target or a rule of its case (leakage ratio, emission mask, error-vector magnitude) on the reporting block, or is marked as not validated | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
-| D2c at an end of a search range | D2c point with a parameter at an end of its search range | 0 | 0 | 15 | 1 | 0 | 2 | 18 |
+| D2c at an end of a search range | D2c point with a parameter at an end of its search range; a drive at the overdrive cap does not count | 0 | 0 | 3 | 1 | 0 | 0 | 4 |
 | bound infeasible, no certificate | bound marked infeasible by the solver without a certificate | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
 
 | kind | case | design | detail | targets [dB] |
 |---|---|---|---|---|
-| missing below its own max-min | k8_vsat_p2_k4 | D4 | – | 11.44 (own max-min 11.55 dB) |
-| missing below its own max-min | k8_vsat_p3_k4 | D4 | – | 11.46 (own max-min 11.57 dB) |
-| D2c at an end of a search range | s8_fixed_p2_k4_free | D2c | clip, drive | -5.53 |
-| D2c at an end of a search range | s8_fixed_p2_k4_free | D2c | drive | -0.53, 3.47, 6.47 |
-| D2c at an end of a search range | s8_nadir_p2_k4_free | D2c | clip, drive | -14.04, -9.04 |
-| D2c at an end of a search range | s8_nadir_p2_k4_free | D2c | drive | -5.04, -2.04, 0.46, 2.46, 3.96, 4.96, 5.96, 6.76, 7.36 |
+| D4 missing, D2 or D3 found | k8_vsat_p2_k4 | D4@dc0.45 | – | 5.94 (1 design, 0.37 dB short as measured), 7.44 (1 design, 2.00 dB short as measured) |
+| D4 missing, D2 or D3 found | k8_vsat_p2_k4 | D4@dc0.60 | – | 8.44 (1 design, 0.86 dB short as measured), 9.44 (1 design, 1.95 dB short as measured) |
+| missing below its own max-min | k8_vsat_p2_k4 | D4 | – | 11.44 (own max-min 11.55 dB; 1 design, 0.65 dB short as measured) |
+| missing below its own max-min | k8_vsat_p3_k4 | D4 | – | 11.46 (own max-min 11.57 dB; 1 design, 0.66 dB short as measured) |
+| D4 missing, D2 or D3 found | s8_fixed_p2_k4 | D4@dc0.45 | – | 11.71 (1 design, 1.35 dB short as measured), 12.71 (1 design, 2.43 dB short as measured), 13.71 (1 design, 3.49 dB short as measured) |
+| D4 missing, D2 or D3 found | s8_fixed_p2_k4 | D4@dc0.60 | – | 12.71 (1 design, 0.19 dB short as measured), 13.71 (1 design, 1.35 dB short as measured), 14.52 (1 design, 2.23 dB short as measured) |
+| D2c at an end of a search range | s8_fixed_p2_k4_free | D2c | clip | -5.53 |
+| D4 missing, D2 or D3 found | s8_nadir_p2_k2 | D4 | – | 9.00 (4 designs, 0.25 dB short as measured) |
+| D4 missing, D2 or D3 found | s8_nadir_p2_k4 | D4@dc0.45 | – | 1.71 (13 designs, error-vector magnitude rule), 3.21 (1 design, 1.49 dB short as measured) |
+| D4 missing, D2 or D3 found | s8_nadir_p2_k4 | D4@dc0.60 | – | 4.21 (1 design, 0.23 dB short as measured), 5.21 (1 design, 1.34 dB short as measured), 6.01 (1 design, 2.20 dB short as measured) |
+| D2c at an end of a search range | s8_nadir_p2_k4_free | D2c | clip | -14.04, -9.04 |
 | D2c at an end of a search range | s8_nadir_p2_k4_obo3 | D2c | largest margin | -16.51 |
-| D2c at an end of a search range | limits none_-3 | D2c | drive | -3.00 |
-| D2c at an end of a search range | limits none_3 | D2c | drive | 3.00 |
+
+`missing below its own max-min`: the max-min SINDR is a symbol-rate value, but the target is asked for after pulse shaping. At 2 of the 2 points designs were made: the best one lies at most 0.004 dB below the target at symbol rate and 0.65 to 0.66 dB below it as measured. These are ordinary outcomes of the calibration, of the kind marked `SINDR`. They carry no stored reason, and are therefore listed here, only because the solver missed its symbol-rate aim by that small amount.
+
+`D4 missing, D2 or D3 found`: in every case and under every cap named there, D4 has no point at a higher target either. These points end the front of D4, and with it the range over which it is compared with D2 and D3.
+
+**The search of D2c against that of D2.** D2c without clipping is a design of the kind of D2. Where the search of D2c chose no clipping, its in-band illumination after pulse shaping compares with that of the D2 design made for the same target as follows (all cases of both bands and the limit sweep, each DC cap counted separately; each design on its reported block and at its own SINDR): without a DC cap 58 of 61 points below D2, difference -0.95 dB (`s8_nadir_p2_k4_obo3`, D2c, target -16.51 dB, SINDR -5.12 dB against D2) to 0.03 dB (`s8_fixed_p2_k4_free`, D2c, target 6.47 dB, SINDR 0.06 dB against D2), median -0.12 dB, in the main S-band case down to -0.54 dB (`s8_nadir_p2_k4`, D2c, target -14.79 dB, SINDR -3.99 dB against D2); under a DC cap 40 of 52 points below D2, difference -0.54 dB (`s8_nadir_p2_k4`, D2c@dc0.60, target -14.79 dB, SINDR -3.66 dB against D2) to 0.48 dB (`s8_fixed_p2_k4`, D2c@dc0.45, target 13.71 dB, SINDR -0.03 dB against D2), median -0.03 dB. These differences belong to the two searches, their blocks and the SINDR each design reaches, and are no loss or gain of clipping. The fronts of D2c also take the designs of D2 that meet the leakage ratio and the mask on their reported block, so that a weaker search of D2c does not lower them there; where D2c clips, no such check exists.
 
 ## Emission rules on the pulse-shaped points
 
@@ -141,7 +153,7 @@ Largest error-vector magnitude over the users at the same points against the rul
 | reference back-off 7 dB | 17.5 | D2c | 11 | 0 | 0 | 0 | 17.4 | none | 0 | 17.4 | – |
 | reference back-off 7 dB | 17.5 | D4 | 11 | 11 | 0 | 0 | 17.5 | none | 0 | 17.5 | 0.0 |
 
-Margin of the same points to the emission mask. The smallest margin over the mask is read from the spectrum of a short block, whose sampling scatter lowers it; the table after this one gives that scatter for the test signals:
+Margin of the same points to the emission mask. The smallest margin over the mask is read from the spectrum of a short block, whose sampling scatter lowers it. In the D4 blocks the elements carry related signals, so the sum over them averages less: the reading of one block scatters more than that of the test signal in the table after this one, and at the drive cap it often falls short of the mask in the Ku band. All targets of a case use the same symbols, so their readings are not independent:
 
 | group | design | points | below the mask | smallest margin [dB] | largest cost of removing the shortfall |
 |---|---|---|---|---|---|
@@ -162,7 +174,13 @@ Margin of the same points to the emission mask. The smallest margin over the mas
 | reference back-off 7 dB | D2c | 11 | 0 | 10.16 | – |
 | reference back-off 7 dB | D4 | 11 | 0 | 6.84 | – |
 
-**Readings against the leakage ratio and the emission mask.** The drive caps make long test signals meet both rules; the stored designs are read on their reported block, which is short. A reading at or above the rule is met, without a tolerance. For one short of a rule the table gives the shortfall and the output power that removing it would cost: the drive of the test signal of the design (constant envelope for D4, Gaussian for the others) is lowered from its cap until it has gained the shortfall, and the cost is the fall of its output power. A design whose cost is below 0.5 dB, the smallest difference by which two designs are told apart, stays in the ranking of the detection report; one that costs more, is above the error-vector magnitude rule or lacks a measured value is not ranked. The last two columns give the lowest, the median and the highest margin of the test signal at its cap over 32 seeds, in blocks of the size of the stored record (elements × blocks × symbols). There every element carries symbols of its own; the elements of a design carry related signals, so a design can scatter more.
+**Readings against the leakage ratio and the emission mask.** The drive caps make long test signals meet both rules; the stored designs are read on their reported block, which is short. A reading at or above the rule is met, without a tolerance. For one short of a rule the table gives the shortfall and the output power that removing it would cost: the drive of the test signal of the design (constant envelope for D4, Gaussian for the others) is lowered from its cap until it has gained the shortfall, and the cost is the fall of its output power. A design whose cost is below 0.5 dB, the smallest difference by which two designs are told apart, stays in the ranking of the detection report; one that costs more, is above the error-vector magnitude rule or lacks a measured value is not ranked. The last two columns give the lowest, the median and the highest margin of the test signal at its cap over 32 seeds, in blocks of the size of the stored record (elements × blocks × symbols).
+
+**The band of the test signal describes neither D3 nor D4** (for D2 and D2c this was not checked). In the test signal every element carries symbols of its own. The elements of a D3 or D4 design carry related signals, so the sum over their spectra averages less than the band assumes. All targets of a case are read on the same draw of symbols, so the readings of a design along a front are close to one observation and not independent ones. This is why the readings of D4 in both bands, and of D3 in the S band, often fall to the same side of a rule along a front. A shortfall in the table is that of the stored draw and not the largest one possible.
+
+Separate runs for D4 in the main Ku-band case: the mask margin is the smallest of 200 window margins and therefore reads low; ordinary constant-envelope blocks of the reported size at the drive cap read -0.06 dB on average and short of the mask in about three of four draws. In the D4 blocks one window scatters by 0.46 to 0.70 dB instead of 0.12 dB. Both Ku-band cases use the same symbols. Over twelve symbol draws at one target (5.94 dB) the design does not lie above the expected spectrum of the test signal (mean -0.04 dB, 95 % interval -0.22 to +0.16 dB). Single blocks of 11 other draws at this target read from -2.00 to +0.12 dB against the mask (10 short, median -0.50 dB), at a cost of up to 0.28 dB of output power.
+
+Separate runs for D3 in the main S-band case: one design (target -5.79 dB), read on 60 other draws of symbols, has a mean margin to the leakage ratio of +0.007 dB and is short of it in 52 % of them. For D4 in the S band no such mean over draws is available.
 
 | case | design | points | short of a rule | largest shortfall [dB] | where | largest cost of removing it | not measured | not ranked | test signal and block | leakage margin of the test signal [dB] | mask margin of the test signal [dB] |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -294,26 +312,26 @@ D2, D3 and D4 are designed at symbol rate and calibrated on their pulse-shaped s
 | limit sweep | D3 | 16 | 15 | 1 / 2 / 7 | 588 | – | – |
 | limit sweep | D4 | 16 | 16 | 2 / 4 / 11 | 1803 | – | – |
 
-The last two columns give the illumination (median / largest along the front, designs without a DC cap): the SINDR window times the local slope of the front, and the window of the error-vector magnitude times the loss per decibel between the first design and the stored one. Resolution: the calibration of D2, D3 and D4 ends with a measured SINDR at most 0.1 dB above the target and, where the rule binds, an error-vector magnitude at most 3 % (0.26 dB of error power) below it, unless its budget of designs ends first or the SINDR aim no longer acts on the design. Along the stored fronts this is worth up to 0.57 dB of illumination for the SINDR window and 0.56 dB of illumination for the window of the error-vector magnitude. Differences of this size between D2, D3 and D4, or between a design with and without a DC cap, are not resolved. Where D4 is below its full amplitude, the next larger amplitude tried is up to 0.24 dB of output power away; D4 is resolved to that step only.
+The last two columns give the illumination (median / largest along the front, designs without a DC cap): the SINDR window times the local slope of the front, and the window of the error-vector magnitude times the loss per decibel between the first design and the stored one. Resolution: the calibration of D2, D3 and D4 ends with a measured SINDR at most 0.1 dB above the target and, where the rule binds, an error-vector magnitude at most 3 % (0.26 dB of error power) below it. A stored design can lie further off for three reasons: the setting does not act on it (the SINDR aim on a design that exceeds it, the limit on a design whose own error-vector magnitude stays below the limit), the number of designs allowed ended the search first, or a design inside the window was found but the stored one illuminates more. Along the stored fronts of all cases this is worth up to 0.57 dB of illumination for the SINDR window and 0.56 dB of illumination for the window of the error-vector magnitude. Differences of this size between D2, D3 and D4, or between a design with and without a DC cap, are not resolved. Where D4 is below its full amplitude, the next larger amplitude tried is up to 0.47 dB of output power away. The stored design illuminates most among the amplitudes tried; amplitudes between them, or below the lowest one, can give more.
 
-D4 is tried at 1, 0.9, 0.8 times the amplitude its cap allows until an admissible design is found; the search ends earlier if no design at an amplitude converges or measures the target. The range between that amplitude and the next larger one tried is then halved 2 times, with at most 4 designs each. Of the admissible designs of all amplitudes tried the one that illuminates most is stored; it is not always that of the largest amplitude. The amplitudes are resolved to 0.025 of the full amplitude (0.22 to 0.27 dB of output power). A larger amplitude without a design means that no admissible design was found within the budget, not that none exists. Points below the full amplitude:
+Lower amplitudes of D4 are tried only if the full amplitude has no admissible design, so a design stored at the full amplitude need not be the one that illuminates most. D4 is tried at 1, 0.9, 0.8 times the amplitude its cap allows until an admissible design is found; the search ends earlier if no design at an amplitude converges or measures the target. The range between that amplitude and the next larger one tried is then halved 2 times, with at most 4 designs each. Of the admissible designs of all amplitudes tried the one that illuminates most is stored; it is not always that of the largest amplitude. The halving resolves the largest amplitude with an admissible design to 0.025 of the full amplitude (0.22 to 0.27 dB of output power); it does not resolve the amplitude that illuminates most. A larger amplitude without a design means that no admissible design was found within the budget, not that none exists. In the main Ku-band case a separate run found a brighter design at a lower amplitude for the target of 4.44 dB, whose stored design is at the full amplitude; the front takes the design made for 5.94 dB there. At 2 of the 14 points below, the stored amplitude is the lowest one tried, so that a still smaller one might illuminate more; at 1 of them the illumination was still rising towards smaller amplitudes. Points below the full amplitude:
 
-| case | design | target [dB] | amplitude factor | resolution |
-|---|---|---|---|---|
-| k8_vsat_p2_k4 | D4 | -9.56 | 0.9 | 0.025 |
-| k8_vsat_p2_k4 | D4 | -4.56 | 0.9 | 0.025 |
-| k8_vsat_p2_k4 | D4 | -0.56 | 0.95 | 0.025 |
-| k8_vsat_p2_k4 | D4 | 2.44 | 0.975 | 0.025 |
-| k8_vsat_p3_k4 | D4 | -4.54 | 0.95 | 0.025 |
-| k8_vsat_p3_k4 | D4 | 2.46 | 0.975 | 0.025 |
-| s8_fixed_p2_k4 | D4 | -6.29 | 0.95 | 0.025 |
-| s8_mid_p2_k4 | D4 | -24.13 | 0.95 | 0.025 |
-| s8_nadir_p2_k4 | D4 | -14.79 | 0.95 | 0.025 |
-| s8_nadir_p2_k4_obo3 | D4 | -16.51 | 0.95 | 0.025 |
-| s8_nadir_p2_k4_obo7 | D4 | -13.08 | 0.95 | 0.025 |
-| s8_nadir_p2_k7 | D4 | -12.13 | 0.925 | 0.025 |
-| limit sweep | D4 | -3.00 (limit 16 dB) | 0.95 | 0.025 |
-| limit sweep | D4 | -3.00 (limit 18 dB) | 0.95 | 0.025 |
+| case | design | target [dB] | amplitude factor | resolution of the largest admissible amplitude | next larger amplitude tried | distance to it [dB of output power] | admissible design there | lowest amplitude tried |
+|---|---|---|---|---|---|---|---|---|
+| k8_vsat_p2_k4 | D4 | -9.56 | 0.9 | 0.025 | 0.925 | 0.24 | none found | yes |
+| k8_vsat_p2_k4 | D4 | -4.56 | 0.9 | 0.025 | 0.95 | 0.47 | yes, illuminates less | yes |
+| k8_vsat_p2_k4 | D4 | -0.56 | 0.95 | 0.025 | 0.975 | 0.23 | yes, illuminates less | no |
+| k8_vsat_p2_k4 | D4 | 2.44 | 0.975 | 0.025 | 1 | 0.22 | none found | no |
+| k8_vsat_p3_k4 | D4 | -4.54 | 0.95 | 0.025 | 0.975 | 0.23 | none found | no |
+| k8_vsat_p3_k4 | D4 | 2.46 | 0.975 | 0.025 | 1 | 0.22 | none found | no |
+| s8_fixed_p2_k4 | D4 | -6.29 | 0.95 | 0.025 | 0.975 | 0.23 | none found | no |
+| s8_mid_p2_k4 | D4 | -24.13 | 0.95 | 0.025 | 0.975 | 0.23 | none found | no |
+| s8_nadir_p2_k4 | D4 | -14.79 | 0.95 | 0.025 | 0.975 | 0.23 | yes, illuminates less | no |
+| s8_nadir_p2_k4_obo3 | D4 | -16.51 | 0.95 | 0.025 | 0.975 | 0.23 | yes, illuminates less | no |
+| s8_nadir_p2_k4_obo7 | D4 | -13.08 | 0.95 | 0.025 | 0.975 | 0.23 | yes, illuminates less | no |
+| s8_nadir_p2_k7 | D4 | -12.13 | 0.925 | 0.025 | 0.95 | 0.23 | none found | no |
+| limit sweep | D4 | -3.00 (limit 16 dB) | 0.95 | 0.025 | 0.975 | 0.23 | yes, illuminates less | no |
+| limit sweep | D4 | -3.00 (limit 18 dB) | 0.95 | 0.025 | 0.975 | 0.23 | yes, illuminates less | no |
 
 A D4 design is admissible on the values measured over all its blocks together. In the points below the block solver missed its own symbol-rate aim or limit in some block, which are settings of the calibration and no requirements. The values of each block measured alone are given for information; a single block can miss the target or the rule:
 
@@ -326,7 +344,7 @@ A D4 design is admissible on the values measured over all its blocks together. I
 | s8_nadir_p2_k4_obo7 | D4 | 8.32 | 1 | 0.04, 0.01, 0.00 | 17.2, 15.8, 17.7 |
 | s8_nadir_p2_k7 | D4 | -12.13 | 0.925 | -0.06, 0.00, 0.00 | 16.1, 16.8, 18.4 |
 
-The D2 design of the same point meets every requirement of D3 and is a candidate of it. It was the one with the largest illumination, and D3 is therefore the same design as D2, at the targets below. D2 and D3 are compared in symbol-rate illumination. The illumination of the reported pulse-shaped block is another quantity on other symbols: there D3 can read about 0.01 dB below D2, which is scatter.
+The D2 design of the same point meets every requirement of D3 and is a candidate of it. It was the one with the largest illumination, and D3 is therefore the same design as D2, at the targets below. D2 and D3 are compared in symbol-rate illumination. The illumination of the reported pulse-shaped block is another quantity on other symbols, and there D3 can read below D2. It does so at 8 of 178 pairs of D2 and D3 designs made for the same target (all cases and the limit sweep, each DC cap counted separately), by up to 0.08 dB (`s8_nadir_p2_k4`, D3@dc0.45, target -5.79 dB); without a DC cap at 1 pair, by up to 0.01 dB. D2 and D3 are read on the same symbols, so part of the scatter of one block is common to both; the scatter of their difference is not in the stored data. For the order of magnitude: in separate runs the value of a fixed D3 design alone had a standard deviation of 0.04 to 0.05 dB over 40 blocks of the reported length (lowest target of each of the two main cases).
 
 | case | design | target [dB] |
 |---|---|---|
@@ -452,7 +470,11 @@ Targets without a stored design, by reason. Except for the two reasons about an 
 
 Illumination `G_s` is relative to one coherent beam with every element at saturation (0 dB = `N² P_sat`). Each point is a design that meets its SINDR target as measured after pulse shaping on the calibration measurement; the symbol-rate curves show it at the rate of its own symbol-rate SINDR. `D1` is the upper bound with every element allowed its saturation power; `D1c` is the same bound at the largest output power the drive limits allow to any of the designs (that of a constant envelope); `D1g` is the same at the largest output power of a Gaussian signal at its drive cap, and bounds `D2` and `D3` only. At a given rate, the distance of a design from its bound is the most any further optimisation of that kind could gain there, as long as the error-vector magnitude rule, which no bound knows, does not bind. Bounds are the dual values where these are above the primal ones.
 
-A design made for a SINDR target serves every lower target too, and where a rule on the signal quality binds it can illuminate more than the design made for the lower target. The fronts of `D2`, `D2c`, `D3` and `D4` (with or without a DC cap) therefore take, at each target, the admissible stored design that illuminates most among those made for this target and for all higher ones. For `D2c` the designs of `D2` count as well, if they also meet the leakage ratio and the mask on their reported block: the signal of `D2c` without clipping is a design of that kind, which its own search reaches only on a grid of margins. A point is drawn at the rate of the design made for the target, or at that of the design taken if that is lower. Because a design serves every lower rate, each of these fronts starts at the rate asked for at the lowest target of the case, with the admissible design that illuminates most; the lowest common rate of two such fronts is that rate. The differences between designs and the figures use the fronts read in this way. The tables of each case further down list every design as it was computed for its own target.
+A design made for a SINDR target serves every lower target too, and where a rule on the signal quality binds it can illuminate more than the design made for the lower target. The fronts of `D2`, `D2c`, `D3` and `D4` (with or without a DC cap) therefore take, at each target, the admissible stored design that illuminates most among those made for this target and for all higher ones. For `D2c` the designs of `D2` count as well, if they also meet the leakage ratio and the mask on their reported block: the signal of `D2c` without clipping is a design of that kind, which its own search reaches only on a grid of margins. A point is drawn at the rate of the design made for the target, or at that of the design taken if that is lower. Because a design serves every lower rate, each of these fronts starts at the rate asked for at the lowest target of the case, with the admissible design that illuminates most, unless a stored point lies less than 0.005 bit/s/Hz above this rate or below it, where the front then starts. The lowest common rate of two such fronts is therefore the rate asked for at the lowest target up to such an offset. The differences between designs and the figures use the fronts read in this way. The tables of each case further down list every design as it was computed for its own target.
+
+The design is chosen by its illumination after pulse shaping where that is measured. The symbol-rate values and the values per unit DC power are those of the same design and can therefore be lower than those of the design made for the target. At symbol rate this happens at 2 targets, by at most 0.049 dB (`s8_fixed_p2_k4`, D3@dc0.45, target -6.29 dB). Per unit DC power (after pulse shaping; `D2c`, `D3` and `D4` without a DC cap) this happens at 15 targets, by at most 0.095 dB (`k8_vsat_p3_k4`, D2c, target -4.54 dB).
+
+After pulse shaping the front of `D2c` can still read below that of `D2`. At the same target it does so at 4.92 dB in `s8_nadir_p2_k4_obo7` (D2c, by 0.150 dB); 1.49 dB in `s8_nadir_p2_k4_obo3` (D2c, by 0.137 dB); 3.21 dB in `s8_nadir_p2_k4` (D2c, by 0.129 dB); 12.71 dB in `s8_fixed_p2_k4` (D2c, by 0.115 dB); 11.71 dB in `s8_fixed_p2_k4` (D2c, by 0.016 dB): the design that the front of `D2` shows there does not count for `D2c`, because its reported block reads short of the leakage ratio or the mask or it misses its target or a rule as measured. Between the targets it can do so because a point of `D2c` can sit at a lower rate than the point of `D2` for the same target, and the fronts are straight lines between their points. At equal rate the largest difference is 0.083 dB (`s8_nadir_p2_k4_obo7`, D2c, at 2.04 bit/s/Hz); over the fronts without such a target it is 0.082 dB (`s8_nadir_p2_k4`, D2c@dc0.60, at 0.83 bit/s/Hz).
 
 Targets at which a front takes another design than the one made for the target:
 
@@ -600,7 +622,7 @@ Signals under the emission rules of the case, the leakage ratio (at least 24 dB)
 
 ![fronts](fig_fronts.png)
 
-The same designs after pulse shaping (achieved rate and in-band illumination). A hollow marker is a point that misses its SINDR target or the error-vector magnitude rule of its case, or whose reported block reads short of the leakage ratio or the emission mask, by however little; the table of readings gives each shortfall and what removing it would cost. SINDR and error-vector magnitude are judged on the calibration measurement where the record has one, and otherwise on the reported block, for the error-vector magnitude then with a tolerance of 0.3 dB of error power. The drawn position is always that of the reported block. `D2c` exists at this level only: the linear design is clipped and filtered before the amplifiers, and its own waveform is checked against every rule of the case.
+The same designs after pulse shaping (achieved rate and in-band illumination). A hollow marker is a point that misses its SINDR target or the error-vector magnitude rule of its case, or whose reported block reads short of the leakage ratio or the emission mask, by however little; the table of readings gives each shortfall and what removing it would cost. SINDR and error-vector magnitude are judged on the calibration measurement where the record has one, and otherwise on the reported block, for the error-vector magnitude then with a tolerance of 0.3 dB of error power. After pulse shaping, the illumination drawn is that of the reported block of the design the front takes at the target; the rate drawn is that of the reported block of the design made for the target, or of the design taken if that is lower. Panels at symbol rate draw the symbol-rate values of the same designs, with filled markers only. Where the front takes another design (see the list of such targets), the marker judges the design taken, not the one made for the target. A front that starts at the rate asked for at the lowest target without a stored point there starts without a marker. `D2c` exists at this level only: the linear design is clipped and filtered before the amplifiers, and its own waveform is checked against every rule of the case.
 
 ![fronts shaped](fig_fronts_shaped.png)
 
@@ -616,7 +638,7 @@ DC load capped on amplifiers of fixed size, symbol-rate model (class-B law, mean
 
 ![dc](fig_dc.png)
 
-Resolution: the calibration of D2, D3 and D4 ends with a measured SINDR at most 0.1 dB above the target and, where the rule binds, an error-vector magnitude at most 3 % (0.26 dB of error power) below it, unless its budget of designs ends first or the SINDR aim no longer acts on the design. Along the stored fronts this is worth up to 0.39 dB of illumination for the SINDR window and 0.12 dB of illumination for the window of the error-vector magnitude. Differences of this size between D2, D3 and D4, or between a design with and without a DC cap, are not resolved. Where D4 is below its full amplitude, the next larger amplitude tried is up to 0.23 dB of output power away; D4 is resolved to that step only.
+Resolution: the calibration of D2, D3 and D4 ends with a measured SINDR at most 0.1 dB above the target and, where the rule binds, an error-vector magnitude at most 3 % (0.26 dB of error power) below it. A stored design can lie further off for three reasons: the setting does not act on it (the SINDR aim on a design that exceeds it, the limit on a design whose own error-vector magnitude stays below the limit), the number of designs allowed ended the search first, or a design inside the window was found but the stored one illuminates more. Along the stored fronts this is worth up to 0.39 dB of illumination for the SINDR window and 0.12 dB of illumination for the window of the error-vector magnitude. Differences of this size between D2, D3 and D4, or between a design with and without a DC cap, are not resolved. Where D4 is below its full amplitude, the next larger amplitude tried is up to 0.23 dB of output power away. The stored design illuminates most among the amplitudes tried; amplitudes between them, or below the lowest one, can give more.
 
 ### Which rule binds
 
@@ -757,7 +779,9 @@ Largest gain in illumination of sharing time between two operating points of the
 
 ### Differences in illumination at equal minimum rate
 
-Linear interpolation of each front in (rate, dB). `low`, `middle` and `end` are at the lowest rate, the middle and the end of the common range. The end is the last rate at which both designs have a stored point at or before it; it follows from the sampled targets, not from what the designs can reach at best, so `end` values of different cases are not comparable. `largest` and `smallest` are taken over the whole common range (2001 rates and all stored rates), with the rate where they occur; a statement that two fronts lie within some distance refers to these. Between the samples a front that bends down lies above its chord. The last column is the difference at the last stored point of the shorter front, which can lie beyond the common range and is not part of `largest` and `smallest`. The longer front is on a chord there: `at least` and `at most` hold if it bends down between its two points.
+Linear interpolation of each front in (rate, dB). Every row has its own common range, that of its two designs at its level. It starts at the lowest common rate, the larger of the first rates of the two fronts (`from rate`). It ends at the last stored point of the longer front that does not lie beyond the last stored point of the shorter one (`to rate`); at the highest target for which both designs have a point, the smaller of their two rates counts as such a point too, and the larger of these rates is taken. `low`, `middle` and `end` are the values at the start, at the mean of start and end, and at the end of this range. The end, and with it the middle, depends on the pair: `middle` and `end` values of different rows are in general at different rates and need not add up. The end follows from the sampled targets, not from what the designs can reach at best, so `end` values of different cases are not comparable. `largest` and `smallest` are taken over the whole common range (2001 rates and all stored rates), with the rate where they occur; a statement that two fronts lie within some distance refers to these. Between the samples a front that bends down lies above its chord. The last column is the difference at the last stored point of the shorter front, which can lie beyond the common range and is not part of `largest` and `smallest`. The longer front is on a chord there: `at least` and `at most` hold if it bends down between its two points.
+
+The first rates of the rows of one case differ by at most 0.012 bit/s/Hz, so the `low` values of one case and level can be compared with each other.
 
 Level: `symbol rate` rows compare the design values at the designs' own symbol-rate rates, which differ from the target where a design was calibrated; `shaped` rows use the achieved rate and the in-band illumination after pulse shaping. Rows `at DC x` compare designs whose DC load is capped at `x` on amplifiers of fixed size (at symbol rate for D2, D3 and D4, on the measured signal for D2c).
 
@@ -767,7 +791,7 @@ The bounds D1c and D1g do not know the error-vector magnitude rule. That rule bi
 
 The rows with D4 compare designs under the same rule for different quantities. The error-vector magnitude of D4 also counts interference between the users, because D4 has no streams to fit; that of D2, D3 and D2c does not.
 
-Resolution: the calibration of D2, D3 and D4 ends with a measured SINDR at most 0.1 dB above the target and, where the rule binds, an error-vector magnitude at most 3 % (0.26 dB of error power) below it, unless its budget of designs ends first or the SINDR aim no longer acts on the design. Along the stored fronts this is worth up to 0.56 dB of illumination for the window of the error-vector magnitude. At equal rate the position inside the SINDR window moves a point along its own front and not off it. In the `shaped` rows the rate is that of the reported block, whose SINDR differs from the calibration measurement by up to 0.40 dB. Differences of this size between D2, D3 and D4, or between a design with and without a DC cap, are not resolved. Where D4 is below its full amplitude, the next larger amplitude tried is up to 0.24 dB of output power away; D4 is resolved to that step only. D2 and D2c come from different searches on blocks of different length. D2c without clipping is a design of the kind of D2, and the two differed by about 0.05 to 0.2 dB in illumination at five operating points checked separately: a difference of this size to D2 is no gain or loss of clipping.
+Resolution: the calibration of D2, D3 and D4 ends with a measured SINDR at most 0.1 dB above the target and, where the rule binds, an error-vector magnitude at most 3 % (0.26 dB of error power) below it. A stored design can lie further off for three reasons: the setting does not act on it (the SINDR aim on a design that exceeds it, the limit on a design whose own error-vector magnitude stays below the limit), the number of designs allowed ended the search first, or a design inside the window was found but the stored one illuminates more. Along the stored fronts of all cases this is worth up to 0.56 dB of illumination for the window of the error-vector magnitude. At equal rate the position inside the SINDR window moves a point along its own front and not off it. In the `shaped` rows the rate is that of the reported block, whose SINDR differs from the calibration measurement by up to 0.40 dB. Differences of this size between D2, D3 and D4, or between a design with and without a DC cap, are not resolved. Where D4 is below its full amplitude, the next larger amplitude tried is up to 0.47 dB of output power away. The stored design illuminates most among the amplitudes tried; amplitudes between them, or below the lowest one, can give more. D2 and D2c come from different searches on blocks of different length. D2c without clipping is a design of the kind of D2; how far the two searches are apart at the same target is stated in the section on search health. A difference to D2 at a target where D2c does not clip is no gain or loss of clipping.
 
 | case | difference | level | from rate | to rate | low [dB] | middle [dB] | end [dB] | largest [dB] | smallest [dB] | last point [dB] |
 |---|---|---|---|---|---|---|---|---|---|---|
@@ -1043,7 +1067,7 @@ The bounds D1c and D1g do not know the error-vector magnitude rule. That rule bi
 
 ### Sensitivity to the saturation power
 
-The saturation power is not sourced: it follows from the assumption that the 3GPP EIRP is radiated at a reference back-off below saturation. The main case is repeated with other reference back-offs. Only the saturation power changes, and with it the signal-to-noise ratio of the users; the drive limits do not. The permitted back-off is what the emission rules ask of a Gaussian signal (design value). Differences in illumination are at equal minimum rate, at the lowest common rate and in the middle of the common range.
+The saturation power is not sourced: it follows from the assumption that the 3GPP EIRP is radiated at a reference back-off below saturation. The main case is repeated with other reference back-offs. Only the saturation power changes, and with it the signal-to-noise ratio of the users; the drive limits do not. The permitted back-off is what the emission rules ask of a Gaussian signal (design value). Differences in illumination are at equal minimum rate, at the lowest common rate and in the middle of the common range of the pair in the case, as defined with the table of differences; these rates differ between the cases and between the pairs.
 
 | case | reference back-off [dB] | saturation power [W] | full-beam SNR [dB] | permitted back-off, Gaussian [dB] | reference EIRP out of reach by [dB] | D3 - D2, low [dB] | middle [dB] | D4 - D3, shaped, low [dB] | middle [dB] | D4 - D2c, shaped, low [dB] | middle [dB] |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -1053,7 +1077,7 @@ The saturation power is not sourced: it follows from the assumption that the 3GP
 
 - `s8_nadir_p2_k4_obo3`: Internally inconsistent by 0.13 dB: the 3GPP EIRP is assumed at 3.00 dB output back-off, while the emission rules (ACLR >= 24 dB, mask (3 dB)) ask a Gaussian signal for 3.13 dB.
 
-Resolution: the calibration of D2, D3 and D4 ends with a measured SINDR at most 0.1 dB above the target and, where the rule binds, an error-vector magnitude at most 3 % (0.26 dB of error power) below it, unless its budget of designs ends first or the SINDR aim no longer acts on the design. Along the stored fronts this is worth up to 0.12 dB of illumination for the window of the error-vector magnitude. At equal rate the position inside the SINDR window moves a point along its own front and not off it. In the `shaped` rows the rate is that of the reported block, whose SINDR differs from the calibration measurement by up to 0.07 dB. Differences of this size between D2, D3 and D4, or between a design with and without a DC cap, are not resolved. Where D4 is below its full amplitude, the next larger amplitude tried is up to 0.23 dB of output power away; D4 is resolved to that step only.
+Resolution: the calibration of D2, D3 and D4 ends with a measured SINDR at most 0.1 dB above the target and, where the rule binds, an error-vector magnitude at most 3 % (0.26 dB of error power) below it. A stored design can lie further off for three reasons: the setting does not act on it (the SINDR aim on a design that exceeds it, the limit on a design whose own error-vector magnitude stays below the limit), the number of designs allowed ended the search first, or a design inside the window was found but the stored one illuminates more. Along the stored fronts this is worth up to 0.12 dB of illumination for the window of the error-vector magnitude. At equal rate the position inside the SINDR window moves a point along its own front and not off it. In the `shaped` rows the rate is that of the reported block, whose SINDR differs from the calibration measurement by up to 0.07 dB. Differences of this size between D2, D3 and D4, or between a design with and without a DC cap, are not resolved. Where D4 is below its full amplitude, the next larger amplitude tried is up to 0.23 dB of output power away. The stored design illuminates most among the amplitudes tried; amplitudes between them, or below the lowest one, can give more.
 
 In-band illumination after pulse shaping at a minimum rate of 0.98 bit/s/Hz, the middle of the range that all these fronts cover. Before the stroke relative to one coherent beam at the saturation power of the case itself, after it relative to that of the main case, which compares the cases in watts:
 
@@ -1065,7 +1089,9 @@ In-band illumination after pulse shaping at a minimum rate of 0.98 bit/s/Hz, the
 
 ### Seeds and block sizes
 
-Every value after pulse shaping comes from one fixed seed (20261222); the designs are measured on blocks of different length. Ku band: D2c is searched on one block of symbols, accepted on a second block and reported from that second block, which therefore takes part in the choice; 31 of 31 points passed on it. Emission limit: D2c is searched on one block of symbols, accepted on a second block and reported from that second block, which therefore takes part in the choice; 67 of 67 points passed on it. No emission limit: D2c is searched on one block of symbols, accepted on a second block and reported from that second block, which therefore takes part in the choice; 20 of 20 points passed on it. Reference back-off 3 dB: D2c is searched on one block of symbols, accepted on a second block and reported from that second block, which therefore takes part in the choice; 11 of 11 points passed on it. Reference back-off 7 dB: D2c is searched on one block of symbols, accepted on a second block and reported from that second block, which therefore takes part in the choice; 11 of 11 points passed on it. D2 and D3 are calibrated on another block of 8 times the length of the reported one, D4 on its designed blocks. The seed-to-seed spread of the other designs was not measured.
+Every value after pulse shaping comes from one fixed seed (20261222); the designs are measured on blocks of different length. Ku band: D2c is searched on one block of symbols, accepted on a second block and reported from that second block, which therefore takes part in the choice; 31 of 31 points passed on it. Emission limit: D2c is searched on one block of symbols, accepted on a second block and reported from that second block, which therefore takes part in the choice; 67 of 67 points passed on it. No emission limit: D2c is searched on one block of symbols, accepted on a second block and reported from that second block, which therefore takes part in the choice; 20 of 20 points passed on it. Reference back-off 3 dB: D2c is searched on one block of symbols, accepted on a second block and reported from that second block, which therefore takes part in the choice; 11 of 11 points passed on it. Reference back-off 7 dB: D2c is searched on one block of symbols, accepted on a second block and reported from that second block, which therefore takes part in the choice; 11 of 11 points passed on it. D2 and D3 are calibrated on another block of 8 times the length of the reported one, D4 on its designed blocks. 
+
+The spread over seeds was measured in separate runs at low targets of the two main cases only and with few seeds. D4 was designed again with further seeds. Its in-band illumination after pulse shaping ranges over 0.22 dB at the designs that the fronts take at their low end (made for -5.79 dB in the S band and 2.44 dB in the Ku band; four seeds) and over 0.34 dB (S band) and 0.39 dB (Ku band) at the lowest targets themselves (three seeds). The seeds keep their order from target to target, so the seed acts mostly as a common offset of a D4 front; the stored seed gave the lowest values of those run. The design of D3 hardly moves with the seed (0.02 dB at symbol rate); its value after pulse shaping moves with the one reported block (standard deviation 0.04 to 0.05 dB over 40 blocks, the stored block on the low side). With D3 and D4 both designed again, D4 - D3 after pulse shaping at the lowest common rate is at least +0.53 / +0.54 / +0.65 dB in the S band and +0.40 / +0.42 / +0.53 dB in the Ku band for three seeds: its sign and rough size hold, its second decimal does not. The stored values are kept, because replacing the seed afterwards would be a selection. For higher targets, the other cases and the other designs no spread over seeds is available.
 
 | case | D2, D3 [symbols] | D4 [blocks × symbols] | D2c [blocks × symbols] |
 |---|---|---|---|
@@ -1086,11 +1112,11 @@ Every value after pulse shaping comes from one fixed seed (20261222); the design
 
 ## Second case: Ku band
 
-Ku-band 8x8 (EIRP density of TR 38.863, LEO-600), 60 cm dish (TR 38.863): carrier 11 GHz, channel 100 MHz (occupied 98.28 MHz, symbol rate 78.624 MHz), EIRP 27.0 dBW, saturation power 0.123 W per element at a reference back-off of 5 dB, noise temperature 376 K, full-beam SNR per symbol 20.7 dB. Rules: ACLR >= 16 dB, mask (3 dB). The 8 × 8 array stands in for the 3GPP satellite and is not that satellite. They are counted apart from the S-band cases wherever this report counts points per group; the consistency checks and the columns `all` run over every case.
+Ku-band 8x8 (EIRP density of TR 38.863, LEO-600), 60 cm dish (TR 38.863): carrier 11 GHz, channel 100 MHz (occupied 98.28 MHz, symbol rate 78.624 MHz), EIRP 27.0 dBW, saturation power 0.123 W per element at a reference back-off of 5 dB, noise temperature 376 K, full-beam SNR per symbol 20.7 dB. Rules: ACLR >= 16 dB, mask (3 dB), error-vector magnitude at most 17.5 %. The 8 × 8 array stands in for the 3GPP satellite and is not that satellite. They are counted apart from the S-band cases wherever this report counts points per group; the consistency checks and the columns `all` run over every case.
 
 SINDR targets of `k8_vsat_p2_k4`: 24, 19, 15, 12, 10, 8.5, 7, 6, 5, 4.2, 3.5, 3 dB below the largest common SINDR of the bound D1c (14.44 dB).
 
-Fronts at symbol rate (top) and after pulse shaping (bottom). A hollow marker is a point that misses its SINDR target or the error-vector magnitude rule of its case, or whose reported block reads short of the leakage ratio or the emission mask, by however little; the table of readings gives each shortfall and what removing it would cost. SINDR and error-vector magnitude are judged on the calibration measurement where the record has one, and otherwise on the reported block, for the error-vector magnitude then with a tolerance of 0.3 dB of error power. The drawn position is always that of the reported block.
+Fronts at symbol rate (top) and after pulse shaping (bottom). A hollow marker is a point that misses its SINDR target or the error-vector magnitude rule of its case, or whose reported block reads short of the leakage ratio or the emission mask, by however little; the table of readings gives each shortfall and what removing it would cost. SINDR and error-vector magnitude are judged on the calibration measurement where the record has one, and otherwise on the reported block, for the error-vector magnitude then with a tolerance of 0.3 dB of error power. After pulse shaping, the illumination drawn is that of the reported block of the design the front takes at the target; the rate drawn is that of the reported block of the design made for the target, or of the design taken if that is lower. Panels at symbol rate draw the symbol-rate values of the same designs, with filled markers only. Where the front takes another design (see the list of such targets), the marker judges the design taken, not the one made for the target. A front that starts at the rate asked for at the lowest target without a stored point there starts without a marker.
 
 ![ku](fig_ku.png)
 
@@ -1098,15 +1124,17 @@ DC load capped on amplifiers of fixed size, symbol-rate model (class-B law, mean
 
 ![dc](fig_ku_dc.png)
 
-Resolution: the calibration of D2, D3 and D4 ends with a measured SINDR at most 0.1 dB above the target and, where the rule binds, an error-vector magnitude at most 3 % (0.26 dB of error power) below it, unless its budget of designs ends first or the SINDR aim no longer acts on the design. Along the stored fronts this is worth up to 0.24 dB of illumination for the SINDR window and 0.56 dB of illumination for the window of the error-vector magnitude. Differences of this size between D2, D3 and D4, or between a design with and without a DC cap, are not resolved. Where D4 is below its full amplitude, the next larger amplitude tried is up to 0.24 dB of output power away; D4 is resolved to that step only.
+Resolution: the calibration of D2, D3 and D4 ends with a measured SINDR at most 0.1 dB above the target and, where the rule binds, an error-vector magnitude at most 3 % (0.26 dB of error power) below it. A stored design can lie further off for three reasons: the setting does not act on it (the SINDR aim on a design that exceeds it, the limit on a design whose own error-vector magnitude stays below the limit), the number of designs allowed ended the search first, or a design inside the window was found but the stored one illuminates more. Along the stored fronts this is worth up to 0.24 dB of illumination for the SINDR window and 0.56 dB of illumination for the window of the error-vector magnitude. Differences of this size between D2, D3 and D4, or between a design with and without a DC cap, are not resolved. Where D4 is below its full amplitude, the next larger amplitude tried is up to 0.47 dB of output power away. The stored design illuminates most among the amplitudes tried; amplitudes between them, or below the lowest one, can give more.
 
 ## Tables of every case
+
+Entries with a dash at which the search did make designs: D2 in `s8_mid_p2_k4`, target -2.73 dB (no design of D1g, certified; best measured SINDR -3.74 dB); D3 in `s8_mid_p2_k4`, target -2.73 dB (no design of D1g, certified; best measured SINDR -3.74 dB); D2 in `s8_mid_p2_k4`, target -2.33 dB (no design of D1g, certified; best measured SINDR -3.34 dB); D3 in `s8_mid_p2_k4`, target -2.33 dB (no design of D1g, certified; best measured SINDR -3.34 dB); D2 in `s8_nadir_p2_k4_obo3`, target 5.29 dB (no design of D1g, certified; best measured SINDR 4.34 dB); D3 in `s8_nadir_p2_k4_obo3`, target 5.29 dB (no design of D1g, certified; best measured SINDR 4.33 dB); D2 in `s8_nadir_p2_k7`, target 4.67 dB (no design of D1g, certified; best measured SINDR 3.72 dB); D3 in `s8_nadir_p2_k7`, target 4.67 dB (no design of D1g, certified; best measured SINDR 3.70 dB); D2 in `s8_nadir_soft_k4`, target 7.78 dB (no design of D1g, certified; best measured SINDR 6.87 dB); D3 in `s8_nadir_soft_k4`, target 7.78 dB (no design of D1g, certified; best measured SINDR 6.86 dB). None of these designs is admissible. The dash says that the target is out of reach of the signal family by its bound, not that the search failed.
 
 ### k8_vsat_p2_k4: Ku band, 100 MHz, 8 × 8, nadir cell, terminals: 60 cm dish (TR 38.863), Rapp s = 2, K = 4, leakage limit 16 dB
 
 Ku-band 8x8 (EIRP density of TR 38.863, LEO-600), 60 cm dish (TR 38.863), elevation 85 degrees, K = 4, full-beam SNR 20.7 dB. Limits: ACLR >= 16 dB, mask (3 dB) (Gaussian drive at most 9.81 dB, constant envelope at 0.03 dB output back-off, symbol-rate design value). Largest common SINDR without sensing [dB]: D0 14.51, D1 14.46, D1c 14.44, D1g 14.06, D2 10.27, D3 10.40, D4 11.55.
 
-Symbol-rate model (the one the designs are made with); G_s in dB. The bounds are at the target; D2, D3 and D4 are at the SINDR aim of their calibration, which can lie below the target (D2, D3) or above it (D4):
+Symbol-rate model (the one the designs are made with); G_s in dB. The bounds are at the target; D2, D3 and D4 are at the SINDR aim of their calibration, which can lie below the target (D2, D3) or above it (D4). D2 is not at its aim everywhere: at 5 of 10 points its own symbol-rate SINDR lies more than 0.1 dB above it, by up to 10.2 dB, because only its back-off and its margin lower the error-vector magnitude. Its own SINDR decides the rate at which the symbol-rate fronts draw it, so such a D2 is not to be compared with the bounds of the same row:
 
 | target [dB] | D0 | D1 | D1c | D1g | D2 | D3 | D4 | D2 drive [dB] | D3 drive [dB] | D2 DC | D3 DC | D4 DC |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -1282,7 +1310,7 @@ Calibration measurement of D2, D3 and D4 after pulse shaping, which decides whet
 
 Ku-band 8x8 (EIRP density of TR 38.863, LEO-600), 60 cm dish (TR 38.863), elevation 85 degrees, K = 4, full-beam SNR 20.7 dB. Limits: ACLR >= 16 dB, mask (3 dB) (Gaussian drive at most 8.82 dB, constant envelope at 0.00 dB output back-off, symbol-rate design value). Largest common SINDR without sensing [dB]: D0 14.51, D1 14.46, D1c 14.46, D1g 14.09, D2 10.45, D3 10.56, D4 11.57.
 
-Symbol-rate model (the one the designs are made with); G_s in dB. The bounds are at the target; D2, D3 and D4 are at the SINDR aim of their calibration, which can lie below the target (D2, D3) or above it (D4):
+Symbol-rate model (the one the designs are made with); G_s in dB. The bounds are at the target; D2, D3 and D4 are at the SINDR aim of their calibration, which can lie below the target (D2, D3) or above it (D4). D2 is not at its aim everywhere: at 2 of 5 points its own symbol-rate SINDR lies more than 0.1 dB above it, by up to 5.6 dB, because only its back-off and its margin lower the error-vector magnitude. Its own SINDR decides the rate at which the symbol-rate fronts draw it, so such a D2 is not to be compared with the bounds of the same row:
 
 | target [dB] | D0 | D1 | D1c | D1g | D2 | D3 | D4 | D2 drive [dB] | D3 drive [dB] | D2 DC | D3 DC | D4 DC |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -1351,7 +1379,7 @@ Operating points chosen for D2c:
 
 S-band 16x16 (TR 38.821 Set-1), handheld, no margins, elevation 85 degrees, K = 4, full-beam SNR 22.9 dB. Limits: ACLR >= 24 dB, mask (3 dB) (Gaussian drive at most -0.91 dB, constant envelope at 0.89 dB output back-off, symbol-rate design value). Largest common SINDR without sensing [dB]: D0 16.77, D1 16.73, D1c 15.84, D1g 13.61, D2 11.97, D3 12.04, D4 12.76.
 
-Symbol-rate model (the one the designs are made with); G_s in dB. The bounds are at the target; D2, D3 and D4 are at the SINDR aim of their calibration, which can lie below the target (D2, D3) or above it (D4):
+Symbol-rate model (the one the designs are made with); G_s in dB. The bounds are at the target; D2, D3 and D4 are at the SINDR aim of their calibration, which can lie below the target (D2, D3) or above it (D4). D2 is not at its aim everywhere: at 2 of 3 points its own symbol-rate SINDR lies more than 0.1 dB above it, by up to 0.7 dB, because only its back-off and its margin lower the error-vector magnitude. Its own SINDR decides the rate at which the symbol-rate fronts draw it, so such a D2 is not to be compared with the bounds of the same row:
 
 | target [dB] | D0 | D1 | D1c | D1g | D2 | D3 | D4 | D2 drive [dB] | D3 drive [dB] | D2 DC | D3 DC | D4 DC |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -1395,7 +1423,7 @@ Sensing streams (share of the transmit power in %), illumination with and withou
 
 S-band 8x8 (TR 38.821 Set-2), fixed terminal, 10 dBi (assumption), elevation 85 degrees, K = 4, full-beam SNR 26.5 dB. Limits: ACLR >= 24 dB, mask (3 dB) (Gaussian drive at most -0.91 dB, constant envelope at 0.89 dB output back-off, symbol-rate design value). Largest common SINDR without sensing [dB]: D0 20.27, D1 20.22, D1c 19.33, D1g 17.09, D2 14.42, D3 14.57, D4 15.72.
 
-Symbol-rate model (the one the designs are made with); G_s in dB. The bounds are at the target; D2, D3 and D4 are at the SINDR aim of their calibration, which can lie below the target (D2, D3) or above it (D4):
+Symbol-rate model (the one the designs are made with); G_s in dB. The bounds are at the target; D2, D3 and D4 are at the SINDR aim of their calibration, which can lie below the target (D2, D3) or above it (D4). D2 is not at its aim everywhere: at 5 of 10 points its own symbol-rate SINDR lies more than 0.1 dB above it, by up to 5.9 dB, because only its back-off and its margin lower the error-vector magnitude. Its own SINDR decides the rate at which the symbol-rate fronts draw it, so such a D2 is not to be compared with the bounds of the same row:
 
 | target [dB] | D0 | D1 | D1c | D1g | D2 | D3 | D4 | D2 drive [dB] | D3 drive [dB] | D2 DC | D3 DC | D4 DC |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -1674,7 +1702,7 @@ Operating points chosen for D2c:
 
 S-band 8x8 (TR 38.821 Set-2), handheld, 3GPP margins, elevation 50 degrees, K = 4, full-beam SNR 8.2 dB. Limits: ACLR >= 24 dB, mask (3 dB) (Gaussian drive at most -0.91 dB, constant envelope at 0.89 dB output back-off, symbol-rate design value). Largest common SINDR without sensing [dB]: D0 0.03, D1 0.02, D1c -0.87, D1g -3.08, D2 -3.30, D3 -3.29, D4 -2.13.
 
-Symbol-rate model (the one the designs are made with); G_s in dB. The bounds are at the target; D2, D3 and D4 are at the SINDR aim of their calibration, which can lie below the target (D2, D3) or above it (D4):
+Symbol-rate model (the one the designs are made with); G_s in dB. The bounds are at the target; D2, D3 and D4 are at the SINDR aim of their calibration, which can lie below the target (D2, D3) or above it (D4). D2 is not at its aim everywhere: at 6 of 10 points its own symbol-rate SINDR lies more than 0.1 dB above it, by up to 17.4 dB, because only its back-off and its margin lower the error-vector magnitude. Its own SINDR decides the rate at which the symbol-rate fronts draw it, so such a D2 is not to be compared with the bounds of the same row:
 
 | target [dB] | D0 | D1 | D1c | D1g | D2 | D3 | D4 | D2 drive [dB] | D3 drive [dB] | D2 DC | D3 DC | D4 DC |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -1688,8 +1716,8 @@ Symbol-rate model (the one the designs are made with); G_s in dB. The bounds are
 | -5.13 | -0.73 | -0.77 | -1.88 | -5.03 | -5.27 | -5.27 | -3.75 | -0.91 | -0.91 | 0.65 | 0.65 | 0.90 |
 | -4.13 | -0.98 | -1.02 | -2.21 | -5.79 | -6.15 | -6.14 | -4.30 | -0.91 | -0.91 | 0.65 | 0.65 | 0.90 |
 | -3.33 | -1.24 | -1.29 | -2.57 | -7.03 | -8.20 | -8.08 | -5.45 | -0.91 | -0.91 | 0.65 | 0.65 | 0.90 |
-| -2.73 | -1.49 | -1.54 | -2.91 | – | SINDR | SINDR | EVM | – | – | – | – | – |
-| -2.33 | -1.69 | -1.74 | -3.20 | – | SINDR | SINDR | SINDR | – | – | – | – | – |
+| -2.73 | -1.49 | -1.54 | -2.91 | – | – | – | EVM | – | – | – | – | – |
+| -2.33 | -1.69 | -1.74 | -3.20 | – | – | – | SINDR | – | – | – | – | – |
 
 After pulse shaping (D2, D3, D4: the same transmit signals; D2c: its own; `*`: the D2c point misses its target or an emission rule on the reporting block, see Search health):
 
@@ -1705,8 +1733,8 @@ After pulse shaping (D2, D3, D4: the same transmit signals; D2c: its own; `*`: t
 | -5.13 | -5.15 | -5.32 | 24.0 | 0.65 | -5.15 | -5.32 | 24.0 | 0.65 | – | – | – | – | -5.09 | -4.22 | 24.0 | 0.85 |
 | -4.13 | -4.15 | -6.22 | 24.0 | 0.65 | -4.15 | -6.21 | 24.0 | 0.65 | – | – | – | – | -4.09 | -4.77 | 24.0 | 0.85 |
 | -3.33 | -3.41 | -8.28 | 24.0 | 0.65 | -3.41 | -8.16 | 24.0 | 0.65 | – | – | – | – | -3.29 | -5.93 | 24.0 | 0.85 |
-| -2.73 | SINDR | – | – | – | SINDR | – | – | – | – | – | – | – | EVM | – | – | – |
-| -2.33 | SINDR | – | – | – | SINDR | – | – | – | – | – | – | – | SINDR | – | – | – |
+| -2.73 | – | – | – | – | – | – | – | – | – | – | – | – | EVM | – | – | – |
+| -2.33 | – | – | – | – | – | – | – | – | – | – | – | – | SINDR | – | – | – |
 
 Calibration measurement of D2, D3 and D4 after pulse shaping, which decides whether a point complies (error-vector magnitude at most 17.5 %), the number of designs made for it and the amplitude factor of D4. The values of D4 are measured over all its blocks together; the last columns give the worst value of a block measured alone, for information, which can miss the target or the rule:
 
@@ -1722,8 +1750,8 @@ Calibration measurement of D2, D3 and D4 after pulse shaping, which decides whet
 | -5.13 | -5.10 | 16.1 | 2 | -5.09 | 16.1 | 2 | -5.09 | 17.2 | 4 | 1 | -5.10 | 17.9 |
 | -4.13 | -4.10 | 14.4 | 2 | -4.09 | 14.5 | 2 | -4.09 | 17.2 | 4 | 1 | -4.09 | 17.8 |
 | -3.33 | -3.34 | 13.7 | 1 | -3.34 | 13.6 | 1 | -3.29 | 17.2 | 5 | 1 | -3.33 | 17.5 |
-| -2.73 | SINDR | – | 3 | SINDR | – | 3 | EVM | – | 5 | – | – | – |
-| -2.33 | SINDR | – | 3 | SINDR | – | 3 | SINDR | – | 5 | – | – | – |
+| -2.73 | – | – | 3 | – | – | 3 | EVM | – | 5 | – | – | – |
+| -2.33 | – | – | 3 | – | – | 3 | SINDR | – | 5 | – | – | – |
 
 Largest error-vector magnitude over the users (what the transmitter adds that is no linear function of its symbol streams, without receiver noise) and margin to the emission mask, after pulse shaping. The error-vector magnitude of D4 also counts interference between the users, because D4 has no streams to fit; that of D2, D3 and D2c does not. The error-vector magnitude is a rule of this case (at most 17.5 %). These are values of the reported block, for information; the calibration measurement above decides for D2, D3 and D4. Mask margins of these short blocks read low:
 
@@ -1763,7 +1791,7 @@ Sensing streams (share of the transmit power in %), illumination with and withou
 
 S-band 8x8 (TR 38.821 Set-2), handheld, no margins, elevation 85 degrees, K = 2, full-beam SNR 16.9 dB. Limits: ACLR >= 24 dB, mask (3 dB) (Gaussian drive at most -0.91 dB, constant envelope at 0.89 dB output back-off, symbol-rate design value). Largest common SINDR without sensing [dB]: D0 13.65, D1 13.45, D1c 12.57, D1g 10.36, D2 8.96, D3 9.01, D4 9.20.
 
-Symbol-rate model (the one the designs are made with); G_s in dB. The bounds are at the target; D2, D3 and D4 are at the SINDR aim of their calibration, which can lie below the target (D2, D3) or above it (D4):
+Symbol-rate model (the one the designs are made with); G_s in dB. The bounds are at the target; D2, D3 and D4 are at the SINDR aim of their calibration, which can lie below the target (D2, D3) or above it (D4). D2 is not at its aim everywhere: at 1 of 6 points its own symbol-rate SINDR lies more than 0.1 dB above it, by up to 2.6 dB, because only its back-off and its margin lower the error-vector magnitude. Its own SINDR decides the rate at which the symbol-rate fronts draw it, so such a D2 is not to be compared with the bounds of the same row:
 
 | target [dB] | D0 | D1 | D1c | D1g | D2 | D3 | D4 | D2 drive [dB] | D3 drive [dB] | D2 DC | D3 DC | D4 DC |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -1822,7 +1850,7 @@ Sensing streams (share of the transmit power in %), illumination with and withou
 
 S-band 8x8 (TR 38.821 Set-2), handheld, no margins, elevation 85 degrees, K = 4, full-beam SNR 16.5 dB. Limits: ACLR >= 24 dB, mask (3 dB) (Gaussian drive at most -0.91 dB, constant envelope at 0.89 dB output back-off, symbol-rate design value). Largest common SINDR without sensing [dB]: D0 10.28, D1 10.24, D1c 9.35, D1g 7.13, D2 6.58, D3 6.60, D4 7.21.
 
-Symbol-rate model (the one the designs are made with); G_s in dB. The bounds are at the target; D2, D3 and D4 are at the SINDR aim of their calibration, which can lie below the target (D2, D3) or above it (D4):
+Symbol-rate model (the one the designs are made with); G_s in dB. The bounds are at the target; D2, D3 and D4 are at the SINDR aim of their calibration, which can lie below the target (D2, D3) or above it (D4). D2 is not at its aim everywhere: at 6 of 11 points its own symbol-rate SINDR lies more than 0.1 dB above it, by up to 14.2 dB, because only its back-off and its margin lower the error-vector magnitude. Its own SINDR decides the rate at which the symbol-rate fronts draw it, so such a D2 is not to be compared with the bounds of the same row:
 
 | target [dB] | D0 | D1 | D1c | D1g | D2 | D3 | D4 | D2 drive [dB] | D3 drive [dB] | D2 DC | D3 DC | D4 DC |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -2104,7 +2132,7 @@ Operating points chosen for D2c:
 
 S-band 8x8 (TR 38.821 Set-2), handheld, no margins, elevation 85 degrees, K = 4, full-beam SNR 14.5 dB. Limits: ACLR >= 24 dB, mask (3 dB) (Gaussian drive at most -0.91 dB, constant envelope at 0.89 dB output back-off, symbol-rate design value). Largest common SINDR without sensing [dB]: D0 8.28, D1 8.25, D1c 7.36, D1g 5.15, D2 4.73, D3 4.75, D4 5.49.
 
-Symbol-rate model (the one the designs are made with); G_s in dB. The bounds are at the target; D2, D3 and D4 are at the SINDR aim of their calibration, which can lie below the target (D2, D3) or above it (D4):
+Symbol-rate model (the one the designs are made with); G_s in dB. The bounds are at the target; D2, D3 and D4 are at the SINDR aim of their calibration, which can lie below the target (D2, D3) or above it (D4). D2 is not at its aim everywhere: at 6 of 10 points its own symbol-rate SINDR lies more than 0.1 dB above it, by up to 15.0 dB, because only its back-off and its margin lower the error-vector magnitude. Its own SINDR decides the rate at which the symbol-rate fronts draw it, so such a D2 is not to be compared with the bounds of the same row:
 
 | target [dB] | D0 | D1 | D1c | D1g | D2 | D3 | D4 | D2 drive [dB] | D3 drive [dB] | D2 DC | D3 DC | D4 DC |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -2119,7 +2147,7 @@ Symbol-rate model (the one the designs are made with); G_s in dB. The bounds are
 | 3.49 | -1.07 | -1.09 | -2.29 | -5.92 | -6.45 | -6.45 | -4.55 | -0.91 | -0.91 | 0.65 | 0.65 | 0.90 |
 | 4.29 | -1.35 | -1.37 | -2.67 | -6.90 | -7.72 | -7.69 | -5.35 | -0.91 | -0.91 | 0.65 | 0.65 | 0.90 |
 | 4.89 | -1.61 | -1.64 | -3.04 | -8.17 | SINDR | SINDR | -6.68 | – | – | – | – | 0.90 |
-| 5.29 | -1.82 | -1.85 | -3.34 | – | SINDR | SINDR | SINDR | – | – | – | – | – |
+| 5.29 | -1.82 | -1.85 | -3.34 | – | – | – | SINDR | – | – | – | – | – |
 
 After pulse shaping (D2, D3, D4: the same transmit signals; D2c: its own; `*`: the D2c point misses its target or an emission rule on the reporting block, see Search health):
 
@@ -2136,7 +2164,7 @@ After pulse shaping (D2, D3, D4: the same transmit signals; D2c: its own; `*`: t
 | 3.49 | 3.49 | -6.51 | 24.0 | 0.65 | 3.49 | -6.50 | 24.0 | 0.65 | 3.71 | -5.92 | 24.0 | 0.70 | 3.53 | -5.02 | 24.0 | 0.85 |
 | 4.29 | 4.28 | -7.78 | 24.0 | 0.65 | 4.28 | -7.75 | 24.0 | 0.65 | 4.42 | -6.71 | 24.3 | 0.72 | 4.33 | -5.82 | 24.0 | 0.85 |
 | 4.89 | SINDR | – | – | – | SINDR | – | – | – | 4.95 | -7.71 | 24.1 | 0.72 | 4.91 | -7.16 | 24.0 | 0.85 |
-| 5.29 | SINDR | – | – | – | SINDR | – | – | – | n.f. | – | – | – | SINDR | – | – | – |
+| 5.29 | – | – | – | – | – | – | – | – | n.f. | – | – | – | SINDR | – | – | – |
 
 Calibration measurement of D2, D3 and D4 after pulse shaping, which decides whether a point complies (error-vector magnitude at most 17.5 %), the number of designs made for it and the amplitude factor of D4. The values of D4 are measured over all its blocks together; the last columns give the worst value of a block measured alone, for information, which can miss the target or the rule:
 
@@ -2153,7 +2181,7 @@ Calibration measurement of D2, D3 and D4 after pulse shaping, which decides whet
 | 3.49 | 3.54 | 12.8 | 1 | 3.54 | 12.8 | 1 | 3.53 | 17.2 | 4 | 1 | 3.51 | 17.5 |
 | 4.29 | 4.34 | 11.5 | 1 | 4.33 | 11.5 | 1 | 4.33 | 17.2 | 4 | 1 | 4.32 | 17.5 |
 | 4.89 | SINDR | – | 4 | SINDR | – | 4 | 4.91 | 16.5 | 5 | 1 | 4.88 | 16.7 |
-| 5.29 | SINDR | – | 3 | SINDR | – | 3 | SINDR | – | 5 | – | – | – |
+| 5.29 | – | – | 3 | – | – | 3 | SINDR | – | 5 | – | – | – |
 
 Largest error-vector magnitude over the users (what the transmitter adds that is no linear function of its symbol streams, without receiver noise) and margin to the emission mask, after pulse shaping. The error-vector magnitude of D4 also counts interference between the users, because D4 has no streams to fit; that of D2, D3 and D2c does not. The error-vector magnitude is a rule of this case (at most 17.5 %). These are values of the reported block, for information; the calibration measurement above decides for D2, D3 and D4. Mask margins of these short blocks read low:
 
@@ -2209,7 +2237,7 @@ Operating points chosen for D2c:
 
 S-band 8x8 (TR 38.821 Set-2), handheld, no margins, elevation 85 degrees, K = 4, full-beam SNR 18.5 dB. Limits: ACLR >= 24 dB, mask (3 dB) (Gaussian drive at most -0.91 dB, constant envelope at 0.89 dB output back-off, symbol-rate design value). Largest common SINDR without sensing [dB]: D0 12.27, D1 12.23, D1c 11.34, D1g 9.12, D2 8.35, D3 8.39, D4 8.92.
 
-Symbol-rate model (the one the designs are made with); G_s in dB. The bounds are at the target; D2, D3 and D4 are at the SINDR aim of their calibration, which can lie below the target (D2, D3) or above it (D4):
+Symbol-rate model (the one the designs are made with); G_s in dB. The bounds are at the target; D2, D3 and D4 are at the SINDR aim of their calibration, which can lie below the target (D2, D3) or above it (D4). D2 is not at its aim everywhere: at 6 of 11 points its own symbol-rate SINDR lies more than 0.1 dB above it, by up to 12.2 dB, because only its back-off and its margin lower the error-vector magnitude. Its own SINDR decides the rate at which the symbol-rate fronts draw it, so such a D2 is not to be compared with the bounds of the same row:
 
 | target [dB] | D0 | D1 | D1c | D1g | D2 | D3 | D4 | D2 drive [dB] | D3 drive [dB] | D2 DC | D3 DC | D4 DC |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -2314,7 +2342,7 @@ Operating points chosen for D2c:
 
 S-band 8x8 (TR 38.821 Set-2), handheld, no margins, elevation 85 degrees, K = 7, full-beam SNR 16.4 dB. Limits: ACLR >= 24 dB, mask (3 dB) (Gaussian drive at most -0.91 dB, constant envelope at 0.89 dB output back-off, symbol-rate design value). Largest common SINDR without sensing [dB]: D0 7.62, D1 7.38, D1c 6.52, D1g 4.37, D2 3.91, D3 3.99, D4 4.87.
 
-Symbol-rate model (the one the designs are made with); G_s in dB. The bounds are at the target; D2, D3 and D4 are at the SINDR aim of their calibration, which can lie below the target (D2, D3) or above it (D4):
+Symbol-rate model (the one the designs are made with); G_s in dB. The bounds are at the target; D2, D3 and D4 are at the SINDR aim of their calibration, which can lie below the target (D2, D3) or above it (D4). D2 is not at its aim everywhere: at 3 of 5 points its own symbol-rate SINDR lies more than 0.1 dB above it, by up to 10.6 dB, because only its back-off and its margin lower the error-vector magnitude. Its own SINDR decides the rate at which the symbol-rate fronts draw it, so such a D2 is not to be compared with the bounds of the same row:
 
 | target [dB] | D0 | D1 | D1c | D1g | D2 | D3 | D4 | D2 drive [dB] | D3 drive [dB] | D2 DC | D3 DC | D4 DC |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -2323,7 +2351,7 @@ Symbol-rate model (the one the designs are made with); G_s in dB. The bounds are
 | -0.63 | -0.45 | -0.46 | -1.46 | -4.17 | -4.85 | -4.54 | -3.49 | -1.49 | -0.91 | 0.63 | 0.65 | 0.90 |
 | 1.87 | -0.95 | -0.95 | -2.10 | -5.48 | -5.95 | -5.92 | -4.64 | -0.91 | -0.91 | 0.65 | 0.65 | 0.90 |
 | 3.67 | -1.62 | -1.64 | -3.03 | -8.06 | -9.70 | -9.37 | -6.86 | -0.91 | -0.91 | 0.65 | 0.65 | 0.90 |
-| 4.67 | -2.22 | -2.27 | -3.94 | – | SINDR | SINDR | SINDR | – | – | – | – | – |
+| 4.67 | -2.22 | -2.27 | -3.94 | – | – | – | SINDR | – | – | – | – | – |
 
 After pulse shaping (D2, D3, D4: the same transmit signals; D2c: its own; `*`: the D2c point misses its target or an emission rule on the reporting block, see Search health):
 
@@ -2334,7 +2362,7 @@ After pulse shaping (D2, D3, D4: the same transmit signals; D2c: its own; `*`: t
 | -0.63 | -0.50 | -4.85 | 24.8 | 0.63 | -0.74 | -4.56 | 24.0 | 0.65 | – | – | – | – | -0.59 | -3.95 | 24.0 | 0.85 |
 | 1.87 | 1.80 | -5.94 | 24.1 | 0.65 | 1.77 | -5.91 | 24.1 | 0.65 | – | – | – | – | 1.91 | -5.09 | 24.0 | 0.85 |
 | 3.67 | 3.62 | -9.72 | 24.1 | 0.65 | 3.60 | -9.38 | 24.1 | 0.65 | – | – | – | – | 3.71 | -7.31 | 24.0 | 0.85 |
-| 4.67 | SINDR | – | – | – | SINDR | – | – | – | – | – | – | – | SINDR | – | – | – |
+| 4.67 | – | – | – | – | – | – | – | – | – | – | – | – | SINDR | – | – | – |
 
 Calibration measurement of D2, D3 and D4 after pulse shaping, which decides whether a point complies (error-vector magnitude at most 17.5 %), the number of designs made for it and the amplitude factor of D4. The values of D4 are measured over all its blocks together; the last columns give the worst value of a block measured alone, for information, which can miss the target or the rule:
 
@@ -2345,7 +2373,7 @@ Calibration measurement of D2, D3 and D4 after pulse shaping, which decides whet
 | -0.63 | -0.37 | 17.3 | 2 | -0.61 | 17.2 | 2 | -0.59 | 17.5 | 3 | 1 | -0.65 | 18.0 |
 | 1.87 | 1.91 | 16.3 | 1 | 1.90 | 16.3 | 1 | 1.91 | 17.2 | 4 | 1 | 1.89 | 17.5 |
 | 3.67 | 3.72 | 13.8 | 1 | 3.70 | 13.7 | 1 | 3.71 | 17.2 | 4 | 1 | 3.69 | 17.5 |
-| 4.67 | SINDR | – | 3 | SINDR | – | 3 | SINDR | – | 5 | – | – | – |
+| 4.67 | – | – | 3 | – | – | 3 | SINDR | – | 5 | – | – | – |
 
 Largest error-vector magnitude over the users (what the transmitter adds that is no linear function of its symbol streams, without receiver noise) and margin to the emission mask, after pulse shaping. The error-vector magnitude of D4 also counts interference between the users, because D4 has no streams to fit; that of D2, D3 and D2c does not. The error-vector magnitude is a rule of this case (at most 17.5 %). These are values of the reported block, for information; the calibration measurement above decides for D2, D3 and D4. Mask margins of these short blocks read low:
 
@@ -2373,7 +2401,7 @@ Sensing streams (share of the transmit power in %), illumination with and withou
 
 S-band 8x8 (TR 38.821 Set-2), handheld, no margins, elevation 85 degrees, K = 4, full-beam SNR 16.5 dB. Limits: ACLR >= 24 dB, mask (3 dB) (Gaussian drive at most -1.04 dB, constant envelope at 0.51 dB output back-off, symbol-rate design value). Largest common SINDR without sensing [dB]: D0 10.28, D1 10.24, D1c 9.73, D1g 7.41, D2 6.84, D3 6.86, D4 7.54.
 
-Symbol-rate model (the one the designs are made with); G_s in dB. The bounds are at the target; D2, D3 and D4 are at the SINDR aim of their calibration, which can lie below the target (D2, D3) or above it (D4):
+Symbol-rate model (the one the designs are made with); G_s in dB. The bounds are at the target; D2, D3 and D4 are at the SINDR aim of their calibration, which can lie below the target (D2, D3) or above it (D4). D2 is not at its aim everywhere: at 2 of 5 points its own symbol-rate SINDR lies more than 0.1 dB above it, by up to 8.4 dB, because only its back-off and its margin lower the error-vector magnitude. Its own SINDR decides the rate at which the symbol-rate fronts draw it, so such a D2 is not to be compared with the bounds of the same row:
 
 | target [dB] | D0 | D1 | D1c | D1g | D2 | D3 | D4 | D2 drive [dB] | D3 drive [dB] | D2 DC | D3 DC | D4 DC |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -2442,7 +2470,7 @@ Operating points chosen for D2c:
 
 S-band 8x8 (TR 38.821 Set-2), handheld, no margins, elevation 85 degrees, K = 4, full-beam SNR 16.5 dB. Limits: ACLR >= 24 dB, mask (3 dB) (Gaussian drive at most -1.47 dB, constant envelope at 0.00 dB output back-off, symbol-rate design value). Largest common SINDR without sensing [dB]: D0 10.28, D1 10.24, D1c 10.24, D1g 7.56, D2 7.00, D3 7.03, D4 7.98.
 
-Symbol-rate model (the one the designs are made with); G_s in dB. The bounds are at the target; D2, D3 and D4 are at the SINDR aim of their calibration, which can lie below the target (D2, D3) or above it (D4):
+Symbol-rate model (the one the designs are made with); G_s in dB. The bounds are at the target; D2, D3 and D4 are at the SINDR aim of their calibration, which can lie below the target (D2, D3) or above it (D4). D2 is not at its aim everywhere: at 2 of 5 points its own symbol-rate SINDR lies more than 0.1 dB above it, by up to 7.7 dB, because only its back-off and its margin lower the error-vector magnitude. Its own SINDR decides the rate at which the symbol-rate fronts draw it, so such a D2 is not to be compared with the bounds of the same row:
 
 | target [dB] | D0 | D1 | D1c | D1g | D2 | D3 | D4 | D2 drive [dB] | D3 drive [dB] | D2 DC | D3 DC | D4 DC |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -2451,7 +2479,7 @@ Symbol-rate model (the one the designs are made with); G_s in dB. The bounds are
 | 2.48 | -0.47 | -0.48 | -0.48 | -3.68 | -3.90 | -3.89 | -2.15 | -1.47 | -1.47 | 0.68 | 0.68 | 1.00 |
 | 4.98 | -0.95 | -0.96 | -0.96 | -4.77 | -5.25 | -5.25 | -3.12 | -1.47 | -1.47 | 0.68 | 0.68 | 1.00 |
 | 6.78 | -1.59 | -1.61 | -1.61 | -6.60 | -7.85 | -7.78 | -4.84 | -1.47 | -1.47 | 0.68 | 0.68 | 1.00 |
-| 7.78 | -2.16 | -2.18 | -2.18 | – | SINDR | SINDR | SINDR | – | – | – | – | – |
+| 7.78 | -2.16 | -2.18 | -2.18 | – | – | – | SINDR | – | – | – | – | – |
 
 After pulse shaping (D2, D3, D4: the same transmit signals; D2c: its own; `*`: the D2c point misses its target or an emission rule on the reporting block, see Search health):
 
@@ -2462,7 +2490,7 @@ After pulse shaping (D2, D3, D4: the same transmit signals; D2c: its own; `*`: t
 | 2.48 | 2.52 | -3.96 | 24.0 | 0.67 | 2.48 | -3.95 | 24.0 | 0.67 | 2.87 | -4.17 | 24.0 | 0.67 | 2.52 | -3.11 | 26.0 | 0.88 |
 | 4.98 | 5.02 | -5.31 | 24.0 | 0.68 | 5.02 | -5.30 | 24.0 | 0.68 | 5.21 | -5.03 | 24.8 | 0.71 | 5.01 | -4.08 | 26.0 | 0.88 |
 | 6.78 | 6.80 | -7.92 | 24.1 | 0.68 | 6.80 | -7.85 | 24.1 | 0.68 | 6.85 | -6.49 | 24.0 | 0.75 | 6.82 | -5.81 | 26.0 | 0.88 |
-| 7.78 | SINDR | – | – | – | SINDR | – | – | – | n.f. | – | – | – | SINDR | – | – | – |
+| 7.78 | – | – | – | – | – | – | – | – | n.f. | – | – | – | SINDR | – | – | – |
 
 Calibration measurement of D2, D3 and D4 after pulse shaping, which decides whether a point complies (error-vector magnitude at most 17.5 %), the number of designs made for it and the amplitude factor of D4. The values of D4 are measured over all its blocks together; the last columns give the worst value of a block measured alone, for information, which can miss the target or the rule:
 
@@ -2473,7 +2501,7 @@ Calibration measurement of D2, D3 and D4 after pulse shaping, which decides whet
 | 2.48 | 2.56 | 17.5 | 1 | 2.51 | 17.4 | 2 | 2.52 | 17.2 | 4 | 1 | 2.50 | 18.0 |
 | 4.98 | 5.07 | 13.6 | 1 | 5.05 | 13.6 | 1 | 5.01 | 17.3 | 3 | 1 | 4.98 | 17.8 |
 | 6.78 | 6.87 | 10.9 | 1 | 6.86 | 10.9 | 1 | 6.82 | 17.2 | 4 | 1 | 6.79 | 17.5 |
-| 7.78 | SINDR | – | 3 | SINDR | – | 3 | SINDR | – | 5 | – | – | – |
+| 7.78 | – | – | 3 | – | – | 3 | SINDR | – | 5 | – | – | – |
 
 Largest error-vector magnitude over the users (what the transmitter adds that is no linear function of its symbol streams, without receiver noise) and margin to the emission mask, after pulse shaping. The error-vector magnitude of D4 also counts interference between the users, because D4 has no streams to fit; that of D2, D3 and D2c does not. The error-vector magnitude is a rule of this case (at most 17.5 %). These are values of the reported block, for information; the calibration measurement above decides for D2, D3 and D4. Mask margins of these short blocks read low:
 
@@ -2507,11 +2535,132 @@ Operating points chosen for D2c:
 | 4.98 | 1.3125 | 4 | -1.241 | none | 4.98 | 2.35 | nothing |
 | 6.78 | 1.9375 | 3 | -0.553 | none | 4.35 | 1.92 | nothing |
 
+## Sensitivity to the modulation-quality limit (16QAM, 12.5 %)
+
+The fronts of `s8_nadir_p2_k4`, `k8_vsat_p2_k4` were computed again with the error-vector magnitude limit of 16QAM (12.5 %) in place of that of QPSK (17.5 %); the files are in `results/c3/data_evm16qam`. The rates are `log2(1 + SINDR)` as before and no 16QAM signal is simulated. The bounds do not know the rule and are the same under both limits. The clipping baseline D2c was not run with this limit. The fronts are read by the same rule as those above.
+
+Case, seed, targets, drive limits and bounds are the same in both sets of files.
+
+Fronts under the 16QAM limit at symbol rate (top) and after pulse shaping (bottom); the thin dotted lines are D2, D3 and D4 under the QPSK limit. Hollow markers are defined as in the figures above, with the 16QAM limit as the rule.
+
+![evm16qam](fig_evm16qam.png)
+
+Targets with a design, and targets at which the rule binds, as computed:
+
+| case | design | with a design (QPSK, 17.5 %) | with a design (16QAM, 12.5 %) | rule binds (QPSK, 17.5 %) | rule binds (16QAM, 12.5 %) |
+|---|---|---|---|---|---|
+| s8_nadir_p2_k4 | D2 | 11 of 12 | 11 of 12 | 6 | 9 |
+| s8_nadir_p2_k4 | D2@dc0.45 | 7 of 12 | 7 of 12 | 2 | 3 |
+| s8_nadir_p2_k4 | D2@dc0.60 | 10 of 12 | 10 of 12 | 4 | 7 |
+| s8_nadir_p2_k4 | D3 | 11 of 12 | 11 of 12 | 6 | 9 |
+| s8_nadir_p2_k4 | D3@dc0.45 | 7 of 12 | 7 of 12 | 2 | 4 |
+| s8_nadir_p2_k4 | D3@dc0.60 | 10 of 12 | 10 of 12 | 5 | 7 |
+| s8_nadir_p2_k4 | D4 | 11 of 12 | 10 of 12 | 12 | 12 |
+| s8_nadir_p2_k4 | D4@dc0.45 | 5 of 12 | 5 of 12 | 6 | 6 |
+| s8_nadir_p2_k4 | D4@dc0.60 | 7 of 12 | 7 of 12 | 7 | 7 |
+| k8_vsat_p2_k4 | D2 | 10 of 12 | 10 of 12 | 9 | 11 |
+| k8_vsat_p2_k4 | D2@dc0.45 | 7 of 12 | 7 of 12 | 1 | 1 |
+| k8_vsat_p2_k4 | D2@dc0.60 | 9 of 12 | 9 of 12 | 3 | 6 |
+| k8_vsat_p2_k4 | D3 | 10 of 12 | 10 of 12 | 9 | 11 |
+| k8_vsat_p2_k4 | D3@dc0.45 | 7 of 12 | 7 of 12 | 1 | 2 |
+| k8_vsat_p2_k4 | D3@dc0.60 | 9 of 12 | 9 of 12 | 4 | 7 |
+| k8_vsat_p2_k4 | D4 | 11 of 12 | 11 of 12 | 11 | 11 |
+| k8_vsat_p2_k4 | D4@dc0.45 | 5 of 12 | 5 of 12 | 5 | 5 |
+| k8_vsat_p2_k4 | D4@dc0.60 | 7 of 12 | 7 of 12 | 7 | 7 |
+
+Illumination of each front at the lowest common rate, here the lowest rate that all fronts of the case in this table cover under both limits:
+
+| case | level | rate [bit/s/Hz] | front of | G_s, QPSK, 17.5 % [dB] | G_s, 16QAM, 12.5 % [dB] | change [dB] |
+|---|---|---|---|---|---|---|
+| s8_nadir_p2_k4 | symbol rate | 0.052 | D2 | -4.35 | -5.49 | -1.14 |
+| s8_nadir_p2_k4 | symbol rate | 0.052 | D2@dc0.45 | -6.20 | -6.36 | -0.16 |
+| s8_nadir_p2_k4 | symbol rate | 0.052 | D2@dc0.60 | -4.35 | -5.50 | -1.15 |
+| s8_nadir_p2_k4 | symbol rate | 0.052 | D3 | -3.29 | -4.07 | -0.78 |
+| s8_nadir_p2_k4 | symbol rate | 0.052 | D3@dc0.45 | -6.10 | -6.10 | 0.00 |
+| s8_nadir_p2_k4 | symbol rate | 0.052 | D3@dc0.60 | -3.82 | -4.07 | -0.25 |
+| s8_nadir_p2_k4 | symbol rate | 0.052 | D4 | -2.40 | -3.10 | -0.70 |
+| s8_nadir_p2_k4 | symbol rate | 0.052 | D4@dc0.45 | -8.06 | -8.36 | -0.29 |
+| s8_nadir_p2_k4 | symbol rate | 0.052 | D4@dc0.60 | -5.57 | -5.88 | -0.32 |
+| s8_nadir_p2_k4 | shaped | 0.048 | D2 | -4.39 | -5.52 | -1.13 |
+| s8_nadir_p2_k4 | shaped | 0.048 | D2@dc0.45 | -6.25 | -6.39 | -0.14 |
+| s8_nadir_p2_k4 | shaped | 0.048 | D2@dc0.60 | -4.39 | -5.53 | -1.14 |
+| s8_nadir_p2_k4 | shaped | 0.048 | D3 | -3.40 | -4.15 | -0.75 |
+| s8_nadir_p2_k4 | shaped | 0.048 | D3@dc0.45 | -6.26 | -6.14 | 0.12 |
+| s8_nadir_p2_k4 | shaped | 0.048 | D3@dc0.60 | -3.97 | -4.15 | -0.18 |
+| s8_nadir_p2_k4 | shaped | 0.048 | D4 | -2.87 | -3.57 | -0.70 |
+| s8_nadir_p2_k4 | shaped | 0.048 | D4@dc0.45 | -8.12 | -8.41 | -0.29 |
+| s8_nadir_p2_k4 | shaped | 0.048 | D4@dc0.60 | -5.73 | -6.05 | -0.32 |
+| k8_vsat_p2_k4 | symbol rate | 0.155 | D2 | -4.27 | -5.40 | -1.13 |
+| k8_vsat_p2_k4 | symbol rate | 0.155 | D2@dc0.45 | -6.13 | -6.19 | -0.07 |
+| k8_vsat_p2_k4 | symbol rate | 0.155 | D2@dc0.60 | -4.25 | -5.36 | -1.11 |
+| k8_vsat_p2_k4 | symbol rate | 0.155 | D3 | -2.87 | -3.85 | -0.99 |
+| k8_vsat_p2_k4 | symbol rate | 0.155 | D3@dc0.45 | -6.10 | -6.18 | -0.08 |
+| k8_vsat_p2_k4 | symbol rate | 0.155 | D3@dc0.60 | -3.82 | -4.02 | -0.20 |
+| k8_vsat_p2_k4 | symbol rate | 0.155 | D4 | -2.17 | -3.06 | -0.89 |
+| k8_vsat_p2_k4 | symbol rate | 0.155 | D4@dc0.45 | -8.07 | -8.36 | -0.30 |
+| k8_vsat_p2_k4 | symbol rate | 0.155 | D4@dc0.60 | -5.56 | -5.88 | -0.31 |
+| k8_vsat_p2_k4 | shaped | 0.153 | D2 | -4.32 | -5.43 | -1.11 |
+| k8_vsat_p2_k4 | shaped | 0.153 | D2@dc0.45 | -6.21 | -6.23 | -0.03 |
+| k8_vsat_p2_k4 | shaped | 0.153 | D2@dc0.60 | -4.30 | -5.39 | -1.10 |
+| k8_vsat_p2_k4 | shaped | 0.153 | D3 | -3.02 | -3.98 | -0.96 |
+| k8_vsat_p2_k4 | shaped | 0.153 | D3@dc0.45 | -6.26 | -6.21 | 0.05 |
+| k8_vsat_p2_k4 | shaped | 0.153 | D3@dc0.60 | -3.97 | -4.11 | -0.15 |
+| k8_vsat_p2_k4 | shaped | 0.153 | D4 | -2.61 | -3.54 | -0.92 |
+| k8_vsat_p2_k4 | shaped | 0.153 | D4@dc0.45 | -8.13 | -8.42 | -0.30 |
+| k8_vsat_p2_k4 | shaped | 0.153 | D4@dc0.60 | -5.73 | -6.05 | -0.31 |
+
+Differences in illumination at equal minimum rate; before the stroke under the QPSK limit, after it under the 16QAM limit. The columns are those of the table of differences above, and each value belongs to the common range of its own pair under its own limit: where the two ranges differ, the middle and above all the end values are at different rates. A dash: the resized design does not reach the rate.
+
+| case | difference | level | range, QPSK [bit/s/Hz] | range, 16QAM [bit/s/Hz] | low [dB] | middle [dB] | end [dB] | largest [dB] | smallest [dB] |
+|---|---|---|---|---|---|---|---|---|---|
+| s8_nadir_p2_k4 | D3 - D2 | symbol rate | 0.05 to 2.46 | 0.05 to 2.46 | 1.06 / 1.43 | 0.22 / 0.61 | 0.20 / 0.20 | 1.06 / 1.43 | 0.00 / 0.00 |
+| s8_nadir_p2_k4 | D4 - D3 | symbol rate | 0.05 to 2.47 | 0.05 to 2.32 | 0.89 / 0.97 | 1.44 / 1.77 | 4.19 / 2.55 | 4.19 / 2.55 | 0.89 / 0.97 |
+| s8_nadir_p2_k4 | D1g - D2 | symbol rate | 0.05 to 2.46 | 0.05 to 2.46 | 1.22 / 2.36 | 0.52 / 1.72 | 2.14 / 2.14 | 2.14 / 2.36 | 0.32 / 0.80 |
+| s8_nadir_p2_k4 | D1g - D3 | symbol rate | 0.05 to 2.47 | 0.05 to 2.47 | 0.16 / 0.93 | 0.30 / 1.11 | 1.95 / 1.95 | 1.95 / 1.95 | 0.16 / 0.78 |
+| s8_nadir_p2_k4 | D1c - D3 | symbol rate | 0.05 to 2.47 | 0.05 to 2.47 | 2.39 / 3.17 | 2.91 / 3.72 | 6.52 / 6.52 | 6.52 / 6.52 | 2.39 / 3.17 |
+| s8_nadir_p2_k4 | D1c - D4 | symbol rate | 0.05 to 2.48 | 0.05 to 2.32 | 1.51 / 2.20 | 1.48 / 1.91 | 2.42 / 2.35 | 2.42 / 2.35 | 1.40 / 1.87 |
+| s8_nadir_p2_k4 | D4 - D3 | shaped | 0.05 to 2.48 | 0.05 to 2.33 | 0.53 / 0.58 | 0.94 / 1.33 | 2.66 / 1.63 | 2.66 / 1.63 | 0.53 / 0.58 |
+| s8_nadir_p2_k4 | D1 - D4 | shaped | 0.05 to 2.48 | 0.05 to 2.32 | 2.87 / 3.57 | 3.03 / 3.42 | 5.29 / 4.55 | 5.29 / 4.55 | 2.82 / 3.40 |
+| s8_nadir_p2_k4 | D4 - D3 per unit DC power | shaped | 0.05 to 2.48 | 0.05 to 2.33 | -0.65 / -1.01 | -0.19 / 0.08 | 1.52 / 0.50 | 1.52 / 0.50 | -0.65 / -1.01 |
+| s8_nadir_p2_k4 | D4 - D3 resized, noise-limited | shaped | 0.05 to 2.48 | 0.05 to 2.33 | -0.65 / -1.01 | -0.47 / -0.13 | – / – | -0.31 / -0.12 | -1.30 / -1.01 |
+| s8_nadir_p2_k4 | D4 - D3 at DC 0.6 | symbol rate | 0.05 to 1.63 | 0.05 to 1.63 | -1.75 / -1.82 | -2.10 / -1.98 | -3.07 / -3.15 | -1.75 / -1.80 | -3.07 / -3.15 |
+| s8_nadir_p2_k4 | D4 - D3 at DC 0.6 | shaped | 0.05 to 1.63 | 0.05 to 1.63 | -1.77 / -1.90 | -2.26 / -2.10 | -3.36 / -3.41 | -1.77 / -1.88 | -3.36 / -3.41 |
+| s8_nadir_p2_k4 | D3 - D2 at DC 0.6 | symbol rate | 0.05 to 2.32 | 0.05 to 2.32 | 0.54 / 1.44 | 0.04 / 0.49 | 0.23 / 0.23 | 0.54 / 1.44 | 0.00 / 0.04 |
+| s8_nadir_p2_k4 | D3 - D2 at DC 0.6 | shaped | 0.05 to 2.32 | 0.05 to 2.32 | 0.43 / 1.38 | 0.04 / 0.46 | 0.22 / 0.22 | 0.43 / 1.38 | -0.01 / 0.04 |
+| s8_nadir_p2_k4 | D4 - D3 at DC 0.45 | symbol rate | 0.05 to 0.95 | 0.05 to 0.95 | -1.96 / -2.25 | -2.42 / -2.70 | -3.09 / -3.37 | -1.96 / -2.25 | -3.09 / -3.37 |
+| s8_nadir_p2_k4 | D4 - D3 at DC 0.45 | shaped | 0.05 to 0.95 | 0.05 to 0.95 | -1.86 / -2.28 | -2.41 / -2.70 | -3.14 / -3.42 | -1.86 / -2.26 | -3.14 / -3.42 |
+| s8_nadir_p2_k4 | D3 - D2 at DC 0.45 | symbol rate | 0.05 to 1.63 | 0.05 to 1.63 | 0.10 / 0.26 | 0.11 / 0.11 | 0.13 / 0.13 | 0.13 / 0.26 | 0.02 / 0.04 |
+| s8_nadir_p2_k4 | D3 - D2 at DC 0.45 | shaped | 0.05 to 1.62 | 0.05 to 1.62 | -0.01 / 0.25 | 0.12 / 0.12 | 0.12 / 0.12 | 0.13 / 0.25 | -0.08 / -0.06 |
+| k8_vsat_p2_k4 | D3 - D2 | symbol rate | 0.15 to 3.34 | 0.15 to 3.44 | 1.40 / 1.55 | 1.17 / 1.27 | 0.16 / 0.19 | 1.40 / 1.55 | 0.16 / 0.18 |
+| k8_vsat_p2_k4 | D4 - D3 | symbol rate | 0.15 to 3.38 | 0.15 to 3.46 | 0.69 / 0.79 | 0.99 / 1.25 | 3.16 / 4.01 | 3.16 / 4.01 | 0.69 / 0.79 |
+| k8_vsat_p2_k4 | D1g - D2 | symbol rate | 0.15 to 3.34 | 0.15 to 3.44 | 3.86 / 4.99 | 3.71 / 4.90 | 4.59 / 5.93 | 4.59 / 5.93 | 3.69 / 4.89 |
+| k8_vsat_p2_k4 | D1g - D3 | symbol rate | 0.15 to 3.38 | 0.15 to 3.46 | 2.46 / 3.44 | 2.54 / 3.63 | 4.55 / 5.79 | 4.55 / 5.79 | 2.44 / 3.42 |
+| k8_vsat_p2_k4 | D1c - D3 | symbol rate | 0.15 to 3.38 | 0.15 to 3.46 | 2.83 / 3.82 | 2.94 / 4.03 | 5.05 / 6.30 | 5.05 / 6.30 | 2.82 / 3.80 |
+| k8_vsat_p2_k4 | D1c - D4 | symbol rate | 0.15 to 3.76 | 0.15 to 3.76 | 2.14 / 3.03 | 1.96 / 2.74 | 2.27 / 2.53 | 2.27 / 3.03 | 1.62 / 2.26 |
+| k8_vsat_p2_k4 | D4 - D3 | shaped | 0.15 to 3.54 | 0.15 to 3.52 | 0.40 / 0.44 | 0.73 / 0.92 | 2.02 / 3.14 | 2.02 / 3.14 | 0.40 / 0.44 |
+| k8_vsat_p2_k4 | D1 - D4 | shaped | 0.15 to 3.75 | 0.15 to 3.74 | 2.61 / 3.53 | 2.38 / 3.25 | 4.28 / 4.15 | 4.28 / 4.15 | 2.15 / 2.90 |
+| k8_vsat_p2_k4 | D4 - D3 per unit DC power | shaped | 0.15 to 3.54 | 0.15 to 3.52 | -0.65 / -0.86 | -0.23 / -0.17 | 1.16 / 1.58 | 1.16 / 1.58 | -0.65 / -0.86 |
+| k8_vsat_p2_k4 | D4 - D3 resized, noise-limited | shaped | 0.15 to 3.54 | 0.15 to 3.52 | -0.65 / -0.86 | -0.28 / -0.17 | – / – | 0.20 / 0.17 | -0.65 / -0.86 |
+| k8_vsat_p2_k4 | D4 - D3 at DC 0.6 | symbol rate | 0.15 to 2.68 | 0.15 to 2.69 | -1.74 / -1.86 | -2.00 / -1.99 | -3.15 / -3.44 | -1.74 / -1.85 | -3.15 / -3.44 |
+| k8_vsat_p2_k4 | D4 - D3 at DC 0.6 | shaped | 0.15 to 2.71 | 0.15 to 2.72 | -1.76 / -1.93 | -2.14 / -2.09 | -3.57 / -3.85 | -1.76 / -1.93 | -3.57 / -3.85 |
+| k8_vsat_p2_k4 | D3 - D2 at DC 0.6 | symbol rate | 0.15 to 3.25 | 0.15 to 3.25 | 0.43 / 1.34 | 0.00 / 0.75 | 0.06 / 0.06 | 0.43 / 1.34 | 0.00 / -0.01 |
+| k8_vsat_p2_k4 | D3 - D2 at DC 0.6 | shaped | 0.15 to 3.28 | 0.15 to 3.28 | 0.33 / 1.28 | 0.00 / 0.71 | 0.06 / 0.06 | 0.33 / 1.28 | 0.00 / -0.02 |
+| k8_vsat_p2_k4 | D4 - D3 at DC 0.45 | symbol rate | 0.15 to 1.92 | 0.15 to 1.92 | -1.96 / -2.18 | -2.36 / -2.63 | -3.32 / -3.53 | -1.96 / -2.18 | -3.32 / -3.53 |
+| k8_vsat_p2_k4 | D4 - D3 at DC 0.45 | shaped | 0.15 to 1.91 | 0.15 to 1.91 | -1.87 / -2.22 | -2.39 / -2.67 | -3.37 / -3.58 | -1.87 / -2.22 | -3.37 / -3.58 |
+| k8_vsat_p2_k4 | D3 - D2 at DC 0.45 | symbol rate | 0.15 to 2.71 | 0.15 to 2.71 | 0.02 / 0.01 | 0.03 / 0.03 | 0.09 / 0.09 | 0.09 / 0.09 | 0.01 / 0.01 |
+| k8_vsat_p2_k4 | D3 - D2 at DC 0.45 | shaped | 0.15 to 2.70 | 0.15 to 2.70 | -0.05 / 0.03 | 0.04 / 0.04 | 0.09 / 0.09 | 0.09 / 0.09 | -0.06 / 0.02 |
+
+Of the 76 low, middle and end values of differences between D2, D3 and D4 that exist under both limits, 3 change the sign (QPSK and 16QAM limit): D4 - D3 per unit DC power, shaped in `s8_nadir_p2_k4`, middle (-0.19 and 0.08 dB); D3 - D2 at DC 0.45, shaped in `s8_nadir_p2_k4`, low (-0.01 and 0.25 dB); D3 - D2 at DC 0.45, shaped in `k8_vsat_p2_k4`, low (-0.05 and 0.03 dB). The differences in illumination at equal rate without a DC cap, on amplifiers of fixed size, all keep their sign. In each change listed, at least one of the two values is no larger than what the searches leave open: the shortfall of the QPSK front named in the next paragraph, or for D4 its spread over design seeds, 0.22 to 0.39 dB at low targets of these two cases (DEC-45; not measured at higher targets or with this limit). These changes do not show a different order of the designs.
+
+A design that keeps the 16QAM limit keeps the QPSK limit too, so a front under the QPSK limit would lie nowhere below the one under the 16QAM limit if both searches found the best design, every value were free of scatter and the fronts were known between their stored points. After pulse shaping it lies below, at most: D3@dc0.45 in `s8_nadir_p2_k4` by 0.13 dB at 0.05 bit/s/Hz; D4 in `k8_vsat_p2_k4` by 0.12 dB at 3.74 bit/s/Hz; D3@dc0.45 in `k8_vsat_p2_k4` by 0.10 dB at 0.44 bit/s/Hz; D2@dc0.60 in `k8_vsat_p2_k4` by 0.02 dB at 2.74 bit/s/Hz (between targets only); D2@dc0.45 in `s8_nadir_p2_k4` by 0.01 dB at 0.36 bit/s/Hz (between targets only). `Between targets only`: at no common target is the QPSK front lower, so the straight line between two of its points is the cause, not the search. Changes between the two limits of this size are not resolved.
+
 ## Sweep of the emission limit
 
-Main case at fixed SINDR targets while the leakage limit that sets the drive limits is varied (`none`: no emission rule, drive up to 10 dB above saturation); the emission mask and the error-vector magnitude (at most 17.5 %) stay rules at every other point of the sweep. In the tables a dash means that the upper bound of the signal family has no design at this target either; `n.f.` means that the search found no point although the bound leaves it open, and `EVM` that no admissible design was found within the budget because of the error-vector magnitude rule. The error-vector magnitude of D4 also counts interference between the users, because D4 has no streams to fit; that of D2, D3 and D2c does not. `SINDR` says that no admissible design was found within the budget because none measures the target after pulse shaping. D2, D3 and D4 meet the target as measured after pulse shaping, so their symbol-rate SINDR can differ from it. Resolution: the calibration of D2, D3 and D4 ends with a measured SINDR at most 0.1 dB above the target and, where the rule binds, an error-vector magnitude at most 3 % (0.26 dB of error power) below it, unless its budget of designs ends first or the SINDR aim no longer acts on the design. Along the stored fronts this is worth up to 0.57 dB of illumination for the SINDR window and 0.56 dB of illumination for the window of the error-vector magnitude. Differences of this size between D2, D3 and D4, or between a design with and without a DC cap, are not resolved. Where D4 is below its full amplitude, the next larger amplitude tried is up to 0.24 dB of output power away; D4 is resolved to that step only.
+Main case at fixed SINDR targets while the leakage limit that sets the drive limits is varied (`none`: no emission rule, drive up to 10 dB above saturation); the emission mask and the error-vector magnitude (at most 17.5 %) stay rules at every other point of the sweep. In the tables a dash means that an upper bound that holds for the design has no design at this target either; `n.f.` means that the search found no point although the bound leaves it open, and `EVM` that no admissible design was found within the budget because of the error-vector magnitude rule. The error-vector magnitude of D4 also counts interference between the users, because D4 has no streams to fit; that of D2, D3 and D2c does not. `SINDR` says that no admissible design was found within the budget because none measures the target after pulse shaping. D2, D3 and D4 meet the target as measured after pulse shaping, so their symbol-rate SINDR can differ from it. Resolution: the calibration of D2, D3 and D4 ends with a measured SINDR at most 0.1 dB above the target and, where the rule binds, an error-vector magnitude at most 3 % (0.26 dB of error power) below it. A stored design can lie further off for three reasons: the setting does not act on it (the SINDR aim on a design that exceeds it, the limit on a design whose own error-vector magnitude stays below the limit), the number of designs allowed ended the search first, or a design inside the window was found but the stored one illuminates more. Along the stored fronts this is worth up to 0.39 dB of illumination for the SINDR window and 0.12 dB of illumination for the window of the error-vector magnitude. Differences of this size between D2, D3 and D4, or between a design with and without a DC cap, are not resolved. Where D4 is below its full amplitude, the next larger amplitude tried is up to 0.23 dB of output power away. The stored design illuminates most among the amplitudes tried; amplitudes between them, or below the lowest one, can give more.
 
 The bounds D1c and D1g do not know the error-vector magnitude rule. That rule binds in `limit sweep`; every gap of D2, D3 or D4 to D1c or D1g there contains the cost of the rule and is no measure of what a better design could gain.
+
+Entries with a dash at which the search did make designs: D2 at 35 dB, target 3 dB (no design of D1g, certified; best measured SINDR 2.95 dB); D3 at 35 dB, target 3 dB (no design of D1g, certified; best measured SINDR 2.95 dB). None of these designs is admissible. The dash says that the target is out of reach of the signal family by its bound, not that the search failed.
 
 Target -3 dB; G_s in dB:
 
@@ -2529,8 +2678,8 @@ Target 3 dB; G_s in dB:
 |---|---|---|---|---|---|---|---|---|
 | D1c | -0.58 | -0.58 | -0.58 | -0.92 | -1.59 | -2.50 | -3.56 | -5.53 |
 | D1g | -1.00 | -1.00 | -1.58 | -2.88 | -4.42 | -6.17 | -8.17 | – |
-| D2 | -1.93 | -4.63 | -4.64 | -4.57 | -4.72 | -6.35 | -8.28 | SINDR |
-| D3 | -1.93 | -3.74 | -3.80 | -4.05 | -4.71 | -6.35 | -8.28 | SINDR |
+| D2 | -1.93 | -4.63 | -4.64 | -4.57 | -4.72 | -6.35 | -8.28 | – |
+| D3 | -1.93 | -3.74 | -3.80 | -4.05 | -4.71 | -6.35 | -8.28 | – |
 | D4 | -1.30 | -2.46 | -2.45 | -2.67 | -3.32 | -4.28 | -5.42 | -7.68 |
 
 ![limits](fig_limits.png)
@@ -2563,7 +2712,7 @@ After pulse shaping, target 3 dB:
 
 | design | quantity | none | 16 dB | 18 dB | 21 dB | 24 dB | 27 dB | 30 dB | 35 dB |
 |---|---|---|---|---|---|---|---|---|---|
-| D2 | G_s in-band [dB] | -2.12 | -4.69 | -4.70 | -4.64 | -4.78 | -6.39 | -8.31 | SINDR |
+| D2 | G_s in-band [dB] | -2.12 | -4.69 | -4.70 | -4.64 | -4.78 | -6.39 | -8.31 | – |
 | D2 | achieved SINDR [dB] | 3.02 | 3.00 | 3.00 | 3.00 | 3.05 | 2.98 | 2.95 | – |
 | D2c | G_s in-band [dB] | -2.16 | -4.77 | -4.77 | -4.79 | -4.96 | -5.69 | -6.56 | -8.12 |
 | D2c | achieved SINDR [dB] | 3.14 | 3.11 | 3.19 | 3.25 | 3.16 | 3.54 | 3.51 | 3.06 |
@@ -2572,7 +2721,7 @@ After pulse shaping, target 3 dB:
 
 ![limits shaped](fig_limits_shaped.png)
 
-In this figure the designs are not at exactly the same rate: D2 and D4 meet the target on the calibration measurement, which for D2 is another block than the one shown (see the achieved SINDR rows). D2 exceeds the target where only its back-off and its margin can lower the error-vector magnitude. D2c is searched on one block of symbols, accepted on a second block and reported from that second block, which therefore takes part in the choice; 16 of 16 points passed on it. On the reported block it meets the target at all 16 points and exceeds it by up to 1.48 dB. D2 and D2c come from different searches on blocks of different length. D2c without clipping is a design of the kind of D2, and the two differed by about 0.05 to 0.2 dB in illumination at five operating points checked separately: a difference of this size to D2 is no gain or loss of clipping. The table of differences at equal achieved rate in the fronts section is the like-for-like comparison.
+In this figure the designs are not at exactly the same rate: D2 and D4 meet the target on the calibration measurement, which for D2 is another block than the one shown (see the achieved SINDR rows). D2 exceeds the target where only its back-off and its margin can lower the error-vector magnitude. D2c is searched on one block of symbols, accepted on a second block and reported from that second block, which therefore takes part in the choice; 16 of 16 points passed on it. On the reported block it meets the target at all 16 points and exceeds it by up to 1.48 dB. D2 and D2c come from different searches on blocks of different length. D2c without clipping is a design of the kind of D2; how far the two searches are apart at the same target is stated in the section on search health. A difference to D2 at a target where D2c does not clip is no gain or loss of clipping. The table of differences at equal achieved rate in the fronts section is the like-for-like comparison.
 
 ## Where the distortion goes
 

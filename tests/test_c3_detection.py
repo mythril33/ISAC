@@ -154,9 +154,9 @@ def test_a_design_the_front_takes_from_a_higher_target_is_named_and_changes_no_v
     assert at_low["on_target"] and at_low["comparable"]
     assert (at_low["front_made_for_db"], at_high["front_made_for_db"]) == (4.0, 4.0)
     note = at_low["states"][-1]
-    assert "takes at this target the design made for 4.00 dB" in note
+    assert "takes at this target the D4 design made for 4.00 dB" in note
     assert "illuminates 1.00 dB more and gives the users 4.00 dB" in note
-    assert "keeps the design made for this target" in note and at_high["states"] == []
+    assert "keeps the D4 design made for this target" in note and at_high["states"] == []
     assert all(q["front_made_for_db"] == q["target_db"] for d in ("D2", "D3") for q in c.series[d])
     md, summary = [], {}
     det.report_detection({"x": fr}, tmp_path, md, summary, None, None, det.Budget())
@@ -167,6 +167,82 @@ def test_a_design_the_front_takes_from_a_higher_target_is_named_and_changes_no_v
     high["D4"] = rec(3.5, -2.5, 0.78)
     quiet = case(front({0.0: low, 4.0: high})).series["D4"][0]
     assert quiet["states"] == [] and quiet["front_made_for_db"] == 0.0
+
+
+def test_a_d2_design_on_the_front_of_d2c_is_named_as_one(tmp_path):
+    """The front of D2c takes the D2 design of the same target; the comparison keeps D2c."""
+    fr = three_designs()
+    for p, own in zip(fr["points"], (-5.0, -6.8), strict=True):
+        p["designs"]["D2c"] = rec(p["gamma_db"], own, 0.9)
+    points = case(fr).series["D2c"]
+    assert [q["front_design"] for q in points] == ["D2", "D2"]
+    assert [q["front_made_for_db"] for q in points] == [0.0, 4.0]
+    assert [q["front_gain_db"] for q in points] == pytest.approx([0.5, 0.3])
+    assert "takes at this target the D2 design made for 0.00 dB" in points[0]["states"][-1]
+    assert "gives the users 0.02 dB" in points[0]["states"][-1]
+    assert "keeps the D2c design made for this target" in points[0]["states"][-1]
+    # the values of D2c are its own
+    entry = det.evaluate_case(case(fr), [0.0])["levels"][0]["designs"]["D2c"]
+    assert entry["i_ch_db"] == pytest.approx(-5.0) and entry["front_design"] == "D2"
+    # a sweep of single points is no front of the results report
+    assert det.usable_points(fr, "D2c", on_front=False)[0]["states"] == []
+    md, summary = [], {}
+    fr["points"][1]["designs"]["D3"] = {"feasible": False}
+    limits = {"spec": fr["spec"], "points": {"24_0": fr["points"][0], "24_4": fr["points"][1]}}
+    det.report_detection({"s": fr}, tmp_path, md, summary, limits)
+    sweep = "\n".join(md).split("### Sweep of the leakage limit")[1].split("### Scatter")[0]
+    assert "front of" not in sweep
+    line = (
+        "No feasible design, and therefore no row: D3 at a limit of 24 dB and a target of 4.00 dB."
+    )
+    assert line in sweep
+
+
+def test_the_map_says_where_the_front_takes_another_design(tmp_path, monkeypatch):
+    """D3 leads D4 by 0.5 dB at 0 dB; the D4 design of the front, 1 dB stronger, would lead it."""
+    low = {"D2": rec(0.0, -5.0, 0.9), "D3": rec(0.0, -3.0, 0.9), "D4": rec(0.0, -3.52, 0.9)}
+    high = {"D2": rec(4.0, -6.5, 0.9), "D3": rec(4.0, -6.0, 0.9), "D4": rec(4.0, -2.52, 0.9)}
+    titles, savefig = [], det.plt.Figure.savefig
+
+    def keep(fig, path, **kwargs):
+        titles.extend(ax.get_title() for ax in fig.axes)
+        savefig(fig, path, **kwargs)
+
+    monkeypatch.setattr(det.plt.Figure, "savefig", keep)
+    md = []
+    det.report_detection({"s": front({0.0: low, 4.0: high})}, tmp_path, md, {})
+    text = "\n".join(md)
+    rows = table_after(text, "Designs marked")
+    assert set(rows) == {"0.00 ¶", "4.00"}
+    (line,) = [x for x in text.splitlines() if x.startswith("¶ At the target")]
+    assert (
+        "The front of D4 takes there the D4 design made for 4.00 dB, which illuminates 1.00" in line
+    )
+    assert "D3 minus D4" in line and "-0.48 instead of +0.52 dB with a perfect reference" in line
+    assert "not at equal user SINDR" in line
+    marked = [t for t in titles if "¶" in t]
+    assert len(marked) == 1 and "target 0.00 dB" in marked[0]
+    assert "¶ front of D4 illuminates 1.00 dB more" in marked[0]
+    # where no order would turn, the differences are not stated
+    low["D3"] = rec(0.0, -4.0, 0.9)
+    md = []
+    det.report_detection({"s": front({0.0: low, 4.0: high})}, tmp_path, md, {})
+    (line,) = [x for x in "\n".join(md).splitlines() if x.startswith("¶ At the target")]
+    assert "minus" not in line
+
+
+def test_the_seed_remark_stands_only_beside_the_designs_it_was_measured_on():
+    def text(seed=20261222, name="k8_vsat_p2_k4", d4=-3.587, target=-9.563):
+        records = {"D2": rec(target, -5.0, 0.9), "D3": rec(target, -3.0, 0.9)}
+        fr = front({target: records | {"D4": rec(target, d4, 0.9)}}, key="k8_vsat")
+        fr["run"] = {"seed": seed}
+        c = det.Case(name, fr, det.Budget())
+        return det._seed_text(c, det.evaluate_case(c)["levels"][0])
+
+    assert "holds for the stored seed only (DEC-45)" in text()
+    assert "0.44 and 0.29 dB less than D3 after pulse shaping, instead of 0.59 dB" in text()
+    assert "93 and 55 % of the map for a receiver with only the recording" in text()
+    assert text(seed=1) == text(name="other") == text(d4=-3.5) == text(target=-8.0) == ""
 
 
 def test_a_design_off_its_target_is_marked_on_both_sides_and_not_ranked():
@@ -610,6 +686,110 @@ def test_order_text_does_not_rank_small_differences():
     order[2] = ("D3", 1.9)
     want = "D4 > D2 = D3 (2.0 dB, needs 0.5 dB; D2 over D3 1.1 dB, needs 1.9 dB)"
     assert det.order_text(order, need) == want
+
+
+def test_numbers_that_decide_are_not_rounded_away():
+    """A lead at the margin and a miss at the tolerance are printed so that they can be read."""
+    assert det.order_text([("D4", 0.51), ("D3", 0.0)]) == "D4 > D3 (0.51 dB, needs 0.50 dB)"
+    assert det.order_text([("D4", 0.49), ("D3", 0.0)]) == "D4 = D3 (0.49 dB, needs 0.50 dB)"
+    assert det.order_text([("D4", 0.6), ("D3", 0.0)]) == "D4 > D3 (0.6 dB, needs 0.5 dB)"
+    miss = det._miss_text(0.1439, -0.0110)
+    assert miss == "measures 0.144 dB, 0.155 dB above the target of -0.011 dB"
+    assert det._miss_text(2.5, 3.0) == "measures 2.50 dB, 0.50 dB below the target of 3.00 dB"
+
+
+def test_margins_name_the_steepest_slope_and_the_close_leads():
+    """Flat spectra and a perfect reference: the ratio changes like the illumination."""
+    low = {"D2": rec(0.0, -5.0, 0.9), "D3": rec(0.0, -3.0, 0.9), "D4": rec(0.0, -2.48, 0.9)}
+    high = {"D2": rec(2.0, -13.0, 0.9), "D3": rec(2.0, -4.0, 0.9), "D4": rec(2.0, -3.0, 0.9)}
+    cases = {"x": case(front({0.0: low, 2.0: high}))}
+    md = []
+    out = det._margins(cases, {"x": det.evaluate_case(cases["x"])}, md)
+    steepest = out["steepest_slopes"]["perfect"]
+    assert steepest["db_per_db"] == pytest.approx(4.0, abs=1e-6)
+    assert (steepest["design"], steepest["targets_db"]) == ("D2", [0.0, 2.0])
+    assert out["largest_slope_margin_db"] == 0.0  # equal measured SINDR
+    (first,) = [c for c in out["close"] if c["receiver"] == "perfect"]
+    assert first["designs"] == ["D4", "D3"] and first["lead_db"] == pytest.approx(0.52)
+    text = "\n".join(md)
+    assert "4.0 dB per dB with a perfect reference (D2, `x`, between the targets 0.00 and" in text
+    assert "`x`, target 0.00 dB: " in text and "D4 over D3 0.52 dB" in text
+
+
+def test_readings_short_on_one_side_and_cases_without_a_rule_are_named(tmp_path):
+    fr, free = three_designs(), three_designs(aclr=None)
+    for p in fr["points"]:
+        p["designs"]["D4"]["shaped"]["aclr_db"] = 23.7 - 0.01 * p["gamma_db"]
+    md = []
+    det.report_detection({"s": fr, "free": free}, tmp_path, md, {})
+    text = "\n".join(md)
+    assert "neither the leakage ratio nor the mask is a rule there: `free`." in text
+    assert "D4 in `s`, leakage ratio: 2 designs, short by 0.30 to 0.34 dB (test signal" in text
+    assert "describe neither D3 nor D4" in text
+    fr["points"][0]["designs"]["D4"]["shaped"]["aclr_db"] = 24.1
+    md = []
+    det.report_detection({"s": fr}, tmp_path, md, {})
+    assert "Shortfalls on one side" not in "\n".join(md)
+
+
+def test_one_sided_mask_readings_count_the_d4_designs_at_the_cap():
+    """Designs below the cap have margin by their drive; the draws of DEC-45 belong to one case."""
+
+    def text(name, seed=20261222, factor=0.9):
+        points = {g: {"D4": rec(g, -2.0, 0.9, mask_margin_db=m)} for g, m in margins.items()}
+        points[0.0]["D4"]["amplitude_factor"] = factor
+        c, md = case(front(points) | {"run": {"seed": seed}}), []
+        # shortfalls smaller than the lowest margin of the test signal are on one side as well
+        band = {"mask": (-0.26, -0.04, 0.08)}
+        for p in c.series["D4"]:
+            p["shortfall_db"] = {"mask": max(0.0, -margins[p["target_db"]])}
+        det._reading_notes({name: c}, {name: {"designs": {"D4": {"band": band}}}}, md)
+        return "\n".join(md)
+
+    margins = {0.0: 7.0, 4.0: -0.11, 6.0: -0.35}
+    main = text("k8_vsat_p2_k4")
+    assert "D4 in `k8_vsat_p2_k4`, emission mask: 2 designs, short by 0.11 to 0.35 dB" in main
+    assert "-0.22 to +0.16 dB" in main
+    for other in (text("k8_vsat_p3_k4"), text("k8_vsat_p2_k4", seed=1)):
+        assert "2 designs, short by" in other and "+0.16 dB" not in other
+    assert "Shortfalls on one side" not in text("k8_vsat_p2_k4", factor=1.0)
+
+
+def test_blocks_of_one_design_name_their_case_and_a_missed_target():
+    def shaped(sindr, gs):
+        return rec(sindr, gs, 0.9)["shaped"]
+
+    one = {"symbol_rate": {"gs": 0.4}, "shaped": shaped(-0.7, -4.0)}
+    entry = front({}) | {"gamma_db": -3.0, "pulse_shaped": {"D2": one}}
+    entry["d2_reference"] = {"output": {"gs": 0.4, "shaped": shaped(-0.6, -3.8)}}
+    pooled = [{"shaped": shaped(-2.95, gs)} for gs in (-2.0, -2.3)]
+    entry["constant_envelope"] = {"pooled": pooled}
+    blocks = det.block_ratios({"-3": entry}, det.Budget())
+    assert np.ptp(blocks[0]["ratio_db"]["perfect"]) == pytest.approx(0.2)
+    md = []
+    det._scatter({}, blocks, md)
+    rows = table_after("\n".join(md), "different sets of symbols")
+    (d2, d4) = rows["8 × 8, nadir cell, Rapp s = 2, K = 4"]
+    assert d2["Design"] == "D2 ‡" and d4["Design"] == "D4"
+    assert d2["SINDR target [dB]"] == d4["SINDR target [dB]"] == "-3.00"
+    # the text states the largest spread of the sets, and the seeds only for the runs of DEC-45
+    text = det._spread_text({}, [*blocks, blocks[0] | {"design": "D3"}])
+    most = max(np.ptp(v) for v in blocks[0]["ratio_db"].values())
+    far = max(np.ptp(v) for v in blocks[0]["ratio_10dbi_db"].values())
+    assert f"design moves by up to {most:.2f} dB at 0 dBi and {far:.2f} dB at 10 dBi" in text
+    assert most > 0.19
+    most = max(np.ptp(blocks[1]["ratio_db"][k]) for k in ("perfect", "data/0"))
+    assert (
+        f"D4 design by up to {most:.2f} dB at 0 dBi with a perfect reference" in text
+        and most > 0.29
+    )
+    assert "seed" not in text
+    runs = dict.fromkeys(det.SEED_SPREAD_CASES)
+    for name in runs:
+        fr = three_designs()
+        fr["run"] = {"seed": 20261222}
+        runs[name] = case(fr)
+    assert "0.34 dB (S band) and 0.39 dB (Ku band)" in det._spread_text(runs, [])
 
 
 def test_tied_leaders_and_the_share_on_which_a_design_is_behind(tmp_path):
@@ -1155,14 +1335,14 @@ def test_cases_without_a_common_target():
     assert det._sensitivity({n: cases[n] for n in ("s8_nadir_p2_k4", "obo3")}, md) is None
     assert "no target with D2, D3 and D4 together in `obo3`" in "\n".join(md)
     md = []
-    out = det._scatter({n: cases[n] for n in ("s8_nadir_p2_k4", "shifted")}, None, det.Budget(), md)
+    out = det._scatter({n: cases[n] for n in ("s8_nadir_p2_k4", "shifted")}, [], md)
     text = "\n".join(md)
     assert out["layouts"] == [] and out["layouts_without_common_target"] == [
         ["s8_nadir_p2_k4", "shifted"]
     ]
     assert "share no stored target" in text and "one layout and one seed" not in text
     md = []
-    det._scatter({"s8_nadir_p2_k4": cases["s8_nadir_p2_k4"]}, None, det.Budget(), md)
+    det._scatter({"s8_nadir_p2_k4": cases["s8_nadir_p2_k4"]}, [], md)
     assert "one layout and one seed per case" in "\n".join(md)
 
 

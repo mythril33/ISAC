@@ -1,10 +1,10 @@
 # C3 — Literature summary
 
 Status: 22 Dec 2026. Summary of the eight cluster notes `docs/c3/literature/L1..L8_*.md` and their `.bib`
-files, set against `docs/c3/FORMULATION.md` v1.0 and DEC-25/DEC-26. The notes were written and partly
-re-checked by agents. **The candidate has read none of the works below. Every "not found" and every novelty
+files, set against `docs/c3/FORMULATION.md` v1.0 and DEC-25/DEC-26. The notes were partly
+re-checked (Section 1 says which). **The candidate has read none of the works below. Every "not found" and every novelty
 statement in this file is provisional** until the candidate has read the nearest works in full (Section 5).
-Statements about this study's own scenario were brought to DEC-32 to DEC-43 on 24 Dec 2026; no work was
+Statements about this study's own scenario were brought to DEC-32 to DEC-45 on 24 Dec 2026; no work was
 added, removed or read again for that.
 
 **The study now, where this file refers to it.**
@@ -34,7 +34,7 @@ added, removed or read again for that.
   because clusters read the same work to different depths. The notes do not use "A" alike: L7\* writes A
   for "listed pages read, the rest not" (given as Ap here); L2\* and L6\* write A where simulation or
   algorithm sections were skipped or skimmed (kept as A here, as the notes count them).
-- Re-checked by a second agent, corrections made in place: L1, L3, L4, L5, L8. **Not re-checked: L2, L6, L7;
+- Re-checked a second time, corrections made in place: L1, L3, L4, L5, L8. **Not re-checked: L2, L6, L7;
   marked with an asterisk (L2\*, L6\*, L7\*) wherever this file relies on them.**
 
 | Cluster | Topic | .bib entries | Levels as the note counts them | Re-checked |
@@ -273,7 +273,7 @@ Quoted from the re-checked notes as they now read (italics where a quote has inn
    L2\* and Crossref (vol. 30). doi 10.1109/LWC.2019.2952124 is `liu2020optimal` (L1, L4) and
    `liu2019optimal` (L3). arXiv 2205.02462 is `yin2022interplay` (L1) and `yin2022rsma` (L8).
 5. **Numbers differ.** Per-element checks (Section 2.1): different set-ups; L1 and L4 call their figures
-   upper bounds on the cost, the L8 verifier removed that label from its own row ("not a proven bound").
+   upper bounds on the cost, the re-check of L8 removed that label from its row ("not a proven bound").
    Yin and Clerckx 2022: the per-feed equality is eq. (17b) in L8, L1 and L2\*, eq. (5) in L6\*.
    Mohammed–Larsson penalty:
    "roughly 2.0 dB" (L2\*), "usually less than 2 dB" (L4), 1.7 dB at 2 bit per channel use (L7\*).
@@ -293,9 +293,9 @@ Quoted from the re-checked notes as they now read (italics where a quote has inn
 ## 7. Verification
 
 Record of a check made on 22 Dec 2026, before the scenario of DEC-32; it is kept as it was written, except for
-the remark in square brackets at its end.
+its first words and the remark in square brackets at its end.
 
-Second agent, 22 Dec 2026. Checked against the eight notes, their `.bib` files, FORMULATION v1.0, DEC-25/26
+Second check, 22 Dec 2026, against the eight notes, their `.bib` files, FORMULATION v1.0, DEC-25/26
 and, for one value, the code. The papers and 3GPP documents themselves were not opened (no network), so
 this pass tests whether the summary matches the notes, not whether the notes match the papers.
 

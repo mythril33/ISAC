@@ -1,16 +1,29 @@
 # C3 deneysel ayak: ölçüm planı
 
-Sürüm 0.3 · 22 Aralık 2026 · Karar kayıtları: DEC-28, DEC-29
+Sürüm 0.4 · 24 Aralık 2026 · Karar kayıtları: DEC-28, DEC-29, DEC-31, DEC-32, DEC-35
 
 **Durum.** Bu belge bir plandır. Donanımla hiçbir ölçüm yapılmadı. Analiz kodu yazıldı ve
 benzetilmiş kayıtlar üzerinde sınandı ("kuru prova", `results/c3/bench_dryrun.md`). Belgedeki
 beklenen değerler o kuru provadan gelir; ölçüm sonucu değildir.
 
-**Kim ne yaptı.** Planı, analiz kodunu ve kuru provayı asistan yazdı. Bağımsız bir inceleme
-sürüm 0.2'den sonra yapıldı; bulguları sürüm 0.3'te işlendi. Ölçümü yalnızca aday yapabilir.
-Donanım bilgileri arama özetlerinden alındı; aday veri sayfalarından doğrulayacak (Bölüm 14).
+**İnceleme ve kaynak durumu.** Planın bağımsız incelemesi sürüm 0.2'den sonra yapıldı; bulguları
+sürüm 0.3'te işlendi. Sürüm 0.4'ün sayıları için ayrı bir inceleme yapılmadı. Donanım bilgilerinin
+çoğu arama özetlerinden alındı; veri sayfalarından doğrulanmaları gerekiyor (Bölüm 14).
 
-**Sürüm 0.3'te değişenler.** Bu sürüm hiçbir ölçüm yapılmadan önce yazıldı. Ölçüm askıdadır; hiçbir
+**Sürüm 0.4'te değişenler.** Bu sürüm de hiçbir ölçüm yapılmadan önce yazıldı.
+
+- Beklenen değerler, `results/c3/bench_dryrun.md` dosyasındaki tam kuru provadan alındı (24 Aralık
+  2026; 102 denetimin 102'si geçti). Sızıntı oranı artık çalışmanın ana durumundaki tanımla
+  ölçülüyor: S bandı, 20 MHz kanal, bandın %95,4'ü dolu (DEC-32, DEC-35; Bölüm 3).
+- E1'in beklenen oranı bu tanımla 2,01 dB'den 1,85 dB'ye indi. **Kabul ölçütleri sürüm 0.3'teki
+  gibidir; hiçbiri değiştirilmedi.** Beklenen oran 1,5 dB'lik kabul çizgisine artık daha yakın; bu
+  bir risktir (Bölüm 2, E1; Bölüm 10).
+- Çalışmanın sonuçlarına değinen cümleler yeniden koşunun sonuçlarına göre düzeltildi (Bölüm 1, E1,
+  E2, E4).
+- Tam provanın dosyasında bulunmayan az sayıda değer aynı kodla ayrıca hesaplandı; metinde "ayrıca
+  hesaplandı" diye işaretlidir. Bunlar geçti/kaldı denetimine girmez.
+
+**Sürüm 0.3'te değişenler.** O sürüm hiçbir ölçüm yapılmadan önce yazıldı. Ölçüm askıdadır; hiçbir
 parça alınmadı.
 
 - Kabul ölçütleri (Bölüm 2) ilk ölçümden önce sıkılaştırıldı.
@@ -19,9 +32,6 @@ parça alınmadı.
 - Sızma payı ve iki ayrı radyo hakkındaki yanlış ifadeler düzeltildi (4.5).
 - Süpürme iki sınırı tek pencerede kapsıyor (Adım 4).
 - Analiz kodu bozuk kaydı reddediyor (Bölüm 9).
-- `results/c3/bench_dryrun.md` sürüm 0.2'nin kuru provasıdır. Yeni kodla yalnızca kısa prova
-  (`--quick`) koşturuldu ve geçti. Bu belgede "yeniden hesaplandı" denen sayılar yeni koddan,
-  ötekiler sürüm 0.2'nin tam provasından gelir. Tam prova yenilenince ikisi karşılaştırılır.
 
 **Sürüm 0.2'de değişenler (DEC-29).** Parça listesi önerisi ayrı bir belgede:
 [`PARTS_LIST.md`](PARTS_LIST.md). Parça araştırması planı dört yerde değiştirdi: radyo sınırlarının
@@ -34,24 +44,31 @@ düzeni seçenekleri eklendi (4.5); güvenlik kurallarına yükselteç girişini
 ## 0. Özet
 
 - **Ne ölçeceğiz?** Tek bir yükselteçte, bir komşu kanal sızıntı sınırı altında, iki sinyal
-  ailesinin çıkarabileceği gücü: Gauss benzeri sinyal ve sabit zarflı sinyal. C3'ün ana bulgusu
-  bu iki gücün oranına dayanıyor.
+  ailesinin çıkarabileceği gücü: Gauss benzeri sinyal ve sabit zarflı sinyal. C3'te sabit zarflı
+  tasarımın (D4) yayın sınırı altındaki üstünlüğü bu iki gücün oranına dayanıyor.
 - **Nasıl?** Kablolu döngü: radyo → yükselteç → zayıflatıcılar → aynı radyonun alıcısı. Hiçbir
   şey ışımaz. Mutlak güç kalibrasyonu gerekmez; bütün büyüklükler oran.
 - **Neye ihtiyaç var?** Eldeki bir USRP B210 (ya da ADALM-Pluto), küçük bir yükselteç, SMA
   zayıflatıcılar, kablolar ve bir DC kaynağı.
-- **Ne bekliyoruz?** 24 dB sınırında sabit zarflı sinyal Gauss sinyalinden yaklaşık 2,0 dB fazla
+- **Ne bekliyoruz?** 24 dB sınırında sabit zarflı sinyal Gauss sinyalinden yaklaşık 1,85 dB fazla
   güç çıkarabilmeli. Kuru provada bu oran, faz kayması en çok 20° olan bütün eğri biçimlerinde
-  2,0–2,2 dB çıkıyor. Daha büyük faz kaymasında oran büyüyor: 40°'de 2,5 dB, 60°'de 3,0 dB.
-- **Ne kadar sürer?** Asistanın tahmini, ölçüm değil: parçalar geldikten sonra haftada yaklaşık
+  1,85–2,01 dB çıkıyor. Daha büyük faz kaymasında oran büyüyor: 40°'de 2,3 dB, 60°'de 2,8 dB.
+- **Ne kadar sürer?** Tahmin, ölçüm değil: parçalar geldikten sonra haftada yaklaşık
   10 saatle E1–E3 için 4–6 hafta; E4 için 2 hafta daha.
 - **Sizden beklenen:** Bölüm 13'teki dört soru (yükselteç, zayıflatıcılar, yazılım, kapsam).
 
 ## 1. Neden bu deney
 
-C3 simülasyonlarının sonucu şu: yayın sınırı altında belirleyici olan, ön kodlayıcının
-eniyilenmesi değil, sinyalin zarfı ve bu zarfın yükselteçten çıkarmasına izin verdiği güç.
-Bu sonuç tek bir yükselteç modeline (belleksiz Rapp eğrisi, faz kayması yok) dayanıyor.
+C3 simülasyonlarında sabit zarflı tasarım (D4), ana durumda yükselteci bilen doğrusal ön
+kodlayıcıdan (D3) daha çok aydınlatıyor. Ana durum: S bandı, 2 GHz, 20 MHz kanal, sızıntı oranı en az
+24 dB; ayrıca yayın maskesi ve EVM ≤ %17,5. Farklar eşit en küçük kullanıcı hızında, ortak hız
+aralığının başında, ortasında ve sonunda (`results/c3/summary.json`):
+
+- D4 − D3, darbe biçimlendirmeden sonra: +0,53, +0,94 ve +2,66 dB.
+- D3 − D2, sembol düzeyinde (ön kodlayıcıya yükselteci öğretmenin kazancı): +1,06, +0,22 ve +0,20 dB.
+
+En düşük hızda ön kodlayıcının, orta ve yüksek hızda sinyal ailesinin etkisi daha büyük. Bu sonuçlar
+belleksiz ve faz kaydırmayan bir Rapp eğrisiyle hesaplandı.
 Deney üç şeyi sınar:
 
 1. Gerçek bir yükselteçte iki ailenin izinli güç oranı modelin dediği kadar mı?
@@ -69,8 +86,8 @@ Deney üç şeyi sınar:
 
 **Bu ölçütler hiçbir ölçüm yapılmadan önce gözden geçirildi (sürüm 0.3).** İlk ölçümden önce burada
 sabitlenirler ve tutmayan bir ölçüm için sonradan değiştirilmezler (DEC-28, kural 2). Eşikler
-asistanın önerisidir; ölçüme başlamadan önce değiştirmek isterseniz karar kaydına yazıp
-değiştiririz.
+öneridir; ölçüme başlamadan önce değiştirmek isterseniz karar kaydına yazılıp değiştirilir.
+Sürüm 0.4 yalnızca beklenen değerleri yeniledi; eşiklere dokunmadı.
 
 Bir sınır, yalnızca radyonun kendi sızıntı oranı o sınırdan en az 10 dB iyiyse sınanır (DEC-28,
 kural 4). 24 dB için en az 34 dB, 30 dB için en az 40 dB gerekir. Radyo 40 dB'yi vermezse 30 dB
@@ -83,6 +100,9 @@ E1–E3'ün istatistiklerini `src/satisac/bench.py` hesaplar (`ratio_verdict`, `
 Öngörüler ölçülen yükseltecin kendi eğrisinden yapılır, simülasyondaki Rapp s = 2 modelinden
 değil (DEC-28, kural 3).
 
+Tezgâh yalnızca sızıntı oranını sınar. Çalışmanın öteki iki kuralı (yayın maskesi ve kullanıcıda
+EVM ≤ %17,5) prova sinyallerine uygulanmaz.
+
 ### E1. İki ailenin izinli güç oranı (öncelik 1)
 
 - **Soru.** 24 dB sızıntı sınırında sabit zarflı sinyal Gauss sinyalinden kaç dB fazla çıkış
@@ -93,16 +113,24 @@ değil (DEC-28, kural 3).
 
   | Yükselteç modeli | R, 24 dB | R, 30 dB | R, 36 dB |
   |---|---|---|---|
-  | Rapp s = 2 (çalışmanın modeli) | 2,01 | 2,78 | 3,29 |
-  | Rapp s = 1 … 5, sert sınırlayıcı, 20°'ye kadar faz kayması | 2,01–2,19 | 2,75–3,30 | 3,11–4,06 |
-  | Rapp s = 2, 40° / 60° faz kayması (yeniden hesaplandı) | 2,50 / 3,02 | | |
+  | Rapp s = 2 (çalışmanın modeli) | 1,85 | 2,68 | 3,24 |
+  | Rapp s = 1 … 5, sert sınırlayıcı, 20°'ye kadar faz kayması | 1,85–2,01 | 2,62–3,20 | 3,02–3,99 |
+  | Rapp s = 2, 40° / 60° faz kayması | 2,31 / 2,83 | 3,23 / 3,31 | 3,38 / 3,41 |
 
-- **Dikkat.** Çalışmanın tasarım modeli sembol düzeyinde 2,37 dB diyor. Tezgâhta ölçülen,
-  darbe biçimlendirilmiş dalganın oranıdır; simülasyon bunun için 2,0 dB veriyor (sabit zarflı
-  sinyalin zarfı semboller arasında çöküyor). Karşılaştırma 2,0 dB ile yapılır.
+- **Dikkat.** Çalışmanın tasarım modeli ana durumda sembol düzeyinde 2,23 dB diyor. Tezgâhta ölçülen,
+  darbe biçimlendirilmiş dalganın oranıdır; çalışmanın uzun sınama sinyalleri bunun için 1,84 dB,
+  kuru prova 1,85 dB veriyor (sabit zarflı sinyalin zarfı semboller arasında çöküyor).
+  Karşılaştırma 1,85 dB ile yapılır.
 - **Öngörü.** Ölçülen yükseltecin kendi eğrisinden hesaplanır (Adım 5) ve ölçümle yan yana
-  raporlanır. Yükseltecin faz kayması en çok 20° ise bu öngörünün 2,0–2,2 dB aralığında çıkması
-  beklenir.
+  raporlanır. Yükseltecin faz kayması en çok 20° ise bu öngörünün 1,85–2,0 dB aralığında çıkması
+  beklenir. Tipik radyonun tam benzetiminde (Bölüm F: 4096 sembollük 8 kayıt) ölçülen oran
+  1,80 ± 0,02 dB (±: standart hata), öngörüden farkı +0,01 dB; hüküm "destekleniyor".
+- **Risk: beklenen oran kabul çizgisine yaklaştı.** 1,85 dB ile E1a'nın 1,5 dB çizgisi arasında 0,35 dB
+  var (sürüm 0.3'te 0,5 dB). Kayıt gürültüsü bu payı tek başına tüketmez: sekiz çiftin standart hatası
+  yaklaşık 0,02 dB. Ama oranı düşüren sistematik bir etki tüketebilir. Kuru provada yükselteçten
+  önce bir
+  sembol gecikmeli 0,2 genlikli bir yankı oranı 1,49 ± 0,02 dB'ye indirdi ve hüküm "tekrar" oldu.
+  1,5 dB çizgisi bu nedenle değiştirilmez (DEC-28, kural 2).
 - **Kabul, 24 dB sınırında.** Sekiz bağımsız sinyal çiftinin ortalaması R̄ ve standart hatası SE ile:
 
   **E1a, belirgin bir üstünlük var mı?**
@@ -125,7 +153,7 @@ değil (DEC-28, kural 3).
   model doğru öngörüyor, ama bu yükselteçte üstünlük küçük.
 - **30 dB sınırındaki oran** betimleyicidir; hüküm verilmez. Radyonun kendi sızıntı oranı en az
   40 dB ise E1b'nin aynı farkı 30 dB için de raporlanır.
-- **Kuralın davranışı** (tek çiftte 0,054 dB standart sapma, 8 çift, yalnızca kayıt gürültüsü;
+- **Kuralın davranışı** (tek çiftte 0,056 dB standart sapma, 8 çift, yalnızca kayıt gürültüsü;
   20 000 benzetim):
 
   | Gerçek oran | destekleniyor | kısmi | belirsiz | tekrar gereken |
@@ -133,6 +161,7 @@ değil (DEC-28, kural 3).
   | 1,25 dB | 0,00 | 1,00 | 0,00 | 0,00 |
   | 1,50 dB | 0,06 | 0,06 | 0,88 | 0,92 |
   | 1,60 dB | 1,00 | 0,00 | 0,00 | 0,00 |
+  | 1,80 dB | 1,00 | 0,00 | 0,00 | 0,00 |
   | 2,00 dB | 1,00 | 0,00 | 0,00 | 0,00 |
 
 ### E2. Kırpma aynı gücü verir mi (öncelik 1)
@@ -145,28 +174,40 @@ değil (DEC-28, kural 3).
 
   | Sinyal | İzinli güç [dB, doyuma göre] | Bant içi SDR [dB] |
   |---|---|---|
-  | Gauss | −3,47 | 16,4 |
-  | Kırpma −6 dB | −1,14 | 7,6 |
-  | Kırpma −3 dB | −1,40 | 8,5 |
-  | Kırpma 0 dB | −1,86 | 10,1 |
-  | Kırpma +3 dB | −2,55 | 12,7 |
-  | Sabit zarf | −1,47 | 23,9 |
+  | Gauss | −3,14 | 15,6 |
+  | Kırpma −6 dB | −1,05 | 7,6 |
+  | Kırpma −3 dB | −1,30 | 8,4 |
+  | Kırpma 0 dB | −1,73 | 10,0 |
+  | Kırpma +3 dB | −2,37 | 12,5 |
+  | Sabit zarf | −1,29 | 23,3 |
 
-  Yani sert kırpma sabit zarflı sinyalden 0,3 dB fazla güç çıkarıyor, ama bant içi kalitesi
-  yaklaşık 16 dB daha kötü. Simülasyonda iki tasarımın düşük ve orta hızda başa baş çıkmasının
-  nedeni bu: o hızlarda 8 dB'lik bir SDR yetiyor.
-  Fark yükselteç biçimine göre değişiyor: kuru provada +0,1 dB (sert sınırlayıcı) ile +0,5 dB
-  (s = 1) arasında.
+  Yani sert kırpma (−6 dB) sabit zarflı sinyalden 0,2 dB fazla güç çıkarıyor, ama bant içi kalitesi
+  yaklaşık 16 dB daha kötü. Fark yükselteç biçimine göre değişiyor: faz kayması en çok 20° olan
+  biçimlerde +0,1 dB (sert sınırlayıcı) ile +0,4 dB (s = 1) arasında, 60°'de +0,6 dB.
+
+  Çalışmanın dizisinde bu güç üstünlüğü kullanılamıyor. Kırpabilen tasarımın (D2c) araması ana
+  durumda 1,71 dB hedefe kadar kırpma seçmiyor; 3,21 dB hedeften başlayarak etkin genliğin 6 ile
+  3 dB üstü arasında kırpıyor. Sabit zarflı tasarım (D4) ile fark, D4 − D2c, darbe
+  biçimlendirmeden sonra ortak hız aralığının başında, ortasında ve sonunda +1,52, +1,14 ve
+  +0,52 dB. İlk iki değer D4'ü kırpılmamış bir sinyalle karşılaştırır; yalnızca sondaki +0,52 dB
+  kırpılmış bir sinyalle (+3 dB) karşılaştırır. Yayın kuralı olan saklı kayıtlarda D2c, etkin
+  genliğin 2 dB üstünden daha sert hiçbir kırpma seviyesi seçmedi. Bu, EVM kuralıyla uyumlu:
+  %17,5'lik EVM yaklaşık 15,1 dB'lik bir SDR demektir, −6 dB kırpılmış prova sinyali ise 7,6 dB
+  veriyor. E2 bu yüzden yükseltecin izin verdiği gücü sınar; −6 dB kırpmanın çalışmanın kurallarıyla
+  kullanılabilir olduğunu göstermez.
 - **Kabul.** −6 dB kırpmada, 24 dB sınırında, sekiz eşli kayıtla:
   - **(a)** P_kırpma − P_sabit farkının ortalaması, ölçülen eğriden yapılan öngörünün ±0,2 dB
     içinde. "Kırpma en az sabit zarf kadar güç verir" cümlesi yalnızca ortalama − 2·SE ≥ 0 ise
     yazılır.
   - **(b)** Kırpılmış sinyalin SDR'si sabit zarflı sinyalinkinden en az 10 dB düşük (sekiz eşli
     farkın ortalaması; `clipping_chain_check`). **Bu, zincirin kontrolüdür, yükseltecin değil.**
-    Farkı yazılımdaki kırpma belirler; benzetilen bütün belleksiz yükselteçlerde 15–17 dB çıkıyor.
-    Yükselteçten önce bir sembol gecikmeli 0,2 genlikli bir yankı farkı yaklaşık 9 dB'ye indiriyor
-    (kısa prova): yankı sabit zarfın SDR'sini düşürür. Tutmazsa bu farktan yükselteç hakkında bir şey
+    Farkı yazılımdaki kırpma belirler; benzetilen bütün belleksiz yükselteçlerde 14,5–16,3 dB çıkıyor.
+    Yükselteçten önce bir sembol gecikmeli 0,2 genlikli bir yankı farkı 9,2 dB'ye indiriyor
+    (kuru prova, Bölüm F): yankı sabit zarfın SDR'sini düşürür. Tutmazsa bu farktan yükselteç
+    hakkında bir şey
     söylenmez; önce zincirdeki yankı ve hatalar aranır, güçlü bellek de neden olabilir.
+  - **Eşiğe yakınlık.** (a)'daki "ortalama − 2·SE ≥ 0" koşulu için beklenen fark s = 2'de +0,25 dB, sert
+    sınırlayıcıda yalnızca +0,07 dB. Çok sert bir yükselteçte bu cümle yazılamayabilir.
 
 ### E3. Belleksiz model yeterli mi (öncelik 1)
 
@@ -174,12 +215,15 @@ değil (DEC-28, kural 3).
   içi bozulmayı öngörebiliyor mu? Hangi bant genişliğine kadar?
 - **Ölçülen.** Her aile ve her sınır için: eğriden öngörülen izinli güç eksi süpürmeyle ölçülen.
   Dört sembol hızında tekrarlanır (Bölüm 6, Adım 5).
-- **Beklenen (kuru prova, Bölüm D).** Belleksiz bir yükselteçte fark ±0,1 dB içinde; Rapp eğrisine
-  uymayan yükselteçlerde (sert sınırlayıcı, kazanç genişlemesi) ölçülen eğriyle yapılan öngörü de
-  öyle. Yükselteçten önce bir sembol gecikmeli 0,2
-  genlikli bir yankı varsa (güçlü bellek) fark −0,3 … −0,6 dB'ye çıkıyor. Yükselteçten sonraki
-  yankı ise farkı yaklaşık 0,15 dB'de bırakıyor: çıkıştaki doğrusal süzgeç güç öngörüsü için sorun
-  değil. Bant içi SDR'yi ise bozar (aşağıda).
+- **Beklenen (kuru prova, Bölüm D).** Belleksiz bir yükselteçte ölçülen eğriyle yapılan öngörünün farkı
+  ±0,03 dB içinde; Rapp eğrisine uymayan yükselteçlerde (kazanç genişlemesi, küçük sürüşte dönen
+  faz) de öyle. Yükselteçten önce bir sembol gecikmeli 0,2
+  genlikli bir yankı varsa (güçlü bellek) fark −0,37 … −0,77 dB'ye çıkıyor. Yükselteçten sonraki
+  aynı yankı farkı +0,01 … +0,19 dB'de bırakıyor.
+  Yankı bant içi SDR'yi ise bozar (aşağıda).
+- **Eşiğe yakınlık.** Yükselteçten sonraki bu yankının 0,19 dB'si, aşağıdaki 0,2 dB eşiğinin hemen
+  altındadır. Kablolardaki güçlü bir yankı bu yüzden yükselteç belleksiz olduğu hâlde E3'ü çizgiye
+  taşıyabilir.
 - **Kabul.** Her aile ve her sınır için öngörü − ölçüm farkının sekiz kayıt üzerindeki ortalaması
   alınır. İstatistik, bu ortalamaların mutlak değerce **en büyüğüdür** (bütün aileler ve sınanan
   bütün sınırlar). Tek bir kayda bakılmaz. Bu değer ≤ 0,2 dB ise o bant genişliğinde belleksiz model
@@ -188,10 +232,11 @@ değil (DEC-28, kural 3).
 - **Öngörü modeli** ölçülen eğrinin kendisidir (`table_chain`). Rapp uyumu yalnızca betimleme
   içindir.
 - **Bant içi bozulma betimleyicidir.** Öngörülen ve ölçülen SDR yan yana raporlanır, hüküm
-  verilmez: eşik henüz bir kuru provadan türetilmedi. Kısa provada belleksiz yükselteçte fark
-  24 dB sınırında yaklaşık 0,1 dB, 30 dB sınırında sabit zarfta 0,7 dB'ye kadar çıkıyor. Ayrıca
+  verilmez: eşik henüz bir kuru provadan türetilmedi. Kuru provada belleksiz yükselteçte fark
+  24 dB sınırında en çok 0,1 dB, 30 dB sınırında sabit zarfta 0,5 dB'ye kadar çıkıyor. Ayrıca
   kablolardaki ve radyodaki doğrusal yankı da ölçülen SDR'yi düşürür: yükselteçten bir sembol
-  sonra gelen 0,1 genlikli bir yankı sabit zarfın SDR'sini 24 dB'den 19 dB'ye indirir. Bu bir
+  sonra gelen 0,1 genlikli bir yankı sabit zarfın SDR'sini 23 dB'den 19 dB'ye indirir (ayrıca
+  hesaplandı). Bu bir
   yükselteç bozulması değildir. Karşılaştırma için radyonun yükselteçsiz SDR'si Adım 1'de ölçülür.
 
 ### E4. Tek yükselteçle dizi öykünmesi (öncelik 2)
@@ -200,7 +245,9 @@ değil (DEC-28, kural 3).
   geçirilip yazılımda birleştirilirse, aydınlatma ve SINDR sıralaması simülasyondaki gibi mi?
 - **Varsayım.** Bütün elemanların yükselteci aynı ve elemanlar arasında kuplaj yok.
 - **Çalışma noktası.** Senaryo `s8_nadir_p2_k4` (8 × 8 dizi, 4 kullanıcı), hedef SINDR 3 dB,
-  sızıntı sınırı 24 dB. Ölçüme başlanmadan önce sabitlenmiştir.
+  sızıntı sınırı 24 dB. Ölçüme başlanmadan önce sabitlenmiştir. Senaryo DEC-32 ve DEC-35 ile
+  değişti: 2 GHz'te 20 MHz kanal; saklı tasarımlar yayın maskesini ve EVM ≤ %17,5 kuralını da
+  gözetiyor.
 - **Beklenen (kuru prova, Bölüm E).** Tipik radyo varsayımlarıyla öykünme, doğrudan hesaptan
   SINDR'de en çok 0,05 dB, aydınlatmada en çok 0,05 dB sapıyor. **Bu sayılar vekil sinyal
   ailelerinden gelir** (doğrusal, kırpılmış, sabit zarflı); çalışmanın ayarlanmış D2, D2c, D3 ve D4
@@ -211,9 +258,15 @@ değil (DEC-28, kural 3).
   fazla** ayrılan tasarım çiftleri için yapılır. Bu çiftlerin ölçülen sırası simülasyondakiyle aynı
   olmalıdır. SINDR sıralaması sınanmaz: tasarımlar aynı hedef SINDR'de karşılaştırılıyor, kalan
   farklar anlamlı değildir.
-- **Hangi çiftler.** Bu çalışma noktasında D2 ile D3 arasındaki fark 0,01–0,02 dB'dir
-  (`results/c3/RESULTS.md`); bu çift sınanmaz. Çift listesi ölçümden önce güncel çalışma
-  sonuçlarından yeniden çıkarılır ve ölçüm günlüğüne yazılır.
+- **Hangi çiftler.** Bu çalışma noktasında D2 ile D3 arasındaki fark 0,005 dB'dir
+  (`results/c3/data/limits.json`, 24 dB sınırı, 3 dB hedef; darbe biçimlendirmeden sonra bant içi
+  aydınlatma); bu çift sınanmaz. Aynı kayıtlarda D4, D2 ve D3'ün 0,99 dB, D2c'nin 1,18 dB üstünde; bu üç
+  çift 0,4 dB koşulunu bugün sağlıyor. D2c, D2'nin 0,19 dB altında; D2–D2c ve D2c–D3 çiftleri
+  sınanmaz. **Bu noktada saklı D2c tasarımı kırpılmamıştır** (`clip_db` boş). D2'nin altında kalması
+  kırpmanın bedeli değildir: D2c'nin D2'ninkinden zayıf olan araması (DEC-44) daha büyük bir tasarım
+  payı (0,875 dB; D2'de 0,366 dB) ve 0,2 dB daha düşük bir sürüş seçmiştir. E4 bu hâliyle kırpılmış
+  bir tasarımı sınamaz. Çift listesi ölçümden önce güncel çalışma sonuçlarından yeniden çıkarılır ve
+  ölçüm günlüğüne yazılır.
 
 ### E5. DC akımı ve sinyal ailesi (öncelik 3, yalnızca AB sınıfı yükselteçle)
 
@@ -250,16 +303,16 @@ kesişim** alınır: sürüş artarken sınırın ilk aşıldığı yer. Öngör
 kesişim sayısı raporlanır ve birden çoksa satır işaretlenir. 0,5 dB adımın hatası 0,001 dB'nin
 altında (kuru prova, Bölüm B).
 
-**Bant genişliği ölçekleme.** Çalışmanın senaryosu 30 MHz kanal kullanıyor. Kanal ile iki komşu
-kanalı görmek için kanalın üç katı gerekir; B210 bunu 30 MHz'te karşılayamaz. Ölçüm daha dar
-kanalda yapılır:
+**Bant genişliği ölçekleme.** Çalışmanın ana durumu 20 MHz kanal kullanıyor (dolu bant 19,08 MHz).
+Kanal ile iki komşu kanalın süzgeçlerini görmek için yaklaşık 59 MHz gerekir; B210'un anlık bant
+genişliği en çok 56 MHz'tir (4.1). Ölçüm daha dar kanalda yapılır (kanal genişliği = dolu bant / 0,954):
 
 | Örnekleme hızı | Sembol hızı (8 örnek/sembol) | Kanal genişliği | Görülen bant |
 |---|---|---|---|
-| 5 MS/s | 0,625 MBd | 0,78 MHz | 2,3 MHz |
-| 10 MS/s | 1,25 MBd | 1,56 MHz | 4,7 MHz |
-| 20 MS/s (ana ölçüm) | 2,5 MBd | 3,13 MHz | 9,4 MHz |
-| 40 MS/s (yedek: 30 MS/s) | 5 MBd (3,75) | 6,25 MHz (4,69) | 18,8 MHz (14,1) |
+| 5 MS/s | 0,625 MBd | 0,82 MHz | 2,4 MHz |
+| 10 MS/s | 1,25 MBd | 1,64 MHz | 4,8 MHz |
+| 20 MS/s (ana ölçüm) | 2,5 MBd | 3,28 MHz | 9,7 MHz |
+| 40 MS/s (yedek: 30 MS/s) | 5 MBd (3,75) | 6,55 MHz (4,91) | 19,4 MHz (14,5) |
 
 40 MS/s her düzende mümkün olmayabilir. UHD el kitabı çift kanal kipinde saat hızını 30,72 MHz ile
 sınırlar. Tek B210'da bir verici ve bir alıcı kanalın bu kipe girip girmediği doğrulanmadı. Adım 1
@@ -268,9 +321,11 @@ bunu denetler; 40 MS/s açılmazsa 30 MS/s kullanılır.
 Belleksiz bir yükselteçte sızıntı oranı bant genişliğine bağlı değildir. Bağlıysa bellek etkisi
 vardır; E3 tam bunu arar.
 
-**Sızıntı tanımı.** Simülasyondakiyle aynı: kanal (1 + 0,25) sembol hızı genişliğinde; komşu
-kanallar aynı genişlikte ve bitişik; dikdörtgen süzgeç; iki yandan kötü olanı. Bu, 3GPP'nin
-ölçüm süzgeciyle birebir aynı değildir; iki aileyi aynı tanımla karşılaştırmak için yeterlidir.
+**Sızıntı tanımı.** Çalışmanın ana durumundakiyle aynı (DEC-35): süzgeçler dolu bant kadar, yani
+(1 + 0,25) sembol hızı genişliğinde; komşu süzgeçlerin merkezi bir kanal genişliği, yani 1,31 sembol
+hızı uzakta; dikdörtgen süzgeç; iki yandan kötü olanı. Süzgeçlerin yeri standardınki gibidir, ama
+sinyal tek taşıyıcılıdır; bu bir uygunluk ölçümü değildir. Kodda bu, `probe_wave` işlevine
+`occupancy` verilerek seçilir; verilmezse komşu kanallar bitişik sayılır (Ek B).
 
 ## 4. Donanım
 
@@ -386,17 +441,17 @@ sinyalinin tepesi ile Gauss süpürmesinin en üst seviyesinin tepesinden büyü
 
 Verici sinyalinin radyonun içinden alıcıya sızan kopyası bozulmamıştır. Yükselteçli yoldan gelen
 sinyalle hangi fazda toplandığına göre ölçülen gücü **artırır ya da azaltır**; faz bilinmez. En kötü
-fazda izinli güçteki hata (24 dB sınırı, yeniden hesaplandı):
+fazda izinli güçteki hata (24 dB sınırı; kuru prova, Bölüm C):
 
 | Sızma, yolun altında | Gauss | Sabit zarf | Oran (E1) |
 |---|---|---|---|
-| 30 dB | ±0,20 dB | ±0,18 dB | ±0,02 dB |
-| 36 dB | ±0,10 dB | ±0,09 dB | ±0,01 dB |
-| 40 dB | ±0,06 dB | ±0,06 dB | ±0,01 dB |
+| 30 dB | ±0,21 dB | ±0,19 dB | ±0,03 dB |
+| 36 dB | ±0,11 dB | ±0,09 dB | ±0,01 dB |
+| 40 dB | ±0,07 dB | ±0,06 dB | ±0,01 dB |
 | 50 dB | ±0,02 dB | ±0,02 dB | < 0,01 dB |
 
 Benzetimde sızma, yükselteçli yolla aynı gecikmededir; başka gecikme denenmedi. Adım 1'in koşulu
-sızmanın en az 30 dB altta olmasıdır; tek tek güçlerde ±0,1 dB isteniyorsa 36 dB gerekir. 30 dB
+sızmanın en az 30 dB altta olmasıdır; tek tek güçlerde yaklaşık ±0,1 dB isteniyorsa 36 dB gerekir. 30 dB
 koşulu şu yalıtımı ister:
 
     yalıtım ≥ 30 + ön zayıflatıcı + çıkış zayıflatması − kazanç      [dB]
@@ -417,8 +472,9 @@ Adaylarda 46–59 dB eder. B210 için üretici değeri yok; kullanıcı bildirim
   kayma bundan büyük olabilir. O durumda kestirim yanlış değere atlar ve bant içi kalite, güç ve
   eğri anlamsız çıkar; sızıntı oranı ise olağan görünür.
 - **Örnekleme saati kayması.** Analiz çerçeveleri zamanda ortalar. Saat kayınca bu ortalama komşu
-  kanal gücünü siler ve **sızıntı oranı da olduğundan iyi çıkar**: 25 ppm'de 3–4 dB. Yalnızca saat
-  2 ppm kayarsa etkisi görülmez, ama onunla gelen taşıyıcı kayması yine sorundur.
+  kanal gücünü siler ve **sızıntı oranı da olduğundan iyi çıkar**: beş çerçevelik
+  kayıtta 25 ppm'de 3–4 dB (ayrıca hesaplandı). Yalnızca saat 2 ppm kayarsa etkisi görülmez, ama
+  onunla gelen taşıyıcı kayması yine sorundur.
 
 Analiz iki durumu da artık sezer ve kaydı **reddeder** (`CaptureError`). Düzeltmez. İki çözüm var:
 
@@ -573,20 +629,21 @@ Bu ölçümler yalnızca zayıflatıcı, sonlandırıcı ve kablo ister; yüksel
 
 | Ölçüm | Koşul | Dayanak (kuru prova, Bölüm C) |
 |---|---|---|
-| Süreklilik: ardışık çerçeveler aynı mı | ilinti en az 0,995 (gürültü payı çıkarılarak), toplam zaman kayması en çok yarım örnek; analiz tutmayan kaydı reddeder | Bir örnek kaybı ilintiyi 0,986'ya düşürüyor (kuru prova, Bölüm G) |
-| Gauss sinyalinin sızıntı oranı, kullanılacak bütün seviyelerde: 24 dB sınırı için | en az 34 dB | 34 dB'de her iki güçte −0,19 dB, oranda 0,00 dB; 28 dB'de −0,59 dB |
-| Aynısı, 30 dB sınırı için | en az 40 dB; tutmazsa 30 dB satırları betimleyici olur | 34 dB'li radyo 30 dB sınırında −0,3 dB hata yapıyor |
+| Süreklilik: ardışık çerçeveler aynı mı | ilinti en az 0,995 (gürültü payı çıkarılarak), toplam zaman kayması en çok yarım örnek; analiz tutmayan kaydı reddeder | Bir örnek kaybı ilintiyi 0,9825'e düşürüyor (kuru prova, Bölüm G) |
+| Gauss sinyalinin sızıntı oranı, kullanılacak bütün seviyelerde: 24 dB sınırı için | en az 34 dB | 34 dB'de Gauss −0,21, sabit zarf −0,22 dB, oranda 0,00 dB; 28 dB'de her iki güçte −0,69 dB |
+| Aynısı, 30 dB sınırı için | en az 40 dB; tutmazsa 30 dB satırları betimleyici olur | 34 dB'li radyo 30 dB sınırında −0,34 dB (Gauss) ve −0,37 dB (sabit zarf) hata yapıyor |
 | Radyonun kendi kazanç eğrisi | koşul yok, kaydedilir | Aşağıdaki not |
 | Radyonun yükselteçsiz bant içi SDR'si (sabit zarf) | koşul yok, kaydedilir | Doğrusal yankı SDR'yi düşürür (E3) |
 | 40 MS/s açılıyor mu (seçilen düzende) | açılmazsa 30 MS/s | Bölüm 3 |
-| Gürültü tabanı (verici kapalı) | doyum çıkışının en az 30 dB altında; taban çıkarılır | 30 dB ve taban çıkarmayla hata en çok 0,06 dB |
+| Gürültü tabanı (verici kapalı) | doyum çıkışının en az 30 dB altında; taban çıkarılır | 30 dB ve taban çıkarmayla hata en çok 0,03 dB |
 | Vericiden alıcıya doğrudan sızma (iki kapı da sonlandırılmış) | yükselteçli yolun en az 30 dB altında | 30 dB'de güç hatası en kötü fazda ±0,2 dB, 36 dB'de ±0,1 dB (4.5) |
 | Alıcıdaki tepe seviye | tam ölçeğin 3–20 dB altında; `full_scale` verilirse analiz taşan kaydı reddeder, bu yüzden her kayıtta verilir | Doyum çıkışı tam ölçeğin 40 dB altındaysa 30 dB sınırında −0,4 dB |
 | Tekrarlanabilirlik: aynı kayıt 10 kez | güç dağılımı < 0,05 dB | |
 
 **Radyonun sıkışması.** Sürüm 0.2 burada "sıkışma < 0,1 dB" diyordu. Bu koşul kaldırıldı, çünkü
 sızıntı koşuluyla uyuşmuyordu. Benzetimdeki sıkışma yasasıyla 34 dB sızıntı oranı ortalama seviyede
-yaklaşık 0,4 dB, tepede 3 dB sıkışma demektir; 40 dB ise 0,2 ve 1,6 dB. Belirleyici koşul sızıntı
+yaklaşık 0,5 dB, tepede 4 dB sıkışma demektir; 40 dB ise 0,2 ve 2 dB (ayrıca hesaplandı).
+Belirleyici koşul sızıntı
 oranıdır. Sıkışma eğrisi yalnızca kaydedilir.
 
 - **Geçti:** bütün koşullar sağlanır. Sağlanmayan koşul için önce verici kazancı düşürülür.
@@ -623,8 +680,10 @@ hesaplandı (kural 9), toplam zayıflatma seviye planına uyuyor mu
 - Sinyal, süpürmelerdeki pilotla aynı çerçevede gönderilir (`frame_curve`). Böylece eğri ve süpürme
   aynı küçük sinyal kazancına başvurur.
 - **`frame_curve`'e `full_scale` her zaman verilir.** Alıcı taşması sıkışan bir yükselteç gibi görünür
-  ve Rapp uyumunun denetimi onu yakalamaz: benzetimde tam ölçeğin 1,3 katındaki bir doyum çıkışı
-  öngörülen gücü 0,9 dB düşürdü ve uyum yine "yeterli" çıktı.
+  ve Rapp uyumunun denetimi onu güvenilir biçimde yakalamaz: benzetimde tam ölçeğin 1,3 katındaki
+  bir doyum çıkışı öngörülen gücü yaklaşık 1 dB düşürdü (sekiz sinyalde 0,9–1,1 dB; Rapp s = 2,
+  Gauss sinyali, 24 dB sınırı) ve uyum sekiz sinyalin altısında yine "yeterli" çıktı (ayrıca
+  hesaplandı).
 - Çıkanlar: genlik ve faz eğrisi; modelsiz 1 dB sıkışma noktası; Rapp uyumu (s, doyum, faz terimi).
 - **Kontrol:** ölçülen 1 dB sıkışma noktası ile veri sayfası arasındaki fark. Mutlak güç
   ölçmüyorsak yalnızca kazanç ve eğri biçimi karşılaştırılır.
@@ -636,9 +695,10 @@ hesaplandı (kural 9), toplam zayıflatma seviye planına uyuyor mu
 - Her sinyal için 8 bağımsız örnek. Her örnek için **iki sınırı birden kapsayan tek bir süpürme**:
   30 dB sınırında öngörülen seviyenin 2 dB altından 24 dB sınırında öngörülen seviyenin 2 dB
   üstüne, 0,5 dB adımla (`sweep_levels`). Öngörüler Adım 3'ün eğrisinden gelir.
-- Seviye sayısı yükselteç eğrisine bağlı: s = 1 için 19–20, s = 2 için 15–17, s = 3 ve daha sert
-  eğriler için 13–16. Toplam: 6 sinyal × 8 örnek × 13–20 seviye ≈ 640–950 kayıt. Her seviyede
-  5 çerçeve kaydedilir. Asistanın tahminiyle 10–15 dakika.
+- Seviye sayısı yükselteç eğrisine bağlı: s = 1 için yaklaşık 20, s = 2 için 16–17, s = 3 ve daha sert
+  eğriler için 13–16 (ayrıca hesaplandı). Toplam: 6 sinyal × 8 örnek × 13–20 seviye ≈ 640–960 kayıt.
+  Her seviyede
+  5 çerçeve kaydedilir. Tahminen 10–15 dakika.
 - Süpürme bir sınırı kesmezse pencere o yönde 2 dB uzatılır ve süpürme yinelenir. Üstte sınır,
   tampon tepesinin −1 dB kuralıdır.
 - Her süpürmenin başında ve sonunda verici kapalı bir gürültü kaydı alınır (en az iki çerçeve,
@@ -650,7 +710,7 @@ hesaplandı (kural 9), toplam zayıflatma seviye planına uyuyor mu
 - Adım 3'ün eğrisinden her sinyal ve sınır için izinli güç öngörülür; Adım 4'ün ölçümüyle
   karşılaştırılır.
 - Adım 3 ve 4, 5, 10 ve 40 MS/s örnekleme hızlarında tekrarlanır. 40 MS/s seçilen radyo düzeninde
-  açılmıyorsa (Adım 1) yerine 30 MS/s kullanılır ve E3'ün bant genişliği aralığı 4,7 MHz'te biter.
+  açılmıyorsa (Adım 1) yerine 30 MS/s kullanılır ve E3'ün bant genişliği aralığı 4,9 MHz'te biter.
 - **Sonuç:** E3'ün kabul ölçütü, her bant genişliği için ayrı.
 
 ### Adım 6. Dizi öykünmesi (E4)
@@ -674,16 +734,15 @@ hesaplandı (kural 9), toplam zayıflatma seviye planına uyuyor mu
 
 ## 7. Ön koşullar ve belirsizlik
 
-Kuru provanın gösterdiği (Rapp s = 2; ayrıntı `results/c3/bench_dryrun.md`, Bölüm B–D). Sızma
-satırları yeni kodla yeniden hesaplandı; ötekiler sürüm 0.2'nin tam provasından alındı ve tam prova
-yenilenince karşılaştırılacak:
+Kuru provanın gösterdiği (Rapp s = 2; 24 Aralık 2026 tam provası; ayrıntı
+`results/c3/bench_dryrun.md`, Bölüm B–D):
 
 **Kayıt uzunluğu.** Tek bir sinyal çiftinden bulunan oranın standart sapması:
 
 | Sembol sayısı | Oranın standart sapması |
 |---|---|
-| 1024 | 0,17 dB |
-| 4096 | 0,05 dB |
+| 1024 | 0,16 dB |
+| 4096 | 0,06 dB |
 | 16384 | 0,03 dB |
 
 4096 sembollük sekiz çiftle standart hata yaklaşık 0,02 dB olur. Belirsizliği kayıt uzunluğu
@@ -693,23 +752,23 @@ değil, radyonun kusurları belirleyecek.
 
 | Kusur | Gauss gücündeki hata | Sabit zarf gücündeki hata | Orandaki hata |
 |---|---|---|---|
-| Alıcı gürültüsü doyumun 20 dB altında, taban çıkarılmadan | −0,46 dB | −0,10 dB | +0,36 dB |
-| Aynısı, taban çıkarılarak | +0,04 dB | +0,02 dB | −0,02 dB |
-| Alıcı gürültüsü doyumun 30 dB altında, taban çıkarılarak | −0,04 dB | +0,01 dB | +0,05 dB |
-| Radyo tek başına 28 dB'de sızdırıyor (sınırdan 4 dB iyi) | −0,59 dB | −0,59 dB | 0,00 dB |
-| Radyo tek başına 30 dB'de sızdırıyor | −0,39 dB | −0,39 dB | 0,00 dB |
-| Radyo tek başına 34 dB'de sızdırıyor (sınırdan 10 dB iyi) | −0,19 dB | −0,19 dB | 0,00 dB |
-| Radyo tek başına 40 dB'de sızdırıyor | −0,08 dB | −0,08 dB | 0,00 dB |
-| Vericiden alıcıya sızma, yolun 30 dB altında, en kötü faz | ±0,20 dB | ±0,18 dB | ±0,02 dB |
-| Aynısı, 36 dB altında | ±0,10 dB | ±0,09 dB | ±0,01 dB |
-| Aynısı, 40 dB altında | ±0,06 dB | ±0,06 dB | ±0,01 dB |
+| Alıcı gürültüsü doyumun 20 dB altında, taban çıkarılmadan | −0,38 dB | −0,09 dB | +0,29 dB |
+| Aynısı, taban çıkarılarak | −0,09 dB | +0,04 dB | +0,13 dB |
+| Alıcı gürültüsü doyumun 30 dB altında, taban çıkarılarak | +0,01 dB | +0,01 dB | −0,01 dB |
+| Radyo tek başına 28 dB'de sızdırıyor (sınırdan 4 dB iyi) | −0,69 dB | −0,69 dB | 0,00 dB |
+| Radyo tek başına 30 dB'de sızdırıyor | −0,45 dB | −0,45 dB | 0,00 dB |
+| Radyo tek başına 34 dB'de sızdırıyor (sınırdan 10 dB iyi) | −0,21 dB | −0,22 dB | 0,00 dB |
+| Radyo tek başına 40 dB'de sızdırıyor | −0,08 dB | −0,09 dB | 0,00 dB |
+| Vericiden alıcıya sızma, yolun 30 dB altında, en kötü faz | ±0,21 dB | ±0,19 dB | ±0,03 dB |
+| Aynısı, 36 dB altında | ±0,11 dB | ±0,09 dB | ±0,01 dB |
+| Aynısı, 40 dB altında | ±0,07 dB | ±0,06 dB | ±0,01 dB |
 | Faz gürültüsü 3°, görüntü −30 dB, kazanç kayması 0,5 dB (her biri) | ≤ 0,01 dB | ≤ 0,01 dB | ≤ 0,01 dB |
 | DC ofseti doyumun 40 dB altında | +0,03 dB | +0,02 dB | 0,00 dB |
-| "Tipik radyo" (bütün varsayımlar birlikte) | −0,03 dB | −0,02 dB | +0,01 dB |
+| "Tipik radyo" (bütün varsayımlar birlikte) | −0,05 dB | −0,03 dB | +0,02 dB |
 
 30 dB sınırında aynı kusurlar daha çok etkiler: 8 bitlik verici dönüştürücü ya da alıcıda tam
 ölçeğin 40 dB altında kalan seviye Gauss gücünü 0,4 dB düşürür; 34 dB'de sızdıran radyo her iki
-gücü 0,3 dB düşürür. Bu son durum E3'ün 0,2 dB eşiğini aşar; ölçüm kuralı onu zaten dışarıda
+gücü 0,3–0,4 dB düşürür. Bu son durum E3'ün 0,2 dB eşiğini aşar; ölçüm kuralı onu zaten dışarıda
 bırakır: 34 dB'lik bir radyoyla 30 dB sınırı sınanmaz (Bölüm 2).
 
 **Vericinin gürültüsü.** Seviye sayısal olarak düşürülünce vericinin gürültü tabanı düşmez; düşük
@@ -726,10 +785,11 @@ Bu yüzden 10 dB'lik pay bir alt sınırdır; Adım 1'de daha fazlası varsa dah
 
 **Vericiden alıcıya sızma.** Aynı radyoda gönderip alırken vericinin bir kısmı yükselteçten
 geçmeden alıcıya ulaşır. Bu, doğrusal bir kopyadır ve kazanç eğrisini büker. Etkinin yönü sızmanın
-fazına bağlıdır. Kısa provada 30 dB altındaki sızma uydurulan s değerini 0° fazda 1,95'ten 1,80'e
-indiriyor, 180° fazda 2,14'e çıkarıyor; doyum sürüşünü ±0,24 dB kaydırıyor. İzinli güçlerdeki hata
+fazına bağlıdır. Kuru provada 30 dB altındaki sızma uydurulan s değerini 0° fazda 1,94'ten 1,74'e
+indiriyor, 180° fazda 2,20'ye çıkarıyor; doyum sürüşünü yaklaşık ±0,25 dB kaydırıyor. İzinli
+güçlerdeki hata
 4.5'teki tablodadır. Ölçülen eğriyi doğrudan model alan öngörü aynı sızmayı içerdiği için süpürmeyle
-uyuşur (0,02 dB içinde): **E3 sızmayı göstermez.** Bu yüzden Adım 1 sızmayı ayrıca ölçer ve en az
+uyuşur (0,03 dB içinde): **E3 sızmayı göstermez.** Bu yüzden Adım 1 sızmayı ayrıca ölçer ve en az
 30 dB pay ister.
 
 **"Tipik radyo" varsayımı.** Kuru provadaki tipik değerler (gürültü, faz gürültüsü, görüntü,
@@ -751,7 +811,7 @@ kuru prova o değerlerle yeniden koşturulur.
 
 ## 9. Analiz ve yazılım
 
-**Yazıldı ve sınandı** (`src/satisac/bench.py`, 48 test işlevi; `scripts/c3_bench_dryrun.py`):
+**Yazıldı ve sınandı** (`src/satisac/bench.py`, 50 test işlevi; `scripts/c3_bench_dryrun.py`):
 
 | İşlev | Ne yapar |
 |---|---|
@@ -772,7 +832,7 @@ giderilir ve kayıt yinelenir.
 
 Kasıtlı hata denemesi (sürüm 0.2'nin koduyla): analiz koduna tek tek konan 16 hatanın 16'sını
 testler yakaladı (`docs/c3/VALIDATION.md`, Bölüm 6). Benzetilmiş zincirin kendisi bu denemenin
-dışında. Deneme sürüm 0.3'ün koduyla henüz yinelenmedi.
+dışında. Deneme bugünkü kodla yinelenmedi.
 
 **Yazılacak** (donanım ve yazılım yanıtlarınızdan sonra):
 
@@ -790,7 +850,7 @@ dışında. Deneme sürüm 0.3'ün koduyla henüz yinelenmedi.
 
 İkisi de yazılmadı. Kuru provaya eklenip orada sınanmadan iki radyolu ölçüm yapılmaz.
 
-Seviye planı hesabı yazıldı: `scripts/c3_bench_levels.py` (yalnızca aritmetik; 9 test
+Seviye planı hesabı yazıldı: `scripts/c3_bench_levels.py` (yalnızca aritmetik; 10 test
 işlevi).
 
 Bu betikler burada donanımla denenemez. İlk çalıştırmayı sizinle birlikte yapacağız; hatalar
@@ -811,11 +871,12 @@ o zaman çıkar.
 | İki radyonun saatleri ayrı | Analiz kaydı reddeder (taşıyıcı ya da zaman kayması) | Ortak 10 MHz; ya da taşıyıcı ve saat düzeltmeleri (ikisi de yazılmadı; Bölüm 9) |
 | Yanlış kazanç ayarı yükselteci bozar | — | Bölüm 5, kural 5 ve 9–11: ön zayıflatıcı; ölçülmüş kapı gücünden üst sınır; Adım 2 üst sınırda durur; ayarda verici yolu ayrık |
 | Uygun yükselteç bulunamaz ya da geç gelir | — | Laboratuvardaki herhangi bir kazanç bloğuyla Adım 0–3 yapılır |
+| E1'in beklenen oranı (1,85 dB) kabul çizgisine (1,5 dB) yakın | R̄ ± 2·SE aralığı 1,5 dB'yi içeriyor; hüküm "tekrar" ya da "belirsiz" | Çizgi değiştirilmez. Yankı ve bellek önce Adım 1'de ve E3'te aranır; öngörü (E1b) ölçülen eğriden yan yana verilir; "belirsiz" öyle raporlanır |
 | Sonuç modeli çürütür | E1 ya da E3 kalır | Sonuç olduğu gibi raporlanır; eşik değiştirilmez |
 
 ## 11. Takvim
 
-Asistanın tahminidir; haftada yaklaşık 10 saat varsayar.
+Tahmindir; haftada yaklaşık 10 saat varsayar.
 
 | Hafta | İş |
 |---|---|
@@ -833,12 +894,12 @@ Parça tedarik süresi bilinmiyor; takvim parçalar geldiğinde başlar. Adım 0
 
 | İş | Kim |
 |---|---|
-| Plan, analiz kodu, kuru prova, yakalama ve rapor betikleri | Asistan yazar; siz okur ve çalıştırırsınız |
-| Parça araştırması ve liste önerisi (`PARTS_LIST.md`) | Paralel ajanlar aradı ve birbirini denetledi; asistan kontrol edip yazdı |
+| Plan, analiz kodu, kuru prova, yakalama ve rapor betikleri | Depoda hazırlanır; siz okur ve çalıştırırsınız |
+| Parça araştırması ve liste önerisi (`PARTS_LIST.md`) | Hazır; sonuçlar ayrıca denetlendi |
 | Veri sayfalarının kontrolü, parça seçimi ve siparişi | Siz; danışmanın onayıyla |
 | Kurulum ve bütün ölçümler | Siz |
 | Ölçüm günlüğü | Siz |
-| Kayıtların analizi ve rapor | Birlikte: betik üretir, siz ve asistan okur |
+| Kayıtların analizi ve rapor | Betik üretir; siz okur ve denetlersiniz |
 | Kabul ölçütlerinin onayı, laboratuvar ve bütçe | Danışman |
 | Planın bağımsız incelemesi | Yapıldı; bulguları sürüm 0.3'te |
 
@@ -917,11 +978,14 @@ Adım 1'de yükselteç ve ön zayıflatıcı yoktur: verici → zayıflatıcıla
 ## Ek B. Bir kaydın işlenmesi (kısa)
 
 ```python
-from satisac import bench
+from satisac import bench, scenarios
 import numpy as np
 
 # ölçüm sinyali ve çalınacak tampon (fr.buffer)
-wave = bench.probe_wave("ce", 4096, np.random.default_rng(3))
+# (occupancy: komşu kanalların yeri, çalışmanın 20 MHz'lik ana durumundaki gibi)
+wave = bench.probe_wave(
+    "ce", 4096, np.random.default_rng(3), occupancy=scenarios.S8.occupancy
+)
 fr = bench.sweep_frame(wave, level_dbfs=-17.5, pilot_dbfs=-36.0)
 
 # fr.buffer radyoda sürekli çalınır; `capture` en az beş çerçevelik kayıttır,

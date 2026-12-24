@@ -89,8 +89,8 @@ Yükselteç modelini eniyilemeye katan doğrusal tasarım (D3), iyi ayarlanmış
 ### B6. Sınır sıkılaştıkça sabit zarfın üstünlüğü büyüyor
 
 - SINDR hedefi 3 dB, ana durum, simge hızı: D4 − D3 sınır yokken +0,64 dB, 16 dB sınırında +1,28 dB, 18 dB sınırında +1,34 dB, 21 dB sınırında +1,38 dB, 24 dB sınırında +1,40 dB, 27 dB sınırında +2,07 dB, 30 dB sınırında +2,86 dB.
-- D2: 35 dB sınırında yapılan tasarımların hiçbiri darbe biçimlendirmeden sonra hedefi tutmadı.
-- D3: 35 dB sınırında yapılan tasarımların hiçbiri darbe biçimlendirmeden sonra hedefi tutmadı.
+- D2: 35 dB sınırında üst sınırın da tasarımı yok; bu hedef ulaşılamaz.
+- D3: 35 dB sınırında üst sınırın da tasarımı yok; bu hedef ulaşılamaz.
 - EVM kuralının bağladığı noktalar. D2: 13 noktanın 7 tanesinde; D3: 13 noktanın 7 tanesinde; D4: 14 noktanın 14 tanesinde.
 - D1c ve D1g sınırları bu kuralı bilmez. Kuralın bağladığı yerde tasarımın sınırına uzaklığı kuralın bedelini de içerir.
 - D4'ün hata vektörü büyüklüğü kullanıcılar arası girişimi de sayar, çünkü D4'ün simge akışları yoktur; doğrusal tasarımlarınki saymaz.
@@ -142,8 +142,8 @@ Yükselteç modelini eniyilemeye katan doğrusal tasarım (D3), iyi ayarlanmış
 ## 4. Ne kadar güvenilir
 
 - Saklanan çalışma noktası (bütün durumlar): 145. Tutarsızlık sayısı: 0. DC sınırı olmayan 374 D2, D3 ve D4 noktası D1c ile, 246 D2 ve D3 noktası D1g ile karşılaştırıldı; sınırın üstünde kalan 0. DC sınırlı 141 nokta ayrı sayıldı; orada sınır gevşektir, çünkü DC sınırını bilmez.
-- Çözücünün bulduğu bütün noktaların ortak değerlendiricide reddedildiği D3 hedefi: 12 / 217.
-- Arama sağlığı (`RESULTS.md`): bütün durumlarda 20 kayıt. 24 dB sınırlı, referans doyma güçlü S bandı durumlarında 0 hedefte nokta eksik, oysa başka bir sonuç noktanın var olduğunu gösteriyor; 67 D2c noktasından 0 tanesi raporlama bloğunda hedefi ya da bir yayın kuralını kaçırıyor; 0 tanesi arama aralığının ucunda. Bunlar aramadan gelir, tasarımın özelliği sayılmaz.
+- Çözücünün bulduğu bütün noktaların ortak değerlendiricide reddedildiği D3 hedefi: 0 / 217.
+- Arama sağlığı (`RESULTS.md`): bütün durumlarda 22 kayıt. 24 dB sınırlı, referans doyma güçlü S bandı durumlarında 0 hedefte nokta eksik, oysa başka bir sonuç noktanın var olduğunu gösteriyor; 67 D2c noktasından 0 tanesi raporlama bloğunda hedefi ya da bir yayın kuralını kaçırıyor; 0 tanesi arama aralığının ucunda. Bunlar aramadan gelir, tasarımın özelliği sayılmaz.
 - DC sınırı olmayan ve yeterince noktası bulunan 21 S bandı cephesinde, saklanan noktalarda, aynı tasarımın iki çalışma noktası arasında zaman paylaşımı en çok 0,13 dB kazandırıyor.
 - Yayın kurallarına göre okumalar: sürüş sınırları uzun deneme sinyallerinin sızıntı oranını ve maskeyi tutmasını sağlar; saklanan tasarımlar ise kısa olan raporlama bloğunda okunur ve okuma düzeltilmez. DC sınırı olmayan 342 tasarımın 107 tanesi bu iki kuraldan birinin altında okunuyor. Bedel, aynı ailenin deneme sinyalinde, eksiği kazanana kadar sürüşü düşürmenin yaklaşık çıkış gücü kaybıdır. Bedellerin hepsi 0,5 dB'nin altında; tespit raporunun iki tasarımı sıralamak için aradığı en küçük fark budur.
   - 8 × 8, 45° hücre, Rapp s = 2, K = 4: 30 tasarımın 10 tanesi; en büyük eksik 0,04 dB (D4, sızıntı oranı, hedef −12,13 dB), en büyük bedel 0,01 dB çıkış gücü.

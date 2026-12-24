@@ -91,7 +91,10 @@
        "comparable": false,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": -9.787,
+       "front_gain_db": 0.00101062,
+       "front_sindr_db": -0.633673,
        "i_ch_db": -4.38626,
        "share": {
         "R1u": 0.984074,
@@ -814,9 +817,12 @@
        "comparable": false,
        "remarks": [],
        "states": [
-        "the front of D2c in the results report takes at this target the design made for -9.79 dB, which illuminates 0.54 dB more and gives the users -0.63 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+        "the front of D2c in the results report takes at this target the D2 design made for -9.79 dB, which illuminates 0.54 dB more and gives the users -0.63 dB; the comparison here is at equal user SINDR and keeps the D2c design made for this target"
        ],
+       "front_design": "D2",
        "front_made_for_db": -9.787,
+       "front_gain_db": 0.544094,
+       "front_sindr_db": -0.633673,
        "i_ch_db": -4.93243,
        "share": {
         "R1u": 0.987871,
@@ -1543,7 +1549,10 @@
         "leakage ratio 0.04 dB short (removing it: 0.02 dB of output power)"
        ],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": -14.787,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -14.7338,
        "i_ch_db": -3.38808,
        "share": {
         "R1u": 0.97348,
@@ -2267,9 +2276,12 @@
        "remarks": [],
        "states": [
         "D4 is at 0.95 times the amplitude its cap allows",
-        "the front of D4 in the results report takes at this target the design made for -5.79 dB, which illuminates 0.74 dB more and gives the users -5.75 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+        "the front of D4 in the results report takes at this target the D4 design made for -5.79 dB, which illuminates 0.74 dB more and gives the users -5.75 dB; the comparison here is at equal user SINDR and keeps the D4 design made for this target"
        ],
+       "front_design": "D4",
        "front_made_for_db": -5.787,
+       "front_gain_db": 0.737931,
+       "front_sindr_db": -5.74623,
        "i_ch_db": -3.6015,
        "share": {
         "R1u": 0.869425,
@@ -3002,7 +3014,10 @@
        "comparable": false,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": 1.713,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 1.92913,
        "i_ch_db": -4.55705,
        "share": {
         "R1u": 0.983904,
@@ -3725,9 +3740,12 @@
        "comparable": false,
        "remarks": [],
        "states": [
-        "the front of D2c in the results report takes at this target the design made for 1.71 dB, which illuminates 0.14 dB more and gives the users 1.93 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+        "the front of D2c in the results report takes at this target the D2 design made for 1.71 dB, which illuminates 0.14 dB more and gives the users 1.93 dB; the comparison here is at equal user SINDR and keeps the D2c design made for this target"
        ],
+       "front_design": "D2",
        "front_made_for_db": 1.713,
+       "front_gain_db": 0.136339,
+       "front_sindr_db": 1.92913,
        "i_ch_db": -4.69476,
        "share": {
         "R1u": 0.984783,
@@ -4450,7 +4468,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": 1.713,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 1.73781,
        "i_ch_db": -4.36822,
        "share": {
         "R1u": 0.981488,
@@ -5177,7 +5198,10 @@
         "leakage ratio 0.04 dB short (removing it: 0.01 dB of output power)"
        ],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": 1.713,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 1.75405,
        "i_ch_db": -3.43789,
        "share": {
         "R1u": 0.853659,
@@ -5910,7 +5934,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": 6.613,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 6.64779,
        "i_ch_db": -9.60146,
        "share": {
         "R1u": 0.988208,
@@ -6633,7 +6660,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2c",
        "front_made_for_db": 6.613,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 6.64686,
        "i_ch_db": -7.40093,
        "share": {
         "R1u": 0.975519,
@@ -7356,7 +7386,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": 6.613,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 6.64671,
        "i_ch_db": -9.43757,
        "share": {
         "R1u": 0.988278,
@@ -8081,7 +8114,10 @@
        "states": [
         "the block solver of D4 missed its own aim or limit in some block, which is a setting and no requirement"
        ],
+       "front_design": "D4",
        "front_made_for_db": 6.613,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 6.65192,
        "i_ch_db": -6.89823,
        "share": {
         "R1u": 0.819768,
@@ -9209,7 +9245,10 @@
        "comparable": false,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": -0.563,
+       "front_gain_db": 0.00578566,
+       "front_sindr_db": 0.252269,
        "i_ch_db": -4.31329,
        "share": {
         "R1u": 0.984436,
@@ -9932,9 +9971,12 @@
        "comparable": false,
        "remarks": [],
        "states": [
-        "the front of D2c in the results report takes at this target the design made for -0.56 dB, which illuminates 0.21 dB more and gives the users 0.25 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+        "the front of D2c in the results report takes at this target the D2 design made for -0.56 dB, which illuminates 0.21 dB more and gives the users 0.25 dB; the comparison here is at equal user SINDR and keeps the D2c design made for this target"
        ],
+       "front_design": "D2",
        "front_made_for_db": -0.563,
+       "front_gain_db": 0.209993,
+       "front_sindr_db": 0.252269,
        "i_ch_db": -4.51933,
        "share": {
         "R1u": 0.985739,
@@ -10657,7 +10699,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": -4.563,
+       "front_gain_db": 0.00100705,
+       "front_sindr_db": -4.52964,
        "i_ch_db": -2.99571,
        "share": {
         "R1u": 0.956434,
@@ -11381,9 +11426,12 @@
        "remarks": [],
        "states": [
         "D4 is at 0.9 times the amplitude its cap allows",
-        "the front of D4 in the results report takes at this target the design made for 2.44 dB, which illuminates 0.99 dB more and gives the users 2.48 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+        "the front of D4 in the results report takes at this target the D4 design made for 2.44 dB, which illuminates 0.99 dB more and gives the users 2.48 dB; the comparison here is at equal user SINDR and keeps the D4 design made for this target"
        ],
+       "front_design": "D4",
        "front_made_for_db": 2.437,
+       "front_gain_db": 0.992419,
+       "front_sindr_db": 2.4776,
        "i_ch_db": -3.59703,
        "share": {
         "R1u": 0.874295,
@@ -12116,7 +12164,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": 5.937,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 5.98646,
        "i_ch_db": -4.60671,
        "share": {
         "R1u": 0.984562,
@@ -12839,7 +12890,10 @@
        "comparable": false,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": 5.937,
+       "front_gain_db": 0.0291508,
+       "front_sindr_db": 5.98646,
        "i_ch_db": -4.63628,
        "share": {
         "R1u": 0.98473,
@@ -13562,7 +13616,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": 5.937,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 5.98676,
        "i_ch_db": -3.66063,
        "share": {
         "R1u": 0.960061,
@@ -14289,7 +14346,10 @@
         "emission mask 0.29 dB short (removing it: 0.04 dB of output power)"
        ],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": 5.937,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 5.97777,
        "i_ch_db": -2.66073,
        "share": {
         "R1u": 0.858852,
@@ -15023,7 +15083,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": 10.237,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 10.2527,
        "i_ch_db": -6.31394,
        "share": {
         "R1u": 0.976184,
@@ -15746,9 +15809,12 @@
        "comparable": true,
        "remarks": [],
        "states": [
-        "the front of D2c in the results report takes at this target the design made for 10.24 dB, which illuminates 0.13 dB more and gives the users 10.25 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+        "the front of D2c in the results report takes at this target the D2 design made for 10.24 dB, which illuminates 0.13 dB more and gives the users 10.25 dB; the comparison here is at equal user SINDR and keeps the D2c design made for this target"
        ],
+       "front_design": "D2",
        "front_made_for_db": 10.237,
+       "front_gain_db": 0.127727,
+       "front_sindr_db": 10.2527,
        "i_ch_db": -6.44155,
        "share": {
         "R1u": 0.975437,
@@ -16471,7 +16537,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": 10.237,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 10.2578,
        "i_ch_db": -6.30787,
        "share": {
         "R1u": 0.975318,
@@ -17198,7 +17267,10 @@
         "emission mask 0.20 dB short (removing it: 0.03 dB of output power)"
        ],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": 10.237,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 10.2775,
        "i_ch_db": -4.30008,
        "share": {
         "R1u": 0.829474,
@@ -18306,7 +18378,10 @@
        "comparable": false,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": -4.541,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 0.638351,
        "i_ch_db": -3.90956,
        "share": {
         "R1u": 0.98443,
@@ -19029,7 +19104,10 @@
        "comparable": false,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": -4.541,
+       "front_gain_db": 0.0488507,
+       "front_sindr_db": 0.638351,
        "i_ch_db": -3.95996,
        "share": {
         "R1u": 0.984718,
@@ -19752,7 +19830,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": -4.541,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -4.50853,
        "i_ch_db": -2.77334,
        "share": {
         "R1u": 0.956383,
@@ -20476,9 +20557,12 @@
        "remarks": [],
        "states": [
         "D4 is at 0.95 times the amplitude its cap allows",
-        "the front of D4 in the results report takes at this target the design made for 2.46 dB, which illuminates 0.20 dB more and gives the users 2.50 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+        "the front of D4 in the results report takes at this target the D4 design made for 2.46 dB, which illuminates 0.20 dB more and gives the users 2.50 dB; the comparison here is at equal user SINDR and keeps the D4 design made for this target"
        ],
+       "front_design": "D4",
        "front_made_for_db": 2.459,
+       "front_gain_db": 0.2023,
+       "front_sindr_db": 2.49985,
        "i_ch_db": -2.69087,
        "share": {
         "R1u": 0.864382,
@@ -21211,7 +21295,10 @@
        "comparable": false,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": 5.959,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 6.13239,
        "i_ch_db": -4.25932,
        "share": {
         "R1u": 0.984445,
@@ -21934,7 +22021,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": 5.959,
+       "front_gain_db": 0.037139,
+       "front_sindr_db": 6.13239,
        "i_ch_db": -4.29723,
        "share": {
         "R1u": 0.985186,
@@ -22657,7 +22747,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": 5.959,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 6.00945,
        "i_ch_db": -3.49997,
        "share": {
         "R1u": 0.960074,
@@ -23384,7 +23477,10 @@
         "emission mask 0.30 dB short (removing it: 0.03 dB of output power)"
        ],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": 5.959,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 5.99985,
        "i_ch_db": -2.64511,
        "share": {
         "R1u": 0.85892,
@@ -24118,7 +24214,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": 10.259,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 10.2609,
        "i_ch_db": -6.11384,
        "share": {
         "R1u": 0.977902,
@@ -24841,9 +24940,12 @@
        "comparable": true,
        "remarks": [],
        "states": [
-        "the front of D2c in the results report takes at this target the design made for 10.26 dB, which illuminates 0.17 dB more and gives the users 10.26 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+        "the front of D2c in the results report takes at this target the D2 design made for 10.26 dB, which illuminates 0.17 dB more and gives the users 10.26 dB; the comparison here is at equal user SINDR and keeps the D2c design made for this target"
        ],
+       "front_design": "D2",
        "front_made_for_db": 10.259,
+       "front_gain_db": 0.172998,
+       "front_sindr_db": 10.2609,
        "i_ch_db": -6.28618,
        "share": {
         "R1u": 0.976166,
@@ -25568,7 +25670,10 @@
        "states": [
         "D3 is the D2 design of the same target"
        ],
+       "front_design": "D3",
        "front_made_for_db": 10.259,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 10.2609,
        "i_ch_db": -6.11384,
        "share": {
         "R1u": 0.977902,
@@ -26295,7 +26400,10 @@
         "emission mask 0.22 dB short (removing it: 0.02 dB of output power)"
        ],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": 10.259,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 10.2995,
        "i_ch_db": -4.28481,
        "share": {
         "R1u": 0.829341,
@@ -27058,7 +27166,10 @@
        "comparable": false,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": -0.242,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 0.38608,
        "i_ch_db": -4.20561,
        "share": {
         "R1u": 0.983235,
@@ -27781,7 +27892,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": -0.242,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -0.22836,
        "i_ch_db": -3.47398,
        "share": {
         "R1u": 0.972675,
@@ -28504,7 +28618,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": -0.242,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -0.20191,
        "i_ch_db": -2.54612,
        "share": {
         "R1u": 0.861436,
@@ -29237,7 +29354,10 @@
        "comparable": false,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": 7.258,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 7.41593,
        "i_ch_db": -4.41433,
        "share": {
         "R1u": 0.982598,
@@ -29960,7 +30080,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": 7.258,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 7.2924,
        "i_ch_db": -4.26843,
        "share": {
         "R1u": 0.980207,
@@ -30683,7 +30806,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": 7.258,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 7.2986,
        "i_ch_db": -3.11506,
        "share": {
         "R1u": 0.853809,
@@ -31416,7 +31542,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": 10.758,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 10.787,
        "i_ch_db": -6.14821,
        "share": {
         "R1u": 0.987836,
@@ -32141,7 +32270,10 @@
        "states": [
         "D3 is the D2 design of the same target"
        ],
+       "front_design": "D3",
        "front_made_for_db": 10.758,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 10.787,
        "i_ch_db": -6.14821,
        "share": {
         "R1u": 0.987836,
@@ -32864,7 +32996,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": 10.758,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 10.7973,
        "i_ch_db": -4.49588,
        "share": {
         "R1u": 0.839169,
@@ -33660,7 +33795,10 @@
        "comparable": false,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": -1.285,
+       "front_gain_db": 0.000471342,
+       "front_sindr_db": -0.463012,
        "i_ch_db": -4.23904,
        "share": {
         "R1u": 0.984377,
@@ -34383,9 +34521,12 @@
        "comparable": false,
        "remarks": [],
        "states": [
-        "the front of D2c in the results report takes at this target the design made for -1.28 dB, which illuminates 0.25 dB more and gives the users -0.46 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+        "the front of D2c in the results report takes at this target the D2 design made for -1.28 dB, which illuminates 0.25 dB more and gives the users -0.46 dB; the comparison here is at equal user SINDR and keeps the D2c design made for this target"
        ],
+       "front_design": "D2",
        "front_made_for_db": -1.285,
+       "front_gain_db": 0.251624,
+       "front_sindr_db": -0.463012,
        "i_ch_db": -4.49202,
        "share": {
         "R1u": 0.98582,
@@ -35112,7 +35253,10 @@
         "leakage ratio 0.04 dB short (removing it: 0.02 dB of output power)"
        ],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": -6.285,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -6.24785,
        "i_ch_db": -3.38357,
        "share": {
         "R1u": 0.973718,
@@ -35836,9 +35980,12 @@
        "remarks": [],
        "states": [
         "D4 is at 0.95 times the amplitude its cap allows",
-        "the front of D4 in the results report takes at this target the design made for 2.71 dB, which illuminates 0.94 dB more and gives the users 2.75 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+        "the front of D4 in the results report takes at this target the D4 design made for 2.71 dB, which illuminates 0.94 dB more and gives the users 2.75 dB; the comparison here is at equal user SINDR and keeps the D4 design made for this target"
        ],
+       "front_design": "D4",
        "front_made_for_db": 2.715,
+       "front_gain_db": 0.937736,
+       "front_sindr_db": 2.75387,
        "i_ch_db": -3.81569,
        "share": {
         "R1u": 0.874646,
@@ -36571,7 +36718,10 @@
        "comparable": false,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": 10.215,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 10.4919,
        "i_ch_db": -4.58615,
        "share": {
         "R1u": 0.984543,
@@ -37294,7 +37444,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2c",
        "front_made_for_db": 10.215,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 10.2255,
        "i_ch_db": -4.56875,
        "share": {
         "R1u": 0.984828,
@@ -38021,7 +38174,10 @@
         "leakage ratio 0.06 dB short (removing it: 0.03 dB of output power)"
        ],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": 10.215,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 10.2557,
        "i_ch_db": -4.50516,
        "share": {
         "R1u": 0.983391,
@@ -38748,7 +38904,10 @@
         "leakage ratio 0.04 dB short (removing it: 0.01 dB of output power)"
        ],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": 10.215,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 10.2527,
        "i_ch_db": -3.26706,
        "share": {
         "R1u": 0.843534,
@@ -39482,7 +39641,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": 14.515,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 14.5852,
        "i_ch_db": -8.39119,
        "share": {
         "R1u": 0.991091,
@@ -40205,9 +40367,12 @@
        "comparable": true,
        "remarks": [],
        "states": [
-        "the front of D2c in the results report takes at this target the design made for 14.52 dB, which illuminates 0.05 dB more and gives the users 14.59 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+        "the front of D2c in the results report takes at this target the D2 design made for 14.52 dB, which illuminates 0.05 dB more and gives the users 14.59 dB; the comparison here is at equal user SINDR and keeps the D2c design made for this target"
        ],
+       "front_design": "D2",
        "front_made_for_db": 14.515,
+       "front_gain_db": 0.0536264,
+       "front_sindr_db": 14.5852,
        "i_ch_db": -8.44364,
        "share": {
         "R1u": 0.988479,
@@ -40930,7 +41095,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": 14.515,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 14.5366,
        "i_ch_db": -8.18214,
        "share": {
         "R1u": 0.990495,
@@ -41657,7 +41825,10 @@
         "leakage ratio 0.06 dB short (removing it: 0.01 dB of output power)"
        ],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": 14.515,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 14.5944,
        "i_ch_db": -5.44441,
        "share": {
         "R1u": 0.8406,
@@ -42450,7 +42621,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": -5.533,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -5.50438,
        "i_ch_db": -0.628442,
        "share": {
         "R1u": 0.878863,
@@ -43173,7 +43347,10 @@
        "comparable": false,
        "remarks": [],
        "states": [],
+       "front_design": "D2c",
        "front_made_for_db": -5.533,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -4.78866,
        "i_ch_db": -0.258728,
        "share": {
         "R1u": 0.787461,
@@ -43896,7 +44073,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": -5.533,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -5.50535,
        "i_ch_db": -0.628577,
        "share": {
         "R1u": 0.878707,
@@ -44619,7 +44799,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": -5.533,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -5.48972,
        "i_ch_db": -0.30491,
        "share": {
         "R1u": 0.783499,
@@ -45353,7 +45536,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": 8.967,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 8.98093,
        "i_ch_db": -2.79881,
        "share": {
         "R1u": 0.95534,
@@ -46076,7 +46262,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": 8.967,
+       "front_gain_db": 0.0117732,
+       "front_sindr_db": 8.98093,
        "i_ch_db": -2.80835,
        "share": {
         "R1u": 0.950898,
@@ -46799,7 +46988,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": 8.967,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 9.01963,
        "i_ch_db": -2.44905,
        "share": {
         "R1u": 0.920658,
@@ -47522,7 +47714,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": 8.967,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 9.00853,
        "i_ch_db": -1.53607,
        "share": {
         "R1u": 0.805728,
@@ -48257,7 +48452,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": 14.467,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 14.5205,
        "i_ch_db": -8.1955,
        "share": {
         "R1u": 0.9909,
@@ -48980,9 +49178,12 @@
        "comparable": true,
        "remarks": [],
        "states": [
-        "the front of D2c in the results report takes at this target the design made for 14.47 dB, which illuminates 0.07 dB more and gives the users 14.52 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+        "the front of D2c in the results report takes at this target the D2 design made for 14.47 dB, which illuminates 0.07 dB more and gives the users 14.52 dB; the comparison here is at equal user SINDR and keeps the D2c design made for this target"
        ],
+       "front_design": "D2",
        "front_made_for_db": 14.467,
+       "front_gain_db": 0.0654147,
+       "front_sindr_db": 14.5205,
        "i_ch_db": -8.25972,
        "share": {
         "R1u": 0.988285,
@@ -49705,7 +49906,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": 14.467,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 14.4868,
        "i_ch_db": -8.0612,
        "share": {
         "R1u": 0.990301,
@@ -50428,7 +50632,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": 14.467,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 14.4983,
        "i_ch_db": -4.25429,
        "share": {
         "R1u": 0.840714,
@@ -51212,7 +51419,10 @@
        "comparable": false,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": -15.128,
+       "front_gain_db": 0.000189486,
+       "front_sindr_db": -6.74317,
        "i_ch_db": -4.73533,
        "share": {
         "R1u": 0.983625,
@@ -51935,7 +52145,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": -24.128,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -24.0779,
        "i_ch_db": -3.40268,
        "share": {
         "R1u": 0.973811,
@@ -52659,9 +52872,12 @@
        "remarks": [],
        "states": [
         "D4 is at 0.95 times the amplitude its cap allows",
-        "the front of D4 in the results report takes at this target the design made for -15.13 dB, which illuminates 0.90 dB more and gives the users -15.09 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+        "the front of D4 in the results report takes at this target the D4 design made for -15.13 dB, which illuminates 0.90 dB more and gives the users -15.09 dB; the comparison here is at equal user SINDR and keeps the D4 design made for this target"
        ],
+       "front_design": "D4",
        "front_made_for_db": -15.128,
+       "front_gain_db": 0.89609,
+       "front_sindr_db": -15.0884,
        "i_ch_db": -3.81059,
        "share": {
         "R1u": 0.87359,
@@ -53394,7 +53610,10 @@
        "comparable": false,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": -7.628,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -6.73129,
        "i_ch_db": -4.73997,
        "share": {
         "R1u": 0.983645,
@@ -54117,7 +54336,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": -7.628,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -7.59868,
        "i_ch_db": -4.3677,
        "share": {
         "R1u": 0.980778,
@@ -54844,7 +55066,10 @@
         "leakage ratio 0.02 dB short (removing it: 0.01 dB of output power)"
        ],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": -7.628,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -7.58834,
        "i_ch_db": -3.44114,
        "share": {
         "R1u": 0.85126,
@@ -55577,7 +55802,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": -3.328,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -3.33635,
        "i_ch_db": -8.26874,
        "share": {
         "R1u": 0.985721,
@@ -56300,7 +56528,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": -3.328,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -3.33543,
        "i_ch_db": -8.15561,
        "share": {
         "R1u": 0.985772,
@@ -57027,7 +57258,10 @@
         "leakage ratio 0.01 dB short (removing it: less than 0.01 dB of output power)"
        ],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": -3.328,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -3.28969,
        "i_ch_db": -5.92363,
        "share": {
         "R1u": 0.82314,
@@ -57797,7 +58031,10 @@
        "comparable": false,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": -7.802,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -5.2076,
        "i_ch_db": -4.29663,
        "share": {
         "R1u": 0.983908,
@@ -58520,7 +58757,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": -7.802,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -7.78173,
        "i_ch_db": -3.26679,
        "share": {
         "R1u": 0.972125,
@@ -59247,7 +59487,10 @@
         "leakage ratio 0.38 dB short (removing it: 0.09 dB of output power)"
        ],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": -7.802,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -7.74456,
        "i_ch_db": -1.42796,
        "share": {
         "R1u": 0.776614,
@@ -59980,7 +60223,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": 3.698,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 3.69913,
        "i_ch_db": -4.59616,
        "share": {
         "R1u": 0.388268,
@@ -60703,7 +60949,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": 3.698,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 3.72463,
        "i_ch_db": -4.37571,
        "share": {
         "R1u": 0.443878,
@@ -61430,7 +61679,10 @@
         "leakage ratio 0.37 dB short (removing it: 0.09 dB of output power)"
        ],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": 3.698,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 3.7306,
        "i_ch_db": -2.2557,
        "share": {
         "R1u": 0.709201,
@@ -62164,7 +62416,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": 7.998,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 8.02662,
        "i_ch_db": -7.78721,
        "share": {
         "R1u": 0.259759,
@@ -62891,7 +63146,10 @@
         "leakage ratio less than 0.01 dB short (removing it: less than 0.01 dB of output power)"
        ],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": 7.998,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 8.02835,
        "i_ch_db": -7.7144,
        "share": {
         "R1u": 0.150964,
@@ -63618,7 +63876,10 @@
         "leakage ratio 0.29 dB short (removing it: 0.07 dB of output power)"
        ],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": 7.998,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 8.06422,
        "i_ch_db": -4.42295,
        "share": {
         "R1u": 0.45191,
@@ -64418,7 +64679,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": -14.042,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -14.012,
        "i_ch_db": -0.628822,
        "share": {
         "R1u": 0.879112,
@@ -65141,7 +65405,10 @@
        "comparable": false,
        "remarks": [],
        "states": [],
+       "front_design": "D2c",
        "front_made_for_db": -14.042,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -13.6772,
        "i_ch_db": -0.256691,
        "share": {
         "R1u": 0.786714,
@@ -65864,7 +66131,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": -14.042,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -14.0461,
        "i_ch_db": -0.629018,
        "share": {
         "R1u": 0.879338,
@@ -66587,7 +66857,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": -14.042,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -14.0291,
        "i_ch_db": -0.302886,
        "share": {
         "R1u": 0.78502,
@@ -67321,7 +67594,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": 2.458,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 2.4849,
        "i_ch_db": -1.87691,
        "share": {
         "R1u": 0.927984,
@@ -68044,7 +68320,10 @@
        "comparable": false,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": 2.458,
+       "front_gain_db": 0.044959,
+       "front_sindr_db": 2.4849,
        "i_ch_db": -1.92214,
        "share": {
         "R1u": 0.928904,
@@ -68769,7 +69048,10 @@
        "states": [
         "D3 is the D2 design of the same target"
        ],
+       "front_design": "D3",
        "front_made_for_db": 2.458,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 2.4849,
        "i_ch_db": -1.87691,
        "share": {
         "R1u": 0.927984,
@@ -69492,7 +69774,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": 2.458,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 2.49997,
        "i_ch_db": -1.44443,
        "share": {
         "R1u": 0.765091,
@@ -70226,7 +70511,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": 7.358,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 7.39044,
        "i_ch_db": -6.32575,
        "share": {
         "R1u": 0.964326,
@@ -70949,7 +71237,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2c",
        "front_made_for_db": 7.358,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 7.37522,
        "i_ch_db": -6.20676,
        "share": {
         "R1u": 0.954423,
@@ -71672,7 +71963,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": 7.358,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 7.38207,
        "i_ch_db": -6.05282,
        "share": {
         "R1u": 0.961649,
@@ -72397,7 +72691,10 @@
        "states": [
         "the block solver of D4 missed its own aim or limit in some block, which is a setting and no requirement"
        ],
+       "front_design": "D4",
        "front_made_for_db": 7.358,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 7.43775,
        "i_ch_db": -5.81534,
        "share": {
         "R1u": 0.81023,
@@ -73196,7 +73493,10 @@
        "comparable": false,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": -11.511,
+       "front_gain_db": 0.0017436,
+       "front_sindr_db": -1.53385,
        "i_ch_db": -4.46792,
        "share": {
         "R1u": 0.984124,
@@ -73919,9 +74219,12 @@
        "comparable": false,
        "remarks": [],
        "states": [
-        "the front of D2c in the results report takes at this target the design made for -11.51 dB, which illuminates 0.95 dB more and gives the users -1.53 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+        "the front of D2c in the results report takes at this target the D2 design made for -11.51 dB, which illuminates 0.95 dB more and gives the users -1.53 dB; the comparison here is at equal user SINDR and keeps the D2c design made for this target"
        ],
+       "front_design": "D2",
        "front_made_for_db": -11.511,
+       "front_gain_db": 0.950016,
+       "front_sindr_db": -1.53385,
        "i_ch_db": -5.42049,
        "share": {
         "R1u": 0.990667,
@@ -74648,7 +74951,10 @@
         "leakage ratio 0.04 dB short (removing it: 0.02 dB of output power)"
        ],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": -16.511,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -16.4577,
        "i_ch_db": -3.3909,
        "share": {
         "R1u": 0.973493,
@@ -75372,9 +75678,12 @@
        "remarks": [],
        "states": [
         "D4 is at 0.95 times the amplitude its cap allows",
-        "the front of D4 in the results report takes at this target the design made for -7.51 dB, which illuminates 0.64 dB more and gives the users -7.47 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+        "the front of D4 in the results report takes at this target the D4 design made for -7.51 dB, which illuminates 0.64 dB more and gives the users -7.47 dB; the comparison here is at equal user SINDR and keeps the D4 design made for this target"
        ],
+       "front_design": "D4",
        "front_made_for_db": -7.511,
+       "front_gain_db": 0.640412,
+       "front_sindr_db": -7.46986,
        "i_ch_db": -3.50379,
        "share": {
         "R1u": 0.868298,
@@ -76107,7 +76416,10 @@
        "comparable": false,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": -0.011,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 0.143943,
        "i_ch_db": -4.58289,
        "share": {
         "R1u": 0.983779,
@@ -76830,9 +77142,12 @@
        "comparable": false,
        "remarks": [],
        "states": [
-        "the front of D2c in the results report takes at this target the design made for -0.01 dB, which illuminates 0.14 dB more and gives the users 0.14 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+        "the front of D2c in the results report takes at this target the D2 design made for -0.01 dB, which illuminates 0.14 dB more and gives the users 0.14 dB; the comparison here is at equal user SINDR and keeps the D2c design made for this target"
        ],
+       "front_design": "D2",
        "front_made_for_db": -0.011,
+       "front_gain_db": 0.144891,
+       "front_sindr_db": 0.143943,
        "i_ch_db": -4.72909,
        "share": {
         "R1u": 0.984291,
@@ -77555,7 +77870,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": -0.011,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 0.0167601,
        "i_ch_db": -4.3992,
        "share": {
         "R1u": 0.981534,
@@ -78282,7 +78600,10 @@
         "leakage ratio 0.04 dB short (removing it: 0.01 dB of output power)"
        ],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": -0.011,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 0.0296373,
        "i_ch_db": -3.48274,
        "share": {
         "R1u": 0.85398,
@@ -79015,7 +79336,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": 4.289,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 4.33939,
        "i_ch_db": -7.77183,
        "share": {
         "R1u": 0.988977,
@@ -79738,7 +80062,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2c",
        "front_made_for_db": 4.289,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 4.41885,
        "i_ch_db": -6.69559,
        "share": {
         "R1u": 0.976514,
@@ -80461,7 +80788,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": 4.289,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 4.33465,
        "i_ch_db": -7.74922,
        "share": {
         "R1u": 0.988988,
@@ -81188,7 +81518,10 @@
         "leakage ratio 0.01 dB short (removing it: less than 0.01 dB of output power)"
        ],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": 4.289,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 4.32916,
        "i_ch_db": -5.81748,
        "share": {
         "R1u": 0.84979,
@@ -81989,7 +82322,10 @@
        "comparable": false,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": -13.081,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -0.91285,
        "i_ch_db": -4.31813,
        "share": {
         "R1u": 0.98426,
@@ -82712,9 +83048,12 @@
        "comparable": false,
        "remarks": [],
        "states": [
-        "the front of D2c in the results report takes at this target the design made for -13.08 dB, which illuminates 0.27 dB more and gives the users -0.91 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+        "the front of D2c in the results report takes at this target the D2 design made for -13.08 dB, which illuminates 0.27 dB more and gives the users -0.91 dB; the comparison here is at equal user SINDR and keeps the D2c design made for this target"
        ],
+       "front_design": "D2",
        "front_made_for_db": -13.081,
+       "front_gain_db": 0.266944,
+       "front_sindr_db": -0.91285,
        "i_ch_db": -4.58704,
        "share": {
         "R1u": 0.985629,
@@ -83441,7 +83780,10 @@
         "leakage ratio 0.04 dB short (removing it: 0.02 dB of output power)"
        ],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": -13.081,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -13.0278,
        "i_ch_db": -3.39444,
        "share": {
         "R1u": 0.973798,
@@ -84165,9 +84507,12 @@
        "remarks": [],
        "states": [
         "D4 is at 0.95 times the amplitude its cap allows",
-        "the front of D4 in the results report takes at this target the design made for -4.08 dB, which illuminates 0.74 dB more and gives the users -4.04 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+        "the front of D4 in the results report takes at this target the D4 design made for -4.08 dB, which illuminates 0.74 dB more and gives the users -4.04 dB; the comparison here is at equal user SINDR and keeps the D4 design made for this target"
        ],
+       "front_design": "D4",
        "front_made_for_db": -4.081,
+       "front_gain_db": 0.735181,
+       "front_sindr_db": -4.0404,
        "i_ch_db": -3.59949,
        "share": {
         "R1u": 0.870312,
@@ -84900,7 +85245,10 @@
        "comparable": false,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": 3.419,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 3.71377,
        "i_ch_db": -4.54658,
        "share": {
         "R1u": 0.984109,
@@ -85623,9 +85971,12 @@
        "comparable": false,
        "remarks": [],
        "states": [
-        "the front of D2c in the results report takes at this target the design made for 3.42 dB, which illuminates 0.10 dB more and gives the users 3.71 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+        "the front of D2c in the results report takes at this target the D2 design made for 3.42 dB, which illuminates 0.10 dB more and gives the users 3.71 dB; the comparison here is at equal user SINDR and keeps the D2c design made for this target"
        ],
+       "front_design": "D2",
        "front_made_for_db": 3.419,
+       "front_gain_db": 0.0991864,
+       "front_sindr_db": 3.71377,
        "i_ch_db": -4.64702,
        "share": {
         "R1u": 0.984981,
@@ -86352,7 +86703,10 @@
         "leakage ratio 0.02 dB short (removing it: 0.01 dB of output power)"
        ],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": 3.419,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 3.45084,
        "i_ch_db": -4.35176,
        "share": {
         "R1u": 0.981567,
@@ -87079,7 +87433,10 @@
         "leakage ratio 0.05 dB short (removing it: 0.01 dB of output power)"
        ],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": 3.419,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 3.45704,
        "i_ch_db": -3.39813,
        "share": {
         "R1u": 0.853421,
@@ -87812,7 +88169,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": 8.319,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 8.34949,
        "i_ch_db": -8.60487,
        "share": {
         "R1u": 0.988565,
@@ -88535,7 +88895,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2c",
        "front_made_for_db": 8.319,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 8.32875,
        "i_ch_db": -7.44101,
        "share": {
         "R1u": 0.975411,
@@ -89258,7 +89621,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": 8.319,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 8.35181,
        "i_ch_db": -8.54745,
        "share": {
         "R1u": 0.988608,
@@ -89987,7 +90353,10 @@
        "states": [
         "the block solver of D4 missed its own aim or limit in some block, which is a setting and no requirement"
        ],
+       "front_design": "D4",
        "front_made_for_db": 8.319,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 8.34135,
        "i_ch_db": -6.57989,
        "share": {
         "R1u": 0.812286,
@@ -90756,7 +91125,10 @@
        "comparable": false,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": -5.129,
+       "front_gain_db": 0.0197959,
+       "front_sindr_db": -1.66285,
        "i_ch_db": -4.64455,
        "share": {
         "R1u": 0.985824,
@@ -91479,7 +91851,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": -12.129,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -12.0924,
        "i_ch_db": -3.63154,
        "share": {
         "R1u": 0.974839,
@@ -92204,9 +92579,12 @@
        "states": [
         "D4 is at 0.925 times the amplitude its cap allows",
         "the block solver of D4 missed its own aim or limit in some block, which is a setting and no requirement",
-        "the front of D4 in the results report takes at this target the design made for -5.13 dB, which illuminates 0.75 dB more and gives the users -5.09 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+        "the front of D4 in the results report takes at this target the D4 design made for -5.13 dB, which illuminates 0.75 dB more and gives the users -5.09 dB; the comparison here is at equal user SINDR and keeps the D4 design made for this target"
        ],
+       "front_design": "D4",
        "front_made_for_db": -5.129,
+       "front_gain_db": 0.749182,
+       "front_sindr_db": -5.09443,
        "i_ch_db": -4.18168,
        "share": {
         "R1u": 0.882968,
@@ -92939,7 +93317,10 @@
        "comparable": false,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": -0.629,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -0.369176,
        "i_ch_db": -4.84232,
        "share": {
         "R1u": 0.98641,
@@ -93662,7 +94043,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": -0.629,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -0.606549,
        "i_ch_db": -4.54912,
        "share": {
         "R1u": 0.983325,
@@ -94389,7 +94773,10 @@
         "leakage ratio 0.05 dB short (removing it: 0.01 dB of output power)"
        ],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": -0.629,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -0.587787,
        "i_ch_db": -3.94321,
        "share": {
         "R1u": 0.875894,
@@ -95122,7 +95509,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": 3.671,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 3.72201,
        "i_ch_db": -9.71237,
        "share": {
         "R1u": 0.990365,
@@ -95845,7 +96235,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": 3.671,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 3.6958,
        "i_ch_db": -9.3755,
        "share": {
         "R1u": 0.990724,
@@ -96568,7 +96961,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": 3.671,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 3.70862,
        "i_ch_db": -7.31135,
        "share": {
         "R1u": 0.87926,
@@ -97344,7 +97740,10 @@
        "comparable": false,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": -9.458,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -1.10075,
        "i_ch_db": -3.98611,
        "share": {
         "R1u": 0.984235,
@@ -98067,9 +98466,12 @@
        "comparable": false,
        "remarks": [],
        "states": [
-        "the front of D2c in the results report takes at this target the design made for -9.46 dB, which illuminates 0.21 dB more and gives the users -1.10 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+        "the front of D2c in the results report takes at this target the D2 design made for -9.46 dB, which illuminates 0.21 dB more and gives the users -1.10 dB; the comparison here is at equal user SINDR and keeps the D2c design made for this target"
        ],
+       "front_design": "D2",
        "front_made_for_db": -9.458,
+       "front_gain_db": 0.214999,
+       "front_sindr_db": -1.10075,
        "i_ch_db": -4.20331,
        "share": {
         "R1u": 0.985822,
@@ -98796,7 +99198,10 @@
         "leakage ratio less than 0.01 dB short (removing it: less than 0.01 dB of output power)"
        ],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": -9.458,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -9.42441,
        "i_ch_db": -3.18428,
        "share": {
         "R1u": 0.974545,
@@ -99523,9 +99928,12 @@
         "leakage ratio 0.03 dB short (removing it: less than 0.01 dB of output power)"
        ],
        "states": [
-        "the front of D4 in the results report takes at this target the design made for -2.46 dB, which illuminates 0.10 dB more and gives the users -2.42 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+        "the front of D4 in the results report takes at this target the D4 design made for -2.46 dB, which illuminates 0.10 dB more and gives the users -2.42 dB; the comparison here is at equal user SINDR and keeps the D4 design made for this target"
        ],
+       "front_design": "D4",
        "front_made_for_db": -2.458,
+       "front_gain_db": 0.0999594,
+       "front_sindr_db": -2.41691,
        "i_ch_db": -2.73054,
        "share": {
         "R1u": 0.86435,
@@ -100258,7 +100666,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": 2.042,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 2.05831,
        "i_ch_db": -4.22724,
        "share": {
         "R1u": 0.984029,
@@ -100981,9 +101392,12 @@
        "comparable": false,
        "remarks": [],
        "states": [
-        "the front of D2c in the results report takes at this target the design made for 2.04 dB, which illuminates 0.14 dB more and gives the users 2.06 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+        "the front of D2c in the results report takes at this target the D2 design made for 2.04 dB, which illuminates 0.14 dB more and gives the users 2.06 dB; the comparison here is at equal user SINDR and keeps the D2c design made for this target"
        ],
+       "front_design": "D2",
        "front_made_for_db": 2.042,
+       "front_gain_db": 0.144988,
+       "front_sindr_db": 2.05831,
        "i_ch_db": -4.37356,
        "share": {
         "R1u": 0.984933,
@@ -101706,7 +102120,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": 2.042,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 2.06833,
        "i_ch_db": -4.09433,
        "share": {
         "R1u": 0.981727,
@@ -102433,7 +102850,10 @@
         "leakage ratio 0.03 dB short (removing it: 0.01 dB of output power)"
        ],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": 2.042,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 2.08358,
        "i_ch_db": -3.13935,
        "share": {
         "R1u": 0.853714,
@@ -103167,7 +103587,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": 6.342,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 6.43956,
        "i_ch_db": -7.37362,
        "share": {
         "R1u": 0.989061,
@@ -103890,7 +104313,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2c",
        "front_made_for_db": 6.342,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 6.35824,
        "i_ch_db": -6.27364,
        "share": {
         "R1u": 0.976757,
@@ -104613,7 +105039,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": 6.342,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 6.42555,
        "i_ch_db": -7.34101,
        "share": {
         "R1u": 0.989074,
@@ -105340,7 +105769,10 @@
         "leakage ratio 0.01 dB short (removing it: less than 0.01 dB of output power)"
        ],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": 6.342,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 6.38223,
        "i_ch_db": -5.38884,
        "share": {
         "R1u": 0.838953,
@@ -106117,7 +106549,10 @@
        "comparable": false,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": -9.024,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -1.38472,
        "i_ch_db": -3.68526,
        "share": {
         "R1u": 0.985075,
@@ -106840,9 +107275,12 @@
        "comparable": false,
        "remarks": [],
        "states": [
-        "the front of D2c in the results report takes at this target the design made for -9.02 dB, which illuminates 0.24 dB more and gives the users -1.38 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+        "the front of D2c in the results report takes at this target the D2 design made for -9.02 dB, which illuminates 0.24 dB more and gives the users -1.38 dB; the comparison here is at equal user SINDR and keeps the D2c design made for this target"
        ],
+       "front_design": "D2",
        "front_made_for_db": -9.024,
+       "front_gain_db": 0.235477,
+       "front_sindr_db": -1.38472,
        "i_ch_db": -3.92307,
        "share": {
         "R1u": 0.986882,
@@ -107565,7 +108003,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": -9.024,
+       "front_gain_db": 0.0,
+       "front_sindr_db": -8.99658,
        "i_ch_db": -3.02089,
        "share": {
         "R1u": 0.976396,
@@ -108288,7 +108729,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": -2.024,
+       "front_gain_db": 0.0255678,
+       "front_sindr_db": -1.98421,
        "i_ch_db": -2.55478,
        "share": {
         "R1u": 0.862353,
@@ -109021,7 +109465,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": 2.476,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 2.55938,
        "i_ch_db": -3.95205,
        "share": {
         "R1u": 0.983774,
@@ -109744,9 +110191,12 @@
        "comparable": false,
        "remarks": [],
        "states": [
-        "the front of D2c in the results report takes at this target the design made for 2.48 dB, which illuminates 0.21 dB more and gives the users 2.56 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+        "the front of D2c in the results report takes at this target the D2 design made for 2.48 dB, which illuminates 0.21 dB more and gives the users 2.56 dB; the comparison here is at equal user SINDR and keeps the D2c design made for this target"
        ],
+       "front_design": "D2",
        "front_made_for_db": 2.476,
+       "front_gain_db": 0.206768,
+       "front_sindr_db": 2.55938,
        "i_ch_db": -4.16051,
        "share": {
         "R1u": 0.985213,
@@ -110469,7 +110919,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": 2.476,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 2.51215,
        "i_ch_db": -3.94521,
        "share": {
         "R1u": 0.983686,
@@ -111192,7 +111645,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": 2.476,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 2.51603,
        "i_ch_db": -3.1087,
        "share": {
         "R1u": 0.854025,
@@ -111926,7 +112382,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2",
        "front_made_for_db": 6.776,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 6.86703,
        "i_ch_db": -7.91724,
        "share": {
         "R1u": 0.98978,
@@ -112649,7 +113108,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D2c",
        "front_made_for_db": 6.776,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 6.84793,
        "i_ch_db": -6.4728,
        "share": {
         "R1u": 0.976625,
@@ -113372,7 +113834,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D3",
        "front_made_for_db": 6.776,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 6.85562,
        "i_ch_db": -7.8482,
        "share": {
         "R1u": 0.989822,
@@ -114095,7 +114560,10 @@
        "comparable": true,
        "remarks": [],
        "states": [],
+       "front_design": "D4",
        "front_made_for_db": 6.776,
+       "front_gain_db": 0.0,
+       "front_sindr_db": 6.81559,
        "i_ch_db": -5.80806,
        "share": {
         "R1u": 0.827885,
@@ -116422,7 +116890,10 @@
    "comparable": true,
    "remarks": [],
    "states": [],
+   "front_design": "D2",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -2.99627,
    "ratio_db": {
     "perfect": 16.8602,
     "data/none": 10.8346,
@@ -116445,7 +116916,10 @@
    "comparable": true,
    "remarks": [],
    "states": [],
+   "front_design": "D2c",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -2.92273,
    "ratio_db": {
     "perfect": 17.043,
     "data/none": 9.20038,
@@ -116470,7 +116944,10 @@
    "states": [
     "D3 is the D2 design of the same target"
    ],
+   "front_design": "D3",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -2.99627,
    "ratio_db": {
     "perfect": 16.8602,
     "data/none": 10.8346,
@@ -116493,7 +116970,10 @@
    "comparable": true,
    "remarks": [],
    "states": [],
+   "front_design": "D4",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -2.97647,
    "ratio_db": {
     "perfect": 17.1453,
     "data/none": 7.57205,
@@ -116516,7 +116996,10 @@
    "comparable": true,
    "remarks": [],
    "states": [],
+   "front_design": "D2",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 3.03129,
    "ratio_db": {
     "perfect": 15.6383,
     "data/none": 11.8678,
@@ -116539,7 +117022,10 @@
    "comparable": true,
    "remarks": [],
    "states": [],
+   "front_design": "D2c",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 3.13663,
    "ratio_db": {
     "perfect": 15.5989,
     "data/none": 11.9127,
@@ -116564,7 +117050,10 @@
    "states": [
     "D3 is the D2 design of the same target"
    ],
+   "front_design": "D3",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 3.03129,
    "ratio_db": {
     "perfect": 15.6383,
     "data/none": 11.8678,
@@ -116587,7 +117076,10 @@
    "comparable": true,
    "remarks": [],
    "states": [],
+   "front_design": "D4",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 3.04115,
    "ratio_db": {
     "perfect": 16.1016,
     "data/none": 7.02127,
@@ -116610,7 +117102,10 @@
    "comparable": true,
    "remarks": [],
    "states": [],
+   "front_design": "D2",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 3.03697,
    "ratio_db": {
     "perfect": 13.0377,
     "data/none": 12.3057,
@@ -116632,10 +117127,11 @@
    "shortfall_cost_db": 0.0,
    "comparable": true,
    "remarks": [],
-   "states": [
-    "the front of D2c in the results report takes at this target the design made for 3.00 dB, which illuminates 0.08 dB more and gives the users 3.04 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
-   ],
+   "states": [],
+   "front_design": "D2c",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 3.11145,
    "ratio_db": {
     "perfect": 12.9548,
     "data/none": 12.272,
@@ -116658,7 +117154,10 @@
    "comparable": true,
    "remarks": [],
    "states": [],
+   "front_design": "D3",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 3.03334,
    "ratio_db": {
     "perfect": 13.8639,
     "data/none": 12.0155,
@@ -116685,7 +117184,10 @@
     "emission mask 0.15 dB short (removing it: 0.02 dB of output power)"
    ],
    "states": [],
+   "front_design": "D4",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 3.03873,
    "ratio_db": {
     "perfect": 14.9301,
     "data/none": 8.94007,
@@ -116708,7 +117210,10 @@
    "comparable": false,
    "remarks": [],
    "states": [],
+   "front_design": "D2",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -0.894457,
    "ratio_db": {
     "perfect": 13.3217,
     "data/none": 12.5757,
@@ -116730,10 +117235,11 @@
    "shortfall_cost_db": 0.0,
    "comparable": false,
    "remarks": [],
-   "states": [
-    "the front of D2c in the results report takes at this target the design made for -3.00 dB, which illuminates 0.07 dB more and gives the users -0.89 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
-   ],
+   "states": [],
+   "front_design": "D2c",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -2.45042,
    "ratio_db": {
     "perfect": 13.2536,
     "data/none": 12.5535,
@@ -116756,7 +117262,10 @@
    "comparable": true,
    "remarks": [],
    "states": [],
+   "front_design": "D3",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -2.96941,
    "ratio_db": {
     "perfect": 14.6149,
     "data/none": 12.2363,
@@ -116781,7 +117290,10 @@
    "states": [
     "D4 is at 0.95 times the amplitude its cap allows"
    ],
+   "front_design": "D4",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -2.95937,
    "ratio_db": {
     "perfect": 15.0711,
     "data/none": 8.99174,
@@ -116804,7 +117316,10 @@
    "comparable": false,
    "remarks": [],
    "states": [],
+   "front_design": "D2",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -0.929454,
    "ratio_db": {
     "perfect": 13.3187,
     "data/none": 12.5749,
@@ -116826,10 +117341,11 @@
    "shortfall_cost_db": 0.0,
    "comparable": false,
    "remarks": [],
-   "states": [
-    "the front of D2c in the results report takes at this target the design made for -3.00 dB, which illuminates 0.07 dB more and gives the users -0.93 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
-   ],
+   "states": [],
+   "front_design": "D2c",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -2.45183,
    "ratio_db": {
     "perfect": 13.252,
     "data/none": 12.5527,
@@ -116852,7 +117368,10 @@
    "comparable": true,
    "remarks": [],
    "states": [],
+   "front_design": "D3",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -2.9669,
    "ratio_db": {
     "perfect": 14.5785,
     "data/none": 12.4535,
@@ -116877,7 +117396,10 @@
    "states": [
     "D4 is at 0.95 times the amplitude its cap allows"
    ],
+   "front_design": "D4",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -2.95913,
    "ratio_db": {
     "perfect": 15.0695,
     "data/none": 8.9894,
@@ -116900,7 +117422,10 @@
    "comparable": true,
    "remarks": [],
    "states": [],
+   "front_design": "D2",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 3.03544,
    "ratio_db": {
     "perfect": 13.0281,
     "data/none": 12.3009,
@@ -116922,10 +117447,11 @@
    "shortfall_cost_db": 0.0,
    "comparable": false,
    "remarks": [],
-   "states": [
-    "the front of D2c in the results report takes at this target the design made for 3.00 dB, which illuminates 0.07 dB more and gives the users 3.04 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
-   ],
+   "states": [],
+   "front_design": "D2c",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 3.19485,
    "ratio_db": {
     "perfect": 12.9553,
     "data/none": 12.2666,
@@ -116948,7 +117474,10 @@
    "comparable": true,
    "remarks": [],
    "states": [],
+   "front_design": "D3",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 3.0344,
    "ratio_db": {
     "perfect": 13.8108,
     "data/none": 12.1103,
@@ -116976,7 +117505,10 @@
     "leakage ratio 0.13 dB short and emission mask 0.07 dB short (removing it: 0.02 dB of output power)"
    ],
    "states": [],
+   "front_design": "D4",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 3.04008,
    "ratio_db": {
     "perfect": 14.9294,
     "data/none": 8.93411,
@@ -116999,7 +117531,10 @@
    "comparable": false,
    "remarks": [],
    "states": [],
+   "front_design": "D2",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -1.19492,
    "ratio_db": {
     "perfect": 13.3047,
     "data/none": 12.5728,
@@ -117021,10 +117556,11 @@
    "shortfall_cost_db": 0.0,
    "comparable": false,
    "remarks": [],
-   "states": [
-    "the front of D2c in the results report takes at this target the design made for -3.00 dB, which illuminates 0.06 dB more and gives the users -1.19 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
-   ],
+   "states": [],
+   "front_design": "D2c",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -2.0602,
    "ratio_db": {
     "perfect": 13.2401,
     "data/none": 12.5333,
@@ -117047,7 +117583,10 @@
    "comparable": true,
    "remarks": [],
    "states": [],
+   "front_design": "D3",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -2.96528,
    "ratio_db": {
     "perfect": 14.4536,
     "data/none": 12.6458,
@@ -117074,7 +117613,10 @@
     "leakage ratio 0.08 dB short (removing it: 0.02 dB of output power)"
    ],
    "states": [],
+   "front_design": "D4",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -2.95954,
    "ratio_db": {
     "perfect": 15.0845,
     "data/none": 9.11673,
@@ -117097,7 +117639,10 @@
    "comparable": true,
    "remarks": [],
    "states": [],
+   "front_design": "D2",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 3.03695,
    "ratio_db": {
     "perfect": 13.0912,
     "data/none": 12.3327,
@@ -117119,10 +117664,11 @@
    "shortfall_cost_db": 0.0,
    "comparable": false,
    "remarks": [],
-   "states": [
-    "the front of D2c in the results report takes at this target the design made for 3.00 dB, which illuminates 0.15 dB more and gives the users 3.04 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
-   ],
+   "states": [],
+   "front_design": "D2c",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 3.24734,
    "ratio_db": {
     "perfect": 12.9362,
     "data/none": 12.2467,
@@ -117145,7 +117691,10 @@
    "comparable": true,
    "remarks": [],
    "states": [],
+   "front_design": "D3",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 3.03603,
    "ratio_db": {
     "perfect": 13.571,
     "data/none": 12.2318,
@@ -117172,7 +117721,10 @@
     "leakage ratio 0.06 dB short (removing it: 0.01 dB of output power)"
    ],
    "states": [],
+   "front_design": "D4",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 3.06494,
    "ratio_db": {
     "perfect": 14.5962,
     "data/none": 8.77408,
@@ -117199,7 +117751,10 @@
     "leakage ratio 0.02 dB short (removing it: 0.01 dB of output power)"
    ],
    "states": [],
+   "front_design": "D2",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 3.08762,
    "ratio_db": {
     "perfect": 12.9498,
     "data/none": 12.2564,
@@ -117222,7 +117777,10 @@
    "comparable": false,
    "remarks": [],
    "states": [],
+   "front_design": "D2c",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 3.16279,
    "ratio_db": {
     "perfect": 12.7627,
     "data/none": 12.1384,
@@ -117249,7 +117807,10 @@
     "leakage ratio 0.02 dB short (removing it: 0.01 dB of output power)"
    ],
    "states": [],
+   "front_design": "D3",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 3.07976,
    "ratio_db": {
     "perfect": 12.9543,
     "data/none": 12.2582,
@@ -117276,7 +117837,10 @@
     "leakage ratio 0.03 dB short (removing it: 0.01 dB of output power)"
    ],
    "states": [],
+   "front_design": "D4",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 3.03991,
    "ratio_db": {
     "perfect": 13.9365,
     "data/none": 8.55163,
@@ -117299,7 +117863,10 @@
    "comparable": false,
    "remarks": [],
    "states": [],
+   "front_design": "D2",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -0.591341,
    "ratio_db": {
     "perfect": 13.3259,
     "data/none": 12.572,
@@ -117321,10 +117888,11 @@
    "shortfall_cost_db": 0.0,
    "comparable": false,
    "remarks": [],
-   "states": [
-    "the front of D2c in the results report takes at this target the design made for -3.00 dB, which illuminates 0.13 dB more and gives the users -0.59 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
-   ],
+   "states": [],
+   "front_design": "D2c",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -2.52924,
    "ratio_db": {
     "perfect": 13.1894,
     "data/none": 12.4801,
@@ -117351,7 +117919,10 @@
     "leakage ratio 0.03 dB short (removing it: 0.01 dB of output power)"
    ],
    "states": [],
+   "front_design": "D3",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -2.97908,
    "ratio_db": {
     "perfect": 13.9185,
     "data/none": 12.7341,
@@ -117378,7 +117949,10 @@
     "leakage ratio 0.05 dB short (removing it: 0.01 dB of output power)"
    ],
    "states": [],
+   "front_design": "D4",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -2.9596,
    "ratio_db": {
     "perfect": 14.8033,
     "data/none": 8.7583,
@@ -117401,7 +117975,10 @@
    "comparable": true,
    "remarks": [],
    "states": [],
+   "front_design": "D2",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -2.97721,
    "ratio_db": {
     "perfect": 13.0097,
     "data/none": 12.4387,
@@ -117423,10 +118000,11 @@
    "shortfall_cost_db": 0.0,
    "comparable": false,
    "remarks": [],
-   "states": [
-    "the front of D2c in the results report takes at this target the design made for -3.00 dB, which illuminates 0.07 dB more and gives the users -2.98 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
-   ],
+   "states": [],
+   "front_design": "D2c",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -2.24109,
    "ratio_db": {
     "perfect": 12.9437,
     "data/none": 12.241,
@@ -117449,7 +118027,10 @@
    "comparable": true,
    "remarks": [],
    "states": [],
+   "front_design": "D3",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -3.00595,
    "ratio_db": {
     "perfect": 13.0116,
     "data/none": 12.4402,
@@ -117476,7 +118057,10 @@
     "leakage ratio 0.04 dB short (removing it: 0.01 dB of output power)"
    ],
    "states": [],
+   "front_design": "D4",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -2.95977,
    "ratio_db": {
     "perfect": 14.1768,
     "data/none": 8.47116,
@@ -117499,7 +118083,10 @@
    "comparable": true,
    "remarks": [],
    "states": [],
+   "front_design": "D2",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 3.02308,
    "ratio_db": {
     "perfect": 11.335,
     "data/none": 11.1006,
@@ -117522,7 +118109,10 @@
    "comparable": false,
    "remarks": [],
    "states": [],
+   "front_design": "D2c",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 3.53922,
    "ratio_db": {
     "perfect": 12.0345,
     "data/none": 11.4169,
@@ -117545,7 +118135,10 @@
    "comparable": true,
    "remarks": [],
    "states": [],
+   "front_design": "D3",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 3.02357,
    "ratio_db": {
     "perfect": 11.3361,
     "data/none": 11.1013,
@@ -117572,7 +118165,10 @@
     "leakage ratio 0.02 dB short (removing it: 0.01 dB of output power)"
    ],
    "states": [],
+   "front_design": "D4",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 3.03758,
    "ratio_db": {
     "perfect": 13.0311,
     "data/none": 8.26697,
@@ -117595,7 +118191,10 @@
    "comparable": true,
    "remarks": [],
    "states": [],
+   "front_design": "D2",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -3.00064,
    "ratio_db": {
     "perfect": 11.7329,
     "data/none": 11.5142,
@@ -117618,7 +118217,10 @@
    "comparable": true,
    "remarks": [],
    "states": [],
+   "front_design": "D2c",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -2.85752,
    "ratio_db": {
     "perfect": 11.9987,
     "data/none": 11.5947,
@@ -117643,7 +118245,10 @@
    "states": [
     "D3 is the D2 design of the same target"
    ],
+   "front_design": "D3",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -3.00064,
    "ratio_db": {
     "perfect": 11.7329,
     "data/none": 11.5142,
@@ -117670,7 +118275,10 @@
     "leakage ratio 0.08 dB short (removing it: 0.02 dB of output power)"
    ],
    "states": [],
+   "front_design": "D4",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -2.95986,
    "ratio_db": {
     "perfect": 13.4171,
     "data/none": 8.17924,
@@ -117693,7 +118301,10 @@
    "comparable": true,
    "remarks": [],
    "states": [],
+   "front_design": "D2",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 2.99797,
    "ratio_db": {
     "perfect": 9.40915,
     "data/none": 9.34002,
@@ -117716,7 +118327,10 @@
    "comparable": false,
    "remarks": [],
    "states": [],
+   "front_design": "D2c",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 3.51249,
    "ratio_db": {
     "perfect": 11.172,
     "data/none": 10.6189,
@@ -117741,7 +118355,10 @@
    "states": [
     "D3 is the D2 design of the same target"
    ],
+   "front_design": "D3",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 2.99797,
    "ratio_db": {
     "perfect": 9.40915,
     "data/none": 9.34002,
@@ -117768,7 +118385,10 @@
     "leakage ratio 0.04 dB short (removing it: 0.01 dB of output power)"
    ],
    "states": [],
+   "front_design": "D4",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 3.0396,
    "ratio_db": {
     "perfect": 11.975,
     "data/none": 7.86322,
@@ -117791,7 +118411,10 @@
    "comparable": true,
    "remarks": [],
    "states": [],
+   "front_design": "D2",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -2.96764,
    "ratio_db": {
     "perfect": 9.61545,
     "data/none": 9.57512,
@@ -117814,7 +118437,10 @@
    "comparable": false,
    "remarks": [],
    "states": [],
+   "front_design": "D2c",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -1.52302,
    "ratio_db": {
     "perfect": 11.0054,
     "data/none": 10.5268,
@@ -117839,7 +118465,10 @@
    "states": [
     "D3 is the D2 design of the same target"
    ],
+   "front_design": "D3",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -2.96764,
    "ratio_db": {
     "perfect": 9.61545,
     "data/none": 9.57512,
@@ -117866,7 +118495,10 @@
     "leakage ratio 0.14 dB short (removing it: 0.04 dB of output power)"
    ],
    "states": [],
+   "front_design": "D4",
    "front_made_for_db": -3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": -2.96012,
    "ratio_db": {
     "perfect": 12.0036,
     "data/none": 7.6291,
@@ -117889,7 +118521,10 @@
    "comparable": true,
    "remarks": [],
    "states": [],
+   "front_design": "D2c",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 3.05992,
    "ratio_db": {
     "perfect": 9.60547,
     "data/none": 9.15865,
@@ -117916,7 +118551,10 @@
     "leakage ratio 0.07 dB short (removing it: 0.02 dB of output power)"
    ],
    "states": [],
+   "front_design": "D4",
    "front_made_for_db": 3.0,
+   "front_gain_db": 0.0,
+   "front_sindr_db": 3.04738,
    "ratio_db": {
     "perfect": 9.83459,
     "data/none": 6.78918,
@@ -117930,6 +118568,8 @@
   "layouts": [],
   "blocks": [
    {
+    "case": "8 \u00d7 8, nadir cell, Rapp s = 2, K = 4",
+    "target_db": 3.0,
     "design": "D2",
     "symbols": [
      8192,
@@ -117952,9 +118592,25 @@
       12.2202,
       12.2564
      ]
+    },
+    "ratio_10dbi_db": {
+     "perfect": [
+      12.9493,
+      12.9498
+     ],
+     "data/none": [
+      8.67406,
+      8.82174
+     ],
+     "data/0": [
+      8.67406,
+      8.82174
+     ]
     }
    },
    {
+    "case": "8 \u00d7 8, nadir cell, Rapp s = 2, K = 4",
+    "target_db": 3.0,
     "design": "D3",
     "symbols": [
      8192,
@@ -117977,9 +118633,25 @@
       12.2228,
       12.2582
      ]
+    },
+    "ratio_10dbi_db": {
+     "perfect": [
+      12.9545,
+      12.9543
+     ],
+     "data/none": [
+      8.66802,
+      8.81459
+     ],
+     "data/0": [
+      8.66802,
+      8.81459
+     ]
     }
    },
    {
+    "case": "8 \u00d7 8, nadir cell, Rapp s = 2, K = 4",
+    "target_db": 3.0,
     "design": "D4",
     "symbols": [
      256,
@@ -118012,9 +118684,31 @@
       10.6993,
       10.7403
      ]
+    },
+    "ratio_10dbi_db": {
+     "perfect": [
+      13.9075,
+      13.8831,
+      13.9289,
+      13.9637
+     ],
+     "data/none": [
+      0.311498,
+      -0.137198,
+      0.0212605,
+      0.214383
+     ],
+     "data/0": [
+      3.36687,
+      3.35493,
+      3.41478,
+      3.45882
+     ]
     }
    },
    {
+    "case": "8 \u00d7 8, nadir cell, Rapp s = 2, K = 4",
+    "target_db": -3.0,
     "design": "D2",
     "symbols": [
      8192,
@@ -118037,9 +118731,25 @@
       12.5549,
       12.572
      ]
+    },
+    "ratio_10dbi_db": {
+     "perfect": [
+      13.3324,
+      13.3259
+     ],
+     "data/none": [
+      8.84429,
+      8.93209
+     ],
+     "data/0": [
+      8.84429,
+      8.93209
+     ]
     }
    },
    {
+    "case": "8 \u00d7 8, nadir cell, Rapp s = 2, K = 4",
+    "target_db": -3.0,
     "design": "D3",
     "symbols": [
      8192,
@@ -118062,9 +118772,25 @@
       12.6831,
       12.7341
      ]
+    },
+    "ratio_10dbi_db": {
+     "perfect": [
+      13.9482,
+      13.9185
+     ],
+     "data/none": [
+      7.76317,
+      7.98314
+     ],
+     "data/0": [
+      7.76317,
+      7.98314
+     ]
     }
    },
    {
+    "case": "8 \u00d7 8, nadir cell, Rapp s = 2, K = 4",
+    "target_db": -3.0,
     "design": "D4",
     "symbols": [
      256,
@@ -118097,9 +118823,215 @@
       11.5979,
       11.6545
      ]
+    },
+    "ratio_10dbi_db": {
+     "perfect": [
+      14.7311,
+      14.7256,
+      14.7893,
+      14.8405
+     ],
+     "data/none": [
+      0.143612,
+      -0.224849,
+      -0.0301109,
+      0.169199
+     ],
+     "data/0": [
+      4.21179,
+      4.21728,
+      4.29224,
+      4.35076
+     ]
     }
    }
   ],
   "layouts_without_common_target": []
+ },
+ "margins": {
+  "steepest_slopes": {
+   "perfect": {
+    "db_per_db": 5.71066,
+    "case": "s8_nadir_p2_k2",
+    "design": "D2",
+    "targets_db": [
+     7.998,
+     8.998
+    ]
+   },
+   "data/none": {
+    "db_per_db": 3.69741,
+    "case": "s8_nadir_p2_k4",
+    "design": "D2",
+    "targets_db": [
+     6.013,
+     6.613
+    ]
+   },
+   "data/0": {
+    "db_per_db": 5.79745,
+    "case": "s8_nadir_p2_k2",
+    "design": "D2",
+    "targets_db": [
+     7.998,
+     8.998
+    ]
+   },
+   "recording/0": {
+    "db_per_db": 6.79601,
+    "case": "s8_nadir_p2_k2",
+    "design": "D2",
+    "targets_db": [
+     7.998,
+     8.998
+    ]
+   }
+  },
+  "largest_slope_margin_db": 0.331016,
+  "close": [
+   {
+    "case": "s8_nadir_p2_k4",
+    "target_db": 6.613,
+    "receiver": "perfect",
+    "designs": [
+     "D4",
+     "D2c"
+    ],
+    "lead_db": 0.5027,
+    "needs_db": 0.5
+   },
+   {
+    "case": "s8_nadir_p2_k4",
+    "target_db": 6.613,
+    "receiver": "data/0",
+    "designs": [
+     "D2",
+     "D4"
+    ],
+    "lead_db": 0.524787,
+    "needs_db": 0.5
+   },
+   {
+    "case": "s8_nadir_p2_k4",
+    "target_db": 6.613,
+    "receiver": "recording/0",
+    "designs": [
+     "D4",
+     "D2c"
+    ],
+    "lead_db": 0.547653,
+    "needs_db": 0.5
+   },
+   {
+    "case": "k8_vsat_p2_k4",
+    "target_db": 5.937,
+    "receiver": "data/none",
+    "designs": [
+     "D4",
+     "D3"
+    ],
+    "lead_db": 0.512766,
+    "needs_db": 0.5
+   },
+   {
+    "case": "k8_vsat_p2_k4",
+    "target_db": 5.937,
+    "receiver": "data/0",
+    "designs": [
+     "D4",
+     "D3"
+    ],
+    "lead_db": 0.512766,
+    "needs_db": 0.5
+   },
+   {
+    "case": "s8_fixed_p2_k4",
+    "target_db": -6.285,
+    "receiver": "recording/0",
+    "designs": [
+     "D3",
+     "D4"
+    ],
+    "lead_db": 0.459722,
+    "needs_db": 0.5
+   },
+   {
+    "case": "s8_mid_p2_k4",
+    "target_db": -24.128,
+    "receiver": "recording/0",
+    "designs": [
+     "D3",
+     "D4"
+    ],
+    "lead_db": 0.48805,
+    "needs_db": 0.5
+   },
+   {
+    "case": "s8_nadir_p2_k4_free",
+    "target_db": 7.358,
+    "receiver": "perfect",
+    "designs": [
+     "D4",
+     "D2"
+    ],
+    "lead_db": 0.510413,
+    "needs_db": 0.5
+   },
+   {
+    "case": "s8_nadir_p2_k4_free",
+    "target_db": 7.358,
+    "receiver": "recording/0",
+    "designs": [
+     "D4",
+     "D2"
+    ],
+    "lead_db": 0.537688,
+    "needs_db": 0.5
+   },
+   {
+    "case": "s8_nadir_p3_k4",
+    "target_db": -9.458,
+    "receiver": "perfect",
+    "designs": [
+     "D4",
+     "D3"
+    ],
+    "lead_db": 0.453739,
+    "needs_db": 0.5
+   },
+   {
+    "case": "s8_nadir_p3_k4",
+    "target_db": -9.458,
+    "receiver": "recording/0",
+    "designs": [
+     "D4",
+     "D3"
+    ],
+    "lead_db": 0.465048,
+    "needs_db": 0.5
+   },
+   {
+    "case": "s8_nadir_soft_k4",
+    "target_db": -9.024,
+    "receiver": "perfect",
+    "designs": [
+     "D4",
+     "D3"
+    ],
+    "lead_db": 0.466116,
+    "needs_db": 0.5
+   },
+   {
+    "case": "s8_nadir_soft_k4",
+    "target_db": -9.024,
+    "receiver": "recording/0",
+    "designs": [
+     "D4",
+     "D3"
+    ],
+    "lead_db": 0.477363,
+    "needs_db": 0.5
+   }
+  ]
  }
 }

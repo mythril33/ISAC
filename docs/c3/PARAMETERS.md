@@ -2,9 +2,9 @@
 
 Status: 24 Dec 2026; companion to `docs/c3/FORMULATION.md`, section 7. Two main cases (DEC-32, DEC-35): S band
 (`s8_nadir`, 2 GHz, 20 MHz) and Ku band (`k8_vsat`, 11 GHz, 100 MHz). Sources: the code, the stored results of
-the rerun of 23 and 24 Dec 2026 (`results/c3/data/`), the decision log, the note
-`docs/c3/literature/L5_parameters_and_standards.md` (L5) and the 3GPP texts. The candidate has read none of
-the 3GPP texts. Novelty statements built on this are provisional.
+the rerun of 23 and 24 Dec 2026 (`results/c3/data/`; 16QAM sensitivity: `results/c3/data_evm16qam/`), the
+decision log, the note `docs/c3/literature/L5_parameters_and_standards.md` (L5) and the 3GPP texts. The candidate
+has read none of the 3GPP texts. Novelty statements built on this are provisional.
 
 - Status: STANDARD (the value stands in a standard; table or clause given); REPORT (it stands in a 3GPP
   technical report or contribution, a study assumption there and no requirement); DERIVED (computed from the
@@ -57,11 +57,12 @@ S band: two values are Set-2 on 8 x 8 (the main case) and Set-1 on 16 x 16 (a va
   ours (DEC-35 item 1); [108] is written for CP-OFDM.
 - A6: occupied band / 1.25. The noise of a user is taken over the symbol rate, so the signal-to-noise ratios
   here are per symbol: 1.17 dB (S band) and 1.04 dB (Ku band) above those over the channel bandwidth.
-- B1: [821] Table 6.1.1.1-1, "Satellite EIRP density | 59 dBW/MHz | 40 dBW/MHz | 34 dBW/MHz"; Table
-  6.1.1.1-2, "Satellite EIRP density | 53.5 dBW/MHz | 34 dBW/MHz | 28 dBW/MHz" (last column: LEO-600);
-  "NOTE 3: All these satellite parameters are applied per beam." [863] Table 6c.2.2.1-2, "Satellite EIRP
-  density | 43 dBW/MHz | 7 dBW/MHz" (last column: LEO-600; a co-existence study). If wrong: `P_sat`, every SNR,
-  dB for dB.
+- B1: [821] Table 6.1.1.1-1, "Satellite EIRP density | 59 dBW/MHz | 40 dBW/MHz | 34 dBW/MHz"; Table 6.1.1.1-2,
+  "Satellite EIRP density | 53.5 dBW/MHz | 34 dBW/MHz | 28 dBW/MHz" (last column: LEO-600); "NOTE 3: All these
+  satellite parameters are applied per beam." [863] Table 6c.2.2.1-2, "Satellite EIRP density | 43 dBW/MHz | 7
+  dBW/MHz" (last column: LEO-600; a co-existence study). If wrong: `P_sat`, every SNR, dB for dB. The radiated
+  power is the density times the channel bandwidth in both bands (DEC-35 item 1); [863] clause 6c.2.2.1
+  multiplies by the occupied 273 x 360 kHz = 98.28 MHz instead, which would give 0.08 dB less in the Ku band.
 - B2: "Satellite Tx max Gain | 51 dBi | 30 dBi | 30 dBi"; Set-2: "45.5 dBi | 24 dBi | 24 dBi"; Ku band: "43 dBi |
   38.5 dBi", from an "Equivalent satellite antenna aperture" of "0.91 m". Not used: the code anchors the EIRP
   and uses the ideal array gain 10 log10(pi N). In S band that is 0.97 and 0.95 dB lower. In Ku band it is
@@ -114,7 +115,10 @@ Arithmetic of B6 (R; code: `Payload.eirp_w`, `.reference_element_power_w`, `.p_s
   code comment gives 0.07 dB (atmosphere) and cites Table 6.1.3.3-1; that table prints "0.1" (rows SC9,
   SC24). No source line for 0.07 was found. The 3GPP budget is for 30 deg; the margins are used at 50 deg.
   Both main cases are without margins, so no loss for rain or atmosphere is in the Ku-band case.
-- C3, C5–C7: ours; C3 is not a 3GPP terminal. The 3GPP budget is for "Target elevation angle | 30 (LEO)".
+- C3, C5–C7: ours; C3 is not a 3GPP terminal. The 3GPP budget is for "Target elevation angle | 30 (LEO)". C6 and
+  C7 hold for the fronts, the limit sweep and the robustness checks. E1 has one or two users, with a separation
+  swept from 0.1 to 2.0 beamwidths; E3 has two users 1.8 beamwidths apart and a sensing direction 2.7 beamwidths
+  off the centre (`ex:run_b1`, `ex:run_pattern`).
 - C8: [863] Table 6c.2.2.2-1, column "VSAT Parabolic", "60 cm diameter aperture with Rx antenna gain 34.3 dBi for
   11GHz (DL)"; row 1.16, "Noise Figure | 6 dB | 6.0 dB | 2.5 dB" (last column: this dish).
 - C9: the value [821] Table 6.1.1.1-3 gives for its Ka-band dish terminal, used here for a Ku-band one (DEC-35
@@ -146,7 +150,8 @@ the sensing direction. `s16_mid` is in the code and in tests; the experiments do
 | P6 | Out-of-band emission mask, class term | 3 dB (LEO) | 3 dB (LEO) | `wf:MASK_DELTA_LEO_DB`, `wf:mask_margin_db` | STANDARD; way of measuring: ASSUMPTION | C, Q, S |
 | P7 | Error-vector-magnitude limit | 17.5 % (QPSK); 12.5 % (16QAM) as sensitivity | the same | `wf:EVM_QPSK`, `wf:EVM_16QAM`, `ex:EVM_RULE` | STANDARD; choice of modulation: DEC-36 | C, Q, S |
 
-- P1: p = 2 has no source (an example model, DEC-32, K5). p = 3: [R1] Proposal 2, "Smoothness factor p | 3", a
+- P1: p, the name in the code and in [R1], is the smoothness s of `docs/c3/FORMULATION.md` and of the reports.
+  p = 2 has no source (an example model, DEC-32, K5). p = 3: [R1] Proposal 2, "Smoothness factor p | 3", a
   terrestrial base station below 6 GHz, "assuming 46 dBm total output power and 57.6 dBm saturation power (this
   model considers DPD and CFR)". No satellite value was found (L5 3.9). If wrong: drive limits; gaps between
   designs D2, D3, D4.
@@ -169,11 +174,13 @@ the sensing direction. `s16_mid` is in the code and in tests; the experiments do
   bandwidths from the channel edge the density lies at least `3 + 40 log10(2 F / BW + 1)` dB below that of the
   rated power spread over the channel. Ours (DEC-34): the rated power is the actual mean output power; the density
   is averaged over 2 % of the channel in place of 4 kHz; the spurious-emission floor is left out.
-- P7: [108] Table 6.5.2.2-1: "QPSK 17.5 %", "16QAM 12.5 %", "64QAM (NOTE) 8 %"; clauses 9.6.2.2 (below 10 GHz) and
-  9.6.2.2a (above) apply it over the air. A design D2, D2c, D3 or D4 that exceeds it at a user after pulse
-  shaping is not admissible; the rule does not cap the drive of an element, and the bounds do not know it (DEC-36,
-  DEC-37). It is a model of the requirement, not a conformance value: the standard measures CP-OFDM after its own
-  equaliser (DEC-36). The 16QAM run is the option `--evm-rule 16qam`; no result of it is in `results/c3/data/`.
+- P7: [108] Table 6.5.2.2-1: "QPSK 17.5 %", "16QAM 12.5 %", "64QAM (NOTE) 8 %"; clauses 9.6.2.2 (below 10 GHz)
+  and 9.6.2.2a (above) apply it over the air. A design D2, D2c, D3 or D4 that exceeds it at a user after pulse
+  shaping is not admissible; the rule does not cap the drive of an element, and the bounds do not know it
+  (DEC-36, DEC-37). It is a model of the requirement, not a conformance value: the standard measures CP-OFDM
+  after its own equaliser (DEC-36). The 16QAM sensitivity (`--evm-rule 16qam`) was run for `s8_nadir_p2_k4` and
+  `k8_vsat_p2_k4` only and is stored in `results/c3/data_evm16qam/`: D2, D3, D4 with their DC-capped variants and
+  the bounds, no D2c (DEC-45). Its drive limits, SINDR targets, DC caps and seed are those of the main run (S).
 
 Drive limits (S: `limits` of the front files; `study.drive_limits` with the leakage ratio and the mask gives the
 same, R). Drives in dB relative to the saturation input power; OBO = output back-off at that drive, for the
@@ -204,16 +211,24 @@ magnitude rule, which D2 and D3 must meet themselves, can ask for less drive tha
 | G4 | Front targets, S band [dB] | top - {22, 17, 13, 10, 7.5, 5.5, 4, 3, 2, 1.2, 0.6, 0.2} | `ex:OFFSETS_DB` |
 | G5 | Short grids, S band [dB] | top - {17, 10, 5.5, 3, 1.2, 0.2}; `s16_nadir`: {13, 5.5, 2} | `ex:front_specs` |
 | G6 | Fixed targets | E1: 0, 5, 10 dB; E2b and E5: -3, 3 dB; E3: 4, 8 dB | `ex:run_*` |
-| G7 | Leakage limits swept in E2b (S band; the mask stays, but "none" is no rule at all) | none, 16, 18, 21, 24, 27, 30, 35 dB | `ex:ACLR_SWEEP_DB` |
+| G7 | Leakage limits swept in E2b (S band; the mask and the error-vector-magnitude rule stay; "none", as in the `*_free` cases, is no rule at all, P7 included) | none, 16, 18, 21, 24, 27, 30, 35 dB | `ex:ACLR_SWEEP_DB` |
 | G8 | Front targets, Ku band [dB] | D1c - {24, 19, 15, 12, 10, 8.5, 7, 6, 5, 4.2, 3.5, 3}; Rapp 3: every second one from 19 | `ex:KU_OFFSETS_DB` |
 | G9 | Calibration on the pulse-shaped signal: block of D2, D3; SINDR window; tolerance | 16 384 symbols (`s16_nadir`: 6144); 0.1 dB; 0.2 % | `st:EVM_BLOCK`, `st:SINDR_WINDOW_DB`, `st:SINDR_SLACK` |
-| G10 | Output amplitudes tried for D4, relative to the cap | 1.0, 0.9, 0.8, then two halvings (resolution 0.025) | `st:AMPLITUDE_FACTORS`, `st:AMPLITUDE_HALVINGS` |
+| G10 | Output amplitudes tried for D4, relative to the cap; the admissible design with the largest illumination is reported (DEC-41) | 1.0, then 0.9, then 0.8 until one has an admissible design; if that is below 1.0, two halvings towards the next larger one (step 0.025) | `st:AMPLITUDE_FACTORS`, `st:AMPLITUDE_HALVINGS` |
+| G11 | Search of D2c: design margin; clipping level relative to the root-mean-square amplitude [dB]; block | 0, 1, 2, 3, 4, 5, 6, 8, 10, 12, refined; none, -12, -9, -6, -3, -1.5, 0, 1, 2, 3, 4, 6; 2 x 1024 symbols | `st:linear_cfr`, defaults `margins_db`, `clip_grid_db`, `n_symbols` |
+| G12 | Designs per calibration; at each halved amplitude of D4 | 10 (D4: per amplitude); 4 | `st:CAL_DESIGNS`, `st:HALVING_DESIGNS` |
+| G13 | Smallest difference by which two designs are told apart in the detection report; largest accepted cost of an emission shortfall | 0.5 dB | `src/satisac/post/emission.py`, `TIE_DB` |
 
 "top" is the best max-min SINDR of designs D2, D3, D4 in the case (`study.max_min`, without the error-vector-
 magnitude rule): 7.21 dB for `s8_nadir_p2_k4`. "D1c" is that of the bound D1c: 14.44 dB for `k8_vsat_p2_k4` (S,
-`max_min_db`). DC caps: `s8_nadir_p2_k4`, `s8_fixed_p2_k4` and `k8_vsat_p2_k4` only. Short grid: Rapp 3, soft
-limiter, K = 2, K = 7. The parameters of the detection model (receivers, antenna gains, cross sections,
-integration times) and their status are in `docs/c3/DETECTION_MODEL.md`, Section 10.
+`max_min_db`). Neither value depends on the error-vector-magnitude limit. G1: one seed per case; what is known of
+the scatter over seeds and blocks, and its limits, is in `docs/c3/FORMULATION.md`, Section 4 (DEC-45). G10: lower
+amplitudes are not tried where 1.0 has an admissible design. G11: D2 uses margins of 14.3 dB (`s8_nadir_p2_k4`)
+and 15.1 dB (`s8_nadir_p2_k4_obo3`) at the lowest target, beyond the range of D2c (S, `design_margin_db`); the
+fronts of D2c therefore also take D2 designs (DEC-44). DC caps: `s8_nadir_p2_k4`, `s8_fixed_p2_k4` and
+`k8_vsat_p2_k4` only. Short grid: Rapp 3, soft limiter, K = 2, K = 7. The parameters of the detection model
+(receivers, antenna gains, cross sections, integration times) and their status are in
+`docs/c3/DETECTION_MODEL.md`, Section 10.
 
 ## 2. The 3GPP downlink budget reproduced with the code
 
@@ -276,9 +291,10 @@ Not given (per L5 sections 3.9, 7 and 10.2, for the clauses that were read or se
   has "an implementation specific number of transmitter units". Pattern: circular aperture ([811], via L5).
 - **Satellite amplifier model**: [821] clause 6.1.2, "HPA non-linearity modelling is not considered as
   part of the baseline for link level simulations." The Rapp values found are terrestrial (P1).
-- **Sensing use case**: none in L5, which lists no search for one. Cross sections, times, direction: ours.
-  Also not given: amplifier efficiency, the number of beams sharing the array, the antenna temperature of the
-  Ku-band dish (C9).
+- **Sensing use case**: none in L5, which lists no search for one. Cross sections and times of section 3 and the
+  sensing direction: ours. The detection model uses other cross sections, two of them attributed to TR 38.901,
+  which was not read for this file (`docs/c3/DETECTION_MODEL.md`, Section 10). Also not given: amplifier
+  efficiency, the number of beams sharing the array, the antenna temperature of the Ku-band dish (C9).
 
 Must not be quoted as sourced:
 - ITU Radio Regulations Article 21 power-flux-density limits: L5 found no value in a reachable source.
@@ -310,7 +326,11 @@ Must not be quoted as sourced:
 
 ## 6. Verification
 
-Version 1.1 (24 Dec 2026), checked while it was written; no second, independent check of it has been made.
+Version 1.1 (24 Dec 2026), checked while it was written and then once more independently. The second check
+recomputed with its own script the powers and EIRPs of B6, the cases of B5 with 3 and 7 dB, C2, C10, the
+reference cases, the budgets of section 2 and the numbers of section 3, and compared the drive limits with the
+stored files and the grids of section 1.4 with the code. It did not compare again most quoted lines of [821] nor
+those of [811], [863] clause 6a.2.3.1 and [R1]. G11 to G13 and the 16QAM entry were added after it. First check:
 - Recomputed with the package: sections 1.1 to 1.3 (B2, B4, B6, B7, C2, C10, all 6 rows of the reference cases,
   all 6 rows of the drive limits), section 2 and section 3 (776 K, 280.59 dB, 154.03 dB, 26.12 dBHz, all 24
   entries of the echo table). `P_sat`, full-beam SNR, user gains, noise temperatures, emission rules and drive

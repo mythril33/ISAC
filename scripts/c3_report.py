@@ -108,9 +108,9 @@ NOT_REACHED = "SINDR"
 SINDR_REASON = "SINDR target after pulse shaping"
 CALIBRATED = ("D2", "D3", "D4")  # designs whose records can carry a calibration measurement
 BUDGET_TEXT = "no admissible design was found within the budget"  # says an infeasible record
-# Illumination of D2 against that of D2c without clipping, the same kind of design: how far the two
-# searches were apart at five operating points of both bands (dB, smallest and largest)
-D2C_RESOLUTION_DB = (0.05, 0.2)
+# The mean drive of D2c runs from -12 dB to the overdrive cap of 10 dB on the largest element. A point
+# at an end of that range is at the cap if its drive lies above this value.
+UPPER_DRIVE_DB = 0.0
 # largest excess of the reported block over the rule seen at designs that meet it on a long block
 SHORT_BLOCK_EXCESS = 0.06  # relative, 2048 symbols
 # allowed for the scatter of an error-vector magnitude that is known from the reported block only (no
@@ -361,6 +361,33 @@ RULE_TEXT = emission.SPECTRAL | {"evm": "error-vector magnitude"}
 SIGNAL_TEXT = {"ce": "constant envelope", "gaussian": "Gaussian"}
 
 
+# Why readings of D3 and D4 fall to one side. The numbers are those of separate runs (DEC-45) and not
+# of the stored data; each paragraph is written only next to the case it speaks about.
+ONE_SIDED = (
+    "**The band of the test signal describes neither D3 nor D4** (for D2 and D2c this was not checked). In "
+    "the test signal every element carries symbols of its own. The elements of a D3 or D4 design carry "
+    "related signals, so the sum over their spectra averages less than the band assumes. All targets of a case are read on the same draw of symbols, so the readings of a "
+    "design along a front are close to one observation and not independent ones. This is why the readings "
+    "of D4 in both bands, and of D3 in the S band, often fall to the same side of a rule along a front. A shortfall in the "
+    "table is that of the stored draw and not the largest one possible."
+)
+ONE_SIDED_KU = (
+    "Separate runs for D4 in the main Ku-band case: the mask margin is the smallest of 200 window margins "
+    "and therefore reads low; ordinary constant-envelope blocks of the reported size at the drive cap read "
+    "-0.06 dB on average and short of the mask in about three of four draws. In the D4 blocks one window "
+    "scatters by 0.46 to 0.70 dB instead of 0.12 dB. Both Ku-band cases use the same symbols. Over twelve "
+    "symbol draws at one target (5.94 dB) the design does not lie above the expected spectrum of the test "
+    "signal (mean -0.04 dB, 95 % interval -0.22 to +0.16 dB). Single blocks of 11 other draws at this "
+    "target read from -2.00 to +0.12 dB against the mask (10 short, median -0.50 dB), at a cost of up to "
+    "0.28 dB of output power."
+)
+ONE_SIDED_S = (
+    "Separate runs for D3 in the main S-band case: one design (target -5.79 dB), read on 60 other draws "
+    "of symbols, has a mean margin to the leakage ratio of +0.007 dB and is short of it in 52 % of them. "
+    "For D4 in the S band no such mean over draws is available."
+)
+
+
 def write_emission_readings(readings: dict, md: list) -> None:
     """Text and table of :func:`emission_readings` for the cases of ``readings``."""
     if not readings:
@@ -380,9 +407,16 @@ def write_emission_readings(readings: dict, md: list) -> None:
         "ranking of the detection report; one that costs more, is above the error-vector magnitude rule or "
         "lacks a measured value is not ranked. The last two columns give the lowest, the median and the "
         f"highest margin of the test signal at its cap over {len(emission.BAND_SEEDS)} seeds, in blocks of the "
-        "size of the stored record (elements × blocks × symbols). There every element carries symbols of "
-        "its own; the elements of a design carry related signals, so a design can scatter more.\n"
+        "size of the stored record (elements × blocks × symbols).\n"
     )
+    notes = []
+    if any(d in r["designs"] for r in readings.values() for d in ("D3", "D4")):
+        notes.append(ONE_SIDED)
+    if "D4" in readings.get("k8_vsat_p2_k4", {}).get("designs", {}):
+        notes.append(ONE_SIDED_KU)
+    if "D3" in readings.get("s8_nadir_p2_k4", {}).get("designs", {}):
+        notes.append(ONE_SIDED_S)
+    md += [text + "\n" for text in notes]
     rows = []
     for case, r in readings.items():
         for design, e in r["designs"].items():
@@ -415,6 +449,12 @@ def write_emission_readings(readings: dict, md: list) -> None:
     md.append("\n".join(lines) + "\n")
 
 
+def _names_text(names) -> str:
+    """Names as a list in words."""
+    names = list(names)
+    return ", ".join(names[:-1]) + (" and " if len(names) > 1 else "") + "".join(names[-1:])
+
+
 def rules_text(emission: dict | None, skip=()) -> str:
     """The rules of a stored emission limit in words, without those named in ``skip``."""
     e = emission or {}
@@ -424,7 +464,7 @@ def rules_text(emission: dict | None, skip=()) -> str:
         ("evm", "evm_max", lambda v: f"the error-vector magnitude (at most {100 * v:g} %)"),
     ]
     text = [say(e[key]) for name, key, say in parts if name not in skip and e.get(key) is not None]
-    return ", ".join(text[:-1]) + (" and " if len(text) > 1 else "") + "".join(text[-1:])
+    return _names_text(text)
 
 
 def _bound_gain(rec: dict) -> float:
@@ -632,7 +672,10 @@ def _series(
 def _common_range(pa_, pb):
     """Rates (lowest, highest) at which two fronts are compared, or None.
 
-    The upper end is the last rate that both fronts reach with stored points at or before it. It
+    The lower end is the larger of the two first rates. The upper end is the last stored point of
+    the longer front that does not lie beyond the last point of the shorter one; the smaller of the
+    two rates at the highest target both fronts have a point for counts as such a point too, and
+    the larger of these rates is taken. It
     is not simply the smaller of the two last rates: the longer front would then be read on
     the chord from its last common point to the next one, which lies below a front that bends
     down, and the difference would be wrong by that sag.
@@ -771,22 +814,26 @@ def _mark(designs: dict, name: str) -> str:
     """Text of a table cell without a value.
 
     A dash if the design was not run or if an upper bound that holds for it has no design at this
-    target either (the family bound, or D1c, D1 or D0 above it); "EVM" if the error-vector magnitude
-    rule left the design without a point; "SINDR" if designs were made and none measures the target
-    after pulse shaping; "n.f." (not found) if the stored bounds leave the point
-    open. The bounds ignore a DC cap, so for a capped design "n.f." does not
+    target either (the family bound, or D1c, D1 or D0 above it), whatever the search ended with. If
+    the stored bounds leave the point open: "EVM" if the error-vector magnitude rule left the design
+    without a point; "SINDR" if designs were made and none measures the target after pulse shaping;
+    "n.f." (not found) otherwise. The bounds ignore a DC cap, so for a capped design "n.f." does not
     say that a point within the cap exists.
     """
     rec = designs.get(name)
     base = name.split("@")[0]
     if rec is None or base in BOUNDS or rec.get("reason") == "upper bound infeasible":
         return "–"
+    if _bounds_without_design(designs, base):
+        return "–"
     if _stopped_by_evm(rec):
         return NOT_ALLOWED
-    if _target_not_reached(rec):
-        return NOT_REACHED
-    bounds = [designs[b] for b in ALL_BOUNDS_OF[base] if b in designs]
-    return "–" if any(not b.get("feasible") for b in bounds) else NOT_FOUND
+    return NOT_REACHED if _target_not_reached(rec) else NOT_FOUND
+
+
+def _bounds_without_design(designs: dict, base: str) -> list[str]:
+    """The stored upper bounds that hold for a design and have no design at this target."""
+    return [b for b in ALL_BOUNDS_OF[base] if b in designs and not designs[b].get("feasible")]
 
 
 # --------------------------------------------------------------------------- search health
@@ -801,6 +848,12 @@ def _at_edge(rec: dict) -> dict:
         "margin": rec.get("design_margin_db", 0.0) >= OLD_MARGIN_EDGE_DB,
         "clip": clip is not None and clip <= OLD_CLIP_EDGE_DB,
     }
+
+
+def _at_overdrive_cap(rec: dict) -> bool:
+    """Whether the drive of a D2c point sits at the upper end of its range, the overdrive cap."""
+    drive = rec.get("mean_drive_db")
+    return bool(_at_edge(rec).get("drive")) and drive is not None and drive > UPPER_DRIVE_DB
 
 
 def _margin_edge(rec: dict) -> str | None:
@@ -882,21 +935,26 @@ KIND_SHORT = {
     "max-min": "missing below its own max-min",
     "d2-d3": "D2 missing, D3 found",
     "d3-d2": "D3 missing, D2 found",
+    "d4-missing": "D4 missing, D2 or D3 found",
     "d2c-plain": "D2c missing, unclipped D2 admissible",
     "d2c-miss": "D2c misses on the reporting block",
     "edge": "D2c at an end of a search range",
     "bound": "bound infeasible, no certificate",
 }
 KIND_TEXT = {
-    "max-min": "design marked infeasible although its own max-min SINDR is above the target",
+    "max-min": "design marked infeasible although its own max-min SINDR, a symbol-rate value, is above "
+    "the target",
     "d2-d3": "D2 without a point where D3 has one (same cap); can be a real limit of D2, above "
     "all at targets above its own max-min",
     "d3-d2": "D3 without a point where D2 has one (same cap)",
+    "d4-missing": "D4 without a point where D2 or D3 has one (same cap), whatever the stored reason; can be "
+    "a real limit of D4",
     "d2c-plain": "D2c without a point although the unclipped D2 signal meets target, emission "
     "rules and cap as measured",
     "d2c-miss": "D2c point that misses its target or a rule of its case (leakage ratio, emission mask, "
     "error-vector magnitude) on the reporting block, or is marked as not validated",
-    "edge": "D2c point with a parameter at an end of its search range",
+    "edge": "D2c point with a parameter at an end of its search range; a drive at the overdrive cap does "
+    "not count",
     "bound": "bound marked infeasible by the solver without a certificate",
 }
 
@@ -916,14 +974,42 @@ def _stored_points(fronts: dict, limits):
             yield f"limits {key}", "limit sweep", aclr, p, {}
 
 
+def _best_made(rec: dict, gamma_db: float) -> dict | None:
+    """The design of a record without a point that measures the largest SINDR, from its trials.
+
+    ``designs`` made, and how far that design lies below the target at symbol rate (``model``) and as
+    measured after pulse shaping (dB, negative above it); None if no design was made."""
+    trials = (rec.get("calibration") or {}).get("trials") or []
+    made = [t for t in trials if t.get("ok") and t.get("sindr_measured_db") is not None]
+    if not made:
+        return None
+    best = max(made, key=lambda t: t["sindr_measured_db"])
+    model = best.get("sindr_model_db")
+    return {
+        "designs": len(made),
+        "model_short_db": None if model is None else gamma_db - model,
+        "measured_short_db": gamma_db - best["sindr_measured_db"],
+    }
+
+
+def _made_text(made: dict | None, rec: dict) -> str:
+    """The outcome of :func:`_best_made` in words."""
+    if made is None:
+        return rec.get("reason", NO_REASON)
+    text = f"{made['designs']} design{'s' if made['designs'] > 1 else ''}"
+    if _stopped_by_evm(rec):
+        return f"{text}, {EVM_REASON}"
+    return f"{text}, {_f(made['measured_short_db'])} dB short as measured"
+
+
 def search_health(fronts: dict, limits=None) -> list[dict]:
     """Points at which a search, and not the design, decided or may have decided the result."""
     found = []
 
-    def add(kind, where, design, gamma_db, detail):
+    def add(kind, where, design, gamma_db, detail, **more):
         case, group = where
         entry = {"kind": kind, "case": case, "group": group, "design": design}
-        found.append(entry | {"gamma_db": gamma_db, "detail": detail})
+        found.append(entry | {"gamma_db": gamma_db, "detail": detail} | more)
 
     for case, group, aclr, p, mm in _stored_points(fronts, limits):
         d, g, where = p["designs"], p["gamma_db"], (case, group)
@@ -933,14 +1019,24 @@ def search_health(fronts: dict, limits=None) -> list[dict]:
                 if not rec.get("feasible") and rec.get("infeasible_certified") is False:
                     add("bound", where, name, g, "no certificate")
                 continue
-            # designs were made there, and what they measure decided: see calibration_facts
+            tag = f"@dc{cap}" if cap else ""
+            made = None if rec.get("feasible") else _best_made(rec, g)
+            lost = base == "D4" and any(d.get(n + tag, {}).get("feasible") for n in ("D2", "D3"))
+            # designs were made there, and what they measure decided: see calibration_facts. A D4 that
+            # is missing beside a linear design is listed all the same, because it ends the D4 front
+            if lost and (_stopped_by_evm(rec) or _target_not_reached(rec)):
+                add("d4-missing", where, name, g, _made_text(made, rec), made=made)
             if _stopped_by_evm(rec) or _target_not_reached(rec):
                 continue
             if not rec.get("feasible"):
                 own = mm.get(base)
-                tag = f"@dc{cap}" if cap else ""
                 if not cap and own is not None and own >= g:
-                    add("max-min", where, name, g, f"own max-min {own:.2f} dB")
+                    detail = f"own max-min {own:.2f} dB"
+                    if made is not None:
+                        detail += "; " + _made_text(made, rec)
+                    add("max-min", where, name, g, detail, made=made)
+                elif lost:
+                    add("d4-missing", where, name, g, _made_text(made, rec), made=made)
                 elif base == "D2" and d.get("D3" + tag, {}).get("feasible"):
                     detail = "D3 has a point"
                     if not cap and own is not None:
@@ -961,10 +1057,72 @@ def search_health(fronts: dict, limits=None) -> list[dict]:
                 misses = _d2c_misses(rec, g, aclr, p.get("limits"))
                 if misses:
                     add("d2c-miss", where, name, g, "; ".join(misses))
-                edges = _edge_names(rec)
+                edges = [k for k in _edge_names(rec) if k != "drive" or not _at_overdrive_cap(rec)]
                 if edges:
                     add("edge", where, name, g, ", ".join(edges))
     return found
+
+
+def d2c_against_d2(fronts: dict, limits=None) -> dict:
+    """In-band illumination of D2c without clipping minus that of D2, both made for the same target.
+
+    The two are designs of one kind, so the difference tells how far the searches are apart. For the
+    points without (``free``) and with a DC cap (``capped``): their number ``n``, how many of them
+    are ``below`` D2, and the ``smallest``, ``median`` and ``largest`` difference (dB). ``at`` names
+    the smallest and the largest, ``base`` the smallest of the main S-band case: difference, case,
+    record name, target and SINDR of the reported block of D2c minus that of D2 (dB)."""
+    found = {"free": [], "capped": []}
+    for case, _, _, p, _ in _stored_points(fronts, limits):
+        for name, rec in p["designs"].items():
+            base, _, cap = name.partition("@")
+            plain = p["designs"].get("D2" + ("@" + cap if cap else ""), {})
+            if base != "D2c" or not rec.get("feasible") or rec.get("clip_db") is not None:
+                continue
+            if plain.get("feasible") and plain.get("shaped"):
+                own, other = rec["shaped"], plain["shaped"]
+                diff = float(_db(own["gs_matched"]) - _db(other["gs_matched"]))
+                sindr = own["min_sindr_db"] - other["min_sindr_db"]
+                found["capped" if cap else "free"].append((diff, case, name, p["gamma_db"], sindr))
+    out = {}
+    for k, v in found.items():
+        if v:
+            x, at = [f[0] for f in v], [min(v), max(v)]
+            out[k] = {"n": len(v), "below": sum(d < 0 for d in x), "smallest": min(x)}
+            out[k] |= {"median": float(np.median(x)), "largest": max(x), "at": at}
+            out[k]["base"] = min((f for f in v if f[1] == SENSITIVITY_BASE), default=None)
+    return out
+
+
+def _d2c_against_d2_text(facts: dict) -> str:
+    """Sentences on :func:`d2c_against_d2`; empty without a common point."""
+    if not facts:
+        return ""
+
+    def place(at):
+        _, case, name, target, sindr = at
+        return f"`{case}`, {name}, target {target:.2f} dB, SINDR {_f(sindr)} dB against D2"
+
+    parts = [
+        f"{where} {e['below']} of {e['n']} points below D2, difference {_f(e['smallest'])} dB "
+        f"({place(e['at'][0])}) to {_f(e['largest'])} dB ({place(e['at'][1])}), median {_f(e['median'])} dB"
+        + (
+            f", in the main S-band case down to {_f(e['base'][0])} dB ({place(e['base'])})"
+            if e["base"] and e["base"] != e["at"][0]
+            else ""
+        )
+        for k, where in (("free", "without a DC cap"), ("capped", "under a DC cap"))
+        if (e := facts.get(k))
+    ]
+    return (
+        "**The search of D2c against that of D2.** D2c without clipping is a design of the kind of D2. Where "
+        "the search of D2c chose no clipping, its in-band illumination after pulse shaping compares with that "
+        "of the D2 design made for the same target as follows (all cases of both bands and the limit sweep, "
+        "each DC cap counted separately; each design on its reported block and at its own SINDR): "
+        f"{'; '.join(parts)}. These differences belong to the two searches, their blocks and the SINDR "
+        "each design reaches, and are no loss or gain of clipping. The fronts of D2c also take the designs of "
+        "D2 that meet the leakage ratio and the mask on their reported block, so that a weaker search of D2c "
+        "does not lower them there; where D2c clips, no such check exists.\n"
+    )
 
 
 def report_health(fronts: dict, limits, md: list, summary: dict) -> None:
@@ -991,21 +1149,27 @@ def report_health(fronts: dict, limits, md: list, summary: dict) -> None:
     summary["search_health"] = {"entries": len(entries), "counts": counts, "list": entries}
     summary["search_health"] |= {"d2c_points": n_d2c, "counts_by_group": by_group}
     summary["search_health"]["d2c_points_by_group"] = {g: len(v) for g, v in d2c_of.items()}
+    at_cap = sum(map(_at_overdrive_cap, found))
+    summary["search_health"]["d2c_at_overdrive_cap"] = at_cap
+    summary["d2c_against_d2"] = d2c_against_d2(fronts, limits)
     md.append("## Search health\n")
     md.append(
         "Points at which the search decided, or may have decided, the stored result. A missing point "
-        "of this list must not be read as a target that the design cannot meet. The exception is the "
-        f"kind `{KIND_SHORT['d2-d3']}`: D2 is a more restricted design than D3, so these points can be a "
-        "real limit of D2; the stored data do not decide it. A value at an end of a search range "
+        "of this list must not be read as a target that the design cannot meet. Two kinds are exceptions. "
+        f"`{KIND_SHORT['d2-d3']}`: D2 is a more restricted design than D3, so these points can be a "
+        f"real limit of D2. `{KIND_SHORT['d4-missing']}`: D4 is a design of another kind, whose amplitude a DC "
+        "cap limits directly, so these points can be a real limit of D4. The stored data do not decide "
+        "either. A value at an end of a search range "
         "could improve with a wider range; the upper end of the drive range is not such a case, "
-        "because it is the overdrive cap of all designs. In the "
+        f"because it is the overdrive cap of all designs: {at_cap} D2c points are there, which is not "
+        "counted. In the "
         f"tables of this report `{NOT_FOUND}` (not found) marks a missing point that the upper bounds of "
         "the design do not exclude, and a dash a point that a bound excludes or that was "
         f"not run. `{NOT_ALLOWED}` and `{NOT_REACHED}` mark targets for which designs were made, but "
         f"{BUDGET_TEXT}: with `{NOT_ALLOWED}` a design measures the target and none of these meets the "
         f"error-vector magnitude rule, with `{NOT_REACHED}` none measures the target after pulse shaping. "
-        "These are outcomes of the calibration with a stored reason; its section lists them, and they are "
-        "not counted here. "
+        "These are outcomes of the calibration with a stored reason; its section lists them, and except for "
+        f"the kind `{KIND_SHORT['d4-missing']}` they are not counted here. "
         f"{n_d2c} D2c points were found in all.\n"
     )
     md.append(
@@ -1031,6 +1195,50 @@ def report_health(fronts: dict, limits, md: list, summary: dict) -> None:
         ]
         md.append(_table(["kind", "case", "design", "detail", "targets [dB]"], rows))
         md.append("")
+    note = _max_min_note(entries)
+    if note:
+        md.append(note + "\n")
+    lost = {(e["case"], e["design"]): e["gamma_db"] for e in reversed(entries) if "d4" in e["kind"]}
+    ends = [
+        not any(p["designs"].get(name, {}).get("feasible") and p["gamma_db"] > g for p in points)
+        for (case, name), g in lost.items()
+        if (points := fronts.get(case, {}).get("points"))
+    ]
+    if ends and all(ends):
+        md.append(
+            f"`{KIND_SHORT['d4-missing']}`: in every case and under every cap named there, D4 has no point at a "
+            "higher target either. These points end the front of D4, and with it the range over which it is "
+            "compared with D2 and D3.\n"
+        )
+    text = _d2c_against_d2_text(summary["d2c_against_d2"])
+    if text:
+        md.append(text)
+
+
+def _max_min_note(entries: list) -> str:
+    """Says which points below the own max-min SINDR are outcomes of the calibration; may be empty."""
+    near = [
+        e["made"]
+        for e in entries
+        if e["kind"] == "max-min"
+        and e.get("made")
+        and e["made"]["model_short_db"] is not None
+        and e["made"]["model_short_db"] <= study.SINDR_WINDOW_DB
+        and e["made"]["measured_short_db"] > SLACK_DB
+    ]
+    if not near:
+        return ""
+    n = sum(e["kind"] == "max-min" for e in entries)
+    model = max(m["model_short_db"] for m in near)
+    measured = [m["measured_short_db"] for m in near]
+    return (
+        f"`{KIND_SHORT['max-min']}`: the max-min SINDR is a symbol-rate value, but the target is asked for after "
+        f"pulse shaping. At {len(near)} of the {n} points designs were made: the best one lies at most "
+        f"{_up(max(model, 0.0), 3)} dB below the target at symbol rate and {_span((min(measured), max(measured)))} dB below it as "
+        f"measured. These are ordinary outcomes of the calibration, of the kind marked `{NOT_REACHED}`. They "
+        "carry no stored reason, and are therefore listed here, only because the solver missed its "
+        "symbol-rate aim by that small amount."
+    )
 
 
 def leakage_misses(fronts: dict) -> dict:
@@ -1267,8 +1475,11 @@ def report_leakage(fronts: dict, robust, md: list, summary: dict) -> None:
     if mask_rows:
         md.append(
             "Margin of the same points to the emission mask. The smallest margin over the mask is read from "
-            "the spectrum of a short block, whose sampling scatter lowers it; the table after this one gives "
-            "that scatter for the test signals:\n"
+            "the spectrum of a short block, whose sampling scatter lowers it. In the D4 blocks the elements "
+            "carry related signals, so the sum over them averages less: the reading of one block scatters more "
+            "than that of the test signal in the table after this one, and at the drive cap it often falls "
+            "short of the mask in the Ku band. All targets of a case use the same symbols, so their readings "
+            "are not independent:\n"
         )
         head = ["group", "design", "points", "below the mask", "smallest margin [dB]"]
         md.append(_table([*head, "largest cost of removing the shortfall"], mask_rows))
@@ -1290,6 +1501,29 @@ def _calibrated_records(fronts: dict, limits=None):
                 yield case if case in fronts else group, group, where, p, name, rec
 
 
+def _next_larger(rec: dict) -> dict | None:
+    """The next larger amplitude tried for a D4 below its full amplitude, from the stored trials.
+
+    ``factor`` of it, its distance ``db`` in output power, whether an ``admissible`` design (one that
+    illuminates less) was found there, and whether the amplitude of the record is the ``lowest``
+    tried. None if the trials do not say."""
+    trials = (rec.get("calibration") or {}).get("trials") or []
+    own, tried = rec["amplitude_factor"], {}
+    for t in trials:
+        if t.get("amplitude_factor") is not None:
+            at = t["amplitude_factor"]
+            tried[at] = tried.get(at, False) or bool(t.get("admissible"))
+    larger = min((f for f in tried if f > own + 1e-9), default=None)
+    if larger is None:
+        return None
+    return {
+        "factor": larger,
+        "db": 20.0 * float(np.log10(larger / own)),
+        "admissible": tried[larger],
+        "lowest": min(tried) >= own - 1e-9,
+    }
+
+
 def calibration_facts(fronts: dict, limits=None) -> dict:
     """Effort and outcome of the calibration of D2, D3 and D4, per case and record name.
 
@@ -1297,7 +1531,7 @@ def calibration_facts(fronts: dict, limits=None) -> dict:
     largest number of designs made for a record, and ``seconds`` spent on them; ``infeasible``:
     the targets without a design by stored reason. The other entries are lists of targets:
     ``lower_amplitude``: with the amplitude factor and its resolution, the D4 points below the full
-    amplitude; ``not_converged``: with the amplitude factor and the measured values of each block
+    amplitude; ``next_larger``: the same points with :func:`_next_larger`; ``not_converged``: with the amplitude factor and the measured values of each block
     (SINDR minus target in dB, error-vector magnitude as a ratio), the kept D4 designs whose block
     solver missed its own aim or limit; ``taken_from_d2``: the D3 points that are the D2 design;
     ``outside_window``: with the measured SINDR minus the target (dB) and the error-vector
@@ -1312,7 +1546,7 @@ def calibration_facts(fronts: dict, limits=None) -> dict:
             name,
             {"targets": 0, "found": 0, "calibrated": 0, "designs": [], "seconds": 0.0}
             | {"infeasible": {}, "lower_amplitude": [], "not_converged": []}
-            | {"taken_from_d2": [], "outside_window": []},
+            | {"taken_from_d2": [], "outside_window": [], "next_larger": []},
         )
         e["targets"] += 1
         cal = rec.get("calibration")
@@ -1327,6 +1561,7 @@ def calibration_facts(fronts: dict, limits=None) -> dict:
         factor = rec.get("amplitude_factor")
         if factor is not None and factor < 1.0:
             e["lower_amplitude"].append([where, factor, rec.get("amplitude_resolution")])
+            e["next_larger"].append([where, factor, _next_larger(rec)])
         if rec.get("converged") is False:
             blocks = [v - p["gamma_db"] for v in rec.get("block_sindr_measured_db", ())]
             e["not_converged"].append([where, factor, blocks, rec.get("block_evm_measured", [])])
@@ -1403,8 +1638,11 @@ def _resolution_note(summary: dict, equal_target: bool, cases=None) -> str:
     text = (
         "Resolution: the calibration of D2, D3 and D4 ends with a measured SINDR at most "
         f"{study.SINDR_WINDOW_DB:g} dB above the target and, where the rule binds, an error-vector "
-        f"magnitude at most {100 * study.EVM_CLOSE:g} % ({EVM_WINDOW_DB:.2f} dB of error power) below it, unless "
-        "its budget of designs ends first or the SINDR aim no longer acts on the design. "
+        f"magnitude at most {100 * study.EVM_CLOSE:g} % ({EVM_WINDOW_DB:.2f} dB of error power) below it. A stored "
+        "design can lie further off for three reasons: the setting does not act on it (the SINDR aim on a "
+        "design that exceeds it, the limit on a design whose own error-vector magnitude stays below the "
+        "limit), the number of designs allowed ended the search first, or a design inside the window was "
+        "found but the stored one illuminates more. "
     )
     parts = []
     if equal_target and sindr is not None:
@@ -1412,7 +1650,8 @@ def _resolution_note(summary: dict, equal_target: bool, cases=None) -> str:
     if evm is not None:
         parts.append(f"{_up(evm)} dB of illumination for the window of the error-vector magnitude")
     if parts:
-        text += "Along the stored fronts this is worth up to " + " and ".join(parts) + ". "
+        along = "Along the stored fronts" + (" of all cases" if cases is None else "")
+        text += along + " this is worth up to " + " and ".join(parts) + ". "
     if not equal_target:
         text += (
             "At equal rate the position inside the SINDR window moves a point along its own front and not "
@@ -1429,27 +1668,28 @@ def _resolution_note(summary: dict, equal_target: bool, cases=None) -> str:
     )
     facts = summary["calibration"]["cases"]
     steps = [
-        20.0 * float(np.log10((factor + step) / factor))
+        larger["db"]
         for c, designs in facts.items()
         if cases is None or c in cases
         for e in designs.values()
-        for _, factor, step in e["lower_amplitude"]
-        if step is not None
+        for *_, larger in e["next_larger"]
+        if larger is not None
     ]
     if steps:
         text += (
             " Where D4 is below its full amplitude, the next larger amplitude tried is up to "
-            f"{_up(max(steps))} dB of output power away; D4 is resolved to that step only."
+            f"{_up(max(steps))} dB of output power away. The stored design illuminates most among the "
+            "amplitudes tried; amplitudes between them, or below the lowest one, can give more."
         )
     return text
 
 
 def _d2c_resolution_note() -> str:
-    lo, hi = D2C_RESOLUTION_DB
     return (
-        f"D2 and D2c come from different searches on blocks of different length. D2c without clipping is a "
-        f"design of the kind of D2, and the two differed by about {lo:g} to {hi:g} dB in illumination at five "
-        "operating points checked separately: a difference of this size to D2 is no gain or loss of clipping."
+        "D2 and D2c come from different searches on blocks of different length. D2c without clipping is a "
+        "design of the kind of D2; how far the two searches are apart at the same target is stated in the "
+        "section on search health. A difference to D2 at a target where D2c does not clip is no gain or loss "
+        "of clipping."
     )
 
 
@@ -1460,15 +1700,41 @@ def _amplitude_note() -> str:
     fine = lowest / 2**study.AMPLITUDE_HALVINGS
     db = [20.0 * np.log10(1.0 / (1.0 - fine)), 20.0 * np.log10(1.0 + fine / steps[-1])]
     return (
+        "Lower amplitudes of D4 are tried only if the full amplitude has no admissible design, so a design "
+        "stored at the full amplitude need not be the one that illuminates most. "
         f"D4 is tried at {', '.join(f'{v:g}' for v in steps)} times the amplitude its cap allows until an "
         "admissible design is found; the search ends earlier if no design at an amplitude converges or measures "
         "the target. The range between that amplitude and the next larger one tried is then "
         f"halved {study.AMPLITUDE_HALVINGS} times, with at most {study.HALVING_DESIGNS} designs each. Of the "
         "admissible designs of all amplitudes tried the one that illuminates most is stored; it is not always "
-        f"that of the largest amplitude. The amplitudes are resolved to {fine:g} of the full "
-        f"amplitude ({_span(db)} dB of output power). A larger amplitude without a design means that "
+        "that of the largest amplitude. The halving resolves the largest amplitude with an admissible design to "
+        f"{fine:g} of the full amplitude ({_span(db)} dB of output power); it does not resolve the amplitude "
+        f"that illuminates most. A larger amplitude without a design means that "
         f"{BUDGET_TEXT}, not that none exists."
     )
+
+
+AMPLITUDE_EXAMPLE = (  # DEC-45
+    " In the main Ku-band case a separate run found a brighter design at a lower amplitude for the target of "
+    "4.44 dB, whose stored design is at the full amplitude; the front takes the design made for 5.94 dB there."
+)
+
+
+def _lowest_amplitude_text(larger: list) -> str:
+    """How many of the points of :func:`_next_larger` sit at the lowest amplitude tried."""
+    lowest = [v for v in larger if v["lowest"]]
+    if not lowest:
+        return ""
+    rising = sum(v["admissible"] for v in lowest)
+    text = (
+        f" At {len(lowest)} of the {len(larger)} points below, the stored amplitude is the lowest one tried, so "
+        "that a still smaller one might illuminate more"
+    )
+    if rising:
+        text += (
+            f"; at {rising} of them the illumination was still rising towards smaller amplitudes"
+        )
+    return text + "."
 
 
 def _list_table(md: list, text: str, head: list, rows: list, none: str) -> None:
@@ -1481,8 +1747,44 @@ def _list_table(md: list, text: str, head: list, rows: list, none: str) -> None:
 
 D3_COMPARED = (
     "D2 and D3 are compared in symbol-rate illumination. The illumination of the reported pulse-shaped block "
-    "is another quantity on other symbols: there D3 can read about 0.01 dB below D2, which is scatter."
+    "is another quantity on other symbols, and there D3 can read below D2."
 )
+
+
+def _d3_compared(fronts: dict, limits=None) -> str:
+    """``D3_COMPARED`` with how far below D2 the stored D3 reads after pulse shaping."""
+    found = []
+    for case, _, _, p, _ in _stored_points(fronts, limits):
+        for name, rec in p["designs"].items():
+            base, _, cap = name.partition("@")
+            d2 = p["designs"].get("D2" + ("@" + cap if cap else ""), {})
+            if base == "D3" and all(r.get("feasible") and r.get("shaped") for r in (rec, d2)):
+                own, other = rec["shaped"]["gs_matched"], d2["shaped"]["gs_matched"]
+                found.append((float(_db(own) - _db(other)), case, name, p["gamma_db"]))
+    below = sorted(f for f in found if f[0] < -1e-4)  # equal designs differ by rounding
+    if not below:
+        return D3_COMPARED
+    worst, case, name, target = below[0]
+    free = [f[0] for f in below if "@" not in f[2]]
+    text = (
+        f" It does so at {len(below)} of {len(found)} pairs of D2 and D3 designs made for the same target (all "
+        f"cases and the limit sweep, each DC cap counted separately), by up to {_up(-worst)} dB "
+        f"(`{case}`, {name}, target {target:.2f} dB)"
+    )
+    if "@" in name:
+        text += (
+            f"; without a DC cap at {len(free)} pair{'s' * (len(free) > 1)}, by up to {_up(-free[0])} dB"
+            if free
+            else "; without a DC cap at no pair"
+        )
+    return (
+        D3_COMPARED
+        + text
+        + ". D2 and D3 are read on the same symbols, so part of the scatter of one block is common to both; "
+        "the scatter of their difference is not in the stored data. For the order of magnitude: in separate "
+        "runs the value of a fixed D3 design alone had a standard deviation of 0.04 to 0.05 dB over 40 "
+        "blocks of the reported length (lowest target of each of the two main cases)."
+    )
 
 
 def report_calibration(fronts: dict, limits, md: list, summary: dict) -> None:
@@ -1503,6 +1805,7 @@ def report_calibration(fronts: dict, limits, md: list, summary: dict) -> None:
         "`@dc` marks the designs under a DC cap.\n"
     )
     rows, low, missing, loose, taken, outside = [], [], [], [], [], []
+    larger = []  # the entries of ``low`` with the next larger amplitude tried
     for case, designs in facts.items():
         for name, e in designs.items():
             n = "–" if e["designs"] is None else " / ".join(f"{v:g}" for v in e["designs"])
@@ -1510,6 +1813,7 @@ def report_calibration(fronts: dict, limits, md: list, summary: dict) -> None:
             cells = [" / ".join(map(_f, w[k])) if w.get(k) else "–" for k in ("sindr", "evm")]
             rows.append([case, name, e["targets"], e["found"], n, f"{e['seconds']:.0f}", *cells])
             low += [[case, name, *entry] for entry in e["lower_amplitude"]]
+            larger += [[case, name, *entry] for entry in e["next_larger"]]
             loose += [[case, name, *entry] for entry in e["not_converged"]]
             outside += [[case, name, *entry] for entry in e["outside_window"]]
             taken += [[case, name, where] for where in e["taken_from_d2"]]
@@ -1529,13 +1833,30 @@ def report_calibration(fronts: dict, limits, md: list, summary: dict) -> None:
         + "\n"
     )
     summary["calibration"] |= {"d4_lower_amplitude": low, "d4_not_converged": loose}
+    summary["calibration"]["d4_next_larger_amplitude"] = larger
     summary["calibration"] |= {"d3_taken_from_d2": taken, "outside_window": outside}
     if any(n.split("@")[0] == "D4" for d in facts.values() for n in d):
         _list_table(
             md,
-            _amplitude_note() + " Points below the full amplitude:",
-            ["case", "design", "target [dB]", "amplitude factor", "resolution"],
-            [[c, n, at, f"{f:g}", "–" if s is None else f"{s:g}"] for c, n, at, f, s in low],
+            _amplitude_note()
+            + (AMPLITUDE_EXAMPLE if "k8_vsat_p2_k4" in fronts else "")
+            + _lowest_amplitude_text([v for *_, v in larger if v is not None])
+            + " Points below the full amplitude:",
+            ["case", "design", "target [dB]", "amplitude factor"]
+            + ["resolution of the largest admissible amplitude", "next larger amplitude tried"]
+            + ["distance to it [dB of output power]", "admissible design there"]
+            + ["lowest amplitude tried"],
+            [
+                [c, n, at, f"{f:g}", "–" if s is None else f"{s:g}"]
+                + (
+                    ["–"] * 4
+                    if v is None
+                    else [f"{v['factor']:g}", _f(v["db"])]
+                    + ["yes, illuminates less" if v["admissible"] else "none found"]
+                    + ["yes" if v["lowest"] else "no"]
+                )
+                for (c, n, at, f, s), (*_, v) in zip(low, larger, strict=True)
+            ],
             _amplitude_note() + " Every stored point is at the full amplitude.",
         )
         _list_table(
@@ -1559,10 +1880,10 @@ def report_calibration(fronts: dict, limits, md: list, summary: dict) -> None:
             md,
             "The D2 design of the same point meets every requirement of D3 and is a candidate of it. It was "
             "the one with the largest illumination, and D3 is therefore the same design as D2, at the targets "
-            f"below. {D3_COMPARED}",
+            f"below. {_d3_compared(fronts, limits)}",
             ["case", "design", "target [dB]"],
             taken,
-            f"No stored D3 point was taken from D2. {D3_COMPARED}",
+            f"No stored D3 point was taken from D2. {_d3_compared(fronts, limits)}",
         )
     _list_table(
         md,
@@ -1895,7 +2216,12 @@ HOLLOW = (
     "table of readings gives each shortfall and what removing it would cost. SINDR and error-vector "
     "magnitude are judged on the calibration measurement where the record has one, and otherwise on the "
     f"reported block, for the error-vector magnitude then with a tolerance of {EVM_TOL_DB:g} dB of error power. "
-    "The drawn position is always that of the reported block."
+    "After pulse shaping, the illumination drawn is that of the reported block of the design the front takes "
+    "at the target; the rate drawn is that of the reported block of the design made for the target, or of "
+    "the design taken if that is lower. Panels at symbol rate draw the symbol-rate values of the same "
+    "designs, with filled markers only. Where the front takes another design (see the list of such targets), the marker "
+    "judges the design taken, not the one made for the target. A front that starts at the rate asked for at "
+    "the lowest target without a stored point there starts without a marker."
 )
 
 
@@ -2061,6 +2387,22 @@ def _shaped_of(designs: dict, name: str):
     return rec.get("shaped") if rec.get("feasible") else None
 
 
+def _above_aim_text(fr: dict) -> str:
+    """Says where D2 exceeds the SINDR aim of its calibration at symbol rate; empty if nowhere."""
+    recs = [p["designs"].get("D2") or {} for p in fr["points"]]
+    recs = [r for r in recs if r.get("feasible") and r.get("calibration")]
+    over = [r["min_sindr_db"] - r["calibration"]["sindr_aim_db"] for r in recs]
+    above = [v for v in over if v > study.SINDR_WINDOW_DB]
+    if not above:
+        return ""
+    return (
+        f". D2 is not at its aim everywhere: at {len(above)} of {len(recs)} points its own symbol-rate SINDR "
+        f"lies more than {study.SINDR_WINDOW_DB:g} dB above it, by up to {_up(max(above), 1)} dB, because only "
+        "its back-off and its margin lower the error-vector magnitude. Its own SINDR decides the rate at "
+        "which the symbol-rate fronts draw it, so such a D2 is not to be compared with the bounds of the same row"
+    )
+
+
 def _front_tables(name: str, fr: dict, md: list) -> None:
     lim = fr.get("limits", {})
     aclr = _aclr(fr["spec"])
@@ -2089,7 +2431,7 @@ def _front_tables(name: str, fr: dict, md: list) -> None:
         "Symbol-rate model (the one the designs are made with); G_s in dB"
         + (
             ". The bounds are at the target; D2, D3 and D4 are at the SINDR aim of their calibration, which "
-            "can lie below the target (D2, D3) or above it (D4)"
+            "can lie below the target (D2, D3) or above it (D4)" + _above_aim_text(fr)
             if calibrated
             else ""
         )
@@ -2408,13 +2750,37 @@ def _bounds_note(names) -> str:
     )
 
 
+ONE_START = 0.02  # bit/s/Hz; first rates closer than this are read as one rate
+COMMON_RANGE = (
+    "Every row has its own common range, that of its two designs at its level. It starts at the "
+    "lowest common rate, the larger of the first rates of the two fronts (`from rate`). It ends at the "
+    "last stored point of the longer front that does not lie beyond the last stored point of the "
+    "shorter one (`to rate`); at the highest target for which both designs have a point, the smaller of "
+    "their two rates counts as such a point too, and the larger of these rates is taken. `low`, `middle` "
+    "and `end` are the values at the start, at the mean of start and end, and at the end of this "
+    "range. The end, and with it the middle, depends on the pair: `middle` and `end` values of "
+    "different rows are in general at different rates and need not add up. The end follows "
+    "from the sampled targets, not from what the designs can reach at best, so `end` values of "
+    "different cases are not comparable."
+)
+
+
+def _start_text(found: dict) -> str:
+    """How far the first rates of the rows of one case lie apart (``found``: the gaps per case)."""
+    starts = [[g["from_rate"] for g in gaps.values() if g] for gaps in found.values()]
+    spread = max((max(s) - min(s) for s in starts if s), default=None)
+    if spread is None:
+        return ""
+    text = f"The first rates of the rows of one case differ by at most {_up(spread, 3)} bit/s/Hz"
+    if spread <= ONE_START:
+        text += ", so the `low` values of one case and level can be compared with each other"
+    return text + "."
+
+
 def _report_gaps(fronts: dict, md: list, summary: dict) -> None:
     md.append("### Differences in illumination at equal minimum rate\n")
     md.append(
-        "Linear interpolation of each front in (rate, dB). `low`, `middle` and `end` are at the lowest "
-        "rate, the middle and the end of the common range. The end is the last rate at which both designs "
-        "have a stored point at or before it; it follows from the sampled targets, not from what the "
-        "designs can reach at best, so `end` values of different cases are not comparable. `largest` and "
+        "Linear interpolation of each front in (rate, dB). " + COMMON_RANGE + " `largest` and "
         "`smallest` are taken over the whole common range (2001 rates and all stored rates), with "
         "the rate where they occur; a statement that two fronts lie within some distance refers to "
         "these. Between the samples a front that bends down lies above its chord. The last column is the "
@@ -2422,6 +2788,10 @@ def _report_gaps(fronts: dict, md: list, summary: dict) -> None:
         "range and is not part of `largest` and `smallest`. The longer front is on a chord there: `at least` "
         "and `at most` hold if it bends down between its two points.\n"
     )
+    found = {name: front_gaps(fr) for name, fr in fronts.items()}
+    note = _start_text(found)
+    if note:
+        md.append(note + "\n")
     md.append(
         "Level: `symbol rate` rows compare the design values at the designs' own symbol-rate rates, which "
         "differ from the target where a design was calibrated; `shaped` rows use the "
@@ -2455,7 +2825,7 @@ def _report_gaps(fronts: dict, md: list, summary: dict) -> None:
     rows = []
     summary["gaps"] = {}
     for name, fr in fronts.items():
-        gaps = front_gaps(fr)
+        gaps = found[name]
         summary["gaps"][name] = {"max_min_db": fr["max_min_db"]} | gaps
         for label, g in gaps.items():
             if g:
@@ -2726,7 +3096,8 @@ def _report_sensitivity(fronts: dict, md: list, summary: dict) -> None:
         "back-offs. Only the saturation power changes, and with it the signal-to-noise ratio of the users; "
         "the drive limits do not. The permitted back-off is what the emission rules ask of a Gaussian "
         "signal (design value). Differences in illumination are at equal minimum rate, at the lowest "
-        "common rate and in the middle of the common range.\n"
+        "common rate and in the middle of the common range of the pair in the case, as defined with the "
+        "table of differences; these rates differ between the cases and between the pairs.\n"
     )
     head = ["case", "reference back-off [dB]", "saturation power [W]", "full-beam SNR [dB]"]
     head += ["permitted back-off, Gaussian [dB]", "reference EIRP out of reach by [dB]"]
@@ -2771,6 +3142,24 @@ def _report_sensitivity(fronts: dict, md: list, summary: dict) -> None:
     md.append("")
 
 
+SEED_CASES = ("s8_nadir_p2_k4", "k8_vsat_p2_k4")  # the cases of the runs behind the text below
+SEED_SPREAD = (  # DEC-45
+    "The spread over seeds was measured in separate runs at low targets of the two main cases only and with "
+    "few seeds. D4 was designed again with further seeds. Its in-band illumination after pulse shaping "
+    "ranges over 0.22 dB at the designs that the fronts take at their low end (made for -5.79 dB in the S "
+    "band and 2.44 dB in the Ku band; four seeds) and over 0.34 dB (S band) and 0.39 dB (Ku band) at the "
+    "lowest targets themselves (three seeds). The seeds keep their order from target to target, so the "
+    "seed acts mostly as a common offset of a D4 front; the stored seed gave the lowest values of those "
+    "run. The design of D3 hardly moves with the seed (0.02 dB at symbol rate); its value after pulse "
+    "shaping moves with the one reported block (standard deviation 0.04 to 0.05 dB over 40 blocks, the "
+    "stored block on the low side). With D3 and D4 both designed again, D4 - D3 after pulse shaping at "
+    "the lowest common rate is at least +0.53 / +0.54 / +0.65 dB in the S band and +0.40 / +0.42 / +0.53 dB "
+    "in the Ku band for three seeds: its sign and rough size hold, its second decimal does not. The stored "
+    "values are kept, because replacing the seed afterwards would be a selection. For higher targets, the "
+    "other cases and the other designs no spread over seeds is available."
+)
+
+
 def _report_settings(fronts: dict, md: list) -> None:
     found = {}
     for fr in fronts.values():
@@ -2809,8 +3198,10 @@ def _report_settings(fronts: dict, md: list) -> None:
             if _has_calibration(fronts)
             else ""
         )
-        + "The seed-to-seed spread of the other designs was not measured.\n"
+        + "\n"
     )
+    if _has_calibration(fronts) and set(SEED_CASES) <= set(fronts):
+        md.append(SEED_SPREAD + "\n")
     md.append(
         _table(
             ["case", "D2, D3 [symbols]", "D4 [blocks × symbols]", "D2c [blocks × symbols]"], rows
@@ -2864,6 +3255,14 @@ def _dc_figure(fronts: dict, names: list, path: Path, md: list, summary: dict) -
         md.append(note + "\n")
 
 
+def _all_rules(limits: dict) -> str:
+    """Every rule of a case: those that set the drive limits (their stored label) and the rule on
+    the error-vector magnitude, which the label does not name."""
+    rule = _evm_rule(limits)
+    text = limits.get("label", "?")
+    return text if rule is None else f"{text}, error-vector magnitude at most {100 * rule:g} %"
+
+
 def report_ku(fronts: dict, out: Path, md: list, summary: dict) -> None:
     """The Ku-band cases: conditions and fronts, apart from the S-band cases."""
     if not fronts:
@@ -2878,7 +3277,7 @@ def report_ku(fronts: dict, out: Path, md: list, summary: dict) -> None:
             f"{meta['symbol_rate_hz'] / 1e6:g} MHz), EIRP {_db(meta['eirp_w']):.1f} dBW, saturation power "
             f"{meta['p_sat_w']:.3f} W per element at a reference back-off of {meta['reference_obo_db']:g} dB, "
             f"noise temperature {meta['noise_temperature_k']:.0f} K, full-beam SNR per symbol "
-            f"{meta['full_beam_snr_db']:.1f} dB. Rules: {lim.get('label', '?')}. The 8 × 8 array stands in for "
+            f"{meta['full_beam_snr_db']:.1f} dB. Rules: {_all_rules(lim)}. The 8 × 8 array stands in for "
             "the 3GPP satellite and is not that satellite. They are counted "
             "apart from the S-band cases wherever this report counts points per group; the consistency "
             "checks and the columns `all` run over every case.\n"
@@ -2924,6 +3323,139 @@ def reading_facts(fronts: dict) -> dict:
     return out
 
 
+PER_DC_DESIGNS = tuple(  # designs of the `per unit DC power` rows, which have no DC cap
+    sorted({x for _, a, b, _, kind in GAP_ROWS if kind == "per_dc" for x in (a, b)})
+)
+
+
+def read_lower(fronts: dict) -> dict:
+    """Targets at which a view shows a design taken from above lower than the one made for the target.
+
+    The design is chosen by its illumination after pulse shaping (:func:`front_origin`), and every
+    view of the front shows this one design. ``symbol rate``: illumination at symbol rate.
+    ``per DC power``: illumination after pulse shaping per unit DC power, for the designs that the
+    `per unit DC power` rows compare. Each entry: ``case``, ``design``, ``target_db`` and
+    ``lower_by_db``, the largest first.
+    """
+    out = {"symbol rate": [], "per DC power": []}
+    for case, fr in fronts.items():
+        names = {n for p in fr["points"] for n in p["designs"]}
+        for name in sorted(n for n in names if n.split("@")[0] in READ_FROM_ABOVE):
+            for view, use in (("symbol rate", True), ("per DC power", name in PER_DC_DESIGNS)):
+                dc = view == "per DC power"
+                own = {p["gamma_db"]: p["designs"].get(name) for p in fr["points"]}
+                for _, y, target, _ in _series(fr, name, dc, dc, extend=False) if use else ():
+                    r = own[target]
+                    sh = r["shaped"] if dc else r
+                    y0 = _db(sh["gs_matched"] / sh["dc_load"]) if dc else _db(sh["gs"])
+                    if y < y0 - 1e-9:
+                        entry = {"case": case, "design": name, "target_db": target}
+                        out[view].append(entry | {"lower_by_db": float(y0 - y)})
+    return {k: sorted(v, key=lambda e: -e["lower_by_db"]) for k, v in out.items()}
+
+
+def _reading_views_text(lower: dict) -> str:
+    """What the reading by measured illumination means for the other views, with its size."""
+    text = (
+        "The design is chosen by its illumination after pulse shaping where that is measured. The "
+        "symbol-rate values and the values per unit DC power are those of the same design and can "
+        "therefore be lower than those of the design made for the target."
+    )
+    for view, what in (
+        ("symbol rate", "At symbol rate"),
+        (
+            "per DC power",
+            "Per unit DC power (after pulse shaping; "
+            + _names_text(f"`{n}`" for n in PER_DC_DESIGNS)
+            + " without a DC cap)",
+        ),
+    ):
+        found = lower[view]
+        if not found:
+            text += f" {what} this does not happen in these fronts."
+            continue
+        e = found[0]
+        targets = "target" if len(found) == 1 else "targets"
+        text += (
+            f" {what} this happens at {len(found)} {targets}, by at most {_up(e['lower_by_db'], 3)} dB "
+            f"(`{e['case']}`, {e['design']}, target {e['target_db']:.2f} dB)."
+        )
+    return text
+
+
+def clipping_below(fronts: dict) -> dict:
+    """Where the front of D2c reads below that of D2 after pulse shaping, with or without a DC cap.
+
+    ``targets``: the targets at which it does so at the same target, the largest difference first.
+    Each entry: ``case``, ``design`` (of the front of D2c), ``target_db``, ``lower_by_db`` and
+    ``refused``, whether the design D2 shows there does not count for D2c (:func:`front_origin`)
+    because it misses its target or a rule, or its reported block reads short of the leakage ratio
+    or the mask. ``at_equal_rate``: the largest difference over the common range of the two fronts
+    and ``at_equal_rate_without``: the same over the fronts without an entry in ``targets``. Both are
+    None or ``case``, ``design``, ``lower_by_db`` and ``rate``.
+    """
+    targets, equal = [], []
+    for case, fr in fronts.items():
+        limits = {p["gamma_db"]: p.get("limits") or fr.get("limits") for p in fr["points"]}
+        for name in sorted({n for p in fr["points"] for n in p["designs"] if n[:3] == "D2c"}):
+            other = MEMBER["D2c"] + name.removeprefix("D2c")
+            mine = {t: y for _, y, t, _ in _series(fr, name, True, extend=False)}
+            origin = front_origin(fr, other)
+            hit = False
+            for _, y, t, rec in _series(fr, other, True, extend=False):
+                if t not in mine or mine[t] >= y - 1e-9:
+                    continue
+                hit = True
+                made_for, admissible = origin[t][1], origin[t][3]
+                met = emission_reading(rec, _aclr(fr["spec"]), limits[made_for])["met"]
+                entry = {"case": case, "design": name, "target_db": t}
+                entry |= {"lower_by_db": float(y - mine[t]), "refused": not (admissible and met)}
+                targets.append(entry)
+            gap = _gap(fr, name, other, True)
+            if gap and gap["min"] <= -0.0005:
+                entry = {"case": case, "design": name, "lower_by_db": -gap["min"]}
+                equal.append((hit, entry | {"rate": gap["min_at"]}))
+    equal.sort(key=lambda e: -e[1]["lower_by_db"])
+    return {
+        "targets": sorted(targets, key=lambda e: -e["lower_by_db"]),
+        "at_equal_rate": next((e for _, e in equal), None),
+        "at_equal_rate_without": next((e for hit, e in equal if not hit), None),
+    }
+
+
+def _clipping_text(below: dict) -> str:
+    """Why and by how much the front of D2c reads below that of D2; empty where it does not."""
+    targets, most = below["targets"], below["at_equal_rate"]
+    if not targets and most is None:
+        return ""
+
+    def at(e):
+        return f"{_up(e['lower_by_db'], 3)} dB (`{e['case']}`, {e['design']}, at {e['rate']:.2f} bit/s/Hz)"
+
+    text = "After pulse shaping the front of `D2c` can still read below that of `D2`"
+    if targets:
+        text += ". At the same target it does so at " + "; ".join(
+            f"{e['target_db']:.2f} dB in `{e['case']}` ({e['design']}, by {_up(e['lower_by_db'], 3)} dB)"
+            for e in targets
+        )
+        if all(e["refused"] for e in targets):
+            text += (
+                ": the design that the front of `D2` shows there does not count for `D2c`, because its reported "
+                "block reads short of the leakage ratio or the mask or it misses its target or a rule as "
+                "measured"
+            )
+    if most is not None:
+        text += (
+            ". Between the targets it can do so because a point of `D2c` can sit at a lower rate than the "
+            "point of `D2` for the same target, and the fronts are straight lines between their points. "
+            f"At equal rate the largest difference is {at(most)}"
+        )
+        rest = below["at_equal_rate_without"]
+        if rest is not None and rest != most:
+            text += f"; over the fronts without such a target it is {at(rest)}"
+    return text + "."
+
+
 READING_RULE = (
     "A design made for a SINDR target serves every lower target too, and where a rule on the "
     "signal quality binds it can illuminate more than the design made for the lower target. The "
@@ -2934,8 +3466,10 @@ READING_RULE = (
     "of that kind, which its own search reaches only on a grid of margins. A point is drawn at the "
     "rate of the design made for the target, or at that of the design taken if that is lower. "
     "Because a design serves every lower rate, each of these fronts starts at the rate asked for at "
-    "the lowest target of the case, with the admissible design that illuminates most; the lowest "
-    "common rate of two such fronts is that rate. The differences between designs and the figures "
+    "the lowest target of the case, with the admissible design that illuminates most, unless a "
+    f"stored point lies less than {SAME_RATE:g} bit/s/Hz above this rate or below it, where the front "
+    "then starts. The lowest common rate of two such fronts is therefore the rate asked for at the "
+    "lowest target up to such an offset. The differences between designs and the figures "
     "use the fronts read in this way. The tables of each case further down list every design as it "
     "was computed for its own target."
 )
@@ -2945,6 +3479,11 @@ def _report_reading(fronts: dict, md: list, summary: dict) -> None:
     facts = reading_facts(fronts)
     summary["front_reading"] = facts
     md.append(READING_RULE + "\n")
+    lower = summary["front_reading_lower"] = read_lower(fronts)
+    md.append(_reading_views_text(lower) + "\n")
+    below = summary["front_reading_d2c_below_d2"] = clipping_below(fronts)
+    if note := _clipping_text(below):
+        md.append(note + "\n")
     rows = [
         [
             case,
@@ -3092,6 +3631,13 @@ def report_fronts(fronts: dict, out: Path, md: list, summary: dict, limits=None)
     _report_settings(fronts, md)
     report_ku(_cases_of(fronts, KU), out, md, summary)
     md.append("## Tables of every case\n")
+    note = _dashes_text(
+        (f"in `{name}`, target {p['gamma_db']:.2f} dB", p)
+        for name, fr in fronts.items()
+        for p in fr["points"]
+    )
+    if note:
+        md.append(note + "\n")
     for name, fr in fronts.items():
         _front_tables(name, fr, md)
 
@@ -3155,7 +3701,12 @@ def check_points(fronts: dict, limits=None, tol: float = 1e-3) -> dict:
         "order_checked": 0,
         "order_violations": 0,
         "d3_records": 0,
-        "d3_evaluator_rejections": 0,
+        "d3_evaluator_rejections": 0,  # records of which the evaluator accepted no solved start
+        "d3_starts_solved": 0,
+        "d3_starts_rejected": 0,
+        "d3_without_design": 0,
+        "d3_short_as_measured": 0,
+        "d3_none_made": 0,
         "within_tolerance_above_certified_bound": 0,
         "d3_by_group": {},
         "d3_below_d2_evm": 0,
@@ -3259,10 +3810,18 @@ def check_points(fronts: dict, limits=None, tol: float = 1e-3) -> dict:
                 elif below:
                     counts[1] += 1
                     out["violations"].append([case, g, "D3" + tag, "below D2"])
-            if not d3.get("feasible") and any(
-                s_.get("solver_feasible") for s_ in d3.get("starts", [])
-            ):
-                out["d3_evaluator_rejections"] += 1
+            # the starts of the last calibration trial, the only ones that are stored
+            solved = [
+                bool(s.get("feasible")) for s in d3.get("starts", []) if s.get("solver_feasible")
+            ]
+            out["d3_starts_solved"] += len(solved)
+            out["d3_starts_rejected"] += solved.count(False)
+            out["d3_evaluator_rejections"] += bool(solved) and not any(solved)
+            if not d3.get("feasible"):
+                out["d3_without_design"] += 1
+                if d3.get("calibration"):
+                    out["d3_none_made"] += _best_made(d3, g) is None
+                    out["d3_short_as_measured"] += _target_not_reached(d3)
     if gaps:
         out |= {"certificate_gap_db_max": max(gaps), "certificate_gap_db_min": min(gaps)}
     out["certificates"] = len(gaps)
@@ -3354,9 +3913,10 @@ def report_checks(fronts: dict, limits, md: list, summary: dict) -> None:
             c["calibration_violations"],
         ],
         [
-            "D3 records without a point although the solver reached one (the evaluator rejected it)",
-            c["d3_records"],
-            c["d3_evaluator_rejections"],
+            "Starts of D3 that the solver reports as solved and the common evaluator rejects (stored: those of "
+            "the last calibration trial of each record)",
+            c["d3_starts_solved"],
+            c["d3_starts_rejected"],
         ],
     ]
     md.append(
@@ -3365,6 +3925,14 @@ def report_checks(fronts: dict, limits, md: list, summary: dict) -> None:
     )
     md.append(_table(["check", "checked", "violations"], rows))
     md.append("")
+    if c["d3_short_as_measured"] or c["d3_none_made"]:
+        md.append(
+            f"{c['d3_without_design']} of {c['d3_records']} D3 records have no design. At "
+            f"{c['d3_short_as_measured']} of them designs were made, but none measures the target after pulse "
+            f"shaping; at {c['d3_none_made']} no design was made at all. This is an outcome of the solver and the "
+            "calibration and not of the evaluator. The starts of earlier calibration trials are not stored, "
+            "so the row on the evaluator covers the last trial of each record only.\n"
+        )
     if c["bound_at_lower_target"] or c["bound_without_lower_target"]:
         md.append(
             "A calibrated design can meet its target after pulse shaping while its own symbol-rate SINDR lies "
@@ -3410,6 +3978,51 @@ def sweep_rules_text(points) -> str:
     )
 
 
+def _dashes_text(places) -> str:
+    """What the searches did at the entries that are dashes because of a bound; empty without any.
+
+    ``places``: (where in words, point) of a front or a sweep.
+    """
+    parts = []
+    for where, p in places:
+        d = p["designs"]
+        for name in sorted(n for n in d if n.split("@")[0] in ("D2", "D3", "D4")):
+            rec = d[name]
+            no = _bounds_without_design(d, name.split("@")[0])
+            if not no or not (_target_not_reached(rec) or _stopped_by_evm(rec)):
+                continue
+            trials = (rec.get("calibration") or {}).get("trials", ())
+            seen = [
+                t["sindr_measured_db"] for t in trials if t.get("sindr_measured_db") is not None
+            ]
+            certified = all(d[b].get("infeasible_certified") for b in no)
+            parts.append(
+                f"{name} {where} (no design of {' or '.join(no)}"
+                + (", certified" if certified else "")
+                + (f"; best measured SINDR {max(seen):.2f} dB" if seen else "")
+                + ")"
+            )
+    if not parts:
+        return ""
+    return (
+        "Entries with a dash at which the search did make designs: "
+        + "; ".join(parts)
+        + ". None of these designs is admissible. The dash says that the target is out of reach of the "
+        "signal family by its bound, not that the search failed."
+    )
+
+
+def _sweep_dashes_text(data: dict) -> str:
+    """The dashes of the limit sweep (:func:`_dashes_text`)."""
+
+    def where(p):
+        aclr = (p["limits"].get("emission") or {}).get("aclr_min_db")
+        limit = "no limit" if aclr is None else f"{aclr:g} dB"
+        return f"at {limit}, target {p['gamma_db']:g} dB"
+
+    return _dashes_text((where(p), p) for p in data["points"].values())
+
+
 def report_limits(data: dict, out: Path, md: list, summary: dict) -> None:
     calibrated = _has_calibration({}, data)
     if calibrated and "calibration" not in summary:  # a run without fronts
@@ -3420,8 +4033,8 @@ def report_limits(data: dict, out: Path, md: list, summary: dict) -> None:
         "Main case at fixed SINDR targets while the leakage limit that sets the drive limits is "
         "varied (`none`: no emission rule, drive up to 10 dB above saturation)"
         + sweep_rules_text(points)
-        + ". In the tables a dash means that the upper "
-        "bound of the signal family has no design at this target either; "
+        + ". In the tables a dash means that an upper "
+        "bound that holds for the design has no design at this target either; "
         f"`{NOT_FOUND}` means that the search found no point although the bound leaves it open"
         + (
             f", and `{NOT_ALLOWED}` that {BUDGET_TEXT} because of the error-vector magnitude rule. "
@@ -3432,7 +4045,8 @@ def report_limits(data: dict, out: Path, md: list, summary: dict) -> None:
         + (
             f" `{NOT_REACHED}` says that {BUDGET_TEXT} because none measures the target after pulse shaping. "
             "D2, D3 and D4 meet the target as measured after pulse shaping, so their symbol-rate SINDR can "
-            "differ from it. " + _resolution_note(summary, equal_target=True)
+            "differ from it. "
+            + _resolution_note(summary, equal_target=True, cases=("limit sweep", SENSITIVITY_BASE))
             if calibrated
             else ""
         )
@@ -3440,6 +4054,9 @@ def report_limits(data: dict, out: Path, md: list, summary: dict) -> None:
     )
     if any(_evm_binds(rec) for p in points for rec in p["designs"].values()):
         md.append(_bounds_note(["limit sweep"]) + "\n")
+    note = _sweep_dashes_text(data)
+    if note:
+        md.append(note + "\n")
     sweep, gammas = data["aclr_db"], data["gamma_db"]
     finite = [a for a in sweep if a is not None]
     x_none = (min(finite) - 4.0) if finite else 0.0
@@ -3596,6 +4213,334 @@ def report_limits(data: dict, out: Path, md: list, summary: dict) -> None:
         "comparison.\n"
     )
     md.append(text)
+
+
+# --------------------------------------------------------------------------- other quality limit
+
+
+EVM16_TITLE = "## Sensitivity to the modulation-quality limit (16QAM, 12.5 %)\n"
+EVM16_KEYS = ("qpsk", "16qam")  # keys of the two limits in the summary, the main one first
+
+
+def _without_evm(limits: dict | None) -> dict:
+    """Stored drive limits without the error-vector magnitude rule."""
+    lim = dict(limits or {})
+    lim["emission"] = {k: v for k, v in (lim.get("emission") or {}).items() if k != "evm_max"}
+    return lim
+
+
+def _same_but_evm(a: dict, b: dict) -> bool:
+    """Whether two stored fronts differ in the error-vector magnitude rule only: the same case,
+    seed, targets, drive limits and bounds."""
+
+    def bounds(fr):
+        return [
+            (p["gamma_db"], n, r.get("feasible"), r.get("gs"))
+            for p in fr["points"]
+            for n, r in sorted(p["designs"].items())
+            if n in BOUNDS
+        ]
+
+    return (
+        a["spec"] == b["spec"]
+        and a.get("run") == b.get("run")
+        and _without_evm(a.get("limits")) == _without_evm(b.get("limits"))
+        and bounds(a) == bounds(b)
+    )
+
+
+def evm16_facts(main: dict, other: dict) -> dict:
+    """One case under two limits of the error-vector magnitude: gaps, levels and points with a design.
+
+    ``gaps``: every difference both fronts have (:func:`front_gaps`), each over its own common range.
+    ``levels``: per level the lowest rate that all fronts named there cover under both limits, and the
+    illumination of each at this rate. ``targets``: per design the number of targets with a design and
+    the number of targets at which the rule binds, as computed. ``above_main``: per design the largest
+    value of its front under the tighter limit minus that under the main one, after pulse shaping: at
+    equal rate (``db``, ``rate``) and at the same target (``at_target_db``, None without a common one).
+    """
+    pair = dict(zip(EVM16_KEYS, (main, other), strict=True))
+    gaps = {k: front_gaps(fr) for k, fr in pair.items()}
+    out = {
+        "evm_max": {k: _evm_rule(fr.get("limits")) for k, fr in pair.items()},
+        "same_but_evm": _same_but_evm(main, other),
+        "gaps": {
+            label: {k: gaps[k][label] for k in EVM16_KEYS}
+            for label, g in gaps[EVM16_KEYS[0]].items()
+            if g and gaps[EVM16_KEYS[1]].get(label)
+        },
+        "levels": {},
+        "targets": {},
+        "above_main": {},
+    }
+    names = [{n for p in fr["points"] for n in p["designs"]} for fr in pair.values()]
+    shared = sorted(n for n in names[0] & names[1] if n.split("@")[0] in READ_FROM_ABOVE)
+    for level in ("symbol rate", "shaped"):
+        curves = {
+            n: {k: _series(fr, n, level == "shaped") for k, fr in pair.items()} for n in shared
+        }
+        curves = {n: c for n, c in curves.items() if all(c.values())}
+        if not curves:
+            continue
+        rate = max(q[0][0] for c in curves.values() for q in c.values())
+        out["levels"][level] = {"rate": rate} | {
+            n: {
+                k: float(np.interp(rate, [p[0] for p in q], [p[1] for p in q]))
+                for k, q in c.items()
+            }
+            for n, c in curves.items()
+        }
+    for n in shared:
+        tight, wide = (_series(fr, n, True) for fr in (other, main))
+        ends = _common_range(tight, wide)
+        if ends is not None:
+            rates = _rate_grid(*ends, tight, wide)
+            y = [np.interp(rates, *zip(*[p[:2] for p in q], strict=True)) for q in (tight, wide)]
+            found = _summary_of(rates, y[0] - y[1])
+            values = [{t: y for _, y, t, _ in q if t is not None} for q in (tight, wide)]
+            same = [values[0][t] - values[1][t] for t in values[0].keys() & values[1].keys()]
+            out["above_main"][n] = {
+                "db": found["max"],
+                "rate": found["max_at"],
+                "at_target_db": float(max(same)) if same else None,
+            }
+        recs = {k: [p["designs"].get(n) for p in fr["points"]] for k, fr in pair.items()}
+        out["targets"][n] = {
+            k: {
+                "with_design": sum(bool(r and r.get("feasible")) for r in rs),
+                "rule_binds": sum(_evm_binds(r) for r in rs),
+                "of": len(rs),
+            }
+            for k, rs in recs.items()
+        }
+    return out
+
+
+def _evm16_figure(cases: dict, path: Path) -> None:
+    """Fronts under the tighter limit, with those of the main limit as thin dotted lines."""
+    fig, axes = plt.subplots(
+        2, len(cases), figsize=(4.2 * len(cases), 7.0), squeeze=False, layout="constrained"
+    )
+    panels = []
+    for j, (main, other) in enumerate(cases.values()):
+        for ax, shaped in zip(axes[:, j], (False, True), strict=True):
+            for name in ("D2", "D3", "D4"):
+                pts = _series(main, name, shaped)
+                ax.plot(
+                    [p[0] for p in pts],
+                    [p[1] for p in pts],
+                    color=STYLE[name]["color"],
+                    ls=":",
+                    lw=1.2,
+                )
+            panels.append((ax, _front_axes(ax, other, shaped=shaped)))
+            ax.plot([], [], color=MUTED, ls=":", lw=1.2, label="same design, QPSK limit")
+        axes[0][j].set_title(_title(other).replace(", Rapp", ",\nRapp"), fontsize=8)
+        axes[1][j].set_title("after pulse shaping", fontsize=8)
+    for row, label in zip(axes, ("symbol rate", "in-band, shaped"), strict=True):
+        row[0].set_ylabel(f"illumination $G_s$, {label} [dB]")
+    handles = axes[0][0].get_legend_handles_labels()
+    fig.legend(*handles, fontsize=7, loc="outside lower center", ncols=3)
+    _place_labels(fig, panels)
+    fig.savefig(path)
+    plt.close(fig)
+
+
+# Spread of the illumination of D4 after pulse shaping over the seeds of its design at low targets
+# of the two main cases, smallest and largest range found (dB); runs of DEC-45, not stored here.
+D4_SEED_SPREAD_DB = (0.22, 0.39)
+
+
+def _evm16_order_text(facts: dict) -> str:
+    """Whether the sign of a difference between two designs depends on the limit."""
+    changed, compared = [], 0
+    plain, unresolved, with_d4 = True, True, False
+    for case, f in facts.items():
+        for label, g in f["gaps"].items():
+            a, b = label.split(" ")[0], label.split(" ")[2].rstrip(",")
+            if a in BOUNDS or b in BOUNDS:
+                continue
+            cap = label.partition(" at DC ")[2].split(",")[0]
+            tag = f"@dc{float(cap):.2f}" if cap else ""
+            short = [f["above_main"].get(n + tag, {}).get("db", 0.0) for n in (a, b)]
+            size = max([*short, D4_SEED_SPREAD_DB[0] if "D4" in (a, b) else 0.0])
+            for where in ("low", "middle", "high"):
+                x, y = (g[k][where] for k in EVM16_KEYS)
+                if x is None or y is None:
+                    continue
+                compared += 1
+                if x * y < 0 and min(abs(x), abs(y)) >= 0.005:
+                    at = "end" if where == "high" else where
+                    changed.append(f"{label} in `{case}`, {at} ({_f(x)} and {_f(y)} dB)")
+                    plain &= bool(cap) or "per unit DC power" in label or "resized" in label
+                    unresolved &= min(abs(x), abs(y)) <= size
+                    with_d4 |= "D4" in (a, b)
+    if not compared:
+        return ""
+    text = (
+        f"Of the {compared} low, middle and end values of differences between D2, D3 and D4 that exist "
+        "under both limits, "
+    )
+    if not changed:
+        return text + "none changes its sign (values below 0.005 dB are not counted as a sign)."
+    text += f"{len(changed)} change the sign (QPSK and 16QAM limit): " + "; ".join(changed) + "."
+    if plain:
+        text += (
+            " The differences in illumination at equal rate without a DC cap, on amplifiers of fixed size, "
+            "all keep their sign."
+        )
+    if unresolved:
+        text += (
+            " In each change listed, at least one of the two values is no larger than what the searches "
+            "leave open: the shortfall of the QPSK front named in the next paragraph"
+        )
+        if with_d4:
+            lo, hi = D4_SEED_SPREAD_DB
+            text += (
+                f", or for D4 its spread over design seeds, {lo:g} to {hi:g} dB at low targets of these two "
+                "cases (DEC-45; not measured at higher targets or with this limit)"
+            )
+        text += ". These changes do not show a different order of the designs."
+    return text
+
+
+def _evm16_search_text(facts: dict) -> str:
+    """How far a front under the tighter limit lies above the one under the wider limit."""
+    above, between = [], False
+    for case, f in facts.items():
+        for n, v in f["above_main"].items():
+            if v["db"] < 0.005:
+                continue
+            same = v["at_target_db"]
+            only = same is not None and same < 0.005
+            between |= only
+            t = f"{n} in `{case}` by {_up(v['db'])} dB at {v['rate']:.2f} bit/s/Hz"
+            above.append((v["db"], t + (" (between targets only)" if only else "")))
+    text = (
+        "A design that keeps the 16QAM limit keeps the QPSK limit too, so a front under the QPSK limit "
+        "would lie nowhere below the one under the 16QAM limit if both searches found the best design, "
+        "every value were free of scatter and the fronts were known between their stored points. After "
+        "pulse shaping "
+    )
+    if not above:
+        return text + "this holds for all fronts."
+    above.sort(key=lambda e: -e[0])
+    text += "it lies below, at most: " + "; ".join(t for _, t in above) + "."
+    if between:
+        text += (
+            " `Between targets only`: at no common target is the QPSK front lower, so the straight line "
+            "between two of its points is the cause, not the search."
+        )
+    return text + " Changes between the two limits of this size are not resolved."
+
+
+def report_evm16(
+    fronts: dict, other: dict, source: Path, out: Path, md: list, summary: dict
+) -> None:
+    """The main cases under the error-vector magnitude limit of 16QAM next to the main results."""
+    md.append(EVM16_TITLE)
+    cases = {n: (fronts[n], fr) for n, fr in other.items() if n in fronts}
+    cases = dict(
+        sorted(cases.items(), key=lambda c: _is_ku(c[1][0]["spec"]))
+    )  # S band before Ku band
+    if not cases:
+        md.append(f"Not available in this run: no front of a reported case in `{source}`.\n")
+        return
+    facts = summary["evm16qam"] = {n: evm16_facts(*pair) for n, pair in cases.items()}
+
+    def pct(key):
+        found = sorted({f["evm_max"][key] for f in facts.values() if f["evm_max"][key] is not None})
+        return " / ".join(f"{100 * v:g} %" for v in found) or "no limit"
+
+    heads = [f"QPSK, {pct('qpsk')}", f"16QAM, {pct('16qam')}"]
+    md.append(
+        f"The fronts of {', '.join(f'`{n}`' for n in cases)} were computed again with the "
+        f"error-vector magnitude limit of 16QAM ({pct('16qam')}) in place of that of QPSK "
+        f"({pct('qpsk')}); the files are in `{source}`. The rates are "
+        "`log2(1 + SINDR)` as before and no 16QAM signal is simulated. The bounds do not know the rule and "
+        "are the same under both limits. The clipping baseline D2c was not run with this limit. The "
+        "fronts are read by the same rule as those above.\n"
+    )
+    differ = [n for n, f in facts.items() if not f["same_but_evm"]]
+    md.append(
+        (
+            "Case, seed, targets, drive limits and bounds are the same in both sets of files"
+            if not differ
+            else "**The files of "
+            + ", ".join(f"`{n}`" for n in differ)
+            + " differ in more than this limit (case, seed, targets, drive limits or bounds)**"
+        )
+        + ".\n"
+    )
+    _evm16_figure(cases, out / "fig_evm16qam.png")
+    md.append(
+        "Fronts under the 16QAM limit at symbol rate (top) and after pulse shaping (bottom); the thin "
+        "dotted lines are D2, D3 and D4 under the QPSK limit. Hollow markers are defined as in the figures "
+        "above, with the 16QAM limit as the rule.\n"
+    )
+    md.append("![evm16qam](fig_evm16qam.png)\n")
+    rows = [
+        [case, n]
+        + [f"{t[k]['with_design']} of {t[k]['of']}" for k in EVM16_KEYS]
+        + [t[k]["rule_binds"] for k in EVM16_KEYS]
+        for case, f in facts.items()
+        for n, t in f["targets"].items()
+    ]
+    md.append("Targets with a design, and targets at which the rule binds, as computed:\n")
+    md.append(
+        _table(
+            ["case", "design"]
+            + [f"with a design ({h})" for h in heads]
+            + [f"rule binds ({h})" for h in heads],
+            rows,
+        )
+    )
+    md.append("")
+    rows = [
+        [case, level, _f(v["rate"], 3), n]
+        + [_f(v[n][k]) for k in EVM16_KEYS]
+        + [_f(v[n]["16qam"] - v[n]["qpsk"])]
+        for case, f in facts.items()
+        for level, v in f["levels"].items()
+        for n in v
+        if n != "rate"
+    ]
+    md.append(
+        "Illumination of each front at the lowest common rate, here the lowest rate that all fronts "
+        "of the case in this table cover under both limits:\n"
+    )
+    head = ["case", "level", "rate [bit/s/Hz]", "front of", *(f"G_s, {h} [dB]" for h in heads)]
+    md.append(_table([*head, "change [dB]"], rows))
+    md.append("")
+    rows = []
+    for case, f in facts.items():
+        for label, g in f["gaps"].items():
+            q = [g[k] for k in EVM16_KEYS]
+            level = "shaped" if label.endswith(", shaped") else "symbol rate"
+            rows.append(
+                [case, label.removesuffix(", shaped"), level]
+                + [f"{_f(v['from_rate'])} to {_f(v['to_rate'])}" for v in q]
+                + [
+                    " / ".join(_f(v[at]) for v in q)
+                    for at in ("low", "middle", "high", "max", "min")
+                ]
+            )
+    md.append(
+        "Differences in illumination at equal minimum rate; before the stroke under the QPSK limit, after "
+        "it under the 16QAM limit. The columns are those of the table of differences above, and each "
+        "value belongs to the common range of its own pair under its own limit: where the two ranges "
+        "differ, the middle and above all the end values are at different rates. A dash: the "
+        "resized design does not reach the rate.\n"
+    )
+    md.append(
+        _table(
+            ["case", "difference", "level", "range, QPSK [bit/s/Hz]", "range, 16QAM [bit/s/Hz]"]
+            + [f"{x} [dB]" for x in ("low", "middle", "end", "largest", "smallest")],
+            rows,
+        )
+    )
+    md.append("")
+    md.extend(t + "\n" for t in (_evm16_order_text(facts), _evm16_search_text(facts)) if t)
 
 
 # --------------------------------------------------------------------------- pattern
@@ -4027,7 +4972,13 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--data", type=Path, default=Path("results/c3/data"))
     parser.add_argument("--out", type=Path, default=Path("results/c3"))
+    parser.add_argument(
+        "--data-evm16qam",
+        type=Path,
+        help="fronts computed with the 16QAM limit (default: the data directory's name with _evm16qam)",
+    )
     args = parser.parse_args(argv)
+    source16 = args.data_evm16qam or args.data.with_name(args.data.name + "_evm16qam")
     args.out.mkdir(parents=True, exist_ok=True)
     md = [
         "# C3 results\n",
@@ -4056,6 +5007,10 @@ def main(argv=None) -> int:
         report_leakage(fronts, robust, md, summary)
         report_calibration(fronts, limits, md, summary)
         report_fronts(fronts, args.out, md, summary, limits)
+        fronts16 = {
+            p.stem[len("front_") :]: _load(p) for p in sorted(source16.glob("front_*.json"))
+        }
+        report_evm16(fronts, fronts16, source16, args.out, md, summary)
     if limits:
         report_limits(limits, args.out, md, summary)
     if pattern:

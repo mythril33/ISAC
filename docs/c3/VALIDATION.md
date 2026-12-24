@@ -1,12 +1,31 @@
 # C3 — What is verified, by what, and what is not
 
-Status: 22 Dec 2026. "Verified" here means: a test or a generated report line checks it on every run. It does
-not mean that the candidate or the supervisor has checked it. Numbers are not copied into this file; they are
-in `results/c3/RESULTS.md` (generated) so that they cannot drift.
+Status: 24 Dec 2026, for the results of the complete rerun (seed 20261222; scenario of DEC-32 and DEC-35: main
+case S band, 2 GHz, 20 MHz; second case Ku band, 11 GHz, 100 MHz). "Verified" here means: a test or a generated
+report line checks it on every run; Section 3 lists what was checked once. It does not mean that the candidate or
+the supervisor has checked it. Results of the study are not repeated here; they are in `results/c3/RESULTS.md`
+(generated). The counts of checks and tests below were read on 24 Dec 2026.
 
 ## 1. Verification ladder: claim → test
 
-All tests are in `tests/test_satisac_*.py` and run in CI on Python 3.12 and 3.13 (`uv run pytest`).
+The tests are in `tests/test_satisac_*.py` (model, designs, search, waveform, detection, bench) and
+`tests/test_c3_*.py` (reports and texts). The CI runs the whole suite on Python 3.12 and 3.13 (`uv run pytest`).
+Number of test cases as collected by `pytest --collect-only -q`, 634 in all; a parametrised test function counts
+once per parameter set:
+
+| File | Cases | File | Cases |
+|---|---|---|---|
+| `test_satisac_array.py` | 7 | `test_satisac_post_detection.py` | 33 |
+| `test_satisac_backoff_search.py` | 26 | `test_satisac_post_fronts.py` | 8 |
+| `test_satisac_bench.py` | 62 | `test_satisac_scenarios.py` | 13 |
+| `test_satisac_designs.py` | 28 | `test_satisac_study.py` | 92 |
+| `test_satisac_detect.py` | 26 | `test_satisac_waveform.py` | 26 |
+| `test_satisac_evaluate.py` | 12 | `test_c3_bench_levels.py` | 12 |
+| `test_satisac_link.py` | 5 | `test_c3_detection.py` | 60 |
+| `test_satisac_pa.py` | 17 | `test_c3_report.py` | 134 |
+| | | `test_c3_texts.py` | 73 |
+
+The table names the test functions behind the main claims; it is not a complete list of the tests.
 
 | Step | Claim | Test (file: function) | Kind of evidence |
 |---|---|---|---|
@@ -35,136 +54,202 @@ All tests are in `tests/test_satisac_*.py` and run in CI on Python 3.12 and 3.13
 | 7 | With a linear amplifier the waveform metrics equal the symbol-rate model | `waveform: test_linear_amplifier_waveform_metrics_equal_the_symbol_rate_model` | reduction |
 | 7 | Leakage ratio falls with the drive; the compliant drive meets the limit | `waveform: test_leakage_ratio_falls_with_the_drive_and_the_compliant_drive_meets_the_limit`; `study: test_drive_limits_follow_the_leakage_limit` | monotonicity, bisection |
 | 7 | Pulse shaping breaks the constant envelope; out-of-band distortion makes the symbol-rate model conservative | `waveform: test_pulse_shaping_breaks_the_constant_envelope`, `test_out_of_band_distortion_makes_the_symbol_rate_model_conservative` | behaviour |
-| 7 | Finite alphabets stay close to the Gaussian model | `waveform: test_finite_alphabet_streams_stay_close_to_the_gaussian_model` | Monte Carlo |
+| 7 | Two QPSK streams deviate by less than 1 dB from the Gaussian model | `waveform: test_two_qpsk_streams_deviate_by_less_than_one_decibel_from_the_gaussian_model` | Monte Carlo |
 | 7 | Clipping and filtering lowers the peak, stays in the channel, and changes nothing when the level is far above the peaks | `waveform: test_clipping_and_filtering_lowers_the_peak_and_stays_in_the_channel` | behaviour |
 | 7 | D2c meets target, leakage limit and DC cap on the block it was searched on, is reported from an independent block, and is at least as good as plain back-off at waveform level | `study: test_clip_and_filter_baseline_meets_its_constraints_and_beats_plain_back_off` | behaviour, hold-out |
 | 4 | The bound for the Gaussian designs (`D1g`) holds for D2 and D3 and is tighter than `D1c` | `study: test_bound_for_the_gaussian_designs_holds_and_is_tighter` | numerical check of the proposition |
 | 1 | A quadrature order whose weights overflow is refused | `pa: test_quadrature_order_that_overflows_is_refused` | guard |
 | 8 | Constant-envelope blocks share the receiver scaling; the pooled value is at least the worst block | `designs: test_blocks_share_the_receiver_scaling_and_pool_to_the_target` | identity |
+| 7 | Leakage ratio with the filter placement of the standard, mask margin and error-vector magnitude on signals with known content | `waveform: test_leakage_ratio_definition_on_a_signal_with_known_spectrum`, `test_leakage_ratio_with_a_guard_between_the_channels`, `test_mask_margin_of_a_flat_pedestal`, `test_a_spectrum_on_the_mask_has_no_margin_and_the_leakage_ratio_of_the_mask`, `test_error_vector_magnitude_of_a_stream`; `evaluate: test_error_vector_magnitude_matches_a_symbol_rate_simulation` | known signals |
+| 7 | The drive caps name the rule that binds, under all three rules | `waveform: test_compliant_drive_under_the_three_rules`; `study: test_drive_limits_name_the_rule_that_binds` | behaviour |
+| 9 | The searches of D2 and D2c reach a dense grid search on small problems, D2 also under a limit on the error-vector magnitude | `backoff_search: test_search_reaches_a_dense_brute_force`, `test_limit_on_the_error_vector_magnitude_against_a_dense_grid`; `study: test_clip_and_filter_search_against_brute_force` | brute force |
+| 9 | The calibration on the pulse-shaped signal finds an admissible design if one exists (on test problems) and never returns one that is not | `study: test_calibration_ends_with_an_admissible_design_if_one_exists`, `test_calibration_never_returns_a_design_that_is_not_admissible`, `test_designs_meet_target_and_rule_as_measured` | behaviour |
+| 9 | D4 reports the admissible amplitude that illuminates most (DEC-41); the calibrated D2 is a candidate of D3 (DEC-39) | `study: test_constant_envelope_reports_the_amplitude_that_illuminates_most`, `test_calibrated_backoff_design_is_a_candidate_of_the_amplifier_aware_one` | behaviour |
+| 9 | D3 and D4 meet a limit on the error-vector magnitude; the gradients of these constraints are right | `designs: test_amplifier_aware_design_meets_a_limit_on_the_error_vector_magnitude`, `test_constant_envelope_blocks_meet_a_limit_on_the_residual`, `test_gradient_of_the_error_vector_constraint_of_the_amplifier_aware_design`, `test_gradient_of_the_residual_constraint_of_the_constant_envelope_design` | behaviour, numerical gradient |
+| 10 | Reading of the fronts (DEC-42): best admissible design at or above the target, nothing from below, nothing read lower than computed, no rise with the target | `post_fronts:` eight tests | behaviour |
+| 10 | Reading of the fronts (DEC-44): start at the lowest rate asked for; D2c read like the other designs and holding the D2 designs; no point at a rate its design does not reach | `c3_report: test_a_front_starts_at_the_rate_asked_for_at_the_lowest_target`, `test_the_front_of_the_clipping_baseline_also_takes_the_designs_without_clipping`, `test_a_point_taken_from_another_design_sits_at_a_rate_that_design_reaches` | behaviour |
+| 11 | What a sensing receiver can explain of the waveform; the detection ratio against closed forms and against a simulated receiver | `detect: test_one_element_coherence_is_the_bussgang_value`, `test_hard_limiter_coherence_is_a_quarter_of_pi`, `test_record_against_the_time_domain_definitions`; `post_detection: test_full_receiver_against_the_formula`, `test_probability_against_simulated_threshold_crossings` | closed forms, Monte Carlo |
+| 12 | Generated texts state a cause, a sign or a scope only where the stored data support it | `c3_texts:` and the text tests of `c3_report:` | behaviour |
 | — | Geometry and link budget | `link: test_nadir_geometry`, `test_slant_range_matches_the_elevation_formula`, `test_ground_distance_round_trip_and_direction`, `test_link_budget_against_a_hand_calculation`, `test_echo_snr_scales_as_the_radar_equation` | hand calculation |
 | — | Array | `array:` seven tests (steering, derivatives, beamwidth, element gain) | identities |
 | — | 3GPP anchoring | `scenarios: test_payload_powers_follow_from_the_3gpp_eirp`, `test_handheld_noise_temperature`, `test_3gpp_beam_centre_cnr_is_reproduced` | reproduction of a published budget |
+| — | Ku-band case and the bandwidths of both carriers | `scenarios: test_ku_band_case_against_a_hand_link_budget`, `test_symbol_rate_and_occupancy_of_the_two_carriers`, `test_emission_rules_follow_the_band` | hand calculation |
 
-## 2. Checks made on every experiment run (in `results/c3/RESULTS.md`)
+## 2. Checks made on every report run (in `results/c3/RESULTS.md`)
+
+"Consistency checks over all stored operating points", as printed for the 145 stored operating points (one target
+of one case each; fronts and limit sweep):
+
+| Check | Checked | Violations |
+|---|---|---|
+| Dual bounds of D0, D1, D1c, D1g not below the primal value; largest gap 1.0e-3 dB | 558 | 0 |
+| Order D0 ≥ D1 ≥ D1c ≥ D1g | 145 | 0 |
+| D2 and D3 without DC cap not above D1g | 246 | 0 |
+| D2, D3 and D4 without DC cap not above D1c | 374 | 0 |
+| D2 and D3 under a DC cap not above D1g (loose: the bound ignores the cap) | 104 | 0 |
+| D2, D3 and D4 under a DC cap not above D1c (loose, as above) | 141 | 0 |
+| Illumination under a DC cap not above the DC load | 141 | 0 |
+| D2c not above D1 at the achieved rate | 156 | 0 |
+| D3 not below D2 where D2 is feasible | 178 | 0 |
+| Calibration measurement of D2, D3 and D4 meets the SINDR target and the error-vector magnitude rule | 521 | 0 |
+
+- The bounds do not know the error-vector magnitude rule. Where it binds, "not above the bound" is a weak check.
+- In 272 comparisons a calibrated design is held against the bound of the next lower target it reaches, which is
+  valid but loose; in 12 cases there is no lower target and no comparison.
+- The table of the report has one more row, D3 records without a point (12 of 217). It is a count and no
+  violation, and its present wording ("the evaluator rejected it") does not describe the records: of the 831 D3
+  starts stored in them, none was reached by the solver and rejected by the evaluator. 39 of the 217 D3 records
+  have no design; for 25 of them designs were made and none measures the target after pulse shaping, for 14
+  no reason is stored. Only the starts of the last trial of a record are stored.
+
+Other checks printed on every run:
 
 | Check | Where in the report |
 |---|---|
-| Dual certificate gap of every D0, D1, D1c, D1g point | "Consistency checks" table |
-| No amplifier-limited point above the D1c bound; D0 ≥ D1 ≥ D1c | "Consistency checks" table |
-| No D2 or D3 point above the `D1g` bound | "Consistency checks" table |
-| D3 never below D2 where D2 is feasible | "Consistency checks" table |
-| Time sharing: distance of each front from its upper concave hull | "Would time sharing beat the fronts?" table |
-| Operating point chosen for D2c (margin, clip level, drive): at a grid edge or inside | "Operating points chosen for D2c" table |
-| D3 points the solver reached but the common evaluator rejected | "Consistency checks" table |
-| Measured leakage ratio of every pulse-shaped point | front tables (hollow markers in the figures when below the limit) |
-| Series truncation: results at orders 4, 8, 16, 32 | "Robustness" section |
-| Analytical model against time domain, Gaussian and finite alphabets | "Robustness" section |
-| Block length, number of blocks and alphabet for the constant-envelope design | "Robustness" section |
+| Points that the search decided or may have decided: 20 entries (2 missing D4 points in Ku band just below their own largest common SINDR; 18 D2c points at an end of a search range, 17 of them without an emission rule) | "Search health" |
+| D2c accepted on a second block: 156 of 156 points. The reported value is that of the second block, which therefore takes part in the choice | "Seeds and block sizes" |
+| Leakage ratio, mask margin and error-vector magnitude of every reported block, with shortfall and its cost | "Emission rules on the pulse-shaped points" |
+| Effort, windows, lowered amplitudes and reasons of the calibration | "Calibration of D2, D3 and D4" |
+| Which target each front point was made for | "Differences in illumination at equal minimum rate" |
+| Time sharing: distance of each front from its upper concave hull | "Would time sharing beat the fronts?" |
+| Series truncation at orders 4, 8, 16 and 32; analytical model against time domain for Gaussian and finite alphabets; block length, number of blocks and alphabet of the constant-envelope design (two operating points of the main case) | "Checks of the modelling assumptions" |
 
-## 3. Checks made once by the assistant (not automated)
+At the two operating points of the last row the model and the time-domain simulation with Gaussian symbols differ
+by at most 0.009 dB in the smallest SINDR. With finite alphabets the illumination is higher than in the model: by up
+to 0.45 dB for the linear designs and by up to 1.2 dB for a constant-envelope block.
 
-- Mutation trial (deliberately wrong code, to see whether the tests notice): see Section 5.
-- The continuous search of D2 (back-off and margin) was compared with a dense grid (0.1 dB in back-off, 0.1 dB
-  in margin, 4970 designs per target) on a 4 × 4 case with the 24 dB drive cap, at SINDR targets of 0, 5 and
-  8 dB, with and without a DC cap of 0.45. Illumination of the search minus that of the best grid point:
+## 3. Checks made once (not automated)
 
-  | target [dB] | no DC cap | DC cap 0.45 |
-  |---|---|---|
-  | 0 | +0.001 dB | +0.081 dB |
-  | 5 | +0.031 dB | +0.131 dB |
-  | 8 | +0.169 dB | not run |
+**Independent check of 24 Dec 2026 (DEC-45).** Nine checks with their own scripts on the stored results of the rerun,
+each followed by a second check that tried to refute the findings: 59 findings, 45 confirmed, 13 confirmed in part,
+1 refuted; 51 further items came from the second checks. It was made before DEC-44.
 
-  The search is nowhere below the grid; it is above it because it is continuous in both variables. One case
-  and three targets are a sample. The script is not in the repository (it took about 40 minutes).
-- The consistency table of the final run was read by the assistant: 0 of 230 D2 or D3 points above `D1g`,
-  0 of 358 amplifier-limited points above `D1c`, D3 below D2 at 0 of 108 points, largest dual gap 6.3e-4 dB.
-- The operating points chosen for D2c were read: at low and middle rates the search picks the hardest clip
-  level of its grid (−6 dB relative to the rms amplitude), i.e. a grid edge, and on the reporting block 5 of
-  31 D2c points of the emission-limited cases miss the 24 dB limit by more than 0.3 dB (worst 23.5 dB), all
-  at the low-rate end. Both facts are stated wherever D2c is interpreted.
-- Sensitivity of D2c to that grid edge: the search was repeated at five targets of the main case with clip
-  levels of −12, −9, −6 and −3 dB (same seed and blocks). It then picks −12 dB at four targets and −9 dB at
-  one, the peak-to-average ratio falls from about 2.1 to 1.9 dB, and the illumination rises by 0.10 to
-  0.24 dB at a minimum rate that is 0.005 to 0.03 bit/s/Hz lower. The stored D2c results therefore
-  understate clipping by about 0.1 to 0.2 dB in the main case; they were not replaced. The script is not in
-  the repository.
-- The 24 dB leakage-ratio limit was read in the text of TS 38.108 V20.0.0, Table 6.6.3.2-2.
-- The reviewers' two main objections were reproduced by measurement before the model was changed (leakage
-  ratio against drive; DC law against Monte Carlo).
-- Figures were looked at after rendering.
+- *Confirmed.*
+  - Amplitude choice of D4 (DEC-41 item 1): recomputed from the stored trials for all 165 feasible D4 records, no
+    disagreement.
+  - Reading of the fronts (DEC-42): an implementation written from the text gives the same design at all 475
+    entries; the 192 differences stored at that time agree to 1e-14 dB.
+  - Stored records: one code hash in all files, complete, no value out of range. The numbers of the detection
+    report were reproduced by an implementation that does not import the package.
+- *Found and changed.* The low end of the comparisons with D2 and D2c; fronts now start at the lowest rate asked for,
+  and D2c is read like the other designs and holds the D2 designs (DEC-44). The other findings concern texts and are
+  being corrected against the data.
+- *Mask readings of D4 in Ku band.* They fall short always to the same side (7 of 11 targets of the main Ku case, by up
+  to 0.35 dB; 3 in the second Ku case). Explained as an effect of the reading: the smallest of 200 window margins of
+  a short block is biased low, the elements of a D4 block carry related signals, and all targets share one symbol
+  draw. Over twelve symbol draws at one target the mean excess over the expected spectrum is −0.04 dB (95 %
+  interval −0.22 to +0.16 dB).
+- *Spread over seeds.* D4 redesigned with further seeds at low targets of the two main cases: after pulse shaping its
+  in-band illumination ranges over 0.22 dB at the designs the fronts take at their low end (four seeds) and over 0.34
+  dB (S band) and 0.39 dB (Ku band) at the lowest targets (three seeds). The stored seed is the lowest of those run.
+  D3 moves by 0.02 dB with the seed at symbol rate, and by a standard deviation of 0.04 to 0.05 dB with the
+  reported block. With both redesigned, D4 − D3 after pulse shaping at the lowest common rate takes the values
+  +0.53, +0.54 and +0.65 dB (S band) and +0.40, +0.42 and +0.53 dB (Ku band); the smallest is the stored one.
+
+**Sensitivity to the 16QAM limit (12.5 %).** The two main fronts were run with it (`results/c3/data_evm16qam/`, no D2c).
+The order of the designs does not change (DEC-45).
+
+**Sources.** The leakage-ratio limits, the mask and the error-vector magnitude limits were read in the converted text
+of TS 38.108 V19.3.0 (tables and clauses in DEC-32 and DEC-34 to DEC-36). The 24 dB limit (Table 6.6.3.2-2) covers
+channels of 3 to 20 MHz, so the present main case lies inside the table.
+
+**Checks of 22 Dec 2026 on the earlier scenario and code, not repeated.** They say nothing directly about the present
+numbers.
+
+- The continuous search of D2 (back-off and margin) was compared with a dense grid (0.1 dB in both, 4970 designs per
+  target) on a 4 × 4 case with the 24 dB drive cap: at SINDR targets of 0, 5 and 8 dB it lay 0.001, 0.031 and 0.169
+  dB above the best grid point, and with a DC cap of 0.45 at 0 and 5 dB 0.081 and 0.131 dB above it. Smaller
+  comparisons of this kind are now tests (step 9 of Section 1).
+- D2c with a wider clip grid (−12, −9, −6 and −3 dB) at five targets of the earlier main case gained 0.10 to 0.24 dB.
+  The present grid runs from −12 to +6 dB; where an emission rule holds, no stored D2c point clips harder than
+  +2 dB above the root-mean-square amplitude.
 
 ## 4. Not verified
 
-- **Sources.** The candidate has read none of the nearest works. Three of eight literature clusters were not
-  re-checked by a second agent. Novelty statements are provisional.
-- **Global optimality of D3 and D4.** They are stationary points from a few starts. No stationarity
-  residual is computed by the code (a reviewer computed one for D3 by hand: 1.6e-7, and found a spread of
-  0.07 dB over starts for D4). For D3 the distance to `D1g` bounds what a better optimiser could gain; for
-  D4 only the distance to `D1c` is known.
-- **Optimality of the D2 and D2c searches.** D2 is compared with a dense grid on one small case (Section 3);
-  D2c is a grid search over three parameters with a refined drive, not an optimisation.
-- **The acceptance tolerance of the DC cap** differs between D2 (relative 1e-9) and D3 (relative 2e-3); the
-  effect on illumination is at most 0.03 dB.
-- **The leakage-ratio definition.** Ours is an approximation of the 3GPP measurement, and the table read
-  covers channel bandwidths up to 20 MHz while the scenario uses 30 MHz.
-- **Amplifier parameters.** Rapp smoothness values are not sourced for a satellite amplifier; the DC law is a
-  textbook model.
-- **Anything about a sensing receiver.** Illumination only.
-- **Hardware.** Nothing was measured. A conducted bench measurement is planned (`EXPERIMENT_PLAN.md`,
-  DEC-28); its analysis code has only been run on simulated captures (Section 6).
-- **Independent review of the revised code and of the results.** A second optimisation review was made
-  (`review/REVIEW_optimisation_pass2.md`; its findings led to DEC-27). A six-lens review of the final code,
-  scripts and documents was started on 22 Dec 2026 and stopped by the usage limit before any lens
-  reported; it has not been repeated. The assistant's own checks in its place are listed in Section 3.
+- **The second check of DEC-44** (start of the fronts, reading of D2c) is pending. Every stated difference that involves
+  D2 or D2c depends on it. Up to now it rests on its tests and on the evidence in the decision record.
+- **The mutation trial on the present code** as a whole; see Section 5.
+- **Seed spread beyond a few points.** D4 was redesigned at low targets of the two main cases only; middle and high
+  targets, the capped variants and the other 12 fronts were not. The stored results hold one seed for every design:
+  the seed of D3 was varied only in the check of Section 3 and not in the stored results. The numbers of the seed and
+  mask studies come from the check; one of the seed runs was repeated.
+- **Global optimality of D3 and D4.** They are stationary points from a few starts. For D3 the distance to `D1g` bounds
+  what a better optimiser could gain (main case, symbol rate: 0.16 / 0.30 / 1.95 dB at the lowest common rate, in the
+  middle and at the end). For D4 only the distance to `D1c` is known (1.51 / 1.48 / 2.42 dB). Six stored D4 points did
+  not converge; they are admissible as measured.
+- **The amplitude search of D4.** Lower amplitudes are tried only if the full amplitude has no admissible design, so a
+  record at full amplitude need not be the brightest (DEC-45).
+- **The D2c search.** Its margin grid ends at 12 dB, and candidates are accepted on a second short block; it is weaker
+  than the search of D2. The fronts compensate for this by admitting the D2 designs (DEC-44); the search itself was not
+  rerun.
+- **Emission rules as conformance.** Leakage ratio, mask and error-vector magnitude are models of the rules of TS 38.108
+  on a single-carrier signal, not conformance measurements (DEC-35, DEC-36).
+- **Amplifier parameters.** The Rapp smoothness is not sourced for a satellite amplifier; the DC law is a textbook model;
+  the amplifiers have no memory and no phase shift.
+- **Detection.** The detection ratio is checked against a simulated receiver, not against measured data. At the lowest Ku
+  target the lead of D3 over D4 holds for the stored seed only (DEC-45).
+- **Literature.** The candidate has read none of the nearest works. Three of the eight literature clusters were not
+  checked a second time. Novelty statements are provisional.
+- **Hardware.** Nothing was measured. A conducted bench measurement is planned (`EXPERIMENT_PLAN.md`, DEC-28); its
+  analysis code has only been run on simulated captures (Section 6).
 
 ## 5. Mutation trial
 
-`scripts/c3_mutation_trial.py` applies 32 deliberate errors to the study code (and 16 to the bench code,
-Section 6), one at a time, to a temporary copy of the
-package and runs the tests named for each (the repository is never modified).
+`scripts/c3_mutation_trial.py` applies deliberate errors, one at a time, to a temporary copy of the package and runs
+the tests named for each; the repository is never modified. It now holds 154 errors:
 
-- First run (22 Dec 2026, after the model revision): **17 of 22 caught, 5 survived.** The survivors were
-  gaps in the tests, not errors in the code:
+| Part | Errors |
+|---|---|
+| Operating-point driver and calibration (`st`) | 81 |
+| Bench analysis (`bn`) | 16 |
+| D4 (`ce`), waveform (`wf`), D2 search (`bo`) | 14, 13, 12 |
+| Amplifier statistics (`pa`), front reading (`fr`), first-order solver (`fo`) | 6, 4, 3 |
+| Metrics (`me`), evaluation (`ev`), scenarios (`sc`) | 2, 2, 1 |
 
-  | Survivor | Gap | Test added or tightened |
-  |---|---|---|
-  | wrong exponent of the correlation in the terms of order two and higher | no test reached those terms with enough weight | `pa: test_hard_limiter_cross_correlation_matches_its_closed_form` (closed form of the hard limiter) |
-  | leakage ratio takes the better side | the definition itself was never tested | `waveform: test_leakage_ratio_definition_on_a_signal_with_known_spectrum` |
-  | adjacent channel twice as wide | same | same test |
-  | DC load computed from the mean power | only its use was tested | `evaluate: test_dc_load_is_the_mean_output_envelope` |
-  | DC cap in the solver on the mean-power law | the test only asked that the cap is not exceeded | `designs: test_dc_cap_is_respected_and_costs_illumination` now requires the cap to bind |
-
-- After these four tests: **22 of 22 caught** (each former survivor re-run against the new tests).
-- Ten mutations were added with the later code (drive limits and the bounds `D1c` and `D1g`, the continuous
-  back-off search and its DC-cap bisection, clipping and filtering, the quadrature guard of the amplifier
-  series). Complete run on the final code (22 Dec 2026, 32 mutations, about 30 minutes): **32 of 32 caught.**
-- What the trial does not cover: the experiment and report scripts, the scenario and link-budget modules
-  (covered by a hand calculation and the 3GPP reproduction instead), and errors that change nothing the tests
-  measure. Thirty-two mutations are a sample, not a proof.
+- **The trial as a whole has not been run on the present code** (DEC-45). On 24 Dec 2026 it was only checked that the
+  text each error replaces still occurs exactly once in the package, so that all 154 can be applied.
+- Recorded runs: 22 Dec 2026, the 32 errors in the study code that existed then, 32 of 32 caught, and the 16 bench
+  errors, 16 of 16 caught; 24 Dec 2026, the four errors of the front reading, all caught (DEC-42). The code changed
+  after the runs of 22 Dec.
+- The first run of all (22 Dec 2026) caught 17 of 22. The five survivors were gaps in the tests and led to four
+  tests: `pa: test_hard_limiter_cross_correlation_matches_its_closed_form`,
+  `waveform: test_leakage_ratio_definition_on_a_signal_with_known_spectrum`,
+  `evaluate: test_dc_load_is_the_mean_output_envelope`, and a tighter
+  `designs: test_dc_cap_is_respected_and_costs_illumination`.
+- What the trial does not cover: the experiment and report scripts, `satisac.detect`, `satisac.post.detection`, the
+  link budget, and errors that change nothing the tests measure. The errors are a sample, not a proof.
 
 ## 6. Bench measurement code (`src/satisac/bench.py`, DEC-28)
 
-Written and checked by the assistant alone on 22 Dec 2026; no second reader, no hardware.
+No hardware was used, and there is no measured capture.
 
-- **Tests** (`tests/test_satisac_bench.py`, 31 functions): alignment of a delayed, rotated, frequency-shifted
-  capture; leakage ratio equal to the study's definition (`waveform.aclr_db`) on the same samples; noise-floor
-  subtraction; in-band quality including the processing gain of the matched filter; recovery of Rapp curves
-  with and without a phase term from noisy captures; a model-free 1 dB compression point against the closed
-  form; permitted power from a pilot-referenced sweep against the bisection of the study
-  (`waveform.compliant_drive`), immune to gain drift between captures; prediction from a fitted law and from
-  the measured curve itself (on an amplifier that is not a Rapp law); array emulation from one chain against
-  the direct evaluation (`waveform.evaluate_waveform`, equal to 1e-12 on simulated outputs).
-- **Mutation trial:** 16 deliberate errors in `bench.py` (`bn-01` … `bn-16`), **16 of 16 caught** on
-  22 Dec 2026. The simulated chain (`Chain`) is not mutated: an error there would make the dry run wrong
-  without making the analysis wrong.
-- **Dry run** (`scripts/c3_bench_dryrun.py` → `results/c3/bench_dryrun.md`): the analysis applied to
-  simulated captures with assumed radio imperfections. Its checks (tolerances fixed before the run) pass.
-  It runs in quick mode in CI.
-- **Two errors found by the dry run and corrected before anything was committed.** (1) The first decision
-  text quoted the symbol-level ratio (2.4 dB) as the value a bench would show; the shaped waveform gives
-  about 2.0 dB. (2) The first transmitter model was a cubic that folds back, and could not show a leakage
-  ratio worse than 36 dB: rows labelled "radio alone leaks at 30 dB" and "34 dB" were in fact at 36 dB. The
-  model now saturates, and the calibration refuses a target it cannot reach.
-- **Not verified:** everything that needs hardware. The imperfection values of the "typical radio" are
-  assumptions, not measurements of a B210 or a Pluto. The capture scripts do not exist yet. Hardware limits
-  quoted in the plan come from search summaries, not from data sheets read in full.
+- **Tests** (`tests/test_satisac_bench.py`, 62 cases): alignment of a delayed, rotated, frequency-shifted
+  capture; leakage ratio equal to the study's definition (`waveform.aclr_db`) on the same samples, with the filter
+  placement of the 20 MHz channel; noise-floor subtraction; in-band quality including the processing gain of the matched
+  filter; recovery of Rapp curves with and without a phase term from noisy captures; a model-free 1 dB compression point
+  against the closed form; permitted power from a pilot-referenced sweep against the bisection of the study
+  (`waveform.compliant_drive`), immune to gain drift between captures; prediction from a fitted law and from the measured
+  curve itself; array emulation from one chain against the direct evaluation (`waveform.evaluate_waveform`); refusal of
+  damaged captures; the verdict rules of the plan. The level plan has its own tests
+  (`tests/test_c3_bench_levels.py`, 12 cases).
+- **Full dry run of 24 Dec 2026** (`scripts/c3_bench_dryrun.py` → `results/c3/bench_dryrun.md`; not the quick mode): the
+  analysis applied to simulated captures with assumed radio imperfections, leakage ratio defined as in the present main
+  case. **102 of 102 checks passed:**
+
+  | Kind | Passed | Meaning |
+  |---|---|---|
+  | against known truth | 46 of 46 | compared with a closed form or with a value computed by other code |
+  | self-consistency | 45 of 45 | both sides share code, so a common error would not show |
+  | must be refused | 11 of 11 | a wrong law, a memory effect or a damaged capture is recognised |
+
+  Its Sections A, B and C (expected values, precision, radio faults) are descriptive and have no pass criterion. The
+  tolerances are those set with version 0.3 of the plan. The quick mode runs in CI.
+- **Mutation trial:** the 16 errors in the bench analysis were last run on 22 Dec 2026 (Section 5). The simulated chain
+  (`Chain`) is not mutated: an error there would make the dry run wrong without making the analysis wrong.
+- **Two errors found by the first dry run (22 Dec 2026) and corrected.** (1) The first decision text quoted the
+  symbol-level ratio of permitted powers as the value a bench would show; the shaped waveform gives less. (2) The first
+  transmitter model was a cubic that folds back and could not show a leakage ratio worse than 36 dB; the model now
+  saturates, and the calibration refuses a target it cannot reach.
+- **Not verified:** everything that needs hardware. The imperfection values of the "typical radio" are assumptions, not
+  measurements of a B210 or a Pluto. The capture scripts do not exist yet. Part of the hardware limits quoted in the plan
+  comes from search summaries, not from data sheets read in full (read levels in the plan, Section 4.1).

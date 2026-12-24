@@ -37,7 +37,8 @@ channel up to the guard bands of the 3GPP channel.
   offset from the channel edge: 3 dB below the mean density inside the channel at the edge, and lower by
   $40 \log_{10}(2F/B + 1)$ dB more at an offset $F$, for a channel of bandwidth $B$ and up to $F = 2B$. The
   mean density is that of the actual mean output power, where the standard takes the rated power, and the
-  emission is averaged over windows of 2 % of the channel, where the standard measures in 4 kHz.
+  emission is averaged over windows of 2 % of the channel, where the standard measures in 4 kHz. The
+  spurious-emission limit, which the standard uses as a floor of the mask, is left out.
 - *Error-vector magnitude (EVM).* At every served user, what the transmitter adds that is no linear function
   of its symbol streams, taken after the matched filter and without receiver noise, must be at most
   {{evm_max}} % of the user's own signal. For a constant-envelope design, which has no streams, the reference is
@@ -56,8 +57,8 @@ element, and they depend on the statistics of the signal. In the S-band case:
 
 The ratio of the two design values is $P_\mathrm{c} / P_\mathrm{g} = {{ratio_db}}$ dB; the ratio of the mean
 output powers of the pulse-shaped signals is given in Section 5.1. In the Ku-band case the same two rules allow
-both signals a drive of more than 9 dB above saturation, and the two permitted output powers are much closer to
-each other (Section 5.6). The third rule concerns the signal that a user receives. It does not cap the drive of
+both signals a drive of more than 9 dB above saturation for $s = 2$ (more than 8 dB for $s = 3$), and the two
+permitted output powers are much closer to each other (Section 5.6). The third rule concerns the signal that a user receives. It does not cap the drive of
 an element but restricts the designs (Section 3). We also report an idealised case without any emission rule,
 in which a drive of up to 10 dB above saturation is allowed.
 
@@ -113,10 +114,11 @@ direction while it serves its users. Designs optimise the illumination by the wh
 distortion; for D2 and D3 the illumination by the linear part alone is listed in the results file.
 
 A model of a receiver exists apart from this paper. It describes a cooperative receiver on the ground near the
-target that cancels the direct path and correlates with a reference which explains only part of the waveform
-(`docs/c3/DETECTION_MODEL.md` in the repository). Its report compares the designs made for one and the same
-SINDR target, that is at equal user SINDR, whereas a front (Section 3) shows the most illumination with at
-least a given SINDR; at low targets the two can show different designs. No detection result is used here.
+target that cancels the direct path and correlates with a reference; the reference may be perfect or explain
+only part of the waveform (`docs/c3/DETECTION_MODEL.md` in the repository). Its report compares the designs made
+for one and the same SINDR target and does not rank a design whose measured SINDR lies off that target: it
+compares at equal user SINDR. A front (Section 3) shows the most illumination with at least a given SINDR; at
+low targets the two can show different designs. No detection result is used here.
 
 ## 2.6 Evaluation after pulse shaping
 
@@ -149,8 +151,9 @@ rate measured at this level.
 : The two cases with the Rapp amplifier, $s = 2$.
 
 Orbit, carrier, EIRP density and terminal follow 3GPP TR 38.821 (S band) and TR 38.863 (Ku band); bandwidths
-and rules follow TS 38.108. The array, the reference back-off, from which the saturation power follows, and the
-antenna temperature of the dish (150 K) are assumptions of this study. In Ku band the array stands in for a
+and rules follow TS 38.108. The array, the elevation of the cell centre, the number and the placing of the
+users, the sensing direction, the reference back-off, from which the saturation power follows, and the antenna
+temperature of the dish (150 K) are assumptions of this study. In Ku band the array stands in for a
 satellite antenna with a much higher gain. No margins for shadowing or scintillation are applied in either
 case. The noise of a user is taken over the symbol rate. Variants of both cases and other saturation powers of
 the main case are reported in Section 5.

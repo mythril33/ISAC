@@ -24,7 +24,7 @@ compared with linear precoding in consumed power for terrestrial massive MIMO [@
 ISAC, distortion-aware beamforming with a third-order amplifier model has appeared recently [@zhang2026;
 @chukkapalli2025]. We did not find the ISAC case for a LEO downlink array with a saturating amplifier per
 element and an emission limit. This statement is provisional: it rests on two search interfaces and on works
-that were read partly or at abstract level (Section 8).
+of which some were read only as abstracts (Sections 7 and 8).
 
 This paper studies that case by numerical experiment under one hardware model. It asks:
 
@@ -36,7 +36,8 @@ This paper studies that case by numerical experiment under one hardware model. I
   pulse shaping, and when the linear design is allowed crest-factor reduction?
 
 In S band the answers are less favourable to elaborate precoder designs than we expected; in Ku band the design
-with the amplifier model gains more over the baseline than in the main S-band case. We report both as found.
+with the amplifier model gains more over the baseline at low and middle rates than in the main S-band case. We
+report both as found.
 
 **Contributions.** The list says what the paper contains. No item is claimed to be new on its own: the
 ingredients are largely known, the bound is a small step from known results, and every statement about what is
