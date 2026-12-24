@@ -49,3 +49,7 @@ done in 3564 s; files in results/c3/data_rerun
   [limits] 16/16 done, 1328 s
 done in 1328 s; files in results/c3/data_rerun
 2026-12-24T01:11:57Z end limits, exit 0
+2026-12-24T01:12:00Z start pattern (code 0ee2092)
+  [pattern] 1/8 done, 75 s
+  [pattern] 2/8 done, 106 s
+  [pattern] 3/8 done, 145 s
