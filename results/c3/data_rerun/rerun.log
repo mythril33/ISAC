@@ -131,3 +131,5 @@ done in 1240 s; files in results/c3/data_rerun
   [fronts] 6/6 done, 608 s
 done in 654 s; files in results/c3/data_rerun
 2026-12-24T05:38:32Z end front s8_nadir_p3_k4, exit 0
+2026-12-24T05:38:35Z start front k8_vsat_p3_k4 (code fac41ec)
+  [max-min] 1/1 done, 32 s
