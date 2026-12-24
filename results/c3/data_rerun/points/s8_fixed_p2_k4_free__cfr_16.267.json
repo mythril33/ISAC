@@ -1,1 +1,0 @@
-{"cache_key":{"spec":{"name":"s8_fixed_p2_k4_free","key":"s8_fixed","p":2.0,"aclr":null},"gamma_db":16.267,"caps":[],"designs":["D2c"],"seed":20261222,"evm_rule":0.175,"code":"017415c61774799d","worker":"e39be6dde57a24da"},"D2c":{"feasible":false,"reason":"no admissible point","tried":796,"drive_checks":0,"designs_solved":9,"seconds":47.22207817000162,"n_symbols":1024}}

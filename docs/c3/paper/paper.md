@@ -6,14 +6,16 @@ lang: en-GB
 ---
 
 ::: {.notice}
-**Status of this draft.** Text, code and experiments were produced by an AI assistant for the candidate's
-review. The candidate and the supervisor have not yet checked them. Statements about the literature rest on a
-preliminary search and on works read partly or at abstract level; no claim of novelty is made. Every number
-in the abstract and in the Results, Discussion and Conclusion sections is inserted by `scripts/c3_paper.py` from
-the result files of the repository.
+**Status of this draft.** Text, code and experiments have not yet been checked by the candidate and the
+supervisor. Statements about the literature rest on a preliminary search and on works read partly or at
+abstract level; no claim of novelty is made. The results
+quoted in the abstract and in the Results, Discussion and Conclusion sections are inserted by
+`scripts/c3_paper.py` from the result files of the repository, and the drive limits in the model section are
+computed by the same script. The parameters of the scenario (array size, orbit, carrier, bandwidth) and the
+other numbers in those sections are typed by hand.
 :::
 
-**Abstract.** Precoders for integrated sensing and communication (ISAC) from low-Earth-orbit satellites are usually designed for an ideal transmitter with one total power budget. We study the transmit side of a direct-radiating array in which every element has its own saturating amplifier whose drive is limited by an adjacent-channel leakage requirement, and ask how the trade-off between the minimum user rate and the power sent towards a sensing direction changes. Four designs are compared with certified upper bounds: linear precoding that ignores the amplifier but uses the best back-off, the same with clipping and filtering, linear precoding with the amplifier model inside the optimisation, and block-optimised constant-envelope transmission. In a 600 km S-band scenario with a 24 dB leakage requirement, amplifier-aware optimisation gains at most 0.01 dB over the distortion-unaware baseline at low and middle rates, and a bound shows that no linear precoder with Gaussian signalling can gain more than 0.24 dB at the middle of the rate range. What decides the result is the output power that the emission limit permits: 2.4 dB more for a constant envelope than for a Gaussian signal, of which the constant-envelope design keeps about 2.0 dB in illumination at the middle of the rate range after pulse shaping. A linear precoder followed by hard clipping and filtering comes within 0.1 dB of the constant-envelope design there, without block-level optimisation. At equal DC power the sign depends on the definition: −1.2 dB with fixed amplifiers and a DC cap, +0.8 dB per unit DC power. The amplifier model is memoryless, the sensing metric is illumination only, and the literature basis is preliminary.
+**Abstract.** Precoders for integrated sensing and communication (ISAC) from low-Earth-orbit satellites are usually designed for an ideal transmitter with one total power budget. We study the transmit side of a direct-radiating array in which every element has its own saturating amplifier whose drive is limited by out-of-band emission requirements, and ask how the trade-off between the minimum user rate and the power sent towards a sensing direction changes. Four designs are compared with certified upper bounds: linear precoding that ignores the amplifier but uses the best back-off, the same with clipping and filtering, linear precoding with the amplifier model inside the optimisation, and block-optimised constant-envelope transmission. In a 600 km S-band scenario with an adjacent-channel leakage ratio of at least 24 dB, the out-of-band emission mask and an error-vector magnitude of at most 17.5 % at every user, amplifier-aware optimisation gains at most 0.89 dB over the distortion-unaware baseline at low and middle rates in the 8 cases computed. An upper bound for Gaussian signalling under the same drive cap leaves at most 0.85 dB in the middle of the common rate range of these cases and at most 5.82 dB anywhere in it (the bound does not know the error-vector magnitude rule, which binds at some targets here, so the distance to it contains the cost of the rule). The limits on the emission of a single amplifier permit an output power that is +1.8 dB for a pulse-shaped signal of constant envelope relative to a Gaussian one. The constant-envelope design illuminates the sensing direction 0.9 dB more than the amplifier-aware linear design at the middle rate of the main case. At the low and middle rates the difference lies up to 1.31 dB below this ratio. The error-vector magnitude rule, which this ratio does not contain, acts at some targets of D4 in the main case, and D4 transmits below the amplitude its drive cap allows at 1 point; this can contribute to the deviation. The rule acts at some targets of D3 in the main case; this acts in the opposite direction. A linear precoder followed by clipping and filtering stays within 2.05 dB of the constant-envelope design over the common rate range of the main case, without block-level optimisation; in 3 other cases the difference at the middle rate is +0.97 to +1.44 dB. At equal DC power and the middle rate the constant envelope is −2.3 dB relative to the linear design with fixed amplifiers and a DC cap, and between −0.5 and −0.2 dB, by two estimates, if the amplifiers are resized. The amplifier model is memoryless, the sensing metric is illumination only, and the literature basis is preliminary.
 
 # Introduction
 
@@ -56,14 +58,16 @@ found.
 **Contributions.**
 
 1. A common model and metric for linear and constant-envelope ISAC transmission through per-element
-   saturating amplifiers, with drive limits derived from an adjacent-channel leakage requirement, and an open,
-   tested implementation.
+   saturating amplifiers, with drive caps derived from the adjacent-channel leakage ratio and the out-of-band
+   emission mask, a rule on the error-vector magnitude at every user, and an open, tested implementation.
 2. An upper bound (Proposition 1) that holds for any transmission scheme with a given per-element output
    power, with a dual certificate that needs no semidefinite solver. Applied to the output power that the
    emission limit permits to a Gaussian signal, it bounds the gain of *any* amplifier-aware linear precoder.
 3. Numerical findings for a 600 km S-band scenario anchored on 3GPP parameters (Section 5): the size of that
    gain, the comparison of constant-envelope and linear transmission at symbol rate and after pulse shaping,
-   against a clipping-and-filtering baseline, and at equal DC power in two senses that give opposite signs.
+   against a clipping-and-filtering baseline, and at equal DC power, with given amplifiers and with amplifiers
+   resized for the waveform. A second case in Ku band, and the main case at other saturation powers, are reported
+   apart from it.
 
 # System model
 
@@ -83,29 +87,44 @@ $P_\mathrm{sat}$, and a coherent beam of all elements at saturation gives $N^2 g
 full-beam signal-to-noise ratio. The array also illuminates $T$ known sensing directions $u_t$. Sensing
 streams are not cancelled at the users.
 
-## Amplifiers, drive limit and DC power
+## Amplifiers, emission rules and DC power
 
 Every element has the same memoryless amplifier $y = x\,G(|x|^2)$. We use the Rapp model,
 $|y| = r / (1 + r^{2s})^{1/(2s)}$ for an input amplitude $r$, with smoothness $s = 2$ in the main case, $s = 3$
 as a variant, and the soft limiter ($s \to \infty$) as the ideally predistorted amplifier. The mean input power
 of element $n$, $p_n = \mathrm{E}|x_n|^2$, is its *drive*.
 
-*Emission limit.* An amplifier may not be driven arbitrarily hard, because the distortion it creates falls
-partly outside the channel. We take the adjacent-channel leakage ratio (ACLR) as the limit: a pulse-shaped
-signal (root-raised cosine, roll-off 0.25) at the amplifier output must keep a ratio of at least 24 dB between
-the power in its channel and the power in either adjacent channel. The value is the one 3GPP specifies for
-LEO satellite access nodes; its use for our carrier is an extrapolation (Section 7). The limit translates into
-two numbers that depend on the statistics of the signal an element carries:
+*Emission rules.* An amplifier may not be driven arbitrarily hard, because the distortion it creates falls
+partly outside the channel. Three rules apply, all with values from the 3GPP specification for satellite
+access nodes of the LEO class. They are checked on pulse-shaped signals (root-raised cosine, roll-off 0.25).
+The occupied band, 1.25 symbol rates wide, fills the channel up to the guard bands of the 3GPP channel.
+
+- *Adjacent-channel leakage ratio (ACLR).* The power in the occupied band must exceed the power in either
+  adjacent channel by at least 24 dB. The adjacent channels are measured with filters as wide as the
+  occupied band, centred one channel bandwidth away. Below, "leakage ratio" means this quantity.
+- *Out-of-band emission mask.* The power density outside the channel must stay below a mask that falls with
+  the offset from the channel edge.
+- *Error-vector magnitude (EVM).* At every served user, what the transmitter adds that is no linear function
+  of its symbol streams, taken after the matched filter and without receiver noise, must be at most
+  17.5 % of the user's own signal. For a constant-envelope design, which has no streams, the reference is
+  the user's own symbols, so interference between the users counts as well.
+
+The first two rules concern a single element. They cap its drive, and the cap depends on the statistics of the
+signal the element carries:
 
 - a Gaussian signal, as produced by linear precoding of Gaussian streams, may have a mean drive of at most
-  $p_\mathrm{g}$ ($-1.52$ dB relative to the saturation input power for $s = 2$), at which it radiates
-  $P_\mathrm{g} = 0.45\,P_\mathrm{sat}$;
+  $p_\mathrm{g}$ (−0.91 dB relative to the saturation input power for $s = 2$), at which it radiates
+  $P_\mathrm{g} = 0.49\,P_\mathrm{sat}$;
 - a signal of constant envelope at the symbol instants may be driven harder, because its envelope after pulse
-  shaping fluctuates much less; it radiates $P_\mathrm{c} = a_\mathrm{out}^2 = 0.78\,P_\mathrm{sat}$ (1.08 dB of
-  output back-off for $s = 2$).
+  shaping fluctuates much less; the design value of its output power, which takes the envelope as constant at
+  all times, is $P_\mathrm{c} = a_\mathrm{out}^2 = 0.81\,P_\mathrm{sat}$ (0.89 dB of output back-off
+  for $s = 2$). The mean output power of the pulse-shaped signal is lower (Section 5.1).
 
-The ratio $P_\mathrm{c} / P_\mathrm{g} = 2.37$ dB will turn out to explain most of what follows. We also report
-an idealised case without emission limit, in which a drive of up to 10 dB above saturation is allowed.
+The ratio of the two design values is $P_\mathrm{c} / P_\mathrm{g} = 2.23$ dB; the ratio of the mean
+output powers of the pulse-shaped signals is given in Section 5.1. These numbers hold for the S-band case. The
+third rule concerns the signal that a user receives. It does not cap the drive of an element but restricts the
+designs (Section 3). We also report an idealised case without any emission rule, in which a drive of up to
+10 dB above saturation is allowed.
 
 *DC power.* We use the class-B law as a model: the supply current of an amplifier follows its output envelope,
 so that $P_{\mathrm{dc},n} \propto \sqrt{P_\mathrm{sat}}\;\mathrm{E}|y_n|$. The *DC load* of a design is the mean
@@ -153,9 +172,10 @@ distortion; the illumination by the linear part alone is reported next to it.
 
 ## Evaluation after pulse shaping
 
-Designs are made at one sample per symbol. Every operating point is then evaluated a second time at waveform
-level: the symbol block is upsampled by eight, shaped by the root-raised-cosine filter, passed through the
-amplifiers and received through the matched filter. This gives the SINDR that is really achieved, the
+Designs are made at one sample per symbol; D2, D3 and D4 are calibrated so that their pulse-shaped signals meet
+the SINDR target and the error-vector magnitude rule (Section 3). Every operating point is evaluated a second
+time at waveform level: the symbol block is upsampled by eight, shaped by the root-raised-cosine filter, passed
+through the amplifiers and received through the matched filter. This gives the SINDR that is really achieved, the
 illumination inside the channel, the leakage ratio of the total radiated signal and the DC load. Designs are
 compared at the rate they achieve at this level.
 
@@ -184,23 +204,77 @@ weak duality, without a semidefinite solver.
 per-element limit (the back-off) gives the wanted output of each element; each element is driven so that the
 linear part of its output equals the design, which compensates the gain compression. The design aims a margin
 above the target to leave room for the distortion. Back-off and margin are searched continuously, and the
-point with the largest achieved illumination among those that really meet the target is kept.
+point with the largest achieved illumination among those that really meet the target is kept. The margin
+concerns the symbol-rate model; the pulse-shaped signal is held to the target by the calibration described
+below.
 
 **D2c.** The standard remedy against envelope peaks is to clip the signal and filter it back into the channel
 before the amplifier. D2c takes the precoder of an ideal per-element design, clips the pulse-shaped signal of
 each element at a chosen level, filters it, and drives the amplifiers at a chosen mean level. Precoder margin,
-clip level and drive are searched at waveform level; a point is admissible if the matched-filter SINDR meets
-the target and the measured leakage ratio meets the limit. The reported values of the chosen point are
-measured on a block of symbols that was not used for the search.
+clip level and drive are searched at waveform level; a point is admissible if the matched-filter SINDR meets the
+target and the measured waveform meets every emission rule of the case. The search uses one block of symbols.
+Its candidates are then measured on a second block, the best one that is also admissible there is taken, and its
+values on the second block are reported. The second block therefore takes part in the choice. If no candidate
+passes, the best point of the search block is reported and marked as not validated.
 
 **D3.** The amplifier statistics of Section 2.3 are differentiable in $W$. D3 maximises the illumination by
 $R_y$ subject to the SINDR targets and the drive cap $p_n \le p_\mathrm{g}$ with an augmented-Lagrangian method,
-started from the D2 point and from scaled bounds.
+started from the D2 point and from scaled bounds. The D2 design that is kept at the same target meets every
+requirement of D3 and is one of its candidates: D3 is the admissible design with the largest illumination among
+its own ones and this D2, and its record says which was taken. D3 is therefore never below D2 at the same target.
 
 **D4.** For a block of $L$ symbol vectors, D4 chooses the phases of an $N \times L$ matrix of constant
 amplitude $a_\mathrm{out}$ so that the users receive their symbols and the block illuminates the sensing
 directions. It needs all symbols of a block in advance and one non-convex optimisation per block. It is
 included as an upper reference for symbol-level transmission, not as a real-time scheme.
+
+**Calibration of D2, D3 and D4.** These designs are made with the symbol-rate model, but a point counts only if
+its pulse-shaped signal meets the requirements. Leakage ratio and mask reach the designs through the drive caps.
+The other two requirements are measured on the pulse-shaped signal: the smallest SINDR over the users must reach
+the target, and the largest error-vector magnitude over the users must stay within the rule where one is set. For
+D2 and D3 the measurement uses a long block of 16384 symbols. For D4 it uses all the blocks that were
+designed, taken together, because they are the transmitted signal.
+
+Two settings of the design are adjusted from these measurements: the SINDR it aims at, and a limit on the
+error-vector magnitude that the symbol-rate model predicts. A point starts with the target as aim and without a
+limit. D2 respects the limit by accepting only back-offs and margins that keep it, D3 and D4 have it as a
+constraint. The settings are changed until both requirements hold and the design keeps no more than a small
+margin to them, the window of the calibration: 0.1 dB above the SINDR target, and 3 %
+below the rule. A window applies only where its setting acts on the design: the first where the aim still sets
+the SINDR, the second where the design is at its limit. The search brackets each setting: if the measured value does not follow a
+change as predicted, a larger change is made; if the solver finds no design at a setting, one between it and the
+last setting that had a design is tried. The number of designs per point is limited. Among the designs that meet
+every requirement as measured, the one with the largest illumination is kept, and a design that misses one is
+never reported as a point.
+
+The aim and the limit are settings of the search and no requirements. A D4 design is therefore admissible if its
+measured values meet the target and the rule and its amplitude is within the caps, also if its block solver
+missed the aim or the limit in some block. Whether it did is stored, together with the measured values of each
+block, and steers the next step of the search.
+
+D2 and D3 lower their drive as part of their own search. If no admissible D4 design is found at the amplitude
+that its cap allows, 0.9 and then 0.8 times that amplitude are tried, unless the designs at the full amplitude
+neither met their own model nor came near the measured target, because less power cannot help there. The range between the largest of these
+amplitudes with an admissible design and the next one above it is then halved twice, with fewer designs per
+step. Of the admissible designs of all amplitudes tried the one that illuminates most is reported, together with
+its factor; a larger amplitude does not always illuminate more, because the limit that the rule asks for changes
+with it. The amplitudes are resolved to 0.025 of the amplitude at the cap, or 0.22 to 0.27 dB
+of output power.
+
+A target without an admissible design is reported as infeasible, with the requirement that rules out the designs
+made, if there is one: the SINDR target after pulse shaping, or the error-vector magnitude rule. Such a record
+says that no admissible design was found within the budget, not that none exists.
+
+Three consequences matter for reading the results. First, designs made for one target agree in measured SINDR
+to within the window only where the SINDR aim still sets the design. Under the error-vector magnitude rule D2 can
+exceed a low target by many decibels, because only a larger back-off or margin lowers its error; the points
+concerned are counted with the results. The baseline D2c must reach
+the target as measured as well, but it is not brought down to it: it comes from a search for the largest
+illumination among admissible points and can exceed the target by more. Second, whether a point meets the
+requirements is judged on the calibration measurement. The values shown for D2 and D3 after pulse shaping come
+from another, shorter block of 2048 symbols, on which SINDR and error-vector magnitude scatter
+around the calibrated values and can lie slightly on the wrong side of a limit. Third, the largest common SINDR of
+a design is computed without the error-vector magnitude rule and without the calibration.
 
 **Proposition 1 (upper bound).** Consider any transmission scheme whose amplifier outputs satisfy
 $\mathrm{E}|y_n|^2 \le P$ for every element, and let $v_k = \mathrm{E}[y\, s_k^*]$ for unit-power, mutually
@@ -213,8 +287,9 @@ per-element limit $P$ is an upper bound on the illumination of the scheme at the
 element of a Gaussian linear precoder radiates more than $P_\mathrm{g}$, so D1g bounds D2 and D3; no element
 of the constant-envelope design radiates more than $P_\mathrm{c}$, so D1c bounds D4. The distance of D2 from
 D1g is therefore the largest gain that *any* amplifier-aware optimisation of a Gaussian linear precoder can
-have under the same drive cap. The bounds ignore the shape of the amplifier characteristic and are not
-claimed to be achievable.
+have under the same drive cap. The bounds ignore the shape of the amplifier characteristic and do not know the
+rule on the error-vector magnitude: where that rule binds, they remain valid but loose, and the distance to them
+contains the cost of the rule. They are not claimed to be achievable.
 
 # Verification
 
@@ -222,129 +297,201 @@ The code is tested at each level: the amplifier statistics against closed forms 
 to a drive 10 dB above saturation; the analytical evaluator against a time-domain simulation; the factorised
 solver against a semidefinite program and against the dual certificate; Proposition 1 at every tested point;
 the waveform chain on signals of known spectrum. The continuous back-off search of D2 was compared with a
-dense grid on a small case and was nowhere below it. A mutation trial applies deliberate errors to the code
-and checks that a test fails; 32 of 32 were caught on the final code, after tests had been added for the
-five that survived a first run. Every experiment run repeats a set of consistency checks over all stored operating
-points: the dual gap of every bound, the ordering of designs and bounds, and that the amplifier-aware design
-is never below the baseline it is started from.
+dense grid on a small case and was nowhere below it. Every experiment run repeats a set of consistency checks
+over all stored operating points: the dual gap of every bound, the ordering of designs and bounds, that every
+calibrated design meets its target and the rule on the calibration measurement, and that the amplifier-aware
+design is never below the baseline, which is one of its candidates.
 
 # Results
 
 ## Scenario and drive limits
 
-The main case is an 8 × 8 array at 600 km and 2 GHz with 30 MHz of bandwidth, a cell at nadir, four handheld users 1.5 beamwidths apart and one sensing direction between them. Variants change the cell position, the terminal class, the amplifier model, the number of users and the array size. Powers are in units of the saturation power of one element and illumination is relative to one coherent beam with every element at saturation, $N^2 P_\mathrm{sat}$.
+The main case is an 8 × 8 array at 600 km and 2 GHz with 20 MHz of bandwidth, a cell at nadir, four handheld users 1.5 beamwidths apart and one sensing direction between them. Variants change the amplifier model, the number of users, the array size, the cell position and the terminal class. Powers are in units of the saturation power of one element and illumination is relative to one coherent beam with every element at saturation, $N^2 P_\mathrm{sat}$.
 
-With the Rapp amplifier ($s = 2$) and a leakage ratio of at least 24 dB, a Gaussian signal may be driven up to −1.52 dB relative to the saturation input power and then radiates $P_\mathrm{g} = 0.45\,P_\mathrm{sat}$ per element. A constant envelope may be driven to an output back-off of 1.08 dB, $P_\mathrm{c} = 0.78\,P_\mathrm{sat}$. The two permitted output powers differ by 2.37 dB. This ratio is a property of the amplifier, the pulse and the limit, not of the precoder, and it turns out to decide most of what follows.
+The emission rules of the main case are an adjacent-channel leakage ratio of at least 24 dB, the out-of-band emission mask and an error-vector magnitude of at most 17.5 % at every user. The first two cap the drive of an element; the last one acts on the designs, because it is about the signal that a user receives. With the Rapp amplifier ($s = 2$) and these drive caps, a Gaussian signal may be driven up to −0.91 dB relative to the saturation input power; the design value of its output power is $P_\mathrm{g} = 0.49\,P_\mathrm{sat}$ per element. For the constant envelope the design value is an output back-off of 0.89 dB, $P_\mathrm{c} = 0.81\,P_\mathrm{sat}$. The ratio of the two design values is 2.23 dB. It takes the envelope as constant at all times, as the symbol-rate model does. The pulse-shaped signals whose leakage was measured radiate −3.14 dB (Gaussian) and −1.30 dB (constant envelope at the symbol instants) relative to saturation: their ratio is 1.84 dB, and this is the permitted output power ratio that a power meter would show. Both ratios belong to the same signals at the same drives. They are properties of the amplifier, the pulse and the limit, not of the precoder.
+
+Two fronts are compared at equal rate over their common range. It ends at the last rate at which both designs have a stored point at or before it. From there to the last point of the shorter front the longer front is known only by a chord between two points, so this last piece is not part of the range; statements such as "over the common range" and "at any common rate" refer to the range so defined. If the longer front is read on that chord, the two fronts are further apart at the last point of the shorter one than anywhere inside the range for D4 − D3, 8 × 8, nadir cell, Rapp s = 2, K = 2: at most 7.29 dB; D4 − D3 after pulse shaping, 8 × 8, nadir cell, Rapp s = 2, K = 2: at most 3.82 dB. "At least" and "at most" hold if the longer front bends down between its two points.
+
+A design made for a SINDR target serves every lower target as well: its users receive more than asked. Where the rule on the error-vector magnitude binds, such a design can illuminate more than the one made for the lower target, because a larger wanted signal lowers the relative error and lets the array radiate more. The fronts of D2, D3 and D4 therefore take, at each target, the admissible stored design that illuminates most among those made for this target and for all higher ones; the rate of the point stays the one asked for there. This raises the front of D4 at 2 of its targets, by at most 0.74 dB (8 × 8, nadir cell, Rapp s = 2, K = 4 (main case)); of D4 at 4 of its targets, by at most 1.00 dB (8 × 8, Ku band, nadir cell, Rapp s = 2, K = 4); of D4 at 1 of its targets, by at most 0.21 dB (8 × 8, Ku band, nadir cell, Rapp s = 3, K = 4); of D4 at 2 of its targets, by at most 0.65 dB (8 × 8, nadir cell, Rapp s = 2, K = 4, reference back-off 3 dB); of D4 at 2 of its targets, by at most 0.74 dB (8 × 8, nadir cell, Rapp s = 2, K = 4, reference back-off 7 dB). No other front of these cases changes by 0.05 dB or more.
+
+D2, D3 and D4 are calibrated on their pulse-shaped signals (Section 3). Designs made for one target agree in measured SINDR to within the 0.1 dB window of the calibration, except at 37 of the 321 points (D2: 37), where a design exceeds its target by more. On the calibration measurement the smallest SINDR over the users lies −0.01 to +17.39 dB from its target over the 321 points, those under a DC cap included. At 37 of the points above the window the SINDR aim no longer sets the design, and a lower aim would not bring it back to the target (D2 where the error-vector magnitude rule binds: 37; only a larger back-off or margin lowers the error of D2). In a comparison at one target, an illumination difference that a change of the SINDR within the window would cause is not resolved (up to 0.57 dB along these fronts), and a point that exceeds its target by more is at another SINDR. The fronts are compared at equal achieved rate instead, where an exceeded target moves a point along its front. Where the limit on the error-vector magnitude acts on the kept design, the calibration may end up to 3 % below the rule; this is worth up to 0.14 dB of illumination along these fronts, and differences of this size between designs are not resolved. At 3 of the 321 points the error-vector magnitude rule binds and the kept design measures more than 3 % below it, because the limit does not act on this design or the budget of designs ended first (target, in brackets the measured value): 8 × 8, 45° cell, Rapp s = 2, K = 4, D4: −24.13 dB (16.9 %); 8 × 8, nadir cell, fixed terminals, Rapp s = 2, K = 4, D4: 13.71 dB (14.9 %); 8 × 8, nadir cell, Rapp s = 2, K = 2, D4: −0.80 dB (15.8 %). After pulse shaping, tables and figures show D2 and D3 on a shorter block of symbols, whose smallest SINDR differs from the calibrated one by up to 0.40 dB. Designs made per point: 1 to 13. 2 of the 321 kept designs ended outside a window whose setting still acts, so a better design of the same kind may exist there. At 18 of 111 points D3 is the D2 design of the same point, which is one of its candidates. No design was found within the budget that reaches the SINDR target after pulse shaping at 9 targets of D2, 10 targets of D3, 12 targets of D4, 2 targets of D2 (DC load ≤ 0.45), 2 targets of D3 (DC load ≤ 0.45), 3 targets of D2 (DC load ≤ 0.6), 4 targets of D3 (DC load ≤ 0.6). No design was found that meets even the requirements of its own symbol-rate model at 12 targets of D4 (DC load ≤ 0.45), 10 targets of D4 (DC load ≤ 0.6), 6 targets of D2 (DC load ≤ 0.45), 6 targets of D3 (DC load ≤ 0.45), 3 targets of D2, 1 target of D2 (DC load ≤ 0.6), 2 targets of D3. At the following targets no admissible D4 design was found within the budget at the amplitude its cap allows, and D4 is stored at the given share of it: 8 × 8, 45° cell, Rapp s = 2, K = 4: −24.13 dB (0.95); 8 × 8, nadir cell, Rapp s = 2, K = 4 (main case): −14.79 dB (0.95); 8 × 8, nadir cell, fixed terminals, Rapp s = 2, K = 4: −6.29 dB (0.95); 8 × 8, nadir cell, Rapp s = 2, K = 7: −12.13 dB (0.925). The next larger amplitude tried is 0.23 dB of output power higher; D4 is resolved to this step only. At 3 of 99 points of D4 the block solver missed its own aim or limit in some block. These are settings of the calibration; the points are admissible on their measured values.
 
 ## Linear precoding: baseline, amplifier-aware design and their bound (Q1)
 
 ![Minimum user rate against illumination at symbol rate for three link budgets. Dashed and dotted lines are upper bounds; D1g bounds D2 and D3 only.](fig_fronts.png){width=100%}
 
-Under the emission limit the amplifier-aware design D3 and the distortion-unaware baseline D2 coincide. In the main case D3 exceeds D2 by 0.00, 0.00 and 0.00 dB at the lowest, the middle and the highest rate that both reach. Over the eight emission-limited cases the difference is at most 0.01 dB at the low and middle rates and at most 0.31 dB at the highest; at none of the 108 operating points is D3 below D2.
+Under the emission limit the amplifier-aware design D3 differs from the distortion-unaware baseline D2 also at low and middle rates. In the main case D3 − D2 is +0.41, +0.01 and +0.20 dB at the lowest common rate, the middle and the end of the common range. Over the 8 emission-limited cases the difference is at most 0.89 dB at the low and middle rates and at most 1.54 dB anywhere in the common range. D3 is below D2 at none of the 55 operating points of these cases (and at none of the others: 15 in Ku band, 16 in Ku band under a DC cap, 36 under a DC cap, 20 without an emission limit, 10 with reference back-off 3 dB, 11 with reference back-off 7 dB, 15 in the sweep of the limit). D2 is one of the candidates of D3 (Section 3), so D3 cannot be below it at the same target; at 4 of the 55 points D3 is this D2 design. At equal rate the difference is nowhere below −0.02 dB; a negative value here comes from reading both fronts between points whose own SINDRs differ.
 
-The bound D1g shows that this is not a weakness of the D3 optimiser. D1g is the best that any transmission with per-element output power $P_\mathrm{g}$ can do, with ideal amplifiers. In the main case the baseline D2 is 0.00, 0.11 and 0.48 dB below it (low, middle, high rate); over all emission-limited cases 0.00–0.02 dB at the low end, 0.08–0.24 dB in the middle and 0.18–2.78 dB at the high end. No amplifier-aware linear precoder with Gaussian signalling and the same drive cap can gain more than that over the baseline, whatever the optimiser. The reason is visible in the drive limit: at a drive that keeps the leakage ratio at 24 dB the amplifier distorts a Gaussian signal so little that a design which ignores the distortion and picks its back-off and margin well loses almost nothing.
+The bound D1g limits what a better optimiser could add. D1g is the best that any transmission with per-element output power $P_\mathrm{g}$ can do, with ideal amplifiers. In the main case the baseline D2 is 0.76, 0.34 and 2.14 dB below it (lowest, middle and end of the common range); over the 8 emission-limited cases 0.46 to 1.02 dB at the low end, 0.24 to 0.84 dB in the middle and 1.00 to 5.82 dB at the rate where the distance is largest. At the rates that both D2 and D1g reach, no amplifier-aware linear precoder with Gaussian signalling and the same drive cap can gain more than this over the baseline, whatever the optimiser. Above the last point of D2 it says nothing: in the main case D1g still has designs at SINDR targets from 6.6 dB up to 7.1 dB, so a longer rate range of an amplifier-aware design is not excluded. At the largest drive that the leakage ratio and the mask permit, the distortion of a Gaussian signal at the element output is 14.1 dB below its useful part.
 
-| Case | D3 − D2 low | middle | high | D1g − D2 low | middle | high |
+The error-vector magnitude rule binds at 32 of 55 points of D2, 33 of 55 points of D3. The bounds D1c and D1g do not know this rule: where it binds, the distance of a design from its bound contains the cost of the rule.
+
+| Case | D3 − D2 low | middle | largest | D1g − D2 low | middle | largest |
 |---|---|---|---|---|---|---|
-| 8 × 8, 45° cell, Rapp s = 2, K = 4 | 0.00 | 0.00 | 0.00 | 0.00 | 0.08 | 0.18 |
-| 8 × 8, nadir cell, Rapp s = 2, K = 4 (main case) | 0.00 | 0.00 | 0.00 | 0.00 | 0.11 | 0.48 |
-| 8 × 8, nadir cell, fixed terminals, Rapp s = 2, K = 4 | 0.00 | +0.01 | +0.31 | 0.00 | 0.17 | 2.78 |
-| 8 × 8, nadir cell, Rapp s = 3, K = 4 | 0.00 | 0.00 | 0.00 | 0.01 | 0.11 | 0.35 |
-| 8 × 8, nadir cell, soft limiter, K = 4 | 0.00 | 0.00 | −0.01 | 0.01 | 0.12 | 0.38 |
-| 8 × 8, nadir cell, Rapp s = 2, K = 2 | 0.00 | +0.01 | −0.03 | 0.00 | 0.17 | 1.24 |
-| 8 × 8, nadir cell, Rapp s = 2, K = 7 | 0.00 | 0.00 | +0.03 | 0.01 | 0.11 | 0.38 |
-| 16 × 16, nadir cell, Rapp s = 2, K = 4 | 0.00 | +0.01 | +0.02 | 0.02 | 0.24 | 0.99 |
+| 8 × 8, 45° cell, Rapp s = 2, K = 4 | +0.23 | +0.01 | +0.23 | 0.46 | 0.24 | 1.18 |
+| 8 × 8, nadir cell, Rapp s = 2, K = 4 (main case) | +0.41 | +0.01 | +0.41 | 0.76 | 0.34 | 2.14 |
+| 8 × 8, nadir cell, fixed terminals, Rapp s = 2, K = 4 | +0.82 | +0.39 | +0.82 | 1.02 | 0.84 | 3.33 |
+| 8 × 8, nadir cell, Rapp s = 3, K = 4 | +0.37 | +0.09 | +0.37 | 0.70 | 0.45 | 1.00 |
+| 8 × 8, nadir cell, soft limiter, K = 4 | +0.31 | −0.01 | +0.31 | 0.59 | 0.30 | 1.26 |
+| 8 × 8, nadir cell, Rapp s = 2, K = 2 | +0.88 | +0.26 | +1.53 | 1.02 | 0.61 | 5.82 |
+| 8 × 8, nadir cell, Rapp s = 2, K = 7 | +0.28 | +0.08 | +0.33 | 0.68 | 0.50 | 1.65 |
+| 16 × 16, nadir cell, Rapp s = 2, K = 4 | +0.67 | +0.25 | +0.67 | 0.94 | 0.66 | 1.20 |
 
-: Illumination differences in dB at equal minimum rate (lowest, middle and highest rate both designs reach), emission-limited cases, symbol rate.
+: Illumination differences in dB at equal minimum rate, emission-limited cases, symbol rate: at the lowest common rate, in the middle of the common range and the largest over the common range. Near the end of the range, where a front stops, a value depends on the sampled targets.
 
 ## Constant envelope against linear precoding (Q2)
 
-The constant-envelope design D4 lies above D2 and D3 by the ratio of the permitted output powers and by more at high rates. In the main case D4 exceeds D3 by 2.37 dB at the lowest common rate, which equals the power ratio of 2.37 dB to within 0.00 dB, by 2.51 dB in the middle and by 3.79 dB at the highest common rate, where the linear front bends down first. D4 is 0.00, 0.50 and 2.63 dB below its own bound D1c. After pulse shaping, with the achieved rate and the in-band illumination measured on the waveform, the advantage is 2.03, 2.00 and 2.72 dB: shaping a constant-envelope symbol sequence gives it envelope variations, which costs some of the gain.
+At symbol rate the constant-envelope design D4 lies above D3 at every common rate of the 8 emission-limited cases. The symbol-rate difference D4 − D3 is +0.89, +1.44 and +4.19 dB in the main case (lowest common rate, middle, end of the common range), largest at the end, where the linear front bends down before the other. D4 is 1.50, 1.48 and 2.42 dB below its own bound D1c. After pulse shaping, with the achieved rate and the in-band illumination measured on the waveform, D4 − D3 is +0.53, +0.94 and +2.66 dB. The larger symbol-rate value counts the constant-envelope signal at an output power that it has only at the symbol instants; the shaped value is the one that a measurement should show. The error-vector magnitude rule binds at 32 of 55 points of D2, 33 of 55 points of D3, 50 of 54 points of D4. Because of it the search found no admissible design at 1 target of D4 within its budget. The bounds D1c and D1g do not know this rule: where it binds, the distance of a design from its bound contains the cost of the rule. The error-vector magnitude of D4 also counts interference between the users, because D4 has no symbol streams to fit; that of the linear designs does not.
 
-| Case | D4 − D3 low | middle | shaped, low | shaped, middle | D1c − D4 middle |
-|---|---|---|---|---|---|
-| 8 × 8, 45° cell, Rapp s = 2, K = 4 | +2.38 | +2.61 | +2.04 | +2.10 | 0.52 |
-| 8 × 8, nadir cell, Rapp s = 2, K = 4 (main case) | +2.37 | +2.51 | +2.03 | +2.00 | 0.50 |
-| 8 × 8, nadir cell, fixed terminals, Rapp s = 2, K = 4 | +2.37 | +2.36 | +2.03 | +1.86 | 0.37 |
-| 8 × 8, nadir cell, Rapp s = 3, K = 4 | +2.49 | +2.66 | +2.08 | +2.03 | 0.52 |
-| 8 × 8, nadir cell, soft limiter, K = 4 | +2.97 | +3.25 | +2.12 | +2.06 | 0.50 |
-| 8 × 8, nadir cell, Rapp s = 2, K = 2 | +2.37 | +2.77 | +2.02 | +2.17 | 0.31 |
-| 8 × 8, nadir cell, Rapp s = 2, K = 7 | +2.38 | +2.55 | +2.04 | +1.98 | 0.75 |
-| 16 × 16, nadir cell, Rapp s = 2, K = 4 | +2.37 | +2.49 | +1.94 | +1.97 | 0.43 |
+| Case | power ratio, design value | D4 − D3 symbol rate, low | middle | power ratio, pulse shaped | D4 − D3 shaped, low | middle | D1c − D4 middle |
+|---|---|---|---|---|---|---|---|
+| 8 × 8, 45° cell, Rapp s = 2, K = 4 | 2.23 | +0.85 | +1.47 | 1.84 | +0.49 | +0.94 | 1.53 |
+| 8 × 8, nadir cell, Rapp s = 2, K = 4 (main case) | 2.23 | +0.89 | +1.44 | 1.84 | +0.53 | +0.94 | 1.48 |
+| 8 × 8, nadir cell, fixed terminals, Rapp s = 2, K = 4 | 2.23 | +0.86 | +1.36 | 1.84 | +0.51 | +0.94 | 1.38 |
+| 8 × 8, nadir cell, Rapp s = 3, K = 4 | 2.33 | +1.00 | +1.51 | 1.87 | +0.56 | +0.96 | 1.51 |
+| 8 × 8, nadir cell, soft limiter, K = 4 | 2.69 | +1.38 | +1.89 | 2.02 | +0.50 | +0.85 | 1.49 |
+| 8 × 8, nadir cell, Rapp s = 2, K = 2 | 2.23 | +2.32 | +2.64 | 1.84 | +1.84 | +2.12 | 0.27 |
+| 8 × 8, nadir cell, Rapp s = 2, K = 7 | 2.23 | +0.62 | +1.17 | 1.84 | +0.21 | +0.68 | 1.93 |
+| 16 × 16, nadir cell, Rapp s = 2, K = 4 | 2.23 | +1.43 | +1.67 | 1.84 | +0.96 | +1.15 | 1.25 |
 
-: Constant envelope against the amplifier-aware linear design, in dB at equal minimum rate.
+: Constant envelope against the amplifier-aware linear design, in dB at equal minimum rate, next to the ratio of the permitted output powers at the same level of evaluation.
 
-![The same designs after pulse shaping, with the clipping-and-filtering baseline D2c. A hollow marker is a point whose measured leakage ratio misses the limit by more than 0.3 dB.](fig_fronts_shaped.png){width=100%}
+![The same designs after pulse shaping, with the clipping-and-filtering baseline D2c. A hollow marker is a point that misses its SINDR target or the error-vector magnitude rule of its case, reads short of the leakage ratio or the emission mask by however little, or lacks a measured value for a rule (Section “Variants and checks” gives the shortfalls). SINDR and error-vector magnitude of D2, D3 and D4 are judged on their calibration measurement; the leakage ratio, the mask and all values of D2c are read on the block shown.](fig_fronts_shaped.png){width=100%}
 
-A fair linear competitor of D4 is not D2 but a linear design with crest-factor reduction. The clipping-and-filtering baseline D2c, searched and evaluated at waveform level, is +2.25, +1.88 and +2.39 dB relative to D3 in the main case (low, middle, high rate), and D4 is −0.22, +0.13 and +0.02 dB relative to D2c: the two fronts are within 0.22 dB of each other. Over the 4 emission-limited cases for which D2c was computed, D2c is +1.09 to +1.88 dB relative to D3 at the middle rate and D4 is +0.13 to +0.78 dB relative to D2c. With fixed terminals, where the front reaches high rates, D4 − D2c is −0.23, +0.78 and +2.48 dB: D2c follows D4 at low rates and falls back to the plain linear design at high rates.
+A fair linear competitor of D4 is not D2 but a linear design with crest-factor reduction. The clipping-and-filtering baseline D2c, searched and evaluated at waveform level, is −1.24, −0.20 and +2.10 dB relative to D3 in the main case (lowest common rate, middle, end), and D4 is +2.05, +1.17 and +0.52 dB relative to D2c. Over the whole common range of the main case D4 − D2c lies between +0.52 and +2.05 dB, so the two fronts are within 2.05 dB of each other. Over the 4 emission-limited cases for which D2c was computed (of 8), D2c is −0.46 to −0.09 dB relative to D3 at the middle rate and D4 is +0.97 to +1.44 dB relative to D2c; the largest distance of the two fronts is 3.08 dB (8 × 8, nadir cell, fixed terminals, Rapp s = 2, K = 4). The illumination of a D2c point changes by up to 0.06 dB from one block of symbols to another, so differences of that size are not resolved.
 
-The reason is in what the search chooses. At 8 of the 11 points of the main case it picks the hardest clip level of its grid, 6 dB below the root-mean-square amplitude, which after filtering leaves a signal with a peak-to-average ratio of about 2.1 dB: in effect the phase of the linear precoder's signal at a nearly constant envelope, obtained without any optimisation. Low SINDR targets tolerate the clipping distortion; with fixed terminals the search clips this hard at 3 of 10 points and not at all at 2. Hard clipping followed by filtering thus gives a linear precoder most of what the block-optimised constant-envelope design obtains, wherever the SINDR target leaves room for the clipping noise.
-
-Three cautions. The hardest clip level is the edge of the search grid, so D2c is a lower estimate of what clipping can do; a check at five targets of the main case with clip levels down to 12 dB below the root-mean-square amplitude raised its illumination by 0.10–0.24 dB (not included in the figures). D2c is a grid search over three parameters, admitted on one block of symbols and reported from another; on the reporting block 5 of 31 D2c points miss the leakage limit by more than 0.3 dB (worst value 23.5 dB), all at the low-rate end, so the low-rate differences above are slightly optimistic for D2c. And the comparison is at achieved rate, not at target: a D2c point that misses its SINDR target on the reporting block is plotted at the rate it achieved.
+Cautions. D2c is a search over design margin, clip level and drive on one block of symbols; a point is accepted on a second block and reported from that second block, so the reported block takes part in the choice. 31 of 31 points passed on it; on the reporting block 0 of the 31 points read short of the leakage ratio and 0 miss the SINDR target. The comparison is at achieved rate, not at target: a point that misses its SINDR target is plotted at the rate it achieved.
 
 ## Sweep of the emission limit
 
-![Illumination at fixed SINDR targets against the leakage-ratio limit that sets the drive limits (main case).](fig_limits.png){width=80%}
+![Illumination at fixed SINDR targets against the leakage-ratio limit (main case; the other emission rules stay in place except at the entry without a limit).](fig_limits.png){width=80%}
 
-| Design | no limit | 18 dB | 21 dB | 24 dB | 27 dB | 30 dB | 35 dB |
-|---|---|---|---|---|---|---|---|
-| D1c | −0.78 | −0.82 | −1.28 | −2.09 | −3.15 | −4.36 | −6.72 |
-| D2 | −2.61 | −3.06 | −4.20 | −5.81 | −7.86 | – | – |
-| D3 | −2.57 | −3.04 | −4.19 | −5.80 | −7.86 | −10.87 | – |
-| D4 | −1.45 | −1.49 | −2.00 | −2.91 | −4.12 | −5.57 | −9.02 |
+| Design | no limit | 16 dB | 18 dB | 21 dB | 24 dB | 27 dB | 30 dB | 35 dB |
+|---|---|---|---|---|---|---|---|---|
+| D1c | −0.58 | −0.58 | −0.58 | −0.92 | −1.59 | −2.50 | −3.56 | −5.53 |
+| D1g | −1.00 | −1.00 | −1.58 | −2.88 | −4.42 | −6.17 | −8.17 | – |
+| D2 | −1.93 | −4.63 | −4.64 | −4.57 | −4.72 | −6.35 | −8.28 | SINDR |
+| D3 | −1.93 | −3.74 | −3.80 | −4.05 | −4.71 | −6.35 | −8.28 | SINDR |
+| D4 | −1.30 | −2.46 | −2.45 | −2.67 | −3.32 | −4.28 | −5.42 | −7.68 |
 
-: Illumination in dB at an SINDR target of 3 dB against the leakage-ratio limit, main case, symbol rate. A dash: the target is not met.
+: Illumination in dB at an SINDR target of 3 dB against the leakage-ratio limit, main case, symbol rate; the target is that of the signal after pulse shaping for D2, D3 and D4, and the symbol-rate one for the bounds. A dash: the upper bound of the signal family has no design at this target. n.f.: no point found, although the bound leaves it open. EVM: no design found that meets the error-vector magnitude rule. SINDR: no design found that measures the target after pulse shaping.
 
-The advantage of the constant envelope over the linear designs at this target is 1.13 dB without an emission limit and 2.89 dB at 24 dB; it grows as the limit tightens, because the Gaussian drive must back off faster than the constant-envelope drive. The amplifier-aware design gains over the baseline only when the limit is absent or loose: without a limit, D3 exceeds D2 by 0.00, 0.03 and 0.15 dB in the main case and by 0.00, 0.40 and 0.33 dB with fixed terminals (low, middle, high rate). There the bound leaves room, D1g − D2 = 0.81 and 1.43 dB at the middle rate and 3.11 and 5.68 dB at the highest, and D3 closes little of it. Whether this is because the bound is loose when the amplifiers are driven hard (it ignores the distortion) or because D3 stops at a poor stationary point, these experiments cannot tell.
+At this target and at symbol rate the advantage of the constant envelope over D3 is 0.64 dB without a limit, 1.28 dB at 16 dB, 1.34 dB at 18 dB, 1.38 dB at 21 dB, 1.40 dB at 24 dB, 2.07 dB at 27 dB, 2.86 dB at 30 dB. It grows as the limit tightens. At the entries marked SINDR designs were made, and none of them measures the target after pulse shaping, which the bounds do not know either. Over all targets of the sweep the error-vector magnitude rule binds at 7 of 13 points of D2, 7 of 13 points of D3, 14 of 14 points of D4. The bounds D1c and D1g do not know this rule: where it binds, the distance of a design from its bound contains the cost of the rule. The error-vector magnitude of D4 also counts interference between the users, because D4 has no symbol streams to fit; that of the linear designs does not. The amplifier-aware design gains more than 0.1 dB over the baseline somewhere in the common range in 14 of the stored comparisons at symbol rate; the largest values are 1.53 dB (8 × 8, nadir cell, Rapp s = 2, K = 2); 0.82 dB (8 × 8, nadir cell, fixed terminals, Rapp s = 2, K = 4); 0.81 dB (8 × 8, nadir cell, fixed terminals, Rapp s = 2, K = 4, no emission limit); 0.67 dB (16 × 16, nadir cell, Rapp s = 2, K = 4); 0.42 dB (8 × 8, nadir cell, fixed terminals, Rapp s = 2, K = 4, DC load ≤ 0.45); 0.41 dB (8 × 8, nadir cell, Rapp s = 2, K = 4 (main case)); 0.37 dB (8 × 8, nadir cell, Rapp s = 3, K = 4); 0.33 dB (8 × 8, nadir cell, Rapp s = 2, K = 7); 0.32 dB (8 × 8, nadir cell, Rapp s = 2, K = 4, no emission limit); 0.32 dB (8 × 8, nadir cell, fixed terminals, Rapp s = 2, K = 4, DC load ≤ 0.6); 0.31 dB (8 × 8, nadir cell, soft limiter, K = 4); 0.23 dB (8 × 8, 45° cell, Rapp s = 2, K = 4); 0.23 dB (8 × 8, nadir cell, Rapp s = 2, K = 4 (main case), DC load ≤ 0.6); 0.13 dB (8 × 8, nadir cell, Rapp s = 2, K = 4 (main case), DC load ≤ 0.45). Without a limit the bound leaves room, and D3 uses this part of it: 0.00 of 0.86 dB in the middle and at most 0.33 of 3.99 dB over the common range (8 × 8, nadir cell, Rapp s = 2, K = 4, no emission limit); 0.56 of 1.76 dB in the middle and at most 0.82 of 6.86 dB over the common range (8 × 8, nadir cell, fixed terminals, Rapp s = 2, K = 4, no emission limit). Whether the rest is out of reach because the bound is loose when the amplifiers are driven hard (it ignores the distortion), or because D3 stops at a poor stationary point, these experiments cannot tell.
+
+*Calibration of these cases.* The measured SINDRs of D2, D3 and D4 agree with the target to within the 0.1 dB window, except at 4 of the 46 points (D2: 4), where a design exceeds its target by more. On the calibration measurement the smallest SINDR over the users lies −0.01 to +2.41 dB from its target over the 46 points. At 4 of the points above the window the SINDR aim no longer sets the design, and a lower aim would not bring it back to the target (D2 where the error-vector magnitude rule binds: 4; only a larger back-off or margin lowers the error of D2). In a comparison at one target, an illumination difference that a change of the SINDR within the window would cause is not resolved, and a point that exceeds its target by more is at another SINDR. After pulse shaping, tables and figures show D2 and D3 on a shorter block of symbols, whose smallest SINDR differs from the calibrated one by up to 0.08 dB. Designs made per point: 1 to 11. At 5 of 15 points D3 is the D2 design of the same point, which is one of its candidates. No design was found within the budget that reaches the SINDR target after pulse shaping at 1 target of D2, 1 target of D3. At the following targets no admissible D4 design was found within the budget at the amplitude its cap allows, and D4 is stored at the given share of it: sweep at 16 dB: −3.00 dB (0.95); sweep at 18 dB: −3.00 dB (0.95). The next larger amplitude tried is 0.23 dB of output power higher; D4 is resolved to this step only.
 
 ## Equal DC power
 
-At equal hardware the constant-envelope design consumes more DC power, because it radiates more. Two definitions of “equal DC power” give opposite signs.
+At equal hardware the constant-envelope design consumes more DC power, because it radiates more. “Equal DC power” can mean two things: amplifiers of fixed size under a cap on their consumption, or amplifiers sized so that both designs draw the same power.
 
-| Case | Definition | D4 − D3 low | middle | high | D3 − D2 middle |
+| Case | Comparison | Level | D4 − D3 low | middle | end | D3 − D2 middle | D2c − D3 middle |
+|---|---|---|---|---|---|---|---|
+| 8 × 8, nadir cell, Rapp s = 2, K = 4 (main case) | fixed amplifiers, DC load ≤ 0.6 | symbol rate | −1.75 | −2.10 | −3.07 | +0.04 | – |
+| 8 × 8, nadir cell, Rapp s = 2, K = 4 (main case) | fixed amplifiers, DC load ≤ 0.6 | shaped | −1.77 | −2.26 | −3.36 | +0.04 | −0.03 |
+| 8 × 8, nadir cell, Rapp s = 2, K = 4 (main case) | fixed amplifiers, DC load ≤ 0.45 | symbol rate | −1.96 | −2.42 | −3.09 | +0.12 | – |
+| 8 × 8, nadir cell, Rapp s = 2, K = 4 (main case) | fixed amplifiers, DC load ≤ 0.45 | shaped | −1.86 | −2.41 | −3.14 | +0.13 | −0.13 |
+| 8 × 8, nadir cell, Rapp s = 2, K = 4 (main case) | illumination per unit DC power | shaped | −0.65 | −0.19 | not given | – | – |
+| 8 × 8, nadir cell, Rapp s = 2, K = 4 (main case) | resized amplifiers, noise-limited estimate | shaped | −0.65 | −0.47 | not given | – | – |
+| 8 × 8, nadir cell, fixed terminals, Rapp s = 2, K = 4 | fixed amplifiers, DC load ≤ 0.6 | symbol rate | −1.70 | −1.81 | −1.99 | 0.00 | – |
+| 8 × 8, nadir cell, fixed terminals, Rapp s = 2, K = 4 | fixed amplifiers, DC load ≤ 0.6 | shaped | −1.82 | −1.93 | −2.45 | 0.00 | −0.05 |
+| 8 × 8, nadir cell, fixed terminals, Rapp s = 2, K = 4 | fixed amplifiers, DC load ≤ 0.45 | symbol rate | −1.89 | −2.21 | −3.56 | 0.00 | – |
+| 8 × 8, nadir cell, fixed terminals, Rapp s = 2, K = 4 | fixed amplifiers, DC load ≤ 0.45 | shaped | −1.90 | −2.25 | −3.65 | +0.01 | +0.01 |
+| 8 × 8, nadir cell, fixed terminals, Rapp s = 2, K = 4 | illumination per unit DC power | shaped | −0.68 | −0.21 | not given | – | – |
+| 8 × 8, nadir cell, fixed terminals, Rapp s = 2, K = 4 | resized amplifiers, noise-limited estimate | shaped | −0.68 | −0.27 | not given | – | – |
+
+: Illumination differences in dB at equal minimum rate (class-B law). Level: design values at symbol rate, or measured after pulse shaping; the DC cap acts at symbol rate for D2, D3 and D4, so after shaping D4 draws somewhat less than the cap. No value is given at the end of the range for the last two comparisons, because they disagree there. A dash: not defined or no point found.
+
+The error-vector magnitude rule binds at 8 of 20 points of D2 (DC load ≤ 0.6), 9 of 20 points of D3 (DC load ≤ 0.6), 14 of 14 points of D4 (DC load ≤ 0.6), 2 of 16 points of D2 (DC load ≤ 0.45), 2 of 16 points of D3 (DC load ≤ 0.45), 11 of 11 points of D4 (DC load ≤ 0.45). Because of it the search found no admissible design at 1 target of D4 (DC load ≤ 0.45) within its budget. The error-vector magnitude of D4 also counts interference between the users, because D4 has no symbol streams to fit; that of the linear designs does not.
+
+*Fixed amplifiers.* If the amplifiers are given and the mean DC power is capped at a fraction of their saturated consumption (here 0.6), D4 is −1.77, −2.26 and −3.36 dB relative to D3 in the main case after pulse shaping: the constant-envelope design must back its envelope off and lies below D3 at every common rate. Under the class-B law a Gaussian signal of the same DC power has a larger mean output power than a constant envelope has, because DC power follows the mean envelope and radiated power the mean square. The clipping baseline D2c is −0.13 to +0.01 dB relative to D3 at the middle rate in the 4 capped comparisons for which its search found points; as its search contains the unclipped signal, negative values measure the search and not clipping.
+
+*Resized amplifiers.* If the saturation power may be chosen so that both designs draw the same DC power, two things change together: the illumination scales with the saturation power, and so does the received signal of the users against the receiver noise. The illumination per unit DC power contains the first effect only and is right if the user links are limited by interference; the noise-limited estimate scales the SINDR as well. The links here are between the two, and so is the true value. For D4 − D3 in the main case after pulse shaping the two estimates give −0.65 dB at the lowest common rate and −0.47 and −0.19 dB in the middle. They move apart as the rate grows, and at high rates we state neither a value nor a sign; that needs a design run with resized amplifiers.
+
+Which definition applies is a payload question (given amplifiers and a power budget, or amplifiers sized for the waveform).
+
+## Second case: Ku band
+
+The second case has the same array with a carrier of 11 GHz, a channel of 100 MHz, very small aperture terminals and a full-beam SNR of 20.7 dB. Its emission rules are an adjacent-channel leakage ratio of at least 16 dB, the out-of-band emission mask and an error-vector magnitude of at most 17.5 % at every user. The array stands in for the 3GPP satellite and is not that satellite. No statement about the S-band cases includes these numbers. The Gaussian test signal is stopped by the leakage ratio at a drive of +9.81 dB and the signal of constant envelope by the emission mask at +9.55 dB; the ratio of the permitted output powers is 0.38 dB as design value and 0.26 dB for the pulse-shaped signals. The error-vector magnitude rule binds at 13 of 15 points of D2, 13 of 15 points of D3, 16 of 16 points of D4. The bounds D1c and D1g do not know this rule: where it binds, the distance of a design from its bound contains the cost of the rule. The error-vector magnitude of D4 also counts interference between the users, because D4 has no symbol streams to fit; that of the linear designs does not. At symbol rate D3 − D2 is +1.31 dB at the lowest common rate and +1.02 dB in the middle in the case with Rapp $s = 2$. After pulse shaping and at the middle rate of the common range D4 is above D3 in the case with Rapp $s = 2$ (D4 − D3: +0.73 dB; at the lowest common rate +0.40 dB).
+
+*Calibration of these cases.* The measured SINDRs of D2, D3 and D4 agree with the target to within the 0.1 dB window, except at 11 of the 90 points (D2: 11), where a design exceeds its target by more. On the calibration measurement the smallest SINDR over the users lies −0.01 to +9.89 dB from its target over the 90 points, those under a DC cap included. At 11 of the points above the window the SINDR aim no longer sets the design, and a lower aim would not bring it back to the target (D2 where the error-vector magnitude rule binds: 11; only a larger back-off or margin lowers the error of D2). Where the limit on the error-vector magnitude acts on the kept design, the calibration may end up to 3 % below the rule; this is worth up to 0.56 dB of illumination along these fronts, and differences of this size between designs are not resolved. At 1 of the 90 points the error-vector magnitude rule binds and the kept design measures more than 3 % below it, because the limit does not act on this design or the budget of designs ended first (target, in brackets the measured value): 8 × 8, Ku band, nadir cell, Rapp s = 2, K = 4, D4: 10.94 dB (12.9 %). After pulse shaping, tables and figures show D2 and D3 on a shorter block of symbols, whose smallest SINDR differs from the calibrated one by up to 0.13 dB. Designs made per point: 1 to 12. At 4 of 31 points D3 is the D2 design of the same point, which is one of its candidates. No design was found within the budget that reaches the SINDR target after pulse shaping at 1 target of D2 (DC load ≤ 0.45), 1 target of D3 (DC load ≤ 0.45), 2 targets of D2 (DC load ≤ 0.6), 2 targets of D3 (DC load ≤ 0.6), 2 targets of D2, 2 targets of D3. No design was found that meets even the requirements of its own symbol-rate model at 7 targets of D4 (DC load ≤ 0.45), 5 targets of D4 (DC load ≤ 0.6), 4 targets of D2 (DC load ≤ 0.45), 4 targets of D3 (DC load ≤ 0.45), 1 target of D2, 1 target of D3, 2 targets of D4, 1 target of D2 (DC load ≤ 0.6), 1 target of D3 (DC load ≤ 0.6). At the following targets no admissible D4 design was found within the budget at the amplitude its cap allows, and D4 is stored at the given share of it: 8 × 8, Ku band, nadir cell, Rapp s = 2, K = 4: −9.56 dB (0.9), −4.56 dB (0.9), −0.56 dB (0.95), 2.44 dB (0.975); 8 × 8, Ku band, nadir cell, Rapp s = 3, K = 4: −4.54 dB (0.95), 2.46 dB (0.975). The next larger amplitude tried is 0.22 to 0.24 dB of output power higher; D4 is resolved to this step only. At 1 of 28 points of D4 the block solver missed its own aim or limit in some block. These are settings of the calibration; the points are admissible on their measured values.
+
+| Case | D3 − D2 low | middle | D4 − D3 shaped, low | middle | D4 − D2c shaped, low | middle | D1g − D2 middle | D1c − D4 middle |
+|---|---|---|---|---|---|---|---|---|
+| 8 × 8, Ku band, nadir cell, Rapp s = 2, K = 4 | +1.31 | +1.02 | +0.40 | +0.73 | +1.91 | +1.85 | 3.69 | 1.96 |
+| 8 × 8, Ku band, nadir cell, Rapp s = 3, K = 4 | +1.06 | +0.82 | +0.30 | +0.74 | +1.47 | +1.61 | 3.37 | 1.79 |
+
+: Illumination differences in dB at equal minimum rate in the Ku-band cases, at the lowest common rate and in the middle of the common range; symbol rate unless marked. A dash: not computed or no common range.
+
+## Sensitivity to the saturation power
+
+The saturation power is not sourced: it follows from the assumption that the 3GPP EIRP is radiated at a given back-off below saturation. The main case was repeated with other values of this reference back-off, which change the saturation power and with it the signal-to-noise ratio of the users, but not the drive caps. After pulse shaping D4 − D3 at the middle rate is +0.93 to +0.96 dB over these 3 cases. The case “8 × 8, nadir cell, Rapp s = 2, K = 4, reference back-off 3 dB” contradicts its own assumption by 0.13 dB: the drive caps ask a Gaussian signal for more back-off than the reference back-off. At a minimum rate of 1.39 bit/s/Hz and in the power reference of the main case, the in-band illumination of D4 is −6.16 dB (1.96 W), −3.53 dB (3.10 W), −1.18 dB (4.91 W): illumination in watts follows the saturation power. The error-vector magnitude rule binds at 18 of 32 points of D2, 18 of 32 points of D3, 33 of 33 points of D4. The error-vector magnitude of D4 also counts interference between the users, because D4 has no symbol streams to fit; that of the linear designs does not.
+
+For the other values of the back-off: *Calibration of these cases.* The measured SINDRs of D2, D3 and D4 agree with the target to within the 0.1 dB window, except at 12 of the 64 points (D2: 12), where a design exceeds its target by more. On the calibration measurement the smallest SINDR over the users lies +0.01 to +14.98 dB from its target over the 64 points. At 12 of the points above the window the SINDR aim no longer sets the design, and a lower aim would not bring it back to the target (D2 where the error-vector magnitude rule binds: 12; only a larger back-off or margin lowers the error of D2). Where the limit on the error-vector magnitude acts on the kept design, the calibration may end up to 3 % below the rule; this is worth up to 0.12 dB of illumination along these fronts, and differences of this size between designs are not resolved. At 2 of the 64 points the error-vector magnitude rule binds and the kept design measures more than 3 % below it, because the limit does not act on this design or the budget of designs ended first (target, in brackets the measured value): 8 × 8, nadir cell, Rapp s = 2, K = 4, reference back-off 3 dB, D4: 4.89 dB (16.5 %); 8 × 8, nadir cell, Rapp s = 2, K = 4, reference back-off 7 dB, D4: 8.32 dB (16.9 %). After pulse shaping, tables and figures show D2 and D3 on a shorter block of symbols, whose smallest SINDR differs from the calibrated one by up to 0.07 dB. Designs made per point: 1 to 10. 1 of the 64 kept designs ended outside a window whose setting still acts, so a better design of the same kind may exist there. At 4 of 21 points D3 is the D2 design of the same point, which is one of its candidates. No design was found within the budget that reaches the SINDR target after pulse shaping at 3 targets of D2, 3 targets of D3, 2 targets of D4. At the following targets no admissible D4 design was found within the budget at the amplitude its cap allows, and D4 is stored at the given share of it: 8 × 8, nadir cell, Rapp s = 2, K = 4, reference back-off 3 dB: −16.51 dB (0.95); 8 × 8, nadir cell, Rapp s = 2, K = 4, reference back-off 7 dB: −13.08 dB (0.95). The next larger amplitude tried is 0.23 dB of output power higher; D4 is resolved to this step only. At 2 of 22 points of D4 the block solver missed its own aim or limit in some block. These are settings of the calibration; the points are admissible on their measured values.
+
+| Case | saturation power [W] | reference EIRP out of reach by [dB] | D3 − D2 middle | D4 − D3 shaped, middle | D4 − D2c shaped, middle |
 |---|---|---|---|---|---|
-| 8 × 8, nadir cell, Rapp s = 2, K = 4 (main case) | fixed amplifiers, DC load ≤ 0.6 | −0.66 | −1.21 | −2.30 | +0.05 |
-| 8 × 8, nadir cell, Rapp s = 2, K = 4 (main case) | fixed amplifiers, DC load ≤ 0.45 | −0.89 | −1.78 | −4.04 | +0.13 |
-| 8 × 8, nadir cell, Rapp s = 2, K = 4 (main case) | per unit DC power (resized amplifiers) | +0.79 | +0.77 | +1.50 | – |
-| 8 × 8, nadir cell, fixed terminals, Rapp s = 2, K = 4 | fixed amplifiers, DC load ≤ 0.6 | −0.65 | −1.01 | −2.73 | +0.02 |
-| 8 × 8, nadir cell, fixed terminals, Rapp s = 2, K = 4 | fixed amplifiers, DC load ≤ 0.45 | −0.88 | −1.35 | −3.25 | +0.02 |
-| 8 × 8, nadir cell, fixed terminals, Rapp s = 2, K = 4 | per unit DC power (resized amplifiers) | +0.79 | +0.62 | +1.25 | – |
+| 8 × 8, nadir cell, Rapp s = 2, K = 4, reference back-off 3 dB | 1.96 | 0.13 | 0.00 | +0.93 | +1.13 |
+| 8 × 8, nadir cell, Rapp s = 2, K = 4 (main case) | 3.10 | 0.00 | +0.01 | +0.94 | +1.17 |
+| 8 × 8, nadir cell, Rapp s = 2, K = 4, reference back-off 7 dB | 4.91 | 0.00 | +0.05 | +0.96 | +1.19 |
 
-: Illumination differences in dB at equal minimum rate and equal DC power (class-B law).
-
-*Fixed amplifiers.* If the amplifiers are given and the mean DC power is capped at a fraction of their saturated consumption (here 0.6), the constant-envelope design must back its envelope off and loses its advantage: D4 is −0.66, −1.21 and −2.30 dB relative to D3 in the main case. Under the class-B law a Gaussian signal of the same DC power has a larger mean output power than a constant envelope has, because DC power follows the mean envelope and radiated power the mean square.
-
-*Resized amplifiers.* If the saturation power may be chosen so that both designs draw the same DC power, the comparison is, to first order, the illumination per unit DC power. On that measure D4 is ahead by 0.79, 0.77 and 1.50 dB in the main case after pulse shaping. This is exact only where the user links are not limited by receiver noise.
-
-Which definition applies is a payload question (given amplifiers and a power budget, or amplifiers sized for the waveform), and the sign of the answer depends on it.
+: The main case at other saturation powers; differences in dB at the middle of the common range.
 
 ## Variants and checks
 
-The two tables above include the variants. A sharper amplifier (Rapp $s = 3$, soft limiter) raises both permitted output powers and leaves the picture unchanged; with two or seven users, on a 16 × 16 array, in a cell at 45° and with fixed terminals the ordering and the size of the differences at low and middle rates are the same. At the top of the rate range of a linear design the differences become large because that front ends; these values describe where a front stops, not a typical gain.
+The tables above include the variants: a sharper amplifier (Rapp $s = 3$, soft limiter), two or seven users, a 16 × 16 array, a cell at 45° and fixed terminals. After pulse shaping D4 − D3 is +0.21 to +1.84 dB at the lowest common rate and +0.68 to +2.12 dB in the middle over the 8 emission-limited cases. At the end of the rate range of a linear design the differences can become large because that front ends; these values describe where a front stops, not a typical gain.
 
-Every stored operating point passes the consistency checks: the largest dual gap of a bound is 6.3e-04 dB; none of 230 D2 or D3 points lies above D1g and none of 358 amplifier-limited points above D1c; the solver's D3 points are all accepted by the common evaluator. Time sharing between two operating points of the same design would gain at most 0.15 dB over any front. The analytical SINDR of the linear designs agrees with a time-domain simulation to within 0.01 dB at the two operating points examined. With ideal amplifiers the per-element limit costs at most 2.17 dB against a total power budget over 172 geometries (D0 against D1).
+The drive caps make long test signals of one element meet the leakage ratio and the emission mask. A stored design is read on its reported block, which is short, and its reading is not corrected. 107 of the 342 designs without a DC cap in the cases with an emission limit read below one of these two rules, by however little. The table gives the largest shortfall of each case and the output power that removing a shortfall would cost, estimated on the test signal of the same family (constant envelope for D4, Gaussian for the others), whose drive is lowered from the cap until it has gained the shortfall. Every such cost is below 0.5 dB, the smallest difference by which the detection report ranks two designs.
+
+| Case | designs | short of a rule | largest shortfall [dB] | where | largest cost of removing one [dB of output power] |
+|---|---|---|---|---|---|
+| 8 × 8, 45° cell, Rapp s = 2, K = 4 | 30 | 10 | 0.04 | D4, leakage ratio, target −12.13 dB | 0.01 |
+| 8 × 8, nadir cell, Rapp s = 2, K = 4 (main case) | 44 | 17 | 0.08 | D3, leakage ratio, target −5.79 dB | 0.03 |
+| 8 × 8, nadir cell, fixed terminals, Rapp s = 2, K = 4 | 40 | 19 | 0.10 | D3, leakage ratio, target 2.71 dB | 0.04 |
+| 8 × 8, nadir cell, Rapp s = 3, K = 4 | 20 | 7 | 0.03 | D4, leakage ratio, target −2.46 dB | 0.01 |
+| 8 × 8, nadir cell, soft limiter, K = 4 | 20 | 0 | – | – | – |
+| 8 × 8, nadir cell, Rapp s = 2, K = 2 | 17 | 8 | 0.38 | D4, leakage ratio, target −7.80 dB | 0.09 |
+| 8 × 8, nadir cell, Rapp s = 2, K = 7 | 15 | 2 | 0.11 | D4, leakage ratio, target −5.13 dB | 0.03 |
+| 16 × 16, nadir cell, Rapp s = 2, K = 4 | 9 | 0 | – | – | – |
+| 8 × 8, Ku band, nadir cell, Rapp s = 2, K = 4 | 41 | 7 | 0.35 | D4, emission mask, target 4.44 dB | 0.05 |
+| 8 × 8, Ku band, nadir cell, Rapp s = 3, K = 4 | 20 | 3 | 0.30 | D4, emission mask, target 5.96 dB | 0.03 |
+| 8 × 8, nadir cell, Rapp s = 2, K = 4, reference back-off 3 dB | 42 | 15 | 0.09 | D3, leakage ratio, target −11.51 dB | 0.03 |
+| 8 × 8, nadir cell, Rapp s = 2, K = 4, reference back-off 7 dB | 44 | 19 | 0.09 | D3, leakage ratio, target −4.08 dB | 0.04 |
+
+: Readings of the stored designs D2, D2c, D3 and D4 against the leakage ratio and the emission mask. The largest shortfall and the largest cost of a case can belong to different designs.
+
+145 operating points are stored over all cases, those of the other band and of the sensitivity runs included; the checks of this paragraph up to the searches run over all of them. The dual bounds lie between −2.4e−6 and 1.0e−3 dB above the primal values (558 bounds). None of 246 D2 or D3 points without a DC cap lies above D1g and none of 374 points of D2, D3 and D4 above D1c; 141 points under a DC cap were compared with the same bounds, which are loose there because they ignore the cap; none of 156 D2c points lies above D1. The common evaluator rejected all solver points at 12 of 217 D3 targets. The searches are less certain. In the S-band cases with the 24 dB limit and the reference saturation power, 0 targets have no point although other stored results show that one exists, 0 of 67 D2c points miss their target or an emission rule on the reporting block, and 0 have a parameter at an end of its search range. The results file lists them, and those of the other cases. At the stored points of the 21 S-band fronts without a DC cap that have enough points to judge, time sharing between two operating points of the same design would gain at most 0.30 dB. The analytical SINDR of the linear designs agrees with a time-domain simulation to within 0.01 dB at the 2 operating points examined. With ideal amplifiers the per-element limit costs at most 2.42 dB against a total power budget in the 173 of 180 geometries and targets that both D0 and D1 can serve; in 2 further cases D0 meets the target and D1 has no design, so the loss has no finite value there.
 
 # Discussion
 
-*The emission limit, not the precoder, is the binding constraint.* We expected the amplifier model inside the optimisation to pay off, as it does in studies that fix a back-off or drive the amplifiers into saturation. Once the baseline is allowed to choose its back-off and margin and the drive is capped by a leakage requirement, nothing is left to gain, and the bound D1g makes this a statement about the problem and not about our optimiser. The finding depends on the cap: a memoryless Rapp amplifier at a drive of −1.5 dB is nearly linear for a Gaussian signal. A requirement that allowed a harder drive, or an amplifier with memory or phase distortion, would change it, and without any limit we do see a gain, though a small one.
+*What the amplifier model inside the optimisation adds.* We expected the amplifier model inside the optimisation to pay off, as it does in studies that fix a back-off or drive the amplifiers into saturation. Once the baseline is allowed to choose its back-off and margin and the drive is capped by the emission rules, the gain is at most 0.89 dB at low and middle rates and at most 1.54 dB at any common rate of the 8 emission-limited cases in S band, and the bound D1g limits what any other optimiser could add at these rates (the bound does not know the error-vector magnitude rule, which binds at some targets here, so the distance to it contains the cost of the rule). The finding depends on the cap: a memoryless Rapp amplifier at a drive of −0.9 dB compresses a Gaussian signal by 2.4 dB and leaves its distortion 14.1 dB below the useful part at the element output: distortion is present but not dominant. A requirement that allowed a harder drive, or an amplifier with memory or phase distortion, could change it; without any limit D3 gains up to 0.82 dB. In Ku band the amplifier-aware and the distortion-unaware precoder are further apart than in the main case: D3 − D2 is +1.31 dB at the lowest common rate and +1.02 dB in the middle (8 × 8, Ku band, nadir cell, Rapp s = 2, K = 4); +1.06 dB at the lowest common rate and +0.82 dB in the middle (8 × 8, Ku band, nadir cell, Rapp s = 3, K = 4) at symbol rate.
 
-*What a constant envelope buys is permitted output power.* The advantage of D4 at low rates equals the ratio of the two permitted output powers and is not a beamforming effect. It is paid for with a non-convex optimisation per block, knowledge of all symbols of the block, incompatibility with CP-OFDM, a higher DC consumption on the same hardware, and a loss after pulse shaping. A linear precoder with hard clipping and filtering reaches the same front in the main case at a fraction of the cost, and loses to it only where the SINDR target is too high for the clipping noise. The practical question behind Q2 is therefore one of waveform and crest factor (how large an output power a given signal family may use under the emission requirement) more than one of precoder design, and it applies to the block-level optimisation of D4 as much as to the amplifier awareness of D3.
+*Where the difference between D4 and D3 comes from.* After pulse shaping D4 − D3 is +0.53 dB at the lowest common rate and +0.94 dB in the middle; the ratio of the two permitted output powers is 1.84 dB. At the low and middle rates the difference lies up to 1.31 dB below this ratio. The error-vector magnitude rule, which this ratio does not contain, binds at 11 of 11 points of D4 in the main case, and D4 transmits below the amplitude its drive cap allows at 1 point; this can contribute to the deviation. The rule binds at 6 of 11 points of D3 in the main case; this acts in the opposite direction. A constant envelope is paid for with a non-convex optimisation per block, knowledge of all symbols of the block, incompatibility with CP-OFDM and a higher DC consumption on the same hardware. The error-vector magnitude of D4 also counts interference between the users, because D4 has no symbol streams to fit; that of the linear designs does not. A linear precoder with clipping and filtering stays within 2.05 dB of D4 over the common range of the main case at a fraction of the cost; in the other cases computed it falls behind by up to 3.08 dB at some rate.
 
-*Relation to earlier work.* @mollen2016 found the consumed power of constant-envelope and linear precoding about equal in terrestrial massive MIMO with a much stricter emission limit. Our two equal-DC comparisons bracket that conclusion: a loss with fixed amplifiers and a gain of 0.8 to 0.8 dB at low and middle rates per unit DC power. We did not reproduce their setting, so this is agreement in kind only.
+*Relation to earlier work.* @mollen2016 found the consumed power of constant-envelope and linear precoding about equal in terrestrial massive MIMO with a much stricter emission limit. Our comparison with fixed amplifiers under a DC cap gives −1.77 and −2.26 dB for the constant envelope at the lowest and the middle rate; for resized amplifiers our two estimates give −0.65 dB at the lowest and −0.47 and −0.19 dB at the middle rate. We did not reproduce their setting, and neither comparison uses their definition of consumed power, so this neither confirms nor contradicts their finding.
 
-*What would make the question interesting again.* The permitted output powers are measurable quantities. A single amplifier, a signal generator and a spectrum measurement suffice to check the ratio for Gaussian, clipped and constant-envelope signals under a leakage requirement; two software-defined radios and one amplifier are enough. A sensing metric with a receiver model, a waveform-level constant-envelope design and amplifiers with memory are the modelling steps that could change the conclusions.
+*What would make the question interesting again.* The permitted output powers are measurable quantities. A single amplifier, a signal generator and a spectrum measurement suffice to check the ratio for Gaussian, clipped and constant-envelope signals under the emission rules. For the Rapp amplifier with $s = 2$ a power meter should show 1.84 dB between the Gaussian signal and the signal of constant envelope at the symbol instants, not the 2.23 dB of the symbol-rate design values. A sensing metric with a receiver model, a waveform-level constant-envelope design and amplifiers with memory are the modelling steps that could change the conclusions.
 
 # Limitations
 
 The findings hold inside the following model, and each item could change them.
 
-- *Design level.* D2, D3 and D4 are designed at one sample per symbol. The emission limit enters as a
-  per-element drive cap derived from a single-element signal; on the array signal it is measured, not
-  constrained. Only D2c is searched at waveform level. A constant-envelope design made at waveform level
-  could do better than D4 as evaluated here.
-- *Emission limit.* The 24 dB requirement is specified for channel bandwidths of 3 to 20 MHz; the scenario
-  uses 30 MHz. Our leakage measurement approximates the 3GPP definition, and the out-of-band emission mask
-  of the same specification is not modelled. Section 5.4 sweeps the limit.
+- *Design level.* D2, D3 and D4 are designed at one sample per symbol. Leakage ratio and mask enter as a
+  per-element drive cap derived from a single-element signal; on the array signal they are measured, not
+  constrained, and a reading can fall short of a rule (Section 5 gives by how much). SINDR target and error-vector magnitude are enforced as measured on the pulse-shaped signal,
+  through settings of the symbol-rate design that are adjusted per point with a limited number of designs; two
+  designs at one target are therefore equal in SINDR to within the 0.1 dB window of that calibration
+  at best, and a design can exceed its target by much more where the SINDR aim no longer sets it, as D2 does at
+  low targets under the error-vector magnitude rule. Where D4 has to lower its
+  amplitude, it is resolved to 0.22 to 0.27 dB of output power. Only D2c is searched at waveform level. A
+  constant-envelope design made at waveform level could do better than D4 as evaluated here.
+- *Emission rules.* The limits are those of TS 38.108 for the LEO class: a leakage ratio of 24 dB, specified for
+  channels of 3 to 20 MHz (the scenario uses 20 MHz), the out-of-band emission mask, and an error-vector
+  magnitude of 17.5 %. For the error-vector magnitude the specification gives 17.5 % for QPSK, 12.5 % for
+  16QAM and 8 % for 64QAM. Our measurements approximate the 3GPP definitions. For this
+  quantity the standard measures a CP-OFDM signal of a given modulation after its own equaliser;
+  here the streams are Gaussian, there is a single carrier and the reference is a least-squares fit, so the
+  number is a model of the rule and not a conformance value. For the constant-envelope design it includes
+  interference between the users. Section 5.4 sweeps the leakage ratio.
 - *Amplifier.* Memoryless and identical Rapp amplifiers without phase distortion; the smoothness values are
   not taken from a satellite amplifier. No predistortion model beyond the soft limiter. The class-B law for
   DC power is a textbook model without quiescent current or thermal limits.
@@ -354,12 +501,13 @@ The findings hold inside the following model, and each item could change them.
   shaping, whereas the 3GPP downlink uses CP-OFDM, with which a constant envelope is not compatible. The
   constant-envelope design needs all symbols of a block in advance and one non-convex optimisation per block.
 - *Optimisation.* D3 and D4 are stationary points of non-convex problems. For D3 the bound D1g limits what a
-  better optimiser could gain; for D4 only D1c does. D2c is a grid search over three parameters.
+  better optimiser could gain; for D4 only D1c does. D2c is a search over design margin, clip
+  level and drive, without a guarantee that it finds the best point.
 - *Scenario.* Perfect channel knowledge, line of sight, one satellite, four users (two and seven in one
   variant each), one sensing direction. The mapping from 3GPP beam parameters to an array and the saturation
   power per element are assumptions.
 - *Literature.* The related-work statements rest on two search interfaces; most works were read partly or at
-  abstract level by automated readers, and the nearest works have not yet been read in full by the authors.
+  abstract level, and the nearest works have not yet been read in full.
 
 # Related work
 
@@ -379,13 +527,14 @@ these, as far as they were read, combines a saturating model, a per-element driv
 emission requirement, and a certified bound on what amplifier awareness can gain.
 
 *Constant envelope.* Constant-envelope multi-user precoding was introduced by @mohammed2013. The study closest
-to our second question is @mollen2016: with a Rapp amplifier, a class-B consumption law and an emission limit
-of $-45$ dB they find the consumed power of constant-envelope and linear precoding about equal in terrestrial
-massive MIMO. Our limit (24 dB), geometry (line of sight, few users) and sensing objective differ; our
-finding at equal DC power is consistent with theirs in kind. Symbol-level and constant-envelope precoding
-have been proposed for satellite forward links [@spano2018; @tsinos2020] and constant-modulus waveforms for
-ISAC [@liu2021cm; @wu2025]; in the parts read, the comparison with linear precoding uses ideal amplifiers on
-the linear side.
+to our second question is @mollen2016: with a Rapp amplifier, a class-B consumption law and an emission limit of
+$-45$ dB they find the consumed power of constant-envelope and linear precoding about equal in terrestrial
+massive MIMO. Our limits (a leakage ratio of 24 dB, an emission mask and an error-vector magnitude), geometry
+(line of sight, few users) and sensing objective differ; we did not reproduce their setting, so our comparison
+at equal DC power neither confirms nor contradicts theirs. Symbol-level and constant-envelope precoding have
+been proposed for satellite forward links [@spano2018; @tsinos2020] and constant-modulus waveforms for ISAC
+[@liu2021cm; @wu2025]; in the parts read, the comparison with linear precoding uses ideal amplifiers on the
+linear side.
 
 *Distortion as illumination.* @dong2026wcl point out for a single antenna that amplifier distortion known to
 the sensing receiver is signal, not noise. Our illumination metric counts the whole output for that reason
@@ -393,6 +542,6 @@ and reports the linear part separately.
 
 # Conclusion
 
-For a LEO direct-radiating array with a saturating amplifier per element and a 24 dB leakage requirement, a distortion-unaware linear ISAC precoder with a well-chosen back-off is within 0.00–0.48 dB of a certified bound for its signal family in the main case, and an amplifier-aware precoder does not improve on it. Constant-envelope transmission illuminates the sensing direction about 2.0 dB more after pulse shaping because the emission requirement permits it a larger output power; hard clipping and filtering gives a linear design the same advantage at low and middle rates, and at equal DC power the sign depends on whether the amplifiers are fixed. The result is weaker than the one we set out to find and better founded: under an emission-limited drive, effort is better spent on the waveform and the amplifier operating point than on amplifier-aware precoder optimisation. The study is numerical, uses one memoryless amplifier model and an illumination metric, and has not been checked by an independent reviewer or against hardware.
+For a LEO direct-radiating array with a saturating amplifier per element and an adjacent-channel leakage ratio of at least 24 dB, the out-of-band emission mask and an error-vector magnitude of at most 17.5 % at every user, a distortion-unaware linear ISAC precoder with a well-chosen back-off is within 2.14 dB of a certified bound for its signal family at all rates that both reach in the main case (the bound does not know the error-vector magnitude rule, which binds at some targets here, so the distance to it contains the cost of the rule), and an amplifier-aware precoder is within 0.42 dB of it over the rates they have in common. The bound does not exclude that a better design extends the rate range. Constant-envelope transmission illuminates the sensing direction 0.9 dB more than the amplifier-aware precoder at the middle rate after pulse shaping; the ratio of the permitted output powers is 1.8 dB. At the low and middle rates the difference lies up to 1.31 dB below this ratio. The error-vector magnitude rule, which this ratio does not contain, binds at 11 of 11 points of D4 in the main case, and D4 transmits below the amplitude its drive cap allows at 1 point; this can contribute to the deviation. The rule binds at 6 of 11 points of D3 in the main case; this acts in the opposite direction. In Ku band the amplifier-aware and the distortion-unaware precoder are further apart than in the main case: D3 − D2 is +1.31 dB at the lowest common rate and +1.02 dB in the middle (8 × 8, Ku band, nadir cell, Rapp s = 2, K = 4); +1.06 dB at the lowest common rate and +0.82 dB in the middle (8 × 8, Ku band, nadir cell, Rapp s = 3, K = 4) at symbol rate. In the main case clipping and filtering brings a linear design to within 2.05 dB of the constant envelope over the common rate range; in the 3 other cases computed the constant envelope is +0.97 to +1.44 dB relative to it at the middle rate. The study is numerical, uses one memoryless amplifier model and an illumination metric, and has not been checked against hardware.
 
 # References {-}

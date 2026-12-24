@@ -97,6 +97,8 @@ def calibrated(fr, rule=RULE, block=True):
             cal = {"sindr_target_db": p["gamma_db"], "sindr_aim_db": p["gamma_db"] + 0.3}
             cal |= {"sindr_measured_db": p["gamma_db"] + over, "designs": 2 + i % 3, "trials": []}
             rec["calibration"] = cal | {"seconds": 1.0, "in_window": not (base == "D4" and i == 2)}
+            # the reported block next to the measurement, whatever the stored record holds
+            rec["shaped"]["min_sindr_db"] = cal["sindr_measured_db"] - 0.02
             rec["shaped"]["evm_max"] = 1.03 * rule if i == 0 else 0.5 * rule
             if block:
                 rec["evm"] = {"rule": rule, "binding": i == 0 and base != "D4"}
@@ -592,6 +594,9 @@ def test_the_ku_section_gives_sign_and_gain_of_its_own_case(ruled):
 def test_the_recommendation_needs_every_emission_limited_case(stored, case):
     r, lim = copy.deepcopy(stored)
     case = paper.SENSITIVITY[0] if case == "obo" else case
+    for other in paper.KU + paper.SENSITIVITY:  # of these groups only ``case``, whatever is stored
+        if other != case:
+            r.gaps.pop(other, None)
     if case not in r.gaps:
         r.gaps[case] = copy.deepcopy(r.gaps[paper.MAIN])
     words = "effort is better spent on the waveform"
@@ -644,7 +649,10 @@ def test_stored_clipping_points_without_a_common_range_are_not_called_absent(sto
 def test_a_share_of_the_advantage_needs_an_advantage(stored):
     r, _ = copy.deepcopy(stored)
     words = "of the advantage of D4"
-    assert words in "\n".join(paper._clipping_text(r))
+    for c in r.cases(paper.LIMITED, "D4 - D2c, shaped"):  # whatever the stored results show
+        r.gaps[c]["D4 - D3, shaped"]["middle"] = 1.0
+        r.gaps[c]["D2c - D3, shaped"]["middle"] = 0.25
+    assert "D2c thus has 25 to 25 % " + words in "\n".join(paper._clipping_text(r))
     for d4, d2c in ((-1.0, -0.5), (0.0, 0.5), (1.0, -0.5)):
         other = copy.deepcopy(r)
         other.gaps[paper.MAIN]["D4 - D3, shaped"]["middle"] = d4

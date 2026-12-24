@@ -1,44 +1,47 @@
 # C3: devam notu
 
 Çalışma yarıda kesilirse buradan sürdürülür. Kararların tam metni `docs/thesis-audit/DECISION_LOG.md`
-içinde (DEC-36 … DEC-41).
+içinde (DEC-36 … DEC-43).
 
-## Durum (24 Aralık 2026, 02:05 UTC)
+## Durum (24 Aralık 2026, 09:00 UTC)
 
-- **Kod:** Beşinci turun bütün commit'leri dalda. Bağımsız sayısal kontrol D4 aramasında iki kusur
-  buldu; ikisi de ilk koşunun kayıtlarından doğrulandı ve DEC-41 olarak kayda geçti:
-  1. D4, denenen genliklerden en büyüğünün tasarımını saklıyordu; en çok aydınlatanı değil.
-     Düzeltildi (çekirdek kod, testiyle). İkinci bir bağımsız kontrol henüz yapılmadı.
-  2. Cepheler düşük hedeflerde gereğinden aşağıda kalıyor: daha yüksek hedef için yapılmış bir
-     tasarım düşük hedefi de karşılar ve daha çok aydınlatabilir. **Henüz uygulanmadı**; sonuçlar
-     okunurken, saklanan kayıtlardan yapılacak (aşağıda 2. adım).
-- **Deneyler:** 23 Aralık'ta başlayan ilk koşu durduruldu ve kayıtları silindi (eski genlik
-  kuralıyla üretilmişti). Koşu 24 Aralık 01:59 UTC'de düzeltilmiş kodla baştan başladı, 02:10'da
-  makine uyutulunca durdu ve 02:42'de kaldığı yerden sürdürüldü:
-  `scripts/c3_rerun.sh`, çıktı `results/c3/data_rerun/`, ilerleme `rerun.log`. Tahmini süre
-  yaklaşık 17 CPU saati (3 işçiyle 6–7,5 saat). Biten her nokta on dakikada bir depoya gönderilir.
-- **Eski sonuçlar:** `results/c3/data/`, `results/c3/*.md`, makale taslağı ve slaytlar eski senaryoya
-  aittir ve geçicidir.
+- **Deneyler bitti.** Yeniden koşu (tohum 20261222, DEC-41 madde 1 sonrası kod) 24 Aralık
+  08:48 UTC'de "all stages done" ile tamamlandı: 14 cephe, sınır taraması, örüntü, dayanıklılık,
+  eleman başına güç ve kırpma tabanı. Sonuçlar `results/c3/data/` içinde; günlük
+  `results/c3/data/rerun.log`. Tutarlılık denetimlerinin hepsinde ihlal sayısı 0.
+- **Raporlar yeni verilerle üretildi:** `results/c3/RESULTS.md`, `results/c3/detection/DETECTION.md`,
+  `results/c3/RESULTS_NOTES.md`, `docs/c3/paper/paper.md`, şekiller ve slayt şekilleri.
+- **Kod:** DEC-41 (D4 en çok aydınlatan tasarımı saklar; cepheler hedefle yükselmez), DEC-42
+  (cephelerin okunması) ve DEC-43 (tespit raporu eşit kullanıcı SINDR'ında) dalda. DEC-41 ve DEC-42
+  için ikinci bir bağımsız kontrol **henüz yapılmadı**.
+- **Hâlâ eski senaryoyu anlatanlar:** aşağıda 7. adımdaki belgeler, slayt destesi ve
+  `results/c3/data/bench_dryrun.json` ile `results/c3/bench_dryrun.md` (ölçüm provası eski verilerle).
 
-## Koşuyu sürdürmek
+## Deneyleri yeniden koşmak gerekirse
 
-Bulut oturumunun makinesi oturum boşta kalınca uyutuluyor ve arka plandaki süreçler ölüyor (24 Aralık
-02:10 UTC'de böyle oldu; dosyalar kalıyor). Bu yüzden koşu `nohup` ile değil, oturumun izlediği bir
-arka plan işi olarak başlatılır; böyle bir iş en çok 2 saat sürer, bitince yeniden başlatılır:
+Bulut oturumunun makinesi oturum boşta kalınca uyutulur ve arka plandaki süreçler ölür (dosyalar
+kalır). Bu yüzden koşu `nohup` ile değil, oturumun izlediği bir arka plan işi olarak başlatılır;
+böyle bir iş en çok 2 saat sürer, bitince yeniden başlatılır (bu koşu dört dilimde bitti):
 
 ```bash
 scripts/c3_rerun.sh
 ```
 
-Betik biten noktaları atlar; yarıda kalan noktalar (en çok üç) baştan hesaplanır. Günlüğün son satırı
-"all stages done" ise koşu bitmiştir. `src/satisac` altında (`post/` dışında) bir değişiklik olursa
-önbellek geçersizleşir ve noktalar baştan hesaplanır; yalnız D4 değiştiyse
-`scripts/c3_experiments.py redo --designs D4 --trust-others` kullanılır.
+Betik ayrı bir klasöre (`results/c3/data_rerun/`) yazar, biten her noktayı on dakikada bir depoya
+gönderir ve biten noktaları atlar; toplam yaklaşık 17 CPU saati. Günlüğün son satırı
+"all stages done" ise koşu bitmiştir; bir aşamanın "exit 0" ile bitmesi tek başına kanıt değildir.
+Biten koşunun dosyaları sonra `results/c3/data` yerine konur (`points/` orada depoda tutulmaz; bu
+koşunun nokta önbelleği yalnız bu makinede, `results/c3/data/points/` altında duruyor).
+`src/satisac` altında (`post/` dışında) bir değişiklik olursa önbellek geçersizleşir; yalnız D4
+değiştiyse `scripts/c3_experiments.py redo --designs D4 --trust-others` kullanılır.
 
 ## Kalan adımlar, sırasıyla
 
-1. Koşu bitince kayıtları denetle: D4 cephesi hedefle birlikte yükseliyor mu, hangi noktalarda
-   `amplitude_factor` 1'den küçük, hangi noktalar yakınsamadı.
+1. **Yapıldı (24 Aralık):** kayıtlar denetlendi. Okuma kuralıyla hiçbir D4 cephesi hedefle birlikte
+   yükselmiyor. D4, 14 cephenin 9'unda en az bir hedefte daha yüksek hedefe yapılmış tasarımı alıyor
+   (en çok 0,99 dB). D4'ün yakınsamamış altı noktası var (beşi cephenin en yüksek hedefinde, biri
+   K = 7 durumunun en düşük hedefinde); raporda işaretli. **Kalan:** Ku bandında D4'ün maskeye hep
+   aynı yönde kısa kalan okumaları (DEC-42, açık madde 2) incelenmedi.
 2. **Yapıldı (24 Aralık, DEC-42):** DEC-41 madde 2 okuma katmanında uygulandı. D2, D3 ve D4 cepheleri
    her hedefte, o hedef ve daha yüksek hedefler için saklanmış uygun tasarımlar içinde en çok
    aydınlatanı alıyor; farklar, şekiller, makale ve notlar bunu kullanıyor, durum tabloları her
@@ -46,8 +49,8 @@ Betik biten noktaları atlar; yarıda kalan noktalar (en çok üç) baştan hesa
    hedef değişti (en çok 0,99 dB). Tespit raporu eşit kullanıcı SINDR'ında karşılaştırmayı
    sürdürüyor (DEC-43, adayın kararı); cephenin başka bir tasarım aldığı hedeflerde bunu bir not
    söylüyor. Kalan: bu değişikliğin bağımsız kontrolü (5. adımla birlikte).
-3. `data_rerun` içeriğini `results/c3/data` yerine koy (`points/` ve günlük hariç), sonra sırayla
-   `c3_report.py`, `c3_detection.py`, `c3_notes.py`, `c3_paper.py`, `c3_slide_figures.py`.
+3. **Yapıldı (24 Aralık):** sonuçlar `results/c3/data` yerine kondu; rapor, tespit raporu, notlar,
+   makale ve slayt şekilleri yeniden üretildi.
 4. Beşinci turun kalan metin bulguları (sonuç değiştirmez): RESULTS'taki %3 penceresi cümlesi;
    sınır taramasındaki kısa okumanın dört belgede de sayılması; "yayın sınırlı durumlar" ifadesinin
    S bandı 24 dB durumlarıyla sınırlanması; README'deki koşu süreleri ve test dosyaları;

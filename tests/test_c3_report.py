@@ -1089,7 +1089,11 @@ def test_sign_statement_of_the_dc_comparison_follows_the_data(stored):
 
 def test_agreement_of_d3_and_d2_is_stated_only_if_the_data_show_it(stored):
     r, lim = copy.deepcopy(stored)
-    assert "coincide at low and middle rates" in texts(r, lim)[0]
+    for c in r.cases(paper.LIMITED, "D3 - D2"):  # whatever the stored results show
+        r.gaps[c]["D3 - D2"] |= {"low": 0.01, "middle": 0.02}
+    english, turkish = texts(r, lim)
+    assert "coincide at low and middle rates" in english
+    assert "baseline D2 also at low and middle rates" not in english
     r.gaps[paper.MAIN]["D3 - D2"] |= {"middle": 0.4, "max": 0.5}
     english, turkish = texts(r, lim)
     assert "coincide" not in english and "at most 0.40 dB at the low and middle rates" in english
@@ -1208,7 +1212,10 @@ def test_pooled_statements_leave_out_the_ku_band_and_the_sensitivity_cases(store
     without = {k: v for k, v in before.gaps.items() if k not in paper.KU + paper.SENSITIVITY}
     assert {k: v for k, v in after.gaps.items() if k in without} == without
     ku = paper.linear_gain_text(after)  # the one statement about the Ku band; it names its case
-    assert "+10.00 dB" in ku and "Ku band" in ku
+    # D3 of the copy is 10 dB above that of the main case, whatever D3 - D2 is there
+    main, copied = before.gaps[paper.MAIN]["D3 - D2"], after.gaps["k8_vsat_p2_k4"]["D3 - D2"]
+    assert copied["low"] == pytest.approx(main["low"] + 10.0, abs=1e-6)
+    assert f"{copied['low']:+.2f} dB at the lowest common rate" in ku and "Ku band" in ku
     # The closing statement of the conclusion counts the Ku-band and sensitivity cases and is made
     # only if all of them show it; D3 - D2 of 10 dB in the two added cases withdraws it.
     closing = re.compile(
