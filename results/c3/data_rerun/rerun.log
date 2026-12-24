@@ -197,3 +197,6 @@ done in 0 s; files in results/c3/data_rerun
 2026-12-24T06:42:59Z start robustness (code e0b5f52)
 done in 0 s; files in results/c3/data_rerun
 2026-12-24T06:43:00Z end robustness, exit 0
+2026-12-24T06:43:02Z start front s8_nadir_p2_k4_obo3 (code c65a24d)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T06:43:03Z end front s8_nadir_p2_k4_obo3, exit 0
