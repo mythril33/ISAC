@@ -13,7 +13,8 @@ içinde (DEC-36 … DEC-41).
      tasarım düşük hedefi de karşılar ve daha çok aydınlatabilir. **Henüz uygulanmadı**; sonuçlar
      okunurken, saklanan kayıtlardan yapılacak (aşağıda 2. adım).
 - **Deneyler:** 23 Aralık'ta başlayan ilk koşu durduruldu ve kayıtları silindi (eski genlik
-  kuralıyla üretilmişti). Koşu 24 Aralık 01:59 UTC'de düzeltilmiş kodla baştan başladı:
+  kuralıyla üretilmişti). Koşu 24 Aralık 01:59 UTC'de düzeltilmiş kodla baştan başladı, 02:10'da
+  makine uyutulunca durdu ve 02:42'de kaldığı yerden sürdürüldü:
   `scripts/c3_rerun.sh`, çıktı `results/c3/data_rerun/`, ilerleme `rerun.log`. Tahmini süre
   yaklaşık 17 CPU saati (3 işçiyle 6–7,5 saat). Biten her nokta on dakikada bir depoya gönderilir.
 - **Eski sonuçlar:** `results/c3/data/`, `results/c3/*.md`, makale taslağı ve slaytlar eski senaryoya
@@ -21,15 +22,18 @@ içinde (DEC-36 … DEC-41).
 
 ## Koşuyu sürdürmek
 
-Depo kökünden, ortam kurulduktan sonra (`uv sync`):
+Bulut oturumunun makinesi oturum boşta kalınca uyutuluyor ve arka plandaki süreçler ölüyor (24 Aralık
+02:10 UTC'de böyle oldu; dosyalar kalıyor). Bu yüzden koşu `nohup` ile değil, oturumun izlediği bir
+arka plan işi olarak başlatılır; böyle bir iş en çok 2 saat sürer, bitince yeniden başlatılır:
 
 ```bash
-nohup setsid scripts/c3_rerun.sh > /dev/null 2>&1 &
+scripts/c3_rerun.sh
 ```
 
-Betik biten noktaları atlar. `src/satisac` altında (`post/` dışında) bir değişiklik olursa önbellek
-geçersizleşir ve noktalar baştan hesaplanır; yalnız D4 değiştiyse `scripts/c3_experiments.py redo
---designs D4 --trust-others` kullanılır.
+Betik biten noktaları atlar; yarıda kalan noktalar (en çok üç) baştan hesaplanır. Günlüğün son satırı
+"all stages done" ise koşu bitmiştir. `src/satisac` altında (`post/` dışında) bir değişiklik olursa
+önbellek geçersizleşir ve noktalar baştan hesaplanır; yalnız D4 değiştiyse
+`scripts/c3_experiments.py redo --designs D4 --trust-others` kullanılır.
 
 ## Kalan adımlar, sırasıyla
 
