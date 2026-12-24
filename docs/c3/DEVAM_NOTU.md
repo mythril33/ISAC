@@ -31,8 +31,8 @@ içinde (bu nottakiler: DEC-36 … DEC-48). Adayın bakacağı sorular ve kontro
 - **16QAM duyarlılığı koşuldu ve raporlandı.** İki ana cephe, %12,5 sınırıyla: `results/c3/data_evm16qam/` (D2c yok);
   `RESULTS.md`, "Sensitivity to the modulation-quality limit (16QAM, 12.5 %)" ve `results/c3/fig_evm16qam.png`.
 - **Ölçümün kuru provası yenilendi** (`results/c3/bench_dryrun.md`, 102 denetimin 102'si geçti).
-- **Şu anda yenilenenler:** slayt destesi, `paper/paper.html` ve `paper/paper.pdf` (son derleme 22 Aralık, eski
-  senaryoyla).
+- **Slayt destesi ve `paper/paper.pdf` yenilendi** (24 Aralık, bugünkü sonuçlarla). Deste betikle üretilmez; bir sayı
+  değişirse elle güncellenir. `paper/paper.html` derlemede oluşur, depoda tutulmaz.
   `OZGUNLUK.md` 22 Aralık'ın değerlendirmesidir; başındaki not hangi sayıların eskidiğini söyler.
 
 ### Saklanan kayıtlardan sayımlar
@@ -50,11 +50,11 @@ içinde (bu nottakiler: DEC-36 … DEC-48). Adayın bakacağı sorular ve kontro
 1. **Yeniden üretilen metinlerin son tutarlılık okuması** (DEC-47, "Open after this entry"). Makale ve notlar düzeltilmiş
    betiklerden üretildi; sayı ve kapsamlar bir kez daha verilerle karşılaştırılacak. Düzeltme dosyada değil betikte
    yapılır: `scripts/c3_paper.py`, `scripts/c3_notes.py`.
-2. **`paper.html` ve `paper.pdf`:** `paper.md` yeniden üretildikten sonra derlenir (aşağıdaki sıra).
-3. **Slaytlar:** destenin metni ve sayıları yenileniyor; şekiller `results/c3/slides/` altında.
-4. **Takvim ve yayın adayları (K8):** tahmin ve adaylar `TAKVIM_VE_YAYIN.md` içinde; kararlar adayın ve danışmanın
+2. **Okumadan sonra:** `paper.md` değişirse `paper.pdf` yeniden derlenir (aşağıdaki sıra); bir sayı değişirse slayt da
+   düzeltilir.
+3. **Takvim ve yayın adayları (K8):** tahmin ve adaylar `TAKVIM_VE_YAYIN.md` içinde; kararlar adayın ve danışmanın
    (`QUESTIONS.md`, A6, A7 ve A10). Simge alfabesi kararı (A12) bunlardan önce gelir.
-5. **Sonuç değiştirmeyen iki küçük madde:**
+4. **Sonuç değiştirmeyen iki küçük madde:**
    - Sınır taramasındaki kısa okumalar tespit raporunda ve `RESULTS.md`'de var (sızıntı sınırı ya da maske
      altındaki 54 tasarımın 15'i ikisinden birinde kısa okunuyor); makale ve notlar yalnızca cepheleri sayıyor.
    - D3 − D2 farkının ortak simgelerle blok saçılması ikinci bir okumada ölçüldü (S bandında 0,04 dB, Ku bandında

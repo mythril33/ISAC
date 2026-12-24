@@ -65,7 +65,7 @@ Diğer belgeler: `RESEARCH_HISTORY`, `CURRENT_ARCHITECTURE`, `LITERATURE_REVIEW`
 
 ## Sıradaki adımlar
 
-C3 için: yeniden üretilen metinlerin son tutarlılık okuması, slaytların, `paper.html` ve `paper.pdf`'in yenilenmesi; ardından adayın ve danışmanın kararları (simge alfabesi, takvim, yayın adayı, C1'in durumu, laboratuvar donanımı) ve `docs/c3/QUESTIONS.md` içindeki kontrol listesi. Sıralı liste [`docs/c3/DEVAM_NOTU.md`](docs/c3/DEVAM_NOTU.md) dosyasında. C1 için:
+C3 için: yeniden üretilen metinlerin son tutarlılık okuması; ardından adayın ve danışmanın kararları (simge alfabesi, takvim, yayın adayı, C1'in durumu, laboratuvar donanımı) ve `docs/c3/QUESTIONS.md` içindeki kontrol listesi. Sıralı liste [`docs/c3/DEVAM_NOTU.md`](docs/c3/DEVAM_NOTU.md) dosyasında. C1 için:
 
 1. Danışman görüşmesi (#2) yapıldı (19 Aralık 2026) ve bildirilen geri bildirim DEC-24'e işlendi. `docs/danisman/` altındaki kayıt formu doldurulmadı.
 2. Literatür ön okuması ve K2 hazırlığı (#7–#10).

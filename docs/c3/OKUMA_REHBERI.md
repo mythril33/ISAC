@@ -14,8 +14,7 @@ belgelerine, ölçüm planına ve makalenin elle yazılan bölümlerine (DEC-46)
 - Kullanıcı simgeleri: bütün sonuçlar Gauss dağılımlı simgelerledir. QPSK ile yapılan kontrol, tespitte D3 ile D4'ün
   sırasının buna bağlı olduğunu gösterdi (DEC-48; Bölüm 4'ün sonu). Hangisiyle devam edileceği sizin ve danışmanın
   kararı: `QUESTIONS.md`, A12.
-- Slaytlar, `paper/paper.html` ve `paper/paper.pdf` şu anda yenileniyor; son sürümleri eski senaryoyu anlatıyor
-  (30 MHz, yalnızca sızıntı oranı).
+- Slaytlar ve `paper/paper.pdf` 24 Aralık'ta bugünkü sonuçlarla yenilendi.
 - Takvim ve yalnızca benzetimle bir yayın hakkındaki kararlar sizin ve danışmanın: `TAKVIM_VE_YAYIN.md`. Bütün açık
   sorular ve neye bakılacağı: `QUESTIONS.md` Bölüm 2.
 
@@ -144,10 +143,10 @@ içindeki şekilleri okuyun; tespit için `DETECTION.md` dosyasına geçin.
 | 6 | `LITERATURE.md`, Bölüm 3 ve 5 | En yakın çalışmalar ve okuma listesi | 30 dk |
 | 7 | `PARAMETERS.md` | Her sayının kaynağı ve durumu | 30 dk |
 | 8 | `VALIDATION.md` | Neyin hangi testle doğrulandığı, neyin doğrulanmadığı | 20 dk |
-| 9 | `paper/paper.md` | Makale taslağı (`paper.pdf` 22 Aralık derlemesi, eski sonuçlarla) | 1 saat |
+| 9 | `paper/paper.md` | Makale taslağı (derlemesi `paper.pdf`, 24 Aralık) | 1 saat |
 
-Slaytlar ve makalenin derlemeleri yenileniyor; slaytların yeni sonuçlarla çizilmiş şekilleri `results/c3/slides/` altında.
-Kararların kendisi `docs/thesis-audit/DECISION_LOG.md` dosyasında (C3 için DEC-25 … DEC-48); kalan işler
+Slaytların şekilleri `results/c3/slides/` altında; destenin bağlantısı `docs/c3/README.md` içinde.
+Kararların kendisi `docs/thesis-audit/DECISION_LOG.md` dosyasında (C3 için DEC-25 … DEC-49); kalan işler
 `DEVAM_NOTU.md` dosyasında.
 
 `REVIEW_RESPONSE.md` ve `review/` klasörü, çalışma tanımının 22 Aralık'taki üç incelemesini ve bulgulara verilen

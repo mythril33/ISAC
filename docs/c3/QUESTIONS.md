@@ -193,7 +193,7 @@ A2–A12 sizden yanıt, karar ya da okuma bekliyor; A1 bilgi içindir. Önce kar
 | D4 aramasının sınırları | Daha düşük genlikler yalnızca izinli genlikte uygun tasarım bulunamayınca deneniyor; izinli genlikteki kayıt en parlak tasarım olmayabilir (Ku 4,44 dB hedefinde görüldü). Ku −4,56 dB hedefinde saklanan genlik denenenlerin en küçüğü ve aydınlatma hâlâ artıyordu; denenen bir sonraki büyük genlik 0,47 dB yukarıda (çıkış genliklerinin farkı; aydınlatma farkı değil) | D4 hakkındaki sonuçlar "en az bu kadar" diye mi okunuyor? |
 | Cephe sonunda D4 | En yüksek hedeflere yakın bir D4 tasarımı doğrudan bir tasarımın 0,1–0,15 dB altında kalabilir (tek nokta denendi); 0,5 dB'nin altında | — |
 | D2'nin düşük hedeflerdeki hızı | Cephelerin sorulan en düşük hızdan başlaması (DEC-44), D2'nin düşük hedef tasarımlarının daha düşük hızlar için de sayılmasına dayanıyor | `RESULTS.md`, "Tables of every case" → `s8_nadir_p2_k4`: ana durumda D2'nin en düşük dört hedefi aynı hızı (yaklaşık 0,89 bit/s/Hz) veriyor. Bu tasarımın daha düşük hızlar için de sayılması size doğru geliyor mu? |
-| Slaytlar ve makalenin derlemesi | Slayt destesi, `paper.html` ve `paper.pdf` şu anda yenileniyor | Makale ya da notlarda sayısı yazılı ama hangi durum için olduğu yazılı olmayan bir cümle görürseniz iletin |
+| Slaytlar ve makalenin derlemesi | Slayt destesi ve `paper.pdf` 24 Aralık'ta bugünkü sonuçlarla yenilendi | Makale ya da notlarda sayısı yazılı ama hangi durum için olduğu yazılı olmayan bir cümle görürseniz iletin |
 
 ### A2. Yeni sonuçlar K1 kararını değiştiriyor mu? (danışmanla)
 
