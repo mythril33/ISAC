@@ -26,3 +26,7 @@ done in 4586 s; files in results/c3/data_rerun
   [fronts] 8/12 done, 2920 s
   [fronts] 9/12 done, 3064 s
   [fronts] 10/12 done, 3153 s
+  [fronts] 11/12 done, 3338 s
+  [fronts] 12/12 done, 3519 s
+done in 3564 s; files in results/c3/data_rerun
+2026-12-24T00:49:46Z end front k8_vsat_p2_k4, exit 0
