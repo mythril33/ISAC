@@ -89,3 +89,11 @@ done in 0 s; files in results/c3/data_rerun
 2026-12-24T04:42:50Z start robustness (code 4d5fa85)
 done in 0 s; files in results/c3/data_rerun
 2026-12-24T04:42:51Z end robustness, exit 0
+2026-12-24T04:42:53Z start front s8_nadir_p2_k4_obo3 (code 8c2651e)
+  [max-min] 1/1 done, 0 s
+  [fronts] 1/12 done, 0 s
+  [fronts] 2/12 done, 184 s
+  [fronts] 3/12 done, 324 s
+  [fronts] 4/12 done, 337 s
+  [fronts] 5/12 done, 464 s
+  [fronts] 6/12 done, 482 s
