@@ -54,3 +54,11 @@ done in 2221 s; files in results/c3/data_rerun
   [limits] 16/16 done, 1038 s
 done in 1038 s; files in results/c3/data_rerun
 2026-12-24T04:15:41Z end limits, exit 0
+2026-12-24T04:15:45Z start pattern (code 539e7ba)
+  [pattern] 1/8 done, 75 s
+  [pattern] 2/8 done, 109 s
+  [pattern] 3/8 done, 144 s
+  [pattern] 4/8 done, 163 s
+  [pattern] 5/8 done, 239 s
+  [pattern] 6/8 done, 258 s
+  [pattern] 7/8 done, 278 s
