@@ -35,3 +35,6 @@ done in 2360 s; files in results/c3/data_rerun
   [fronts] 12/12 done, 2184 s
 done in 2221 s; files in results/c3/data_rerun
 2026-12-24T03:58:20Z end front k8_vsat_p2_k4, exit 0
+2026-12-24T03:58:23Z start limits (code 0f014f6)
+  [limits] 1/16 done, 61 s
+  [limits] 2/16 done, 70 s
