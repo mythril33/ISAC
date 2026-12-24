@@ -52,9 +52,13 @@ stage() { # label, then the arguments of the experiment script
     save "$label"
 }
 
-(while sleep 600; do save "points so far"; done) &
+# the saver gives up the lock, so that a timer left behind cannot block the next start
+(
+    exec 9>&-
+    while sleep 600; do save "points so far"; done
+) &
 SAVER=$!
-trap 'kill $SAVER 2> /dev/null' EXIT
+trap 'pkill -P $SAVER 2> /dev/null; kill $SAVER 2> /dev/null' EXIT INT TERM
 
 n=0
 for front in $FRONTS; do

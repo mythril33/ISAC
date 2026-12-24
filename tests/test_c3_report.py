@@ -1469,7 +1469,7 @@ def test_report_states_the_effort_the_lower_amplitudes_and_the_reasons(calibrate
         assert f"| {case} | {' | '.join(map(str, row))} |" in part
     fine = 0.1 / 2**study.AMPLITUDE_HALVINGS
     assert (
-        f"The resolution is {fine:g} of the full amplitude (0.22 to 0.27 dB of output power)"
+        f"The amplitudes are resolved to {fine:g} of the full amplitude (0.22 to 0.27 dB of output power)"
         in part
     )
     assert rep.BUDGET_TEXT in part and "It is no proof that none exists" in part

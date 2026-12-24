@@ -1,16 +1,21 @@
-# C3: devam notu (23 Aralık 2026, 22:35 UTC)
+# C3: devam notu
 
 Çalışma yarıda kesilirse buradan sürdürülür. Kararların tam metni `docs/thesis-audit/DECISION_LOG.md`
-içinde (DEC-36 … DEC-40).
+içinde (DEC-36 … DEC-41).
 
-## Durum
+## Durum (24 Aralık 2026, 02:05 UTC)
 
-- **Kod:** Beşinci düzeltme turunun üç commit'i dalda (D4 araması, rapor ve tespit raporu, metinler).
-  Çekirdek değişikliğinin (D4 araması) iki bağımsız doğrulaması ve uçtan uca kontrol bu not yazılırken
-  sürüyordu; sonuçları henüz işlenmedi.
-- **Deneyler:** Yeniden koşu `scripts/c3_rerun.sh` ile başlatıldı. Çıktı `results/c3/data_rerun/`
-  altında; ilerleme `results/c3/data_rerun/rerun.log` dosyasında. Biten her nokta
-  `data_rerun/points/` altında saklanır ve on dakikada bir depoya gönderilir.
+- **Kod:** Beşinci turun bütün commit'leri dalda. Bağımsız sayısal kontrol D4 aramasında iki kusur
+  buldu; ikisi de ilk koşunun kayıtlarından doğrulandı ve DEC-41 olarak kayda geçti:
+  1. D4, denenen genliklerden en büyüğünün tasarımını saklıyordu; en çok aydınlatanı değil.
+     Düzeltildi (çekirdek kod, testiyle). İkinci bir bağımsız kontrol henüz yapılmadı.
+  2. Cepheler düşük hedeflerde gereğinden aşağıda kalıyor: daha yüksek hedef için yapılmış bir
+     tasarım düşük hedefi de karşılar ve daha çok aydınlatabilir. **Henüz uygulanmadı**; sonuçlar
+     okunurken, saklanan kayıtlardan yapılacak (aşağıda 2. adım).
+- **Deneyler:** 23 Aralık'ta başlayan ilk koşu durduruldu ve kayıtları silindi (eski genlik
+  kuralıyla üretilmişti). Koşu 24 Aralık 01:59 UTC'de düzeltilmiş kodla baştan başladı:
+  `scripts/c3_rerun.sh`, çıktı `results/c3/data_rerun/`, ilerleme `rerun.log`. Tahmini süre
+  yaklaşık 17 CPU saati (3 işçiyle 6–7,5 saat). Biten her nokta on dakikada bir depoya gönderilir.
 - **Eski sonuçlar:** `results/c3/data/`, `results/c3/*.md`, makale taslağı ve slaytlar eski senaryoya
   aittir ve geçicidir.
 
@@ -28,20 +33,30 @@ geçersizleşir ve noktalar baştan hesaplanır; yalnız D4 değiştiyse `script
 
 ## Kalan adımlar, sırasıyla
 
-1. Beşinci turun doğrulayıcı sonuçlarını oku; her bulguyu koda karşı kontrol et. Saklanan sonucu
-   değiştiren bir bulgu varsa düzelt, karar kaydına yaz (sıradaki numara DEC-41) ve etkilenen
-   tasarımları yeniden koştur.
-2. Yeniden koşu bitince: `data_rerun` içeriğini `results/c3/data` yerine koy (`points/` ve günlük
-   hariç), sonra sırayla `c3_report.py`, `c3_detection.py`, `c3_notes.py`, `c3_paper.py`,
-   `c3_slide_figures.py`.
-3. 16QAM duyarlılığı (`--evm-rule`, ayrı bir çıktı klasörüne) ve ölçüm provasının tam koşusu.
-4. Belgeleri yeni senaryoya göre güncelle: `FORMULATION.md`, `PARAMETERS.md`, `VALIDATION.md`,
+1. Koşu bitince kayıtları denetle: D4 cephesi hedefle birlikte yükseliyor mu, hangi noktalarda
+   `amplitude_factor` 1'den küçük, hangi noktalar yakınsamadı.
+2. DEC-41 madde 2'yi uygula: cepheler okunurken her hedefte, o hedef ve daha yüksek hedefler için
+   saklanan kabul edilebilir tasarımlardan en çok aydınlatanı alınır ve hangi hedef için yapıldığı
+   yazılır (D2, D3, D4 ve DC yüklü türevleri). Rapor, tespit raporu, notlar ve makale aynı kuralı
+   kullanmalı; cephenin hedefle yükselmediğini sınayan bir test eklenmeli. Çekirdek kod değişmez,
+   yeniden koşu gerekmez.
+3. `data_rerun` içeriğini `results/c3/data` yerine koy (`points/` ve günlük hariç), sonra sırayla
+   `c3_report.py`, `c3_detection.py`, `c3_notes.py`, `c3_paper.py`, `c3_slide_figures.py`.
+4. Beşinci turun kalan metin bulguları (sonuç değiştirmez): RESULTS'taki %3 penceresi cümlesi;
+   sınır taramasındaki kısa okumanın dört belgede de sayılması; "yayın sınırlı durumlar" ifadesinin
+   S bandı 24 dB durumlarıyla sınırlanması; README'deki koşu süreleri ve test dosyaları;
+   DETECTION_MODEL.md sürüm notu (DEC-40); genlik notundaki "hedefe 0,1 dB yaklaşan" ifadesi;
+   `c3_report.py`'nin sızıntı anahtarı eksik kayıtta hata vermesi; eksik mutasyon testleri
+   (ayrıntı: beşinci tur doğrulayıcı kayıtları).
+5. DEC-41 madde 1 için bağımsız kontrol; D4'ün tohumlar arası yayılımı (düşük Ku hedeflerinde iki
+   üç tohum) ölçülüp cephenin yanında verilmeli.
+6. 16QAM duyarlılığı (`--evm-rule`, ayrı bir çıktı klasörüne) ve ölçüm provasının tam koşusu.
+7. Belgeleri yeni senaryoya göre güncelle: `FORMULATION.md`, `PARAMETERS.md`, `VALIDATION.md`,
    `LITERATURE.md`, `QUESTIONS.md`, `EXPERIMENT_PLAN.md`, `RESULTS_NOTES.md`, slaytlar.
-5. Takvimi yeniden tahmin et (24–29 hafta artık düşük) ve adaya bildir.
-6. Ölçümsüz yayın katkısı adaylarını (K8) yeni sayılarla adayın önüne koy.
+8. Takvimi yeniden tahmin et (24–29 hafta artık düşük) ve adaya bildir.
+9. Ölçümsüz yayın katkısı adaylarını (K8) yeni sayılarla adayın önüne koy.
 
 ## Adayın kararını bekleyenler
 
-- Yeniden koşunun kısaltılması (toplam süre 24 CPU saatini aşarsa).
 - Dalın `main`'e birleştirilmesi (her seferinde ayrıca sorulur).
 - Laboratuvar donanımı ve deney planının 13. bölümü; tam metin okunacak çalışmalar.
