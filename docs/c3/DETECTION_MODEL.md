@@ -318,11 +318,11 @@ their middle target.
 Not claimed: that low-envelope designs "sense worse" or that "the ranking reverses". The ranking
 by illumination need not hold for a receiver that knows the data: the part of the direct path that
 its reference does not explain stays in the floor. In the stored cases with four or seven users the
-user data explain less of the constant-envelope waveform than of the linear ones (in the two cases
-without an emission limit hardly less than of D2c). With two users (`s8_nadir_p2_k2`) this holds at
-the two lowest targets only. At 3.70 to 8.00 dB D2 and D3 carry much of their power in sensing
-streams, which the user data do not explain: the user data explain 0.26 to 0.39 of D2, 0.15 to 0.44
-of D3 and 0.45 to 0.71 of D4. Without a reference antenna D4 then leads D3 by more than with a
+user data explain less of the constant-envelope waveform than of the linear ones. With two users
+(`s8_nadir_p2_k2`) this holds at the two lowest targets only. At 3.70 to 8.00 dB much of what D2 and
+D3 send in the sensing direction comes from their sensing streams, which the user data do not
+explain: all streams explain 0.98 of it, the user data 0.26 to 0.39 of D2 and 0.15 to 0.44 of D3,
+against 0.45 to 0.71 of D4. Without a reference antenna D4 then leads D3 by more than with a
 perfect reference (at 0 dBi towards the satellite 4.8 instead of 2.1 dB at 3.70 dB, 7.0 instead of
 3.3 dB at 8.00 dB). A receiver that knows all streams and has no reference antenna sees D3 ahead of
 D4 there (by 6.5 and 8.4 dB, Gaussian user symbols, not checked with QPSK). How much gain of a

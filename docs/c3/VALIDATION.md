@@ -141,7 +141,9 @@ each followed by a second check that tried to refute the findings: 59 findings, 
   recount gives 56 targets in 10 fronts at which the front of D2c takes a D2 design.
 - *Last consistency reading, finished (DEC-50).* The regenerated paper, the texts of the results, the detection report
   and the documents were compared once more with the stored data, each part with a second reading of its findings; what
-  held is applied.
+  held is applied. Not compared: part of the per-case tables of `RESULTS.md` (bounds, drive, DC load, calibration, D2c
+  settings), the cross-section, probability and loss tables of the detection report, the contents of most figures, and
+  the values of runs that are not stored (DEC-45).
 - *Mask readings of D4 in Ku band.* They fall short always to the same side (7 of 11 targets of the main Ku case, by up
   to 0.35 dB; 3 in the second Ku case). Explained as an effect of the reading: the smallest of 200 window margins of
   a short block is biased low, the elements of a D4 block carry related signals, and all targets share one symbol

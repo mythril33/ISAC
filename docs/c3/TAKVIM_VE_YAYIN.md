@@ -166,7 +166,9 @@ ifadeleri geçicidir. Hafta değerleri haftada 10 saat içindir.
 - *İddia (değerlendirildiği hâliyle):* S bandında D4, en düşük hedefler dışında daha çok aydınlatır, ama yalnızca
   kullanıcı verisini bilen ve referans anteni olmayan alıcı D3 ile daha iyi tespit eder.
 - *Tutan (Gauss simgelerle):* Ana S durumunda, uyduya doğru 0 dBi'de D4 on bir hedefte 1,5–4,0 dB geride. Yayın
-  sınırlı on S durumunda (hepsinde aynı göreli kullanıcı yerleşimi) 75 hedefin 71'inde en az 0,5 dB geride. Ana S durumunda, −9,79 dB ve
+  sınırlı on S durumunda (hepsinde aynı göreli kullanıcı yerleşimi) 75 hedefin 71'inde en az 0,5 dB geride. İki kullanıcılı
+  durumda (`s8_nadir_p2_k2`) 3,70 ve 8,00 dB hedeflerinde sıra terstir: D4 4,8 ve 7,0 dB önde, çünkü doğrusal
+  tasarımların algılama akışlarını kullanıcı verisi açıklamaz (`DETECTION_MODEL.md`, Bölüm 9). Ana S durumunda, −9,79 dB ve
   üstündeki hedeflerde 1,5–4 dBi'lik referans anteni ya da yükselteç girişlerinin bilinmesi D4'ü yeniden öne
   geçirir; en düşük hedefte (−14,79 dB) anten bunu sağlamaz.
 - *Tutmayan:* **İddianın merkezi QPSK ile tutmuyor (DEC-48, B.3).** Ana S durumunda, uyduya doğru 0 dBi'de, kontrol
