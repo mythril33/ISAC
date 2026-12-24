@@ -97,7 +97,8 @@ $h_k^H y = c_k s_k + e_k$ with $\mathrm{E}[e_k s_k^*] = 0$, and
 
 $$ \mathrm{SINDR}_k = \frac{|c_k|^2}{\mathrm{E}|e_k|^2 + 1}, \qquad R_k = \log_2 (1 + \mathrm{SINDR}_k). $$
 
-$R_k$ is achievable with Gaussian symbols by a receiver that treats distortion as noise. For linear precoding,
+$R_k$ is achievable with Gaussian symbols by a receiver that treats distortion as noise. The designs compared
+in this paper use Gaussian user symbols; what a check with QPSK symbols gave is stated in Section 7. For linear precoding,
 $\mathrm{SINDR}_k = |h_k^H B w_k|^2 / (h_k^H R_y h_k - |h_k^H B w_k|^2 + 1)$. The figure of merit on the
 communication side is the minimum rate over the users.
 

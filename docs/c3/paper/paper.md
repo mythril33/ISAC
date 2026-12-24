@@ -175,7 +175,8 @@ $h_k^H y = c_k s_k + e_k$ with $\mathrm{E}[e_k s_k^*] = 0$, and
 
 $$ \mathrm{SINDR}_k = \frac{|c_k|^2}{\mathrm{E}|e_k|^2 + 1}, \qquad R_k = \log_2 (1 + \mathrm{SINDR}_k). $$
 
-$R_k$ is achievable with Gaussian symbols by a receiver that treats distortion as noise. For linear precoding,
+$R_k$ is achievable with Gaussian symbols by a receiver that treats distortion as noise. The designs compared
+in this paper use Gaussian user symbols; what a check with QPSK symbols gave is stated in Section 7. For linear precoding,
 $\mathrm{SINDR}_k = |h_k^H B w_k|^2 / (h_k^H R_y h_k - |h_k^H B w_k|^2 + 1)$. The figure of merit on the
 communication side is the minimum rate over the users.
 
@@ -390,7 +391,7 @@ which is one of its candidates.
 
 The main case is an 8 × 8 array at 600 km and 2 GHz with 20 MHz of bandwidth, a cell at nadir, four handheld users 1.5 beamwidths apart and one sensing direction between them. Variants change the amplifier model, the number of users, the array size, the cell position and the terminal class. “The emission-limited cases” below are the 8 S-band cases computed with a leakage-ratio limit of 24 dB and the reference saturation power, the main case included; the Ku-band cases and those with another saturation power are named where they are counted. Powers are in units of the saturation power of one element and illumination is relative to one coherent beam with every element at saturation, $N^2 P_\mathrm{sat}$.
 
-The emission rules of the main case are an adjacent-channel leakage ratio of at least 24 dB, the out-of-band emission mask and an error-vector magnitude of at most 17.5 % at every user. The first two cap the drive of an element; the last one acts on the designs, because it is about the signal that a user receives. With the Rapp amplifier ($s = 2$) and these drive caps, a Gaussian signal may be driven up to −0.91 dB relative to the saturation input power; the design value of its output power is $P_\mathrm{g} = 0.49\,P_\mathrm{sat}$ per element. For the constant envelope the design value is an output back-off of 0.89 dB, $P_\mathrm{c} = 0.81\,P_\mathrm{sat}$. The ratio of the two design values is 2.23 dB. It takes the envelope as constant at all times, as the symbol-rate model does. The pulse-shaped signals whose leakage was measured radiate −3.14 dB (Gaussian) and −1.30 dB (constant envelope at the symbol instants) relative to saturation: their ratio is 1.84 dB, and this is the permitted output power ratio that a power meter would show. Both ratios belong to the same signals at the same drives. They are properties of the amplifier, the pulse and the limit, not of the precoder.
+The emission rules of the main case are an adjacent-channel leakage ratio of at least 24 dB, the out-of-band emission mask and an error-vector magnitude of at most 17.5 % at every user. The first two cap the drive of an element; the last one acts on the designs, because it is about the signal that a user receives. Its value is the one for QPSK, while the user symbols of the designs are Gaussian (Section “Variants and checks”). With the Rapp amplifier ($s = 2$) and these drive caps, a Gaussian signal may be driven up to −0.91 dB relative to the saturation input power; the design value of its output power is $P_\mathrm{g} = 0.49\,P_\mathrm{sat}$ per element. For the constant envelope the design value is an output back-off of 0.89 dB, $P_\mathrm{c} = 0.81\,P_\mathrm{sat}$. The ratio of the two design values is 2.23 dB. It takes the envelope as constant at all times, as the symbol-rate model does. The pulse-shaped signals whose leakage was measured radiate −3.14 dB (Gaussian) and −1.30 dB (constant envelope at the symbol instants) relative to saturation: their ratio is 1.84 dB, and this is the permitted output power ratio that a power meter would show. Both ratios belong to the same signals at the same drives. They are properties of the amplifier, the pulse and the limit, not of the precoder.
 
 Two fronts are compared at equal rate over their common range. Every difference has its own common range, that of its two designs at its level (symbol rate or after pulse shaping). It starts at the lowest common rate, the larger of the first rates of the two fronts. It ends at the last stored point of the longer front that does not lie beyond the last stored point of the shorter one; at the highest target for which both designs have a point, the smaller of their two rates counts as such a point too, and the larger of these rates is taken. “Low”, “middle” and “end” are the values at the start, at the mean of start and end, and at the end of this range. The end, and with it the middle, depends on the pair: middle and end values of different pairs of designs are in general at different rates and need not add up. The end follows from the sampled targets, not from what the designs can reach at best, so end values of different cases are not comparable. In the main case these three rates are, in bit/s/Hz, 0.05, 1.26 and 2.46 for D3 − D2 at symbol rate; 0.05, 1.26 and 2.47 for D4 − D3 at symbol rate; 0.05, 1.26 and 2.48 for D4 − D3 after pulse shaping; 0.05, 1.27 and 2.49 for D4 − D2c after pulse shaping. In the Ku-band case with Rapp $s = 2$ these three rates are, in bit/s/Hz, 0.15, 1.75 and 3.34 for D3 − D2 at symbol rate; 0.15, 1.76 and 3.38 for D4 − D3 at symbol rate; 0.15, 1.85 and 3.54 for D4 − D3 after pulse shaping; 0.15, 1.83 and 3.50 for D4 − D2c after pulse shaping. From the end of the range to the last point of the shorter front the longer front is known only by a chord between two points, so this last piece is not part of the range; statements such as “over the common range” and “at any common rate” refer to the range so defined. If the longer front is read on that chord, the two fronts are further apart at the last point of the shorter one than anywhere inside the range for D4 − D3, 8 × 8, nadir cell, Rapp s = 2, K = 2: at most 7.29 dB; D4 − D3 after pulse shaping, 8 × 8, nadir cell, Rapp s = 2, K = 2: at most 3.82 dB. "At least" and "at most" hold if the longer front bends down between its two points.
 
@@ -524,6 +525,19 @@ For the other values of the back-off: *Calibration of these cases.* The measured
 
 The tables above include the variants: a sharper amplifier (Rapp $s = 3$, soft limiter), two or seven users, a 16 × 16 array, a cell at 45° and fixed terminals. After pulse shaping D4 − D3 is +0.21 to +1.84 dB at the lowest common rate and +0.68 to +2.12 dB in the middle over the 8 emission-limited cases. At the end of the rate range of a linear design the differences can become large because that front ends; these values describe where a front stops, not a typical gain. All fronts use one set of random symbols. In separate runs at low targets of the two main cases the illumination of D4 after pulse shaping spread over 0.22 to 0.39 dB for a few sets of symbols, and that of one D3 design moved with the reported block by 0.04 to 0.05 dB (standard deviation over 40 blocks). For middle and high rates and for the other cases no such spread is available (Limitations, “Random symbols”). The value of D4 − D3 at the lowest common rate is no larger than this spread of D4 in 2 cases (+0.21 dB, 8 × 8, nadir cell, Rapp s = 2, K = 7; +0.30 dB, 8 × 8, Ku band, nadir cell, Rapp s = 3, K = 4); these runs do not secure its sign there.
 
+All fronts use Gaussian user symbols, while the error-vector magnitude limit of 17.5 % is the value for QPSK. A separate check with QPSK symbols covers 3 SINDR targets of each of the two main cases, with 3 sets of symbols. D4 was designed again on QPSK symbols, and D3 was driven by QPSK streams, as stored and in variants adapted to QPSK; a variant counts if it meets the SINDR target and the error-vector magnitude rule, and the one of these that illuminates most is not shown to be the best D3 for QPSK. The table gives D4 − D3 after pulse shaping. It compares designs made for the same SINDR target, whereas the fronts are compared at equal rate and can take a design made for a higher target, so its values are not those of the tables above. Relative to Gaussian symbols D4 − D3 changes by +0.46 to +1.80 dB with D3 as stored and by −1.28 to +1.06 dB with the variant of D3 that illuminates most, so the change has no common sign. Both ranges include pairs marked ‡ in the table, for which the comparison at equal SINDR does not hold; with the best of the variants without that mark the change is −1.28 to +1.72 dB. The value of D4 − D3 is therefore sensitive to the alphabet at these targets. At −14.79 dB (8 × 8, nadir cell, Rapp s = 2, K = 4, main case) D4 − D3 has either sign, depending on the set of symbols, with Gaussian symbols and is positive for every set of symbols with QPSK and the variant that illuminates most. At −9.56 dB (8 × 8, Ku band, nadir cell, Rapp s = 2, K = 4) D4 illuminates less than D3 for every set of symbols, with Gaussian symbols as with QPSK and the variant that illuminates most. At the other 4 targets it illuminates more for every set, with both. Other cases and user layouts, 16QAM symbols, multi-carrier signals, D2c and a D3 designed for QPSK from the start were not checked, and the fronts were not computed again. The check is reported in `results/c3/alphabet/ALPHABET.md` in the repository.
+
+| Case | SINDR target [dB] | Gaussian symbols | QPSK, D3 as stored | QPSK, variant of D3 that illuminates most |
+|---|---|---|---|---|
+| 8 × 8, nadir cell, Rapp s = 2, K = 4 (main case) | −14.79 | −0.21 to +0.02 | +1.33 to +1.38 ‡ | +0.84 to +0.88 ‡ |
+| 8 × 8, nadir cell, Rapp s = 2, K = 4 (main case) | 1.71 | +0.93 to +1.00 | +1.46 to +1.57 | +1.19 to +1.29 ‡ |
+| 8 × 8, nadir cell, Rapp s = 2, K = 4 (main case) | 6.61 | +2.38 to +2.54 | +3.76 to +3.79 ‡ | +2.10 to +2.14 ‡ |
+| 8 × 8, Ku band, nadir cell, Rapp s = 2, K = 4 | −9.56 | −0.59 to −0.27 | +1.03 to +1.21 | −0.49 to −0.32 |
+| 8 × 8, Ku band, nadir cell, Rapp s = 2, K = 4 | 5.94 | +0.96 to +1.09 | +1.63 to +1.65 ‡ | +0.50 to +0.52 |
+| 8 × 8, Ku band, nadir cell, Rapp s = 2, K = 4 | 10.24 | +1.89 to +2.01 | +2.70 to +2.73 ‡ | +0.71 to +0.74 |
+
+: D4 − D3 in illumination after pulse shaping [dB] at equal SINDR target, smallest to largest over 3 sets of symbols. ‡: a design measures more than 0.15 dB from the target there, or misses the target or an emission rule.
+
 The drive caps make long test signals of one element meet the leakage ratio and the emission mask. A stored design is read on its reported block, which is short, and its reading is not corrected. 107 of the 342 designs without a DC cap in the cases with an emission limit read below one of these two rules, by however little. The table gives the largest shortfall of each case and the output power that removing a shortfall would cost, estimated on the test signal of the same family (constant envelope for D4, Gaussian for the others), whose drive is lowered from the cap until it has gained the shortfall. Every such cost is below 0.5 dB, the smallest difference by which the comparison with the separate detection model (Section 2.5) ranks two designs. The shortfalls of D4 in the main case and Ku band and of D3 in the main case are one-sided: more than half of the designs of a front read short of the leakage ratio or the mask. Short are, in the main case and the Ku-band cases and without a DC cap, 9 of 10 D4 designs at the full amplitude and 6 of 11 D3 designs (8 × 8, nadir cell, Rapp s = 2, K = 4 (main case)); 7 of 7 D4 designs at the full amplitude and 0 of 10 D3 designs (8 × 8, Ku band, nadir cell, Rapp s = 2, K = 4); 3 of 3 D4 designs at the full amplitude and 0 of 5 D3 designs (8 × 8, Ku band, nadir cell, Rapp s = 3, K = 4). The leakage ratio of D3 in the main case lies on both sides of the limit, by −0.08 to +0.05 dB, so for D3 this is a majority and no more. D3 has no short reading in Ku band: its leakage ratio lies 2.33 to 4.15 dB above the limit there. All targets of a case are read on the same draw of symbols, so these readings are close to one observation, and the band of the test signal describes neither design. What separate runs with other draws show, and which excess they leave open, is said in the Limitations under “Readings of the leakage ratio and the mask”.
 
 | Case | designs | short of a rule | largest shortfall [dB] | where | largest cost of removing one [dB of output power] |
@@ -547,7 +561,7 @@ The drive caps make long test signals of one element meet the leakage ratio and 
 
 ## Sensitivity to the error-vector magnitude limit
 
-The fronts of D2, D3 and D4 in the two main cases were computed again with an error-vector magnitude limit of 12.5 %, the value for 16QAM, in place of 17.5 %. The rates are computed as before, and no 16QAM signal is simulated. D2c was not run with this limit, and no other case was. Nothing but this limit differs between the two sets of runs. At the lowest common rate the three fronts lie 0.70 to 1.13 dB lower after pulse shaping, without a DC cap. The number of targets with a design changes for D4: 10 in place of 11 (8 × 8, nadir cell, Rapp s = 2, K = 4 (main case)).
+The fronts of D2, D3 and D4 in the two main cases were computed again with an error-vector magnitude limit of 12.5 %, the value for 16QAM, in place of 17.5 %. The rates are computed as before, and no 16QAM signal is simulated: the user symbols are Gaussian in both sets of runs. D2c was not run with this limit, and no other case was. Nothing but this limit differs between the two sets of runs. At the lowest common rate the three fronts lie 0.70 to 1.13 dB lower after pulse shaping, without a DC cap. The number of targets with a design changes for D4: 10 in place of 11 (8 × 8, nadir cell, Rapp s = 2, K = 4 (main case)).
 
 | Case | Difference | Level | low | middle | end |
 |---|---|---|---|---|---|
@@ -566,7 +580,7 @@ Of the 76 low, middle and end values of differences between D2, D3 and D4 that e
 
 *What the amplifier model inside the optimisation adds.* We expected the amplifier model inside the optimisation to pay off, as it does in studies that fix a back-off or drive the amplifiers into saturation. Once the baseline is allowed to choose its back-off and margin and the drive is capped by the emission rules, the gain is at most 1.42 dB at low and middle rates and at most 1.54 dB at any common rate of the 8 emission-limited cases in S band (Section “Scenario and drive limits”), and the bound D1g limits what any other optimiser could add at these rates (the bound does not know the error-vector magnitude rule, which binds at some targets here, so the distance to it contains the cost of the rule). At the drive cap of −0.9 dB a memoryless Rapp amplifier compresses a Gaussian signal by 2.4 dB and leaves its distortion 14.1 dB below the useful part at the element output. The Gaussian test signal at this cap has an error-vector magnitude of 16.6 %, against a rule of 17.5 %, so the distortion is close to what the rule allows. The gain of D3 depends on this rule. In the sweep of the leakage limit in the main case it exists only where the rule binds for D2, which then has to back off; it grows as the leakage limit is loosened while the rule stays (up to 1.40 dB at equal target), and it is zero to two decimals in the runs without either rule. Over whole fronts D3 gains up to 0.82 dB in the cases without an emission limit, which have no rule on the error-vector magnitude either. An amplifier with memory or phase distortion was not studied and could change the finding. In Ku band the amplifier-aware (D3) and the distortion-unaware precoder (D2) are further apart than in the main case: at symbol rate D3 − D2 is +1.40 dB at the lowest common rate and +1.17 dB in the middle (Rapp s = 2) and +1.22 and +0.92 dB (Rapp s = 3); after pulse shaping D4 − D3 is +0.40 dB at the lowest common rate and +0.73 dB in the middle (Rapp s = 2) and +0.30 and +0.74 dB (Rapp s = 3).
 
-*Where the difference between D4 and D3 comes from.* After pulse shaping D4 − D3 is +0.53 dB at the lowest common rate and +0.94 dB in the middle; the ratio of the two permitted output powers is 1.84 dB. At the low and middle rates of the main case the difference lies up to 1.31 dB below this ratio. The error-vector magnitude rule, which this ratio does not contain, binds at 11 of 11 points of D4 in the main case; this can contribute to the deviation. The rule binds at 6 of 11 points of D3 in the main case; this acts in the opposite direction. A constant envelope is paid for with a non-convex optimisation per block, knowledge of all symbols of the block, incompatibility with CP-OFDM and a higher DC consumption on the same hardware. The error-vector magnitude of D4 also counts interference between the users, because D4 has no symbol streams to fit; that of the linear designs does not. A linear precoder with clipping and filtering stays within 1.53 dB of D4 over the common range of the main case at a fraction of the cost; in the 3 other S-band cases with the same leakage-ratio limit and reference saturation power for which this baseline was computed it falls behind by up to 3.08 dB at some rate.
+*Where the difference between D4 and D3 comes from.* After pulse shaping D4 − D3 is +0.53 dB at the lowest common rate and +0.94 dB in the middle; the ratio of the two permitted output powers is 1.84 dB. At the low and middle rates of the main case the difference lies up to 1.31 dB below this ratio. The error-vector magnitude rule, which this ratio does not contain, binds at 11 of 11 points of D4 in the main case; this can contribute to the deviation. The rule binds at 6 of 11 points of D3 in the main case; this acts in the opposite direction. The difference also depends on the alphabet of the user symbols: between designs made for the same SINDR target (not on the fronts, which were not computed again), at 3 SINDR targets of each of the two main cases and for 3 sets of symbols, QPSK in place of Gaussian symbols changes it by +0.46 to +1.80 dB with D3 as stored and by −1.28 to +1.06 dB with the variant of D3 that illuminates most among the admissible ones tried, or by −1.28 to +1.72 dB if that variant also has to measure within 0.15 dB of the target (Section “Variants and checks”). A constant envelope is paid for with a non-convex optimisation per block, knowledge of all symbols of the block, incompatibility with CP-OFDM and a higher DC consumption on the same hardware. The error-vector magnitude of D4 also counts interference between the users, because D4 has no symbol streams to fit; that of the linear designs does not. A linear precoder with clipping and filtering stays within 1.53 dB of D4 over the common range of the main case at a fraction of the cost; in the 3 other S-band cases with the same leakage-ratio limit and reference saturation power for which this baseline was computed it falls behind by up to 3.08 dB at some rate.
 
 *Relation to earlier work.* @mollen2016 found the consumed power of constant-envelope and linear precoding about equal in terrestrial massive MIMO with a much stricter emission limit. Our comparison with fixed amplifiers under a DC cap gives −1.77 and −2.26 dB for the constant envelope at the lowest and the middle rate; for resized amplifiers our two estimates give −0.65 dB at the lowest and −0.47 and −0.19 dB at the middle rate. We did not reproduce their setting, and neither comparison uses their definition of consumed power, so this neither confirms nor contradicts their finding.
 
@@ -603,18 +617,20 @@ The findings hold inside the following model, and each item could change them.
   margin of +0.007 dB and reads short in 52 % of them. An excess of up to 0.16 dB is thus not excluded for D4.
   Removing a shortfall would cost at most 0.09 dB of output power for the stored readings (Section 5.8) and 0.28
   dB for the worst of the other draws.
-- *Random symbols.* The stored fronts come from one set of random symbols. The blocks of D4 are the design, and D4 was
-  designed again with other sets at low targets of the two main cases (additional runs, not among the stored results).
-  Its in-band illumination after pulse shaping ranges over 0.22 dB at the designs that the fronts take at their low
-  end (S band −5.79 dB, Ku band 2.44 dB; four sets each), and over 0.34 dB (S band) and 0.39 dB (Ku band) at the
-  lowest targets themselves (three sets). The sets keep their order from target to target, and the stored set gives
-  the lowest value of those tried. The design of D3 hardly moves (0.02 dB at symbol rate), but its value after pulse
-  shaping depends on the one block it is read on: at the lowest target of each main case the standard deviation over
-  40 blocks is 0.05 dB (S band) and 0.04 dB (Ku band), and the stored block lies on the low side. With D3 and D4 both
-  designed again, D4 − D3 after pulse shaping at the lowest common rate is at least +0.53, +0.54 and +0.65 dB in the
-  main S-band case and +0.40, +0.42 and +0.53 dB in the main Ku-band case, the stored set first. Sign and rough size
-  hold there, the second decimal does not. The spread at middle and high rates and in the other cases was not
-  measured; a difference as small as +0.21 dB (seven users, lowest common rate) is not larger than it.
+- *Random symbols.* The stored fronts come from one set of random symbols. The blocks of D4 are the design, and D4
+  was designed again with other sets at low targets of the two main cases (additional runs, not among the stored
+  results). Its in-band illumination after pulse shaping ranges over 0.22 dB at the designs that the fronts take at
+  their low end (S band −5.79 dB, Ku band 2.44 dB; four sets each), and over 0.34 dB (S band) and 0.39 dB (Ku band)
+  at the lowest targets themselves (three sets). At these low targets the sets keep their order from target to
+  target, and the stored set gives the lowest value of those tried. The design of D3 hardly moves (0.02 dB at symbol
+  rate), but its value after pulse shaping depends on the one block it is read on: at the lowest target of each main
+  case the standard deviation over 40 blocks is 0.05 dB (S band) and 0.04 dB (Ku band), and the stored block lies on
+  the low side. With D3 and D4 both designed again, D4 − D3 after pulse shaping at the lowest common rate is at least
+  +0.53, +0.54 and +0.65 dB in the main S-band case and +0.40, +0.42 and +0.53 dB in the main Ku-band case, the
+  stored set first. Sign and rough size hold there, the second decimal does not. At two higher targets of each main
+  case (S band 1.71 and 6.61 dB, Ku band 5.94 and 10.24 dB) the illumination of D4 ranges over 0.05 to 0.16 dB (three
+  sets). The spread at the other targets and in the other cases was not measured; a difference as small as +0.21 dB
+  (seven users, lowest common rate) is not larger than it.
 - *Amplitude search of D4.* Lower amplitudes are tried only where the full amplitude has no admissible design, so a
   design at full amplitude need not be the one that illuminates most. One such case was seen: at the Ku-band target of
   4.44 dB ($s = 2$) a separate run at 0.95 of the full amplitude gave 0.15 dB more at symbol rate than the stored
@@ -629,19 +645,21 @@ The findings hold inside the following model, and each item could change them.
 - *Fronts.* A front takes at each target the best admissible design among those stored for this and all higher
   targets. It depends on the targets that were computed, and it is a lower estimate of what the design family can
   do. The difference of two fronts is therefore an estimate and no bound.
-- *Emission rules.* The limits are those of TS 38.108 for the LEO class: a leakage ratio of 24 dB in S band,
-  specified for channels of 3 to 20 MHz (the main case uses 20 MHz), and of 16 dB in Ku band, specified for
-  channels of 10 to 100 MHz (the second case uses 100 MHz); the out-of-band emission mask; and an error-vector
-  magnitude of 17.5 %. For the error-vector magnitude the specification gives 17.5 % for QPSK, 12.5 % for
-  16QAM and 8 % for 64QAM. Unless stated otherwise the results are for the value of 17.5 %. The fronts of
-  D2, D3 and D4 in the two main cases were also computed with 12.5 %, without D2c: at the lowest common rate they
-  lie 0.7 to 1.1 dB lower, D4 has a design at one target fewer in S band, and the order of the three designs at
-  the low end, in the middle and at the end of the common range does not change. No other case was run with this
+- *Emission rules.* The limits are those of TS 38.108 for the LEO class: a leakage ratio of 24 dB in S band, specified
+  for channels of 3 to 20 MHz (the main case uses 20 MHz), and of 16 dB in Ku band, specified for channels of 10 to 100
+  MHz (the second case uses 100 MHz); the out-of-band emission mask; and an error-vector magnitude of 17.5 %.
+  For the error-vector magnitude the specification gives 17.5 % for QPSK, 12.5 % for 16QAM and 8 % for 64QAM. Unless
+  stated otherwise the results are for the value of 17.5 %. The fronts of D2, D3 and D4 in the two main cases
+  were also computed with 12.5 %, without D2c: at the lowest common rate they lie 0.7 to 1.1 dB lower, and D4 has a
+  design at one target fewer in S band. For the differences at equal rate, without a DC cap and with amplifiers of
+  fixed size, the order of the three designs at the low end, in the middle and at the end of the common range does not
+  change. Of all 76 low, middle and end values compared, three change their sign, two under a DC cap and one of
+  illumination per unit of DC power; all of these values are at most 0.26 dB in size. No other case was run with this
   value. Our measurements approximate the 3GPP definitions. For the error-vector magnitude the standard measures a
   CP-OFDM signal of a given modulation after its own equaliser; here the streams are Gaussian, there is a single
-  carrier and the reference is a least-squares fit, so the number is a model of the rule and not a conformance
-  value. For the constant-envelope design it includes interference between the users. Section 5.4 sweeps the
-  leakage ratio in S band.
+  carrier and the reference is a least-squares fit, so the number is a model of the rule and not a conformance value.
+  For the constant-envelope design it includes interference between the users. Section 5.4 sweeps the leakage ratio in
+  S band.
 - *Bounds.* D1c and D1g do not know the error-vector magnitude rule. Where it binds, their distance to a design
   contains the cost of the rule and is only a loose limit on what a better optimiser could gain. For D4 it binds at 50
   of 54 points without a DC cap of the eight emission-limited S-band cases and at all 16 such points in Ku band; for
@@ -663,9 +681,21 @@ The findings hold inside the following model, and each item could change them.
   SINDR", as the fronts do. At the lowest target of the main cases it ranks the D4 design made for that target,
   while the front takes one made for a higher target that illuminates 0.74 dB (S band) and 0.99 dB (Ku band) more;
   its value of D4 there is not the best that D4 can do.
-- *Signals.* Gaussian codebooks and a receiver that treats distortion as noise. Single-carrier pulse
-  shaping, whereas the 3GPP downlink uses CP-OFDM, with which a constant envelope is not compatible. The
-  constant-envelope design needs all symbols of a block in advance and one non-convex optimisation per block.
+- *Symbol alphabet.* The designs compared in this paper use Gaussian user symbols, while 17.5 % is the limit for QPSK.
+  A separate check with QPSK symbols covers the two main cases at three SINDR targets and three sets of symbols each,
+  with one arrangement of users per case, in which one user lies close to the sensing direction. At equal SINDR target
+  the in-band illumination of D4 minus that of D3 goes from −0.2 to +2.5 dB with Gaussian symbols to +0.8 to +2.1 dB
+  with QPSK in S band, and from −0.6 to +2.0 dB to −0.5 to +0.7 dB in Ku band, taking for QPSK the variant of D3 that
+  illuminates most among those tried. The order of the two in the separate detection model depends on the alphabet as
+  well: for a ground receiver that knows only the user data and receives the satellite with 0 dBi, D3 leads D4 at all
+  three S-band targets with Gaussian symbols and at none with QPSK. No complete front was computed with QPSK, and 16QAM
+  symbols, D2c and other arrangements of users were not part of the check. QPSK carries at most 2 bits per symbol, less
+  than $\log_2(1 + \mathrm{SINDR})$ at the higher targets.
+- *Signals.* Gaussian codebooks and a receiver that treats distortion as noise. Single-carrier pulse shaping, whereas
+  the 3GPP downlink uses CP-OFDM, with which a constant envelope is not compatible. The time samples of a multi-carrier
+  signal are close to Gaussian, so that the values found with QPSK do not carry over to it; no result of this paper was
+  computed for a multi-carrier signal. The constant-envelope design needs all symbols of a block in advance and one
+  non-convex optimisation per block.
 - *Optimisation.* D3 and D4 are stationary points of non-convex problems. For D3 the bound D1g limits what a better
   optimiser could gain; for D4 only D1c does. A target without a design means that none was found within the budget.
   D2c is a search over design margin, clip level and drive, without a guarantee that it finds the best point, and it

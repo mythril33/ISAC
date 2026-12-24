@@ -1,9 +1,9 @@
 # C3: devam notu
 
 Çalışma yarıda kesilirse buradan sürdürülür. Kararların tam metni `docs/thesis-audit/DECISION_LOG.md`
-içinde (bu nottakiler: DEC-36 … DEC-46). Adayın bakacağı sorular ve kontrol listesi `QUESTIONS.md` içinde.
+içinde (bu nottakiler: DEC-36 … DEC-48). Adayın bakacağı sorular ve kontrol listesi `QUESTIONS.md` içinde.
 
-## Durum (24 Aralık 2026, DEC-46 sonrası)
+## Durum (24 Aralık 2026, DEC-48 sonrası)
 
 - **Deneyler bitti.** Yeniden koşu (tohum 20261222, DEC-41 madde 1 sonrası kod) 24 Aralık 08:48 UTC'de
   "all stages done" ile tamamlandı: 14 cephe, sınır taraması, örüntü, dayanıklılık, eleman başına güç ve kırpma
@@ -13,7 +13,14 @@ içinde (bu nottakiler: DEC-36 … DEC-46). Adayın bakacağı sorular ve kontro
   denemesi: 59 bulgu (45 doğrulandı, 13 kısmen, 1 çürütüldü) ve 51 ek madde. Saklanan kayıtlarda, D4'ün saklanan
   tasarımlarında ve DEC-42 okumasında hata bulunmadı. Düzeltilenler: sonuç raporu, tespit raporu ve modeli,
   `FORMULATION.md`, `PARAMETERS.md`, `VALIDATION.md`, `EXPERIMENT_PLAN.md` (sürüm 0.4), sorular ve makalenin elle
-  yazılan bölümleri. Hiçbir raporlanan fark değişmedi.
+  yazılan bölümleri. Üretilen makale metni ve `RESULTS_NOTES.md` DEC-47 ile düzeltildi. Hiçbir raporlanan fark
+  değişmedi.
+- **Simge alfabesi kontrolü bitti (DEC-48).** Betik `scripts/c3_alphabet_check.py`, sonuç
+  `results/c3/alphabet/ALPHABET.md`: iki ana durum, üçer hedef, üçer tohum, kullanıcı simgeleri Gauss yerine QPSK.
+  Yalnızca kullanıcı verisini bilen alıcıda D3'ün D4'e üstünlüğü ana S durumunda, uyduya doğru 0 dBi'de kontrol edilen
+  üç hedefin hiçbirinde kalmıyor; 10 dBi'de 1,71 ve 6,61 dB hedeflerinde daha küçük kalıyor. Ku bandındaki tek üstünlük
+  (−9,56 dB) 0,5 dB'nin altına iniyor. Saklanan cepheler ve senaryo değişmedi. Tespitte D3 ile D4'ü karşılaştıran her
+  cümle "Gauss kullanıcı simgeleriyle" koşulunu ve QPSK sonucunu taşımalı.
 - **Cephelerin okunması değişti (DEC-44).** Cepheler sorulan en düşük hızdan başlıyor; D2c de D2, D3 ve D4 gibi
   okunuyor ve uygun D2 tasarımlarını da alabiliyor. D2 ya da D2c içeren farkların düşük hız ucu değişti: ana durumda
   D3 − D2 (simge hızında) +0,41 → +1,06 dB, D4 − D2c (darbe biçimlendirmeden sonra) +2,05 → +1,52 dB. DEC-46 bu
@@ -24,7 +31,8 @@ içinde (bu nottakiler: DEC-36 … DEC-46). Adayın bakacağı sorular ve kontro
 - **16QAM duyarlılığı koşuldu ve raporlandı.** İki ana cephe, %12,5 sınırıyla: `results/c3/data_evm16qam/` (D2c yok);
   `RESULTS.md`, "Sensitivity to the modulation-quality limit (16QAM, 12.5 %)" ve `results/c3/fig_evm16qam.png`.
 - **Ölçümün kuru provası yenilendi** (`results/c3/bench_dryrun.md`, 102 denetimin 102'si geçti).
-- **Hâlâ eski senaryoyu anlatanlar:** slayt destesinin metni (yenileniyor) ve `paper/paper.pdf` (22 Aralık derlemesi).
+- **Şu anda yenilenenler:** slayt destesi, `paper/paper.html` ve `paper/paper.pdf` (son derleme 22 Aralık, eski
+  senaryoyla).
   `OZGUNLUK.md` 22 Aralık'ın değerlendirmesidir; başındaki not hangi sayıların eskidiğini söyler.
 
 ### Saklanan kayıtlardan sayımlar
@@ -39,38 +47,23 @@ içinde (bu nottakiler: DEC-36 … DEC-46). Adayın bakacağı sorular ve kontro
 
 ## Kalan adımlar, sırasıyla
 
-1. **Üretilen makale ve notlardaki metin bulguları** (DEC-46, "Open after this entry"; paralel olarak düzeltiliyor).
-   Düzeltme dosyada değil betikte yapılır: `scripts/c3_paper.py`, `scripts/c3_notes.py`. Bitince şunlara bakılır:
-   - Notlardaki arama sağlığı sayımı: 22 kaydın 16'sı yeni türden (D2 ya da D3'ün noktası varken D4'ünki yok; 15'i DC
-     sınırı altında, biri sınırsız: K = 2 durumu, 9,00 dB); bunlar için "aramadan gelir" denemez.
-   - D4'te denenen bir sonraki büyük genliğin uzaklığı: bir Ku hedefinde 0,47 dB.
-   - D3 başlangıçları hakkındaki cümle ve ortak hız aralığının tanımı.
-   - "Yayın sınırlı durumlar" ifadesi: makalede ve notlarda (Bölüm 1, B2, B4 ve 3) S bandının 24 dB durumlarıyla
-     sınırlanmalı (Ku durumları da yayın sınırlı, ama o sayıma girmiyor).
-   - Notların 5. bölümü "alıcı, parazit yankı, tespit ya da kestirim yok" diyor; tespit artık ayrı bir raporda var
-     (`results/c3/detection/DETECTION.md`).
-   - Makale taslağının tarihi (22 Aralık 2026), özetinde Ku bandı için bir cümlenin olmaması ve tartışma bölümünün
-     alıcı modelli bir algılama ölçütünü gelecek iş sayması (Bölüm 2.5'te bir model var).
-2. **Raporların yeniden üretilmesi** (aşağıdaki sıra) ve `paper.html` ile `paper.pdf`'in derlenmesi.
+1. **Yeniden üretilen metinlerin son tutarlılık okuması** (DEC-47, "Open after this entry"). Makale ve notlar düzeltilmiş
+   betiklerden üretildi; sayı ve kapsamlar bir kez daha verilerle karşılaştırılacak. Düzeltme dosyada değil betikte
+   yapılır: `scripts/c3_paper.py`, `scripts/c3_notes.py`.
+2. **`paper.html` ve `paper.pdf`:** `paper.md` yeniden üretildikten sonra derlenir (aşağıdaki sıra).
 3. **Slaytlar:** destenin metni ve sayıları yenileniyor; şekiller `results/c3/slides/` altında.
 4. **Takvim ve yayın adayları (K8):** tahmin ve adaylar `TAKVIM_VE_YAYIN.md` içinde; kararlar adayın ve danışmanın
-   (`QUESTIONS.md`, A6, A7 ve A10).
-5. **Kasıtlı hata denemesi** (`scripts/c3_mutation_trial.py`, 154 hata) bugünkü kodla bütün olarak yinelenmedi;
-   birkaç saat sürer. Yayın okumalarının sayımı ve yazımı için eksik testler de o zaman sayılır.
-6. **Sonuç değiştirmeyen dört küçük madde:**
-   - `c3_report.py`, sızıntı okuması (`shaped.aclr_db`) olmayan bir kayıtta duruyor. Saklanan kayıtlarda böyle bir
-     eksik yok (DEC-46).
-   - Sınır taramasındaki kısa okumalar yalnızca tespit raporunda işaretli; `RESULTS.md`'nin okuma tabloları, makale ve
-     notlar yalnızca cepheleri sayıyor.
-   - `RESULTS.md`'deki D4 genlik notu (`_amplitude_note`): aramanın erken bitmesi için hiçbir tasarımın hedefe
-     0,1 dB'den yakın ölçülmemiş olması da gerekir (DEC-40 madde 1); not bunu söylemiyor.
+   (`QUESTIONS.md`, A6, A7 ve A10). Simge alfabesi kararı (A12) bunlardan önce gelir.
+5. **Sonuç değiştirmeyen iki küçük madde:**
+   - Sınır taramasındaki kısa okumalar tespit raporunda ve `RESULTS.md`'de var (sızıntı sınırı ya da maske
+     altındaki 54 tasarımın 15'i ikisinden birinde kısa okunuyor); makale ve notlar yalnızca cepheleri sayıyor.
    - D3 − D2 farkının ortak simgelerle blok saçılması ikinci bir okumada ölçüldü (S bandında 0,04 dB, Ku bandında
      0,06 dB; 40 blok, ana durumların en düşük hedefi). Ölçüm yinelenmedi ve metinlerde kullanılmıyor (DEC-46).
-7. **DEC-44'ün "Open" maddesi (ikinci kontrol).** Okuma saklanan kayıtlardan ayrı bir hesapla yinelendi (24 Aralık);
-   alınan tasarımlar ve darbe biçimlendirmeden sonraki D4 − D2c'nin en düşük hızdaki değeri aynı çıktı. Kuraldan
-   bulunan sapma, DEC-46'daki beş hedef. Karar kaydına maddeyi kapatan satır eklenmedi.
-8. **Simge alfabesi kontrolü** sürüyor: tespit sırası Gauss dağılımlı kullanıcı simgelerine bağlı mı?
-   (`TAKVIM_VE_YAYIN.md`, B.3). Sonucu gelince tespit hakkındaki cümleler ve `QUESTIONS.md`, A1 ile A6 gözden geçirilir.
+
+Kapananlar: DEC-44'ün "Open" maddesi (okumanın ikinci kontrolü; DEC-47), metin bulguları (DEC-46, DEC-47), simge alfabesi
+kontrolü (DEC-48), kasıtlı hata denemesi (`scripts/c3_mutation_trial.py`; 24 Aralık'ta bugünkü kodla bütün liste, 154
+hatanın 154'ü yakalandı; `VALIDATION.md`, Bölüm 5). `src/satisac` ya da testleri değişirse deneme yinelenir; birkaç saat
+sürer.
 
 Yeni bir deney koşusu gerektirdiği için sınırlılık olarak bırakılanlar: D2c aramasının 12 dB'de biten geri çekme
 payı ızgarası (DEC-44) ve D4'ün genlik aramasının sınırları (DEC-45).
@@ -86,6 +79,7 @@ uv run python scripts/c3_notes.py           # results/c3/RESULTS_NOTES.md
 uv run python scripts/c3_paper.py           # docs/c3/paper/paper.md
 docs/c3/paper/build.sh                      # paper.html, paper.pdf (pandoc ve Chromium ister)
 uv run python scripts/c3_slide_figures.py   # results/c3/slides/*.png
+uv run python scripts/c3_alphabet_check.py --render   # results/c3/alphabet/ALPHABET.md, alphabet.json içinden
 ```
 
 `results/c3/data/pattern.json` (5,6 MB) depoda tutulmaz. Yeni bir kopyada önce
@@ -117,6 +111,7 @@ Her birinin ayrıntısı `QUESTIONS.md` içinde:
 
 - Dalın `main`'e birleştirilmesi (her seferinde ayrıca sorulur; A7).
 - Yeni sonuçların birleşik tez kararına etkisi (A2).
+- Kullanıcı simgeleri: Gauss kalması, QPSK'ye geçiş ya da QPSK'nin iki ana duruma eklenmesi (A12).
 - Laboratuvar donanımı ve deney planının 13. bölümü (A4); tam metin okunacak çalışmalar (A5).
 - Takvim ve deneyin iki kapısının tarihleri (A7), yayın adayı ve zamanı (A6): `TAKVIM_VE_YAYIN.md`.
 - C1'in ara verip vermeyeceği (A10).

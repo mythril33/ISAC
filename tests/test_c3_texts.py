@@ -1910,3 +1910,271 @@ def test_the_notes_give_the_detection_result_at_all_three_targets(now, tmp_path)
             f"{notes.tr_case(paper.KU[0])}, {target.replace('-', '−').replace('.', ',')} dB"
             in seed[0]
         )
+
+
+# ------------------------------------------------------------------ alphabet of the user symbols
+
+
+@pytest.fixture(scope="module")
+def alphabet(now):
+    """The stored check with QPSK symbols, read without the class of the scripts."""
+    path = now.root / "alphabet/alphabet.json"
+    if not path.exists():
+        pytest.skip("no stored check with QPSK symbols")
+    data = json.loads(path.read_text())
+
+    def values(case, target, kind, group="more_db", key="gs_matched_db"):
+        (p,) = [
+            p
+            for p in data["points"]
+            if p["case"] == case and round(p["target_db"], 2) == round(target, 2)
+        ]
+        return [x[group][key] for x in p["pairs"] if x["pair"] == kind]
+
+    return data, values
+
+
+def elsewhere(r, tmp_path):
+    """The same results without the files next to the summary."""
+    other = copy.copy(r)
+    other.root = tmp_path
+    return other
+
+
+def read_numbers(text):
+    """Signed decimals of a text in the notation of the paper or of the notes."""
+    text = text.replace("−", "-").replace(",", ".")
+    return [float(x) for x in re.findall(r"(?<![\w.])[+-]?\d+\.\d+", text)]
+
+
+def changes(data, values, kind):
+    """Smallest and largest change of D4 - D3 from Gaussian to QPSK symbols, over all points."""
+    v = [
+        b - a
+        for p in data["points"]
+        for a, b in zip(
+            *(values(p["case"], p["target_db"], k) for k in ("gaussian", kind)), strict=True
+        )
+    ]
+    return [min(v), max(v)]
+
+
+def test_the_paper_gives_the_sensitivity_to_the_alphabet_as_checked(now, alphabet):
+    data, values = alphabet
+    lines = paper.alphabet_text(now)
+    text = " ".join(lines[0].split())
+    rows = [x.strip("|").split("|") for x in lines[2].splitlines()[2:]]
+    names = {v: k for k, v in paper.CASE_TEXT.items()}
+    assert len(rows) == len(data["points"])
+    for case, target, *cells in rows:
+        at = names[case.strip()], read_numbers(target)[0]
+        for cell, kind in zip(cells, ("gaussian", "qpsk", "qpsk, best"), strict=True):
+            v = values(*at, kind)
+            assert read_numbers(cell) == pytest.approx([min(v), max(v)], abs=0.0051)
+            (p,) = [
+                p
+                for p in data["points"]
+                if p["case"] == at[0] and round(p["target_db"], 2) == round(at[1], 2)
+            ]
+            ranked = [x["ranked"]["gs_matched_db"] for x in p["pairs"] if x["pair"] == kind]
+            assert ("‡" in cell) == (not all(ranked))
+    want = changes(data, values, "qpsk") + changes(data, values, "qpsk, best")
+    said = re.search(r"changes by (\S+ to \S+) dB with D3 as stored and by (\S+ to \S+) dB", text)
+    assert read_numbers(" ".join(said.groups())) == pytest.approx(want, abs=0.0051)
+    # scope: cases, targets, sets of symbols, equal target instead of equal rate, what is left out
+    assert "3 SINDR targets of each of the two main cases, with 3 sets of symbols" in text
+    assert "same SINDR target, whereas the fronts are compared at equal rate" in text
+    assert "not shown to be the best D3 for QPSK" in text
+    assert (
+        "16QAM symbols, multi-carrier signals, D2c and a D3 designed for QPSK from the start were "
+        "not checked" in text
+    )
+    # the range over variants that the detection report would rank, next to the one with ‡
+    assert "meets the SINDR target and the error-vector magnitude rule" in text
+    said = re.search(r"Both ranges include pairs marked ‡ .* the change is (\S+ to \S+) dB\.", text)
+    want = changes(data, values, "qpsk, best ranked")
+    assert read_numbers(said[1]) == pytest.approx(want, abs=0.0051)
+    assert "\n".join(lines) in "\n".join(paper._checks_text(now))
+
+
+def test_the_paper_names_the_targets_at_which_the_sign_changes(now, alphabet):
+    """A sign that is the same with Gaussian symbols is not shown as an effect of QPSK."""
+    data, values = alphabet
+    text = " ".join(paper.alphabet_text(now)[0].split())
+
+    def sign(v):
+        return "negative" if max(v) < 0 else "positive" if min(v) > 0 else "either"
+
+    same, other = {"negative": [], "positive": []}, []
+    for p in data["points"]:
+        a, b = (sign(values(p["case"], p["target_db"], k)) for k in ("gaussian", "qpsk, best"))
+        (same[a] if a == b else other).append((round(p["target_db"], 2), a, b))
+    assert other and same["negative"]  # today: S band -14.79 dB, and Ku band -9.56 dB
+    found = re.findall(
+        r"At (\S+) dB \([^)]*\) D4 − D3 (.*?) with Gaussian symbols and (.*?) with", text
+    )
+    assert [(read_numbers(t)[0], a, b) for t, a, b in found] == [
+        (t, *("has either sign, depending on the set of symbols," if s == "either"
+              else f"is {s} for every set of symbols" for s in (a, b)))
+        for t, a, b in other
+    ]  # fmt: skip
+    (less,) = re.findall(
+        r"At ([^.]*\.\d+ dB \([^)]*\)) D4 illuminates less than D3 for every", text
+    )
+    assert read_numbers(less) == pytest.approx([t for t, *_ in same["negative"]])
+    assert "with Gaussian symbols as with QPSK" in text
+    assert f"At the other {len(same['positive'])} targets it illuminates more" in text
+
+
+def test_the_discussion_names_the_alphabet_and_changes_nothing_else(now, alphabet, tmp_path):
+    data, values = alphabet
+    clause = paper.alphabet_clause(now)
+    lim = paper.drive_limit_values()
+    want = changes(data, values, "qpsk") + changes(data, values, "qpsk, best")
+    said = re.search(r"by (\S+ to \S+) dB with D3 as stored and by (\S+ to \S+) dB", clause)
+    assert read_numbers(" ".join(said.groups())) == pytest.approx(want, abs=0.0051)
+    (ranked,) = re.findall(r"or by (\S+ to \S+) dB if that variant also has to measure", clause)
+    want = changes(data, values, "qpsk, best ranked")
+    assert read_numbers(ranked) == pytest.approx(want, abs=0.0051)
+    assert "designs made for the same SINDR target (not on the fronts" in clause
+    assert "among the admissible ones tried" in clause
+    assert "3 SINDR targets of each of the two main cases and for 3 sets of symbols" in clause
+    assert clause.count(". ") == 1  # one sentence
+    text, without = (paper.discussion(x, lim) for x in (now, elsewhere(now, tmp_path)))
+    assert clause in text and text.replace(clause, "") == without
+
+
+def test_the_paper_without_the_check_says_so(now, tmp_path):
+    r = elsewhere(now, tmp_path)
+    assert paper.alphabet_clause(r) == ""
+    text = " ".join(paper.alphabet_text(r))
+    assert "All fronts use Gaussian user symbols" in text and "17.5 % is the value for QPSK" in text
+    assert "not among the results read here" in text and not re.search(r"\d\.\d+ dB", text)
+
+
+def test_the_notes_give_the_lead_of_d3_with_its_condition(now, alphabet):
+    """Every (case, gain) line: the ranges are those of its targets and the words fit them."""
+    data, values = alphabet
+    lines = notes.detection_notes(now)
+    (at,) = [i for i, x in enumerate(lines) if "Gauss dağılımlı kullanıcı simgeleri için" in x][-1:]
+    assert "geçerlidir (DEC-48)" in lines[at] and "(%17,5)" in lines[at]
+    names = {notes.tr_case(p["case"]): p["case"] for p in data["points"]}
+    seen = []
+    for line in lines[at:]:
+        if not line.startswith("    - "):
+            continue
+        name, gain, parts = re.match(r"    - (.*), uyduya doğru (\d+) dBi: (.*)\.$", line).groups()
+        for part in re.split(r"(?<=\)); ", parts):
+            targets, words, qpsk, gauss = re.match(
+                r"(.*) dB hedef\w+ (.*) \(QPSK (.*) dB; Gauss (.*) dB\)$", part
+            ).groups()
+            a, b = (
+                [
+                    v
+                    for g in read_numbers(targets)
+                    for v in values(names[name], g, kind, "lead_db", f"data_{gain}")
+                ]
+                for kind in ("gaussian", "qpsk, best")
+            )
+            assert read_numbers(qpsk) == pytest.approx([min(b), max(b)], abs=0.0051)
+            assert read_numbers(gauss) == pytest.approx([min(a), max(a)], abs=0.0051)
+            assert ("önde kalıyor" in words) == (min(b) >= 0.5)
+            assert ("altına iniyor" in words) == (min(a) >= 0.5 and 0 <= max(b) < 0.5)
+            assert (words == "D3 önde değil") == (min(a) >= 0.5 and max(b) < 0)
+            assert ("de önde değildi" in words) == (max(a) < 0.5)
+            seen += [(names[name], gain, g) for g in read_numbers(targets)]
+    assert sorted(seen) == sorted(
+        (p["case"], g, round(p["target_db"], 2)) for p in data["points"] for g in ("0", "10")
+    )
+    text = "\n".join(lines)
+    assert "ALPHABET.md" in text and "kabul edilebilir seçeneklerin" in text
+    # a lead of D4 close to the margin, in both bands
+    close = {}
+    for line in lines:
+        if "Kesin olan D3'ün önde olmadığıdır" in line:
+            (name,) = [n for n in names if line.startswith(f"  - {n}, ")]
+            targets, lead = re.match(
+                r", (.*) dB, 0 dBi: D4 burada (.*) dB önde", line[len(f"  - {name}") :]
+            ).groups()
+            close[names[name]] = read_numbers(targets)
+            v = [
+                -x
+                for g in close[names[name]]
+                for x in values(names[name], g, "qpsk, best", "lead_db", "data_0")
+            ]
+            assert read_numbers(lead) == pytest.approx([min(v), max(v)], abs=0.0051)
+    want = {}
+    for p in data["points"]:
+        v = [-x for x in values(p["case"], p["target_db"], "qpsk, best", "lead_db", "data_0")]
+        if min(v) > 0 and 0.5 <= max(v) < 0.5 + data["d4_symbol_scatter_db"]:
+            want.setdefault(p["case"], []).append(round(p["target_db"], 2))
+    assert close == want and len(want) == 2
+    # shares of the D4 waveform by alphabet
+    want = []
+    for symbols in ("gaussian", "qpsk"):
+        v = [
+            e["numbers"]["share_data"]
+            for p in data["points"]
+            for e in p["d4"]
+            if e["symbols"] == symbols
+        ]
+        want += [min(v), max(v)]
+    said = re.search(
+        r"payı Gauss simgeleriyle (\S+ ile \S+), QPSK simgeleriyle (\S+ ile \S+)\.", text
+    )
+    assert read_numbers(" ".join(said.groups())) == pytest.approx(want, abs=0.0051)
+    # pairs that the detection report would not rank
+    (line,) = [x for x in lines if "QPSK çiftlerini şu hedeflerde sıralamazdı" in x]
+    at = line.partition("sıralamazdı: ")[2].partition(". Tasarımlardan")[0]
+    off = {}
+    for p in data["points"]:
+        for x in p["pairs"]:
+            if x["pair"] == "qpsk, best" and not (x["ranked"]["data_0"] and x["ranked"]["data_10"]):
+                off.setdefault(notes.tr_case(p["case"]), set()).add(round(p["target_db"], 2))
+    found = {}
+    for part in at.split(" / "):
+        (name,) = [n for n in names if part.startswith(n)]
+        found[name] = set(read_numbers(part[len(name) :]))
+    assert found == off
+    (question,) = [x for x in lines if "Açık soru" in x]
+    assert "`docs/c3/QUESTIONS.md`" in question and "DEC-48" in question and "QPSK" in question
+
+
+def test_the_notes_without_the_check_keep_the_condition(now, tmp_path):
+    folder = now.root / "detection"
+    if not (folder / "DETECTION.md").exists():
+        pytest.skip("no stored detection report")
+    r = elsewhere(now, tmp_path)
+    (tmp_path / "detection").mkdir()
+    for name in ("DETECTION.md", "detection.json"):
+        (tmp_path / "detection" / name).write_text((folder / name).read_text())
+    text = "\n".join(notes.detection_notes(r))
+    assert "Gauss dağılımlı kullanıcı simgeleri için geçerlidir (DEC-48)" in text
+    assert "QPSK simgeleriyle yapılan kontrolün sonuç dosyası burada yok" in text
+    assert "`docs/c3/QUESTIONS.md`" in text and "(QPSK " not in text
+    assert notes._alphabet_illumination(r) == []
+
+
+def test_the_notes_say_how_the_illumination_moves_with_the_alphabet(now, alphabet):
+    data, values = alphabet
+    (line,) = notes._alphabet_illumination(now)
+    want = changes(data, values, "qpsk") + changes(data, values, "qpsk, best")
+    said = re.search(r"kullanılırsa (\S+ ile \S+) dB, .* alınırsa (\S+ ile \S+) dB değişiyor", line)
+    assert read_numbers(" ".join(said.groups())) == pytest.approx(want, abs=0.0051)
+    # both ranges hold pairs off the target; the range without them stands beside
+    said = re.search(r"alınırsa değişim (\S+ ile \S+) dB\.", line)
+    want = changes(data, values, "qpsk, best ranked")
+    assert read_numbers(said[1]) == pytest.approx(want, abs=0.0051)
+    for words, kind in (("kuralı tutmuyor: ", "qpsk"), ("karşılaştırma değildir: ", "qpsk, best")):
+        part = line.partition(words)[2].partition(" dB. ")[0]
+        targets = [
+            round(p["target_db"], 2)
+            for p in data["points"]
+            if not all(x["ranked"]["gs_matched_db"] for x in p["pairs"] if x["pair"] == kind)
+        ]
+        assert targets and re.findall(r"−?\d+,\d\d", part) == [
+            f"{x:.2f}".replace("-", "−").replace(".", ",") for x in targets
+        ]
+    assert line in notes._envelope_notes(
+        now, paper.drive_limit_values(), now.cases(paper.LIMITED, "D4 - D3, shaped")
+    )

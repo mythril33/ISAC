@@ -29,18 +29,20 @@ The findings hold inside the following model, and each item could change them.
   margin of +0.007 dB and reads short in 52 % of them. An excess of up to 0.16 dB is thus not excluded for D4.
   Removing a shortfall would cost at most 0.09 dB of output power for the stored readings (Section 5.8) and 0.28
   dB for the worst of the other draws.
-- *Random symbols.* The stored fronts come from one set of random symbols. The blocks of D4 are the design, and D4 was
-  designed again with other sets at low targets of the two main cases (additional runs, not among the stored results).
-  Its in-band illumination after pulse shaping ranges over 0.22 dB at the designs that the fronts take at their low
-  end (S band −5.79 dB, Ku band 2.44 dB; four sets each), and over 0.34 dB (S band) and 0.39 dB (Ku band) at the
-  lowest targets themselves (three sets). The sets keep their order from target to target, and the stored set gives
-  the lowest value of those tried. The design of D3 hardly moves (0.02 dB at symbol rate), but its value after pulse
-  shaping depends on the one block it is read on: at the lowest target of each main case the standard deviation over
-  40 blocks is 0.05 dB (S band) and 0.04 dB (Ku band), and the stored block lies on the low side. With D3 and D4 both
-  designed again, D4 − D3 after pulse shaping at the lowest common rate is at least +0.53, +0.54 and +0.65 dB in the
-  main S-band case and +0.40, +0.42 and +0.53 dB in the main Ku-band case, the stored set first. Sign and rough size
-  hold there, the second decimal does not. The spread at middle and high rates and in the other cases was not
-  measured; a difference as small as +0.21 dB (seven users, lowest common rate) is not larger than it.
+- *Random symbols.* The stored fronts come from one set of random symbols. The blocks of D4 are the design, and D4
+  was designed again with other sets at low targets of the two main cases (additional runs, not among the stored
+  results). Its in-band illumination after pulse shaping ranges over 0.22 dB at the designs that the fronts take at
+  their low end (S band −5.79 dB, Ku band 2.44 dB; four sets each), and over 0.34 dB (S band) and 0.39 dB (Ku band)
+  at the lowest targets themselves (three sets). At these low targets the sets keep their order from target to
+  target, and the stored set gives the lowest value of those tried. The design of D3 hardly moves (0.02 dB at symbol
+  rate), but its value after pulse shaping depends on the one block it is read on: at the lowest target of each main
+  case the standard deviation over 40 blocks is 0.05 dB (S band) and 0.04 dB (Ku band), and the stored block lies on
+  the low side. With D3 and D4 both designed again, D4 − D3 after pulse shaping at the lowest common rate is at least
+  +0.53, +0.54 and +0.65 dB in the main S-band case and +0.40, +0.42 and +0.53 dB in the main Ku-band case, the
+  stored set first. Sign and rough size hold there, the second decimal does not. At two higher targets of each main
+  case (S band 1.71 and 6.61 dB, Ku band 5.94 and 10.24 dB) the illumination of D4 ranges over 0.05 to 0.16 dB (three
+  sets). The spread at the other targets and in the other cases was not measured; a difference as small as +0.21 dB
+  (seven users, lowest common rate) is not larger than it.
 - *Amplitude search of D4.* Lower amplitudes are tried only where the full amplitude has no admissible design, so a
   design at full amplitude need not be the one that illuminates most. One such case was seen: at the Ku-band target of
   4.44 dB ($s = 2$) a separate run at 0.95 of the full amplitude gave 0.15 dB more at symbol rate than the stored
@@ -55,19 +57,21 @@ The findings hold inside the following model, and each item could change them.
 - *Fronts.* A front takes at each target the best admissible design among those stored for this and all higher
   targets. It depends on the targets that were computed, and it is a lower estimate of what the design family can
   do. The difference of two fronts is therefore an estimate and no bound.
-- *Emission rules.* The limits are those of TS 38.108 for the LEO class: a leakage ratio of 24 dB in S band,
-  specified for channels of 3 to 20 MHz (the main case uses 20 MHz), and of 16 dB in Ku band, specified for
-  channels of 10 to 100 MHz (the second case uses 100 MHz); the out-of-band emission mask; and an error-vector
-  magnitude of {{evm_max}} %. For the error-vector magnitude the specification gives 17.5 % for QPSK, 12.5 % for
-  16QAM and 8 % for 64QAM. Unless stated otherwise the results are for the value of {{evm_max}} %. The fronts of
-  D2, D3 and D4 in the two main cases were also computed with 12.5 %, without D2c: at the lowest common rate they
-  lie 0.7 to 1.1 dB lower, D4 has a design at one target fewer in S band, and the order of the three designs at
-  the low end, in the middle and at the end of the common range does not change. No other case was run with this
+- *Emission rules.* The limits are those of TS 38.108 for the LEO class: a leakage ratio of 24 dB in S band, specified
+  for channels of 3 to 20 MHz (the main case uses 20 MHz), and of 16 dB in Ku band, specified for channels of 10 to 100
+  MHz (the second case uses 100 MHz); the out-of-band emission mask; and an error-vector magnitude of {{evm_max}} %.
+  For the error-vector magnitude the specification gives 17.5 % for QPSK, 12.5 % for 16QAM and 8 % for 64QAM. Unless
+  stated otherwise the results are for the value of {{evm_max}} %. The fronts of D2, D3 and D4 in the two main cases
+  were also computed with 12.5 %, without D2c: at the lowest common rate they lie 0.7 to 1.1 dB lower, and D4 has a
+  design at one target fewer in S band. For the differences at equal rate, without a DC cap and with amplifiers of
+  fixed size, the order of the three designs at the low end, in the middle and at the end of the common range does not
+  change. Of all 76 low, middle and end values compared, three change their sign, two under a DC cap and one of
+  illumination per unit of DC power; all of these values are at most 0.26 dB in size. No other case was run with this
   value. Our measurements approximate the 3GPP definitions. For the error-vector magnitude the standard measures a
   CP-OFDM signal of a given modulation after its own equaliser; here the streams are Gaussian, there is a single
-  carrier and the reference is a least-squares fit, so the number is a model of the rule and not a conformance
-  value. For the constant-envelope design it includes interference between the users. Section 5.4 sweeps the
-  leakage ratio in S band.
+  carrier and the reference is a least-squares fit, so the number is a model of the rule and not a conformance value.
+  For the constant-envelope design it includes interference between the users. Section 5.4 sweeps the leakage ratio in
+  S band.
 - *Bounds.* D1c and D1g do not know the error-vector magnitude rule. Where it binds, their distance to a design
   contains the cost of the rule and is only a loose limit on what a better optimiser could gain. For D4 it binds at 50
   of 54 points without a DC cap of the eight emission-limited S-band cases and at all 16 such points in Ku band; for
@@ -89,9 +93,21 @@ The findings hold inside the following model, and each item could change them.
   SINDR", as the fronts do. At the lowest target of the main cases it ranks the D4 design made for that target,
   while the front takes one made for a higher target that illuminates 0.74 dB (S band) and 0.99 dB (Ku band) more;
   its value of D4 there is not the best that D4 can do.
-- *Signals.* Gaussian codebooks and a receiver that treats distortion as noise. Single-carrier pulse
-  shaping, whereas the 3GPP downlink uses CP-OFDM, with which a constant envelope is not compatible. The
-  constant-envelope design needs all symbols of a block in advance and one non-convex optimisation per block.
+- *Symbol alphabet.* The designs compared in this paper use Gaussian user symbols, while 17.5 % is the limit for QPSK.
+  A separate check with QPSK symbols covers the two main cases at three SINDR targets and three sets of symbols each,
+  with one arrangement of users per case, in which one user lies close to the sensing direction. At equal SINDR target
+  the in-band illumination of D4 minus that of D3 goes from −0.2 to +2.5 dB with Gaussian symbols to +0.8 to +2.1 dB
+  with QPSK in S band, and from −0.6 to +2.0 dB to −0.5 to +0.7 dB in Ku band, taking for QPSK the variant of D3 that
+  illuminates most among those tried. The order of the two in the separate detection model depends on the alphabet as
+  well: for a ground receiver that knows only the user data and receives the satellite with 0 dBi, D3 leads D4 at all
+  three S-band targets with Gaussian symbols and at none with QPSK. No complete front was computed with QPSK, and 16QAM
+  symbols, D2c and other arrangements of users were not part of the check. QPSK carries at most 2 bits per symbol, less
+  than $\log_2(1 + \mathrm{SINDR})$ at the higher targets.
+- *Signals.* Gaussian codebooks and a receiver that treats distortion as noise. Single-carrier pulse shaping, whereas
+  the 3GPP downlink uses CP-OFDM, with which a constant envelope is not compatible. The time samples of a multi-carrier
+  signal are close to Gaussian, so that the values found with QPSK do not carry over to it; no result of this paper was
+  computed for a multi-carrier signal. The constant-envelope design needs all symbols of a block in advance and one
+  non-convex optimisation per block.
 - *Optimisation.* D3 and D4 are stationary points of non-convex problems. For D3 the bound D1g limits what a better
   optimiser could gain; for D4 only D1c does. A target without a design means that none was found within the budget.
   D2c is a search over design margin, clip level and drive, without a guarantee that it finds the best point, and it

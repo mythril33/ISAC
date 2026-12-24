@@ -10,7 +10,7 @@ the supervisor has checked it. Results of the study are not repeated here; they 
 
 The tests are in `tests/test_satisac_*.py` (model, designs, search, waveform, detection, bench) and
 `tests/test_c3_*.py` (reports and texts). The CI runs the whole suite on Python 3.12 and 3.13 (`uv run pytest`).
-Number of test cases as collected by `pytest --collect-only -q`, 634 in all; a parametrised test function counts
+Number of test cases as collected by `pytest --collect-only -q`, 732 in all; a parametrised test function counts
 once per parameter set:
 
 | File | Cases | File | Cases |
@@ -21,9 +21,9 @@ once per parameter set:
 | `test_satisac_designs.py` | 28 | `test_satisac_study.py` | 92 |
 | `test_satisac_detect.py` | 26 | `test_satisac_waveform.py` | 26 |
 | `test_satisac_evaluate.py` | 12 | `test_c3_bench_levels.py` | 12 |
-| `test_satisac_link.py` | 5 | `test_c3_detection.py` | 60 |
-| `test_satisac_pa.py` | 17 | `test_c3_report.py` | 134 |
-| | | `test_c3_texts.py` | 73 |
+| `test_satisac_link.py` | 5 | `test_c3_detection.py` | 68 |
+| `test_satisac_pa.py` | 17 | `test_c3_report.py` | 173 |
+| `test_c3_alphabet_check.py` | 7 | `test_c3_texts.py` | 117 |
 
 The table names the test functions behind the main claims; it is not a complete list of the tests.
 
@@ -70,6 +70,7 @@ The table names the test functions behind the main claims; it is not a complete 
 | 10 | Reading of the fronts (DEC-44): start at the lowest rate asked for; D2c read like the other designs and holding the D2 designs; no point at a rate its design does not reach | `c3_report: test_a_front_starts_at_the_rate_asked_for_at_the_lowest_target`, `test_the_front_of_the_clipping_baseline_also_takes_the_designs_without_clipping`, `test_a_point_taken_from_another_design_sits_at_a_rate_that_design_reaches` | behaviour |
 | 11 | What a sensing receiver can explain of the waveform; the detection ratio against closed forms and against a simulated receiver | `detect: test_one_element_coherence_is_the_bussgang_value`, `test_hard_limiter_coherence_is_a_quarter_of_pi`, `test_record_against_the_time_domain_definitions`; `post_detection: test_full_receiver_against_the_formula`, `test_probability_against_simulated_threshold_crossings` | closed forms, Monte Carlo |
 | 12 | Generated texts state a cause, a sign or a scope only where the stored data support it | `c3_texts:` and the text tests of `c3_report:` | behaviour |
+| 13 | Alphabet check (DEC-48): the route with Gaussian symbols gives back a stored D4 record; the solver of the package is put back after the exchange of the symbols; leads are counted per target; the stored result is complete and its text follows from it | `c3_alphabet_check: test_quick_control_agrees_with_the_stored_record`, `test_block_solver_changes_the_symbols_and_is_put_back`, `test_verdict_goes_target_by_target`, `test_stored_result_is_complete_and_the_text_follows_from_it` | comparison with stored data, behaviour |
 | — | Geometry and link budget | `link: test_nadir_geometry`, `test_slant_range_matches_the_elevation_formula`, `test_ground_distance_round_trip_and_direction`, `test_link_budget_against_a_hand_calculation`, `test_echo_snr_scales_as_the_radar_equation` | hand calculation |
 | — | Array | `array:` seven tests (steering, derivatives, beamwidth, element gain) | identities |
 | — | 3GPP anchoring | `scenarios: test_payload_powers_follow_from_the_3gpp_eirp`, `test_handheld_noise_temperature`, `test_3gpp_beam_centre_cnr_is_reproduced` | reproduction of a published budget |
@@ -91,22 +92,21 @@ of one case each; fronts and limit sweep):
 | Illumination under a DC cap not above the DC load | 141 | 0 |
 | D2c not above D1 at the achieved rate | 156 | 0 |
 | D3 not below D2 where D2 is feasible | 178 | 0 |
+| Starts of D3 that the solver reports as solved and the common evaluator rejects | 750 | 0 |
 | Calibration measurement of D2, D3 and D4 meets the SINDR target and the error-vector magnitude rule | 521 | 0 |
 
 - The bounds do not know the error-vector magnitude rule. Where it binds, "not above the bound" is a weak check.
 - In 272 comparisons a calibrated design is held against the bound of the next lower target it reaches, which is
   valid but loose; in 12 cases there is no lower target and no comparison.
-- The table of the report has one more row, D3 records without a point (12 of 217). It is a count and no
-  violation, and its present wording ("the evaluator rejected it") does not describe the records: of the 831 D3
-  starts stored in them, none was reached by the solver and rejected by the evaluator. 39 of the 217 D3 records
-  have no design; for 25 of them designs were made and none measures the target after pulse shaping, for 14
-  no reason is stored. Only the starts of the last trial of a record are stored.
+- The row on the D3 starts covers the starts stored in the records, which are those of the last calibration trial of
+  each record only. 39 of the 217 D3 records have no design; for 25 of them designs were made and none measures the
+  target after pulse shaping, for 14 none was made.
 
 Other checks printed on every run:
 
 | Check | Where in the report |
 |---|---|
-| Points that the search decided or may have decided: 20 entries (2 missing D4 points in Ku band just below their own largest common SINDR; 18 D2c points at an end of a search range, 17 of them without an emission rule) | "Search health" |
+| Points that the search decided or may have decided: 22 entries. 2 missing D4 points in Ku band just below their own largest common SINDR; 16 records without a D4 design where D2 or D3 has one (4 in Ku band, 12 in S-band cases with an emission limit; 15 of the 16 under a DC cap), which can be a real limit of D4; 4 D2c points at an end of a search range. A D2c drive at the overdrive cap no longer counts as such an end | "Search health" |
 | D2c accepted on a second block: 156 of 156 points. The reported value is that of the second block, which therefore takes part in the choice | "Seeds and block sizes" |
 | Leakage ratio, mask margin and error-vector magnitude of every reported block, with shortfall and its cost | "Emission rules on the pulse-shaped points" |
 | Effort, windows, lowered amplitudes and reasons of the calibration | "Calibration of D2, D3 and D4" |
@@ -132,8 +132,13 @@ each followed by a second check that tried to refute the findings: 59 findings, 
   - Stored records: one code hash in all files, complete, no value out of range. The numbers of the detection
     report were reproduced by an implementation that does not import the package.
 - *Found and changed.* The low end of the comparisons with D2 and D2c; fronts now start at the lowest rate asked for,
-  and D2c is read like the other designs and holds the D2 designs (DEC-44). The other findings concern texts and are
-  being corrected against the data.
+  and D2c is read like the other designs and holds the D2 designs (DEC-44). The other findings concern texts; they are
+  applied to the reports and documents (DEC-46) and to the generated paper and notes (DEC-47). No reported difference
+  changed.
+- *Second check of DEC-44, closed (DEC-46, DEC-47).* The start of the fronts and the reading of D2c were recomputed from
+  the stored records in a separate reading. The one deviation found is that D2c reads 0.02 to 0.15 dB below D2 at five
+  targets, where the D2 design misses the leakage ratio on its reported block and is therefore not taken. A further
+  recount gives 56 targets in 10 fronts at which the front of D2c takes a D2 design.
 - *Mask readings of D4 in Ku band.* They fall short always to the same side (7 of 11 targets of the main Ku case, by up
   to 0.35 dB; 3 in the second Ku case). Explained as an effect of the reading: the smallest of 200 window margins of
   a short block is biased low, the elements of a D4 block carry related signals, and all targets share one symbol
@@ -146,8 +151,22 @@ each followed by a second check that tried to refute the findings: 59 findings, 
   reported block. With both redesigned, D4 − D3 after pulse shaping at the lowest common rate takes the values
   +0.53, +0.54 and +0.65 dB (S band) and +0.40, +0.42 and +0.53 dB (Ku band); the smallest is the stored one.
 
+**Symbol alphabet of the users (DEC-48).** `scripts/c3_alphabet_check.py`, result in `results/c3/alphabet/ALPHABET.md`: QPSK
+in place of Gaussian user symbols in the two main cases, three targets and three seeds each.
+
+- *Control.* The same route with Gaussian symbols reproduces the stored records within 1.3e-5 dB.
+- *Repeated apart from the script.* The leads were recounted from the readings of each design; one D4 design and the
+  search of D3 in Ku band were made again with other scripts.
+- *Outcome.* For a ground receiver that knows the user data only, the lead of D3 over D4 in the main S-band case with
+  0 dBi towards the satellite holds with Gaussian symbols (9 of 9 combinations of target and seed) and not with QPSK
+  (0 of 9, also with the best variant of D3 that was tried). At two of the three targets the lead of D4 with QPSK is
+  close to the 0.5 dB from which designs are told apart, so the firm statement is that D3 does not lead.
+- *Not covered.* Other user layouts, 16QAM, multi-carrier signals, D2c, a D3 designed for QPSK from the start, the other
+  targets and cases.
+
 **Sensitivity to the 16QAM limit (12.5 %).** The two main fronts were run with it (`results/c3/data_evm16qam/`, no D2c).
-The order of the designs does not change (DEC-45).
+For the differences at equal rate, without a DC cap and with amplifiers of fixed size, the order of the designs does not
+change; of all 76 tabulated differences three change their sign (DEC-46).
 
 **Sources.** The leakage-ratio limits, the mask and the error-vector magnitude limits were read in the converted text
 of TS 38.108 V19.3.0 (tables and clauses in DEC-32 and DEC-34 to DEC-36). The 24 dB limit (Table 6.6.3.2-2) covers
@@ -166,11 +185,12 @@ numbers.
 
 ## 4. Not verified
 
-- **The second check of DEC-44** (start of the fronts, reading of D2c) is pending. Every stated difference that involves
-  D2 or D2c depends on it. Up to now it rests on its tests and on the evidence in the decision record.
-- **The mutation trial on the present code** as a whole; see Section 5.
-- **Seed spread beyond a few points.** D4 was redesigned at low targets of the two main cases only; middle and high
-  targets, the capped variants and the other 12 fronts were not. The stored results hold one seed for every design:
+- **The hand-over of the front reading to D2 and D2c.** The reading of DEC-44 was recomputed (Section 3), but it is a
+  choice: every stated difference that involves D2 or D2c depends on it at low rates.
+- **Seed spread beyond a few points.** D4 was redesigned with other seeds at low targets of the two main cases and, in the
+  alphabet check (Section 3, three seeds), at 1.71 and 6.61 dB in S band and at 5.94 and 10.24 dB in Ku band, where its
+  illumination after pulse shaping ranges over 0.05 to 0.16 dB. The other targets, the capped variants and the other 12
+  fronts were not redesigned. The stored results hold one seed for every design:
   the seed of D3 was varied only in the check of Section 3 and not in the stored results. The numbers of the seed and
   mask studies come from the check; one of the seed runs was repeated.
 - **Global optimality of D3 and D4.** They are stationary points from a few starts. For D3 the distance to `D1g` bounds
@@ -187,7 +207,12 @@ numbers.
 - **Amplifier parameters.** The Rapp smoothness is not sourced for a satellite amplifier; the DC law is a textbook model;
   the amplifiers have no memory and no phase shift.
 - **Detection.** The detection ratio is checked against a simulated receiver, not against measured data. At the lowest Ku
-  target the lead of D3 over D4 holds for the stored seed only (DEC-45).
+  target the lead of D3 over D4 with a perfect reference, and on the whole map, holds for the stored seed only (DEC-45).
+  For a receiver with the user data only, at 0 and 10 dBi towards the satellite, it held there for the three seeds tried
+  with Gaussian symbols (+0.6 to +1.0 dB) and falls below 0.5 dB with QPSK (DEC-48). All stored detection results are for
+  Gaussian user symbols; with QPSK the order of D3 and D4 for a receiver with the user data only changes (Section 3,
+  DEC-48). No detection result was computed for a multi-carrier signal, whose time samples are close to Gaussian; one
+  single, unrepeated design trial with an OFDM-like waveform is noted in `TAKVIM_VE_YAYIN.md`, B.3.
 - **Literature.** The candidate has read none of the nearest works. Three of the eight literature clusters were not
   checked a second time. Novelty statements are provisional.
 - **Hardware.** Nothing was measured. A conducted bench measurement is planned (`EXPERIMENT_PLAN.md`, DEC-28); its
@@ -206,11 +231,11 @@ the tests named for each; the repository is never modified. It now holds 154 err
 | Amplifier statistics (`pa`), front reading (`fr`), first-order solver (`fo`) | 6, 4, 3 |
 | Metrics (`me`), evaluation (`ev`), scenarios (`sc`) | 2, 2, 1 |
 
-- **The trial as a whole has not been run on the present code** (DEC-45). On 24 Dec 2026 it was only checked that the
-  text each error replaces still occurs exactly once in the package, so that all 154 can be applied.
-- Recorded runs: 22 Dec 2026, the 32 errors in the study code that existed then, 32 of 32 caught, and the 16 bench
-  errors, 16 of 16 caught; 24 Dec 2026, the four errors of the front reading, all caught (DEC-42). The code changed
-  after the runs of 22 Dec.
+- **The complete list was run on the present code on 24 Dec 2026: 154 of 154 errors caught.** It was run in several
+  parts, each error once. `src/satisac` and the tests of it had their present state during all parts. The trial is not
+  part of the CI.
+- Earlier runs: 22 Dec 2026, the 32 errors in the study code that existed then, 32 of 32 caught, and the 16 bench
+  errors, 16 of 16 caught; 24 Dec 2026, the four errors of the front reading, all caught (DEC-42).
 - The first run of all (22 Dec 2026) caught 17 of 22. The five survivors were gaps in the tests and led to four
   tests: `pa: test_hard_limiter_cross_correlation_matches_its_closed_form`,
   `waveform: test_leakage_ratio_definition_on_a_signal_with_known_spectrum`,
@@ -244,7 +269,7 @@ No hardware was used, and there is no measured capture.
 
   Its Sections A, B and C (expected values, precision, radio faults) are descriptive and have no pass criterion. The
   tolerances are those set with version 0.3 of the plan. The quick mode runs in CI.
-- **Mutation trial:** the 16 errors in the bench analysis were last run on 22 Dec 2026 (Section 5). The simulated chain
+- **Mutation trial:** the 16 errors in the bench analysis were caught in the run of 24 Dec 2026 (Section 5). The simulated chain
   (`Chain`) is not mutated: an error there would make the dry run wrong without making the analysis wrong.
 - **Two errors found by the first dry run (22 Dec 2026) and corrected.** (1) The first decision text quoted the
   symbol-level ratio of permitted powers as the value a bench would show; the shaped waveform gives less. (2) The first

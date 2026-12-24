@@ -21,6 +21,11 @@ design the front takes. The readings of the emission rules are judged by
 and ranked only if removing the shortfall would cost less output power than two designs must differ
 by. With fewer than two ranked designs there is no order and no map. Two designs are
 told apart by :func:`needed_margin`.
+
+All stored designs are for Gaussian user symbols. The text states this condition wherever D3 is ahead
+of D4 for a receiver that knows the user data or the streams, and quotes the check with QPSK symbols
+(:class:`SymbolCheck`, from ``results/c3/alphabet/alphabet.json``; DEC-48). Without that file the text
+says so. detection.json does not depend on it.
 """
 
 import argparse
@@ -582,6 +587,458 @@ def order_of(entry: dict, rx_key: str, g_d: float) -> str:
     return order_text(order, _needed(entry, rx_key, g_d, order))
 
 
+# --------------------------------------------------------------------------- user symbols
+
+
+# Report of the check with QPSK in place of Gaussian user symbols (scripts/c3_alphabet_check.py)
+ALPHABET = "results/c3/alphabet/ALPHABET.md"
+SYMBOL_MARK = "◊"  # D3 ahead of D4 for a receiver that knows user data or streams
+# pairs of the check: Gaussian symbols; QPSK with D3 as stored and with the best admissible variant
+PAIRS = GAUSSIAN, QPSK, QPSK_BEST = "gaussian", "qpsk", "qpsk, best"
+QPSK_RANKED = "qpsk, best ranked"  # the best variant among those that this report would rank
+CHECK_GAINS = (("data_0", 0.0), ("data_10", 10.0))  # user data, no reference antenna
+CHECK_REF = (("data_ref0", 0.0),)  # user data and a reference antenna of 0 dBi
+
+
+def signed_range(values, nd: int = 2) -> str:
+    """Smallest and largest of some differences, with signs: ``-0.69 to -0.54``."""
+    ends = [f"{v:+.{nd}f}" for v in (min(values), max(values))]
+    ends = [e.lstrip("+-") if float(e) == 0.0 else e for e in ends]
+    return ends[0] if ends[0] == ends[1] else " to ".join(ends)
+
+
+def _listed(items) -> str:
+    """``a``, ``a and b``, ``a, b and c``."""
+    items = list(items)
+    return " and ".join([", ".join(items[:-1]), items[-1]] if len(items) > 1 else items)
+
+
+class SymbolCheck:
+    """Differences of D3 and D4 with Gaussian and with QPSK user symbols, from alphabet.json.
+
+    The check has its own D4 designs and its own evaluations of D3 for each alphabet and seed. Its
+    numbers are quoted in the text only; no number of this report depends on them.
+    """
+
+    def __init__(self, data: dict) -> None:
+        self.data = data
+        self.tie_db = data["tie_db"]
+        self.points = {
+            (p["case"], p["target_db"]): p for p in data["points"] if self._pairs(p, GAUSSIAN)
+        }
+
+    @classmethod
+    def load(cls, path: Path) -> "SymbolCheck | None":
+        """None without the file, or if it holds no comparison of D3 with D4 (a quick run)."""
+        if not path.exists():
+            return None
+        data = json.loads(path.read_text())
+        check = cls(data) if data.get("against") == "D3" else None
+        return check if check and check.points else None
+
+    @staticmethod
+    def _pairs(point: dict, pair: str) -> list[dict]:
+        return [r for r in point["pairs"] if r["pair"] == pair and r["lead_db"]]
+
+    @property
+    def cases(self) -> list[str]:
+        return list(dict.fromkeys(c for c, _ in self.points))
+
+    @property
+    def seeds(self) -> list[int]:
+        return sorted({r["seed"] for p in self.points.values() for r in p["pairs"]})
+
+    def targets(self, case: str) -> list[float]:
+        """Targets (dB) of the check in one case, the lowest first."""
+        return sorted(t for c, t in self.points if c == case)
+
+    def target(self, case: str, target_db: float) -> float | None:
+        """The target of the check that is the given one, or None."""
+        near = [t for t in self.targets(case) if abs(t - target_db) <= SAME_TARGET_DB]
+        return near[0] if near else None
+
+    def lead_db(self, case: str, target_db: float, pair: str, key: str = "data_0") -> list[float]:
+        """D3 minus D4 in detection ratio (dB) for a receiver of the check, one value per seed."""
+        t = self.target(case, target_db)
+        rows = [] if t is None else self._pairs(self.points[case, t], pair)
+        return [r["lead_db"][key] for r in rows]
+
+    def illumination_db(self, case: str, target_db: float, pair: str) -> list[float]:
+        """D4 minus D3 in illumination after pulse shaping (dB), one value per seed."""
+        t = self.target(case, target_db)
+        rows = [] if t is None else self._pairs(self.points[case, t], pair)
+        return [r["more_db"]["gs_matched_db"] for r in rows]
+
+    def shares(self, symbols: str) -> tuple[float, float]:
+        """Smallest and largest share of the D4 waveform that the user data explain."""
+        v = [
+            e["numbers"]["share_data"]
+            for p in self.points.values()
+            for e in p["d4"]
+            if e["symbols"] == symbols and e["numbers"]
+        ]
+        return min(v), max(v)
+
+    def outcomes(self, case: str, key: str) -> dict[str, list[float]]:
+        """Targets by what becomes of the lead of D3 with QPSK and the best variant tried.
+
+        ``kept``: a lead of the margin or more for every seed; ``some``: for some; ``tie``: for no
+        seed, but D3 is not behind for every seed either; ``gone``: D3 is behind for every seed;
+        ``none``: already with Gaussian symbols D3 has no such lead for any seed.
+        """
+        out = {k: [] for k in ("kept", "some", "tie", "gone", "none")}
+        for t in self.targets(case):
+            a, b = (self.lead_db(case, t, k, key) for k in (GAUSSIAN, QPSK_BEST))
+            if not b:
+                continue
+            ahead = sum(v >= self.tie_db for v in b)
+            if max(a) < self.tie_db:
+                out["none"].append(t)
+            elif ahead:
+                out["kept" if ahead == len(b) else "some"].append(t)
+            else:
+                out["gone" if max(b) < 0.0 else "tie"].append(t)
+        return out
+
+    def unranked(self, case: str, pair: str, keys=("data_0", "data_10")) -> list[float]:
+        """Targets at which this report would not rank the two designs of a pair.
+
+        ``keys``: receivers, or "gs_matched_db" for the variant that illuminates most.
+        """
+        return [
+            t
+            for t in self.targets(case)
+            if any(
+                not r["ranked"][k] for r in self._pairs(self.points[case, t], pair) for k in keys
+            )
+        ]
+
+    def stored_misses(self) -> list[str]:
+        """Where D3 as stored, driven by QPSK, misses the SINDR target or the rule on the
+        error-vector magnitude, in words. It is no candidate for the best variant there."""
+        out = []
+        for (case, t), p in self.points.items():
+            if "linear" not in p:
+                continue
+            # the first seed is the block on which the check judges a design
+            x = p["linear"]["D3"]["qpsk"]["seeds"][0]["unchanged"]
+            if not x["admissible"]:
+                short = t - x["sindr_db"]
+                what = f"the SINDR target by {_up(short)} dB" if short > 0.0 else "the rule"
+                out.append(f"at {t:.2f} dB of `{case}` it misses {what}")
+        return out
+
+    def close(self, case: str) -> list[float]:
+        """Targets at which D4 leads the best variant for every seed at 0 dBi, for one of them by the
+        margin or more, and for none by more than the margin and the scatter of one D4 design."""
+        room = self.tie_db + self.data["d4_symbol_scatter_db"]
+        found = [
+            (t, v) for t in self.targets(case) if (v := self.lead_db(case, t, QPSK_BEST, "data_0"))
+        ]
+        return [t for t, v in found if max(v) < 0.0 and self.tie_db <= -min(v) < room]
+
+
+def _uses_streams(rx_key: str) -> bool:
+    """Whether a receiver of :func:`receivers` correlates with user data or symbol streams."""
+    return any(name in rx_key.split("/") for name, *_ in KNOWN)
+
+
+def d3_ahead(entry: dict, rx_key: str, g_d: float) -> bool:
+    """D3 ranked ahead of D4, by the margin, for a receiver that knows user data or streams."""
+    order = ranked(entry, rx_key, g_d)
+    names = [d for d, _ in order]
+    if not _uses_streams(rx_key) or not {"D3", "D4"} <= set(names):
+        return False
+    i, j = names.index("D3"), names.index("D4")
+    return bool(order[i][1] - order[j][1] >= _needed(entry, rx_key, g_d, order)[i, j])
+
+
+def marked_order(entry: dict, rx_key: str, g_d: float) -> str:
+    """:func:`order_of` with the mark of the user symbols where D3 is ahead of D4."""
+    text = order_of(entry, rx_key, g_d)
+    return f"{text} {SYMBOL_MARK}" if d3_ahead(entry, rx_key, g_d) else text
+
+
+def _qpsk_text(check, case: str, target_db: float, keys=CHECK_GAINS, short: bool = False) -> str:
+    """What the check gives at one target, in a sentence. ``keys``: CHECK_GAINS or CHECK_REF.
+
+    ``short``: without the values for Gaussian symbols, for a place that follows the full sentence.
+    """
+    if check is None:
+        return "The check with QPSK is not available."
+    if check.target(case, target_db) is None:
+        return "The check with QPSK does not cover this case and target."
+    rows = [(g, *(check.lead_db(case, target_db, k, key) for k in PAIRS)) for key, g in keys]
+    if not all(best for *_, best in rows):
+        return "The check with QPSK has no pair of admissible designs at this target."
+    parts = [
+        f"{signed_range(best)} dB at {g:g} dBi"
+        + ("" if short else f" (with Gaussian symbols {signed_range(gauss)} dB)")
+        for g, gauss, _, best in rows
+    ]
+    antenna = "a reference antenna of 0 dBi" if keys is CHECK_REF else "no reference antenna"
+    text = f"With QPSK, D3 minus D4 for the user data and {antenna} is {_listed(parts)}"
+    if short:
+        return f"{text} (best admissible variant of D3 tried; see User symbols above)."
+    text += f", over {len(rows[0][3])} seeds and for the best admissible variant of D3 tried (`{ALPHABET}`)."
+    if max(v for _, gauss, *_ in rows for v in gauss) < check.tie_db:
+        text += (
+            " At these gains D3 has no lead with Gaussian symbols either; the gains at which it has one "
+            "were not checked."
+        )
+    return text
+
+
+def _symbol_line(
+    check, case: str, entry: dict, keys, gains=G_D_DBI, ref=CHECK_GAINS, short=True
+) -> str:
+    """The condition on the user symbols under a table or figure, "" where D3 leads nowhere.
+
+    ``keys``: receivers shown; ``ref``: receiver whose values of the check are quoted.
+    """
+    at = [g for g in gains if any(d3_ahead(entry, k, g) for k in keys)]
+    if not at:
+        return ""
+    where = f"at {_listed(f'{g:g}' for g in at)} dBi " if len(gains) > 1 else ""
+    return (
+        f"{SYMBOL_MARK} D3 is ahead of D4 here {where}by the margin or more for receivers that use the user "
+        "data or all streams (not for each of them). This holds for Gaussian user symbols. "
+        f"{_qpsk_text(check, case, entry['target_db'], ref, short)}\n"
+    )
+
+
+def _drawn_leads(case: Case, target_db: float) -> dict[str, np.ndarray]:
+    """Whether D3 leads D4 by the margin at the gains of :func:`ratio_figure` (``MAP_G_D``), for each
+    panel of a receiver that uses the user data; {} if the figure lacks one of the two designs."""
+    points = {d: p for d, p in case.points_at(target_db).items() if p["comparable"]}
+    if not {"D3", "D4"} <= set(points):
+        return {}
+    pair, rxs, out = [points["D3"], points["D4"]], {r.key: r for r in receivers()}, {}
+    for key, _ in RATIO_PANELS:
+        if _uses_streams(key):
+            ratio = [case.ratio_db(p, rxs[key], MAP_G_D) for p in pair]
+            slopes = [
+                case.slope(d, p, rxs[key], MAP_G_D) for d, p in zip(("D3", "D4"), pair, strict=True)
+            ]
+            slopes = [np.broadcast_to(0.0 if s is None else s, MAP_G_D.shape) for s in slopes]
+            need = needed_margin([p["sindr_db"] for p in pair], slopes)[0, 1]
+            out[key] = np.broadcast_to(ratio[0] - ratio[1] >= need, MAP_G_D.shape)
+    return out
+
+
+def _gain_runs(ahead: np.ndarray) -> str:
+    """The gains of ``MAP_G_D`` that are marked, in words: ``from 26 dBi on``."""
+    if ahead.all():
+        return "at every gain drawn"
+    edges = np.flatnonzero(np.diff(np.concatenate(([False], ahead, [False])).astype(int)))
+    parts = []
+    for first, end in edges.reshape(-1, 2):
+        lo, hi = f"{MAP_G_D[first]:g}", f"{MAP_G_D[end - 1]:g}"
+        if end == len(ahead):
+            parts.append(f"from {lo} dBi on")
+        else:
+            parts.append(f"up to {hi} dBi" if first == 0 else f"from {lo} to {hi} dBi")
+    return _listed(parts)
+
+
+def _figure_line(check, case: Case, entry: dict) -> str:
+    """The condition on the user symbols under :func:`ratio_figure`, "" where D3 leads nowhere in it.
+
+    The figure reaches beyond the gains of the tables, so the lead is read at the gains drawn.
+    """
+    leads = {k: v for k, v in _drawn_leads(case, entry["target_db"]).items() if v.any()}
+    if not leads:
+        return ""
+    title = {k: " ".join(text.split()) for k, text in RATIO_PANELS}
+    where = _listed(f"“{title[k]}” {_gain_runs(v)}" for k, v in leads.items())
+    text = (
+        f"{SYMBOL_MARK} In the figure, drawn from {MAP_G_D[0]:g} to {MAP_G_D[-1]:g} dBi towards the "
+        f"satellite, D3 is ahead of D4 by the margin or more in these panels: {where}. This holds for "
+        f"Gaussian user symbols. {_qpsk_text(check, case.name, entry['target_db'], short=True)}"
+    )
+    if check is None or check.target(case.name, entry["target_db"]) is None:
+        return text + "\n"
+    gains = [g for _, g in CHECK_GAINS]
+    at = [int(np.argmin(np.abs(MAP_G_D - g))) for g in gains]
+    if not any(v[i] for v in leads.values() for i in at):
+        text += f" At {_listed(f'{g:g}' for g in gains)} dBi D3 has no such lead with Gaussian symbols either."
+    return text + " The lead at the other gains was not checked with QPSK.\n"
+
+
+def _outcome_lines(check: SymbolCheck) -> list[str]:
+    """What becomes of the lead of D3 with QPSK, by case and gain towards the satellite."""
+    words = {
+        "kept": f"stays at {check.tie_db:g} dB or more at",
+        "some": f"stays at {check.tie_db:g} dB or more for some seeds only at",
+        "tie": f"falls below the margin of {check.tie_db:g} dB at",
+        "gone": "is gone (D3 is behind D4 for every seed) at",
+    }
+    lines = []
+    for case in check.cases:
+        for key, g in CHECK_GAINS:
+            found, parts = check.outcomes(case, key), []
+
+            def of(targets, pair, case=case, key=key):
+                return signed_range([v for t in targets for v in check.lead_db(case, t, pair, key)])
+
+            for k, text in words.items():
+                if found[k]:
+                    parts.append(
+                        f"{text} {_listed(f'{t:.2f}' for t in found[k])} dB "
+                        f"({of(found[k], QPSK_BEST)} instead of {of(found[k], GAUSSIAN)} dB)"
+                    )
+            text = f"- `{case}`, {g:g} dBi towards the satellite: "
+            text += f"the lead of D3 {'; it '.join(parts)}" if parts else ""
+            if found["none"]:
+                text += "; " if parts else ""
+                text += (
+                    f"at {_listed(f'{t:.2f}' for t in found['none'])} dB D3 has no lead with Gaussian "
+                    f"symbols ({of(found['none'], GAUSSIAN)} dB; {of(found['none'], QPSK_BEST)} dB with "
+                    "QPSK)"
+                )
+            lines.append(text + ".\n")
+    return lines
+
+
+def _own_values(cases: dict, check: SymbolCheck) -> tuple[list[float], list[float]]:
+    """This report against the check: (difference to its value for the same seed, streams minus data).
+
+    Both in dB of D3 minus D4 without a reference antenna, over the targets and gains of the check.
+    """
+    rxs, off, apart = {r.key: r for r in receivers()}, [], []
+    for (name, target), point in check.points.items():
+        case = cases.get(name)
+        at = {} if case is None else case.points_at(target)
+        if not {"D3", "D4"} <= set(at):
+            continue
+        seed = (case.front.get("run") or {}).get("seed")
+        for key, g in CHECK_GAINS:
+            data, streams = (
+                float(case.ratio_db(at["D3"], rxs[k], g) - case.ratio_db(at["D4"], rxs[k], g))
+                for k in ("data/none", "streams/none")
+            )
+            apart.append(abs(streams - data))
+            off += [
+                abs(data - r["lead_db"][key])
+                for r in SymbolCheck._pairs(point, GAUSSIAN)
+                if r["seed"] == seed
+            ]
+    return off, apart
+
+
+def _symbol_text(check: SymbolCheck | None, cases: dict) -> list[str]:
+    """The condition on the user symbols and the check with QPSK, near the top of the report."""
+    lines = [
+        "**User symbols.** Every design and every detection value of this report is for Gaussian user "
+        "symbols. For a receiver that correlates with the user data or with all streams the order of "
+        "the designs depends on how much of each waveform these symbols explain, and for D4 that "
+        "changes with the alphabet. **Every lead of D3 over D4 for such a receiver is therefore a "
+        f"result for Gaussian user symbols.** {SYMBOL_MARK} marks the orders and maps that show one, and "
+        "the sentences on it below tables and figures. The leads of D2 and D2c over D4 for these "
+        "receivers rest on the same symbols; what follows compares D3 with D4 only.\n"
+    ]
+    emission_of = [(c.front.get("limits") or {}).get("emission") or {} for c in cases.values()]
+    if {x.get("evm_max") for x in emission_of} - {None} == {0.175}:
+        lines.append(
+            "The limit on the error-vector magnitude of the cases with emission rules, 17.5 %, is the "
+            "value that TS 38.108 gives for QPSK.\n"
+        )
+    if check is None:
+        return [
+            *lines,
+            "**The check of this lead with QPSK symbols is not available here** (no `alphabet.json` "
+            f"with a comparison of D3 and D4 was found; its report is `{ALPHABET}`). The marked orders "
+            "are to be read as results for Gaussian user symbols only.\n",
+        ]
+    lo, hi = check.shares("qpsk")
+    glo, ghi = check.shares("gaussian")
+    n = len(check.seeds)
+    cases_text = _listed(
+        f"`{c}` (targets {_listed(f'{t:.2f}' for t in check.targets(c))} dB)" for c in check.cases
+    )
+    lines.append(
+        f"The lead was checked with QPSK symbols (`{ALPHABET}`, DEC-48) in {cases_text} with {n} "
+        "seeds: D4 was designed again on QPSK symbols, and D3 was driven by QPSK "
+        "streams, as stored and in variants adapted to QPSK. The best variant is the one with the "
+        "largest detection ratio among the admissible ones tried (SINDR target and rule on the "
+        "error-vector magnitude met), chosen for each target and gain; it is not shown "
+        "to be the best D3 for QPSK. D3 minus D4 in detection ratio [dB] for a receiver with the user "
+        "data and no reference antenna, smallest to largest over the seeds; in the last column the "
+        f"number of seeds, of {n}, for which D3 is ahead by {check.tie_db:g} dB or more:\n"
+    )
+    rows = []
+    for case in check.cases:
+        for t in check.targets(case):
+            for key, g in CHECK_GAINS:
+                v = [check.lead_db(case, t, pair, key) for pair in PAIRS]
+                rows.append(
+                    [f"`{case}`", f"{t:.2f}", f"{g:g} dBi"]
+                    + [signed_range(x) if x else "–" for x in v]
+                    + [" / ".join(str(sum(y >= check.tie_db for y in x)) for x in v)]
+                )
+    header = ["Case", "SINDR target [dB]", "Gain towards the satellite", "Gaussian symbols"]
+    header += ["QPSK, D3 as stored", "QPSK, best variant of D3"]
+    header += ["D3 ahead (Gaussian / QPSK, as stored / QPSK, best variant)"]
+    lines.append(rep._table(header, rows) + "\n")
+    if out := check.stored_misses():
+        lines.append(
+            f"The stored D3 is not always admissible with QPSK: {_listed(out)}. Unchanged it is then not "
+            "one of the variants, so its value in the table can be larger than that of the best variant.\n"
+        )
+    for pair, words in ((QPSK, "D3 as stored"), (QPSK_BEST, "the best variant of D3")):
+        off = [
+            f"{_listed(f'{t:.2f}' for t in at)} dB of `{c}`"
+            for c in check.cases
+            if (at := check.unranked(c, pair))
+        ]
+        if off:
+            lines.append(
+                f"With QPSK and {words}, this report would not rank the pair at {_listed(off)}: a design "
+                f"measures more than {SINDR_TOL_DB:g} dB from the target there, or misses the target or a "
+                "rule.\n"
+            )
+    lines.append("With QPSK and this best variant of D3, instead of Gaussian symbols:\n")
+    lines.append("".join(_outcome_lines(check)))
+    for case in check.cases:
+        if close := check.close(case):
+            v = [-x for t in close for x in check.lead_db(case, t, QPSK_BEST)]
+            lines.append(
+                f"At {_listed(f'{t:.2f}' for t in close)} dB of `{case}` D4 leads the best variant at 0 "
+                f"dBi by {min(v):.2f} to {max(v):.2f} dB. That is close to the margin of "
+                f"{check.tie_db:g} dB, and one D4 design moves by up to "
+                f"{check.data['d4_symbol_scatter_db']:.2f} dB between sets of symbols (S band, Gaussian "
+                "symbols; see Told apart below). What holds there is "
+                "that D3 does not lead, not that D4 does.\n"
+            )
+    lines.append(
+        f"The reason seen in the check: the user data explain {glo:.2f} to {ghi:.2f} of the D4 waveform in "
+        f"the sensing direction with Gaussian and {lo:.2f} to {hi:.2f} with QPSK symbols. Not covered are the "
+        "other cases of this report and other user layouts, gains towards the satellite other than 0 and "
+        "10 dBi, 16QAM, multi-carrier "
+        "signals (their time samples are close to Gaussian, so the values for QPSK do not carry over to "
+        "them), a D3 designed for QPSK from the start and D2c. Whether the study should move to QPSK is "
+        "an open question (`docs/c3/QUESTIONS.md`).\n"
+    )
+    off, apart = _own_values(cases, check)
+    if apart:
+        lines.append(
+            "The check has no receiver that knows all streams. In the cases and at the targets of the "
+            f"check, D3 minus D4 of this report for that receiver is within {_up(max(apart))} dB of its value for "
+            "the user data.\n"
+        )
+    if off and max(off) > 0.05:
+        lines.append(
+            f"**The check was made on other stored designs than this report shows**: with Gaussian "
+            f"symbols and the same seed its values differ from those here by up to {max(off):.2f} dB.\n"
+        )
+    return lines
+
+
+def _up(x: float, nd: int = 2) -> str:
+    """``x`` rounded up, for "within"; at least one unit of the last decimal."""
+    return f"{max(1, np.ceil(x * 10**nd - 1e-9)) / 10**nd:.{nd}f}"
+
+
 # --------------------------------------------------------------------------- map
 
 
@@ -900,10 +1357,20 @@ def _strip(ax, names, lead, margin, clear) -> None:
         )
 
 
-def map_figure(case: Case, result: dict, path: Path) -> dict:
+def _d3_ahead_on_map(m: dict) -> bool:
+    """Whether D3 leads D4 by the margin somewhere on a map, or without a reference antenna."""
+    if not {"D3", "D4"} <= set(m["names"]):
+        return False
+    i, j = m["names"].index("D3"), m["names"].index("D4")
+    parts = ((m["grid"], m["need"]), (m["none"], m["need_none"]))
+    return any(bool(np.any(v[i] - v[j] >= need[i, j])) for v, need in parts if v is not None)
+
+
+def map_figure(case: Case, result: dict, path: Path, symbols: set | None = None) -> dict:
     """The main figure: which design has the largest detection ratio, and by how much.
 
-    One column for every level with two ranked designs or more.
+    One column for every level with two ranked designs or more. ``symbols`` collects the targets
+    (as printed) at which D3 is ahead of D4 somewhere on the map with the user data.
     """
     levels = [e for e in result["levels"] if len(e["ranked"]) > 1]
     fig, axes = plt.subplots(
@@ -927,6 +1394,8 @@ def map_figure(case: Case, result: dict, path: Path) -> dict:
             )
         for row, (kind, stream, _) in enumerate(MAP_KINDS):
             m = map_values(case, target, stream)
+            if symbols is not None and stream is not None and _d3_ahead_on_map(m):
+                symbols.add(f"{target:.2f}")
             title = (
                 f"user SINDR target {target:.2f} dB\nperfect reference:\n{order}"
                 if row == 0
@@ -945,7 +1414,8 @@ def map_figure(case: Case, result: dict, path: Path) -> dict:
     for row, (_, _, text) in enumerate(MAP_KINDS):
         axes[row][0].set_ylabel(f"{text}\nreference antenna gain [dBi]", fontsize=8)
     fig.suptitle(
-        f"Largest detection ratio, with its margin over the next design\n{case.text}; direct path of a "
+        "Largest detection ratio, with its margin over the next design (Gaussian user symbols)\n"
+        f"{case.text}; direct path of a "
         f"full beam at 0 dBi: {case.direct_level_db():.1f} dB per symbol",
         fontsize=9,
     )
@@ -1035,8 +1505,8 @@ def ratio_figure(case: Case, entry: dict, path: Path) -> None:
     # the first panel has every curve, the bound included; the second one has room for the names
     axes[1].legend(*axes[0].get_legend_handles_labels(), fontsize=7, loc="lower left")
     fig.suptitle(
-        f"{case.text}; user SINDR target {target:.2f} dB; {budget_text(case.budget)}"
-        + _not_drawn(entry),
+        f"{case.text}; Gaussian user symbols; user SINDR target {target:.2f} dB; "
+        f"{budget_text(case.budget)}" + _not_drawn(entry),
         fontsize=9,
     )
     _place_labels(fig, panels)
@@ -1088,7 +1558,8 @@ def cross_section_figure(case: Case, entry: dict, path: Path) -> None:
     )
     fig.legend(fontsize=7, loc="outside lower center", ncols=2)
     ax.set_title(
-        f"{case.text}\nuser SINDR target {entry['target_db']:.2f} dB{_not_drawn(entry)}",
+        f"{case.text}, Gaussian user symbols\n"
+        f"user SINDR target {entry['target_db']:.2f} dB{_not_drawn(entry)}",
         fontsize=8.5,
         pad=14,
     )
@@ -1250,7 +1721,7 @@ def _probability_table(entry: dict, md: list) -> None:
         text = [
             f"{_num(c['ratio_db'])} ({c['pd_steady']:.2f} / {c['pd_swerling1']:.2f})" for c in cells
         ]
-        rows.append([rx.label, *text, order_of(entry, rx.key, 0.0)])
+        rows.append([rx.label, *text, marked_order(entry, rx.key, 0.0)])
     header = [
         "Receiver",
         *(d + _mark(r) for d, r in designs.items()),
@@ -1360,7 +1831,7 @@ def _seed_text(case: Case, entry: dict) -> str:
         f"{-run['stored_db']:.2f} dB. The two are then not told apart with a perfect reference, and D3 is "
         f"first on {both(run['d3_first']['recording'], 'd')} % of the map for a receiver with only the "
         f"recording and on {both(run['d3_first']['data'], 'd')} % for one that knows the user data. D4 is "
-        "ahead nowhere on the map in these runs.\n"
+        "ahead nowhere on the map in these runs. All of these runs use Gaussian user symbols.\n"
     )
 
 
@@ -1402,11 +1873,33 @@ def _front_text(case: Case, entry: dict, design: str) -> str:
             f" With the design of the front, {other} minus {design} in detection ratio at 0 dBi towards "
             f"the satellite would be {parts}; that comparison is not at equal user SINDR."
         )
+        if (other, design) == ("D3", "D4"):
+            text += " The values with the user data are for Gaussian user symbols."
     return text + "\n"
 
 
-def _map_text(case: Case, result: dict, md: list) -> None:
-    """Table of the map: shares of the area and the reference gain that restores the order."""
+def _perfect_text(check: SymbolCheck | None, case: Case, entry: dict) -> str:
+    """The same with a perfect reference, where D3 is ahead of D4 there as well; else ""."""
+    order = dict(ranked(entry, "perfect", 0.0))
+    if check is None or order.get("D3", -np.inf) - order.get("D4", np.inf) < TIE_DB:
+        return ""
+    a, b = (
+        check.lead_db(case.name, entry["target_db"], pair, "perfect")
+        for pair in (GAUSSIAN, QPSK_BEST)
+    )
+    if not b:
+        return ""
+    return (
+        f" With a perfect reference it is {signed_range(b)} dB with QPSK and {signed_range(a)} dB with "
+        "Gaussian symbols."
+    )
+
+
+def _map_text(case: Case, result: dict, md: list, symbols=frozenset(), check=None) -> None:
+    """Table of the map: shares of the area and the reference gain that restores the order.
+
+    ``symbols``: the targets that :func:`map_figure` collected.
+    """
     maps = result["maps"]
     marked = {f"{e['target_db']:.2f}": e for e in result["levels"] if _off_front(e)}
     names = [
@@ -1421,7 +1914,7 @@ def _map_text(case: Case, result: dict, md: list) -> None:
             rows.append(
                 [
                     s + " ¶" * (s in marked),
-                    label[kind],
+                    label[kind] + f" {SYMBOL_MARK}" * (kind == "data" and s in symbols),
                     *share,
                     f"{100 * v['shares']['not told apart']:.0f}",
                 ]
@@ -1452,6 +1945,13 @@ def _map_text(case: Case, result: dict, md: list) -> None:
         md.extend(_front_text(case, entry, d) for d in _off_front(entry))
         if text := _seed_text(case, entry):
             md.append(text)
+        if f"{entry['target_db']:.2f}" in symbols:
+            md.append(
+                f"{SYMBOL_MARK} At the target {entry['target_db']:.2f} dB D3 is ahead of D4 by the margin or more "
+                "on at least a part of the map of the receiver that knows the user data, or without a reference "
+                "antenna. This holds for Gaussian user symbols. "
+                f"{_qpsk_text(check, case.name, entry['target_db'])}{_perfect_text(check, case, entry)}\n"
+            )
 
 
 # --------------------------------------------------------------------------- sections
@@ -1467,8 +1967,9 @@ SEED_SPREAD_TEXT = (
     "seeds) and over 0.34 dB (S band) and 0.39 dB (Ku band) at the lowest targets (three seeds); the stored seed gave "
     "the lowest values of those run. The design of D3 hardly moves with the seed (0.02 dB at symbol rate); its value after pulse shaping has a "
     "standard deviation of 0.04 to 0.05 dB over 40 blocks of symbols. These numbers are from separate runs "
-    "at low targets of the two main cases (DEC-45); for higher targets and the other cases no spread over "
-    "seeds is available. "
+    "at low targets of the two main cases (DEC-45). At two higher targets of each (1.71 and 6.61 dB in S band, "
+    "5.94 and 10.24 dB in Ku band) D4 ranges over 0.05 to 0.16 dB (three seeds, `../alphabet/ALPHABET.md`); for "
+    "the other targets and cases the spread is not known. "
 )
 SEED_SPREAD_CASES = ("s8_nadir_p2_k4", "k8_vsat_p2_k4")
 
@@ -1508,7 +2009,7 @@ def _spread_text(cases: dict, blocks: list) -> str:
     return text
 
 
-def _intro(b: Budget, md: list, spread: str = "") -> None:
+def _intro(b: Budget, md: list, spread: str = "", symbols=()) -> None:
     need = [float(_db(_required_gamma(m))) for m in ("swerling0", "swerling1")]
     md.append(
         "Computed from the stored sensing records with `satisac.post.detection`; model, references and "
@@ -1516,6 +2017,7 @@ def _intro(b: Budget, md: list, spread: str = "") -> None:
         "target cancels the direct path and correlates over a coherent interval. The detection ratio "
         "is the signal-to-noise ratio behind the correlator, in the least favourable sensing direction.\n"
     )
+    md.extend(symbols)
     md.append(
         "- **Equal SINDR target.** Designs are compared at stored operating points with the same target "
         "for the user SINDR of the pulse-shaped signal. No value is read between two operating points. "
@@ -1566,7 +2068,8 @@ def _intro(b: Budget, md: list, spread: str = "") -> None:
         "steady target.\n"
         "- **Shares.** What the user data leave unexplained has different causes: for D2, D2c and D3 the "
         "sensing streams and the distortion or clipping, for D4 mainly the symbol-level design, which "
-        "is not distortion.\n"
+        "is not distortion. The shares are for Gaussian user symbols; that of D4 depends on the alphabet "
+        "(see User symbols above).\n"
         "- The second-order level is an upper reference curve for a receiver with the user data and a "
         "recording. It is a level, not a bound.\n"
         "- Points with a cap on the DC power are not part of this section.\n"
@@ -1618,7 +2121,7 @@ def _stored_points(levels: list, md: list) -> None:
         _slope_lines(e, md)
 
 
-def _full_case(case: Case, out: Path, md: list, title: str, sindr_levels) -> dict:
+def _full_case(case: Case, out: Path, md: list, title: str, sindr_levels, check=None) -> dict:
     md.append(f"### {title}: {case.text}\n")
     asked = None if sindr_levels is None else _asked_targets(case, sindr_levels, md)
     result = evaluate_case(case, asked)
@@ -1647,7 +2150,8 @@ def _full_case(case: Case, out: Path, md: list, title: str, sindr_levels) -> dic
         return result
     if usable:
         stem = f"fig_det_map_{case.name}.png"
-        result["maps"] = map_figure(case, result, out / stem)
+        symbols = set()
+        result["maps"] = map_figure(case, result, out / stem, symbols)
         md.append(f"![Design with the largest detection ratio]({stem})\n")
         md.append(
             "Colour and name: design with the largest detection ratio; a stronger colour is a larger "
@@ -1660,7 +2164,7 @@ def _full_case(case: Case, out: Path, md: list, title: str, sindr_levels) -> dic
             "results report takes one that illuminates more (see below the table). Designs marked ‡ or § "
             "below are not on the map.\n"
         )
-        _map_text(case, result, md)
+        _map_text(case, result, md, symbols, check)
     for e in result["levels"]:
         if len(e["ranked"]) < 2:
             md.append(_unranked_text(e) + "\n")
@@ -1671,6 +2175,14 @@ def _full_case(case: Case, out: Path, md: list, title: str, sindr_levels) -> dic
     ratio_figure(case, entry, out / stem)
     md.append(f"![Detection ratio over the direct-path level]({stem})\n")
     _not_drawn_line(entry, md)
+    keys = [r.key for r in _reported(entry)]
+
+    def note(*args) -> None:
+        if text := _symbol_line(check, case.name, entry, *args):
+            md.append(text)
+
+    if text := _figure_line(check, case, entry):
+        md.append(text)
     if entry["bound_d1c_db"] is not None:
         md.append(
             f"The bound D1c on the illumination at this target gives {entry['bound_d1c_db']:.1f} dB with a "
@@ -1682,25 +2194,41 @@ def _full_case(case: Case, out: Path, md: list, title: str, sindr_levels) -> dic
         "steady / Swerling 1)\n"
     )
     _probability_table(entry, md)
+    note(keys, (0.0,), CHECK_GAINS, False)
     md.append(f"**Loss against the matched bound [dB] {at}**, by gain towards the satellite\n")
     _cells_table(entry, "loss_db", md)
+    note(keys)
     md.append(f"**Smallest detectable cross section [dBsm] {at}**, by gain towards the satellite\n")
     _cells_table(entry, "cross_section_dbsm", md)
+    note(keys)
     stem = f"fig_det_sigma_{case.name}.png"
     cross_section_figure(case, entry, out / stem)
     md.append(f"![Smallest detectable cross section]({stem})\n")
     _not_drawn_line(entry, md)
+    note(keys, (0.0,))
     md.append(f"**Echo budget: smallest cross section [dBsm] {at}, 0 dBi towards the satellite**\n")
     result["echo_budget"] = _budget_table(case, entry, md)
+    note(["data/0"], (0.0,), CHECK_REF)
     return result
 
 
 SHORT_KEYS = ("perfect", "data/none", "data/0", "recording/0", "input")
 
 
-def _short_cases(cases: dict, md: list) -> dict:
+def _uncovered(check: SymbolCheck | None) -> str:
+    """What the check does not cover, for tables of other cases and targets."""
+    if check is None:
+        return "The check with QPSK is not available."
+    at = _listed(
+        f"`{c}` at {_listed(f'{t:.2f}' for t in check.targets(c))} dB" for c in check.cases
+    )
+    return f"The check with QPSK covers only {at}; what it gives there is under User symbols above."
+
+
+def _short_cases(cases: dict, md: list, check=None) -> dict:
     """Other cases: order and smallest cross section at the middle one of their targets."""
     results, rows, notes = {}, [], []
+    marked = False
     for name, case in cases.items():
         results[name] = result = evaluate_case(case)
         label = f"{case.text} (`{name}`)"  # runs can differ in the layout or the seed only
@@ -1716,7 +2244,8 @@ def _short_cases(cases: dict, md: list) -> dict:
                 cells.append(order_text(order))
                 continue
             best = entry["designs"][order[0][0]]["receivers"][key]["0"]["cross_section_dbsm"]
-            cells.append(f"{order_of(entry, key, 0.0)}; {_num(best)} dBsm")
+            cells.append(f"{marked_order(entry, key, 0.0)}; {_num(best)} dBsm")
+            marked |= d3_ahead(entry, key, 0.0)
         absent = [d for d in DESIGNS if d not in entry["designs"]]
         text = label + (f" (without {', '.join(absent)})" if absent else "")
         rows.append([text, rep._f(entry["target_db"]), *cells])
@@ -1733,6 +2262,11 @@ def _short_cases(cases: dict, md: list) -> dict:
     )
     header = ["Case", "SINDR target [dB]", *(labels[k] for k in SHORT_KEYS)]
     md.append(rep._table(header, rows) + "\n")
+    if marked:
+        md.append(
+            f"{SYMBOL_MARK} D3 is ahead of D4 by the margin or more. This holds for Gaussian user symbols. "
+            f"{_uncovered(check)}\n"
+        )
     if notes:
         md.append("".join(notes))
     elsewhere = [
@@ -1752,7 +2286,7 @@ def _short_cases(cases: dict, md: list) -> dict:
     return results
 
 
-def _sensitivity(cases: dict, md: list) -> dict | None:
+def _sensitivity(cases: dict, md: list, check=None) -> dict | None:
     """Saturation power: cases that differ in the reference back-off only.
 
     At a target all of them store; without one, each case at its target nearest to the middle one
@@ -1815,12 +2349,25 @@ def _sensitivity(cases: dict, md: list) -> dict | None:
         "are at different targets and are not a comparison at equal user quality.**\n"
     )
     md.append(rep._table(header, rows) + "\n")
+    at = [
+        f"{group[n].payload.reference_obo_db:g}"
+        for n, e in entries.items()
+        if any(d3_ahead(e, k, 0.0) for k in keys)
+    ]
+    if at:
+        md.append(
+            f"{SYMBOL_MARK} With the user data D3 needs a smaller cross section than D4, by the margin or more, "
+            f"at a reference back-off of {_listed(at)} dB. This holds for Gaussian user symbols. "
+            f"{_uncovered(check)}\n"
+        )
     if notes:
         md.append("".join(notes))
     return out
 
 
-def _limit_sweep(limits: dict, budget: Budget, meta: dict | None, md: list) -> list | None:
+def _limit_sweep(
+    limits: dict, budget: Budget, meta: dict | None, md: list, check=None
+) -> list | None:
     """Sweep of the leakage limit at fixed targets: every stored point with its measured SINDR."""
     if not limits or meta is None:
         return None
@@ -1863,6 +2410,20 @@ def _limit_sweep(limits: dict, budget: Budget, meta: dict | None, md: list) -> l
     header = ["Leakage limit [dB]", "Target [dB]", "Design", "Measured SINDR [dB]"]
     header += [*(rxs[k].label for k in SHORT_KEYS), "Remarks"]
     md.append(rep._table(header, rows) + "\n")
+    pairs = {}
+    for row in out:
+        pairs.setdefault((row["limit_db"], row["target_db"]), {})[row["design"]] = row
+    pairs = [p for p in pairs.values() if {"D3", "D4"} <= set(p)]
+    leads = [
+        max(p["D3"]["ratio_db"][k] - p["D4"]["ratio_db"][k] for k in SHORT_KEYS if _uses_streams(k))
+        for p in pairs
+    ]
+    if n := sum(v >= TIE_DB for v in leads):
+        md.append(
+            f"{SYMBOL_MARK} At {n} of the {len(pairs)} combinations of limit and target with D3 and D4 the "
+            f"value of D3 is {TIE_DB:g} dB or more above that of D4 in a column with the user data. This holds "
+            f"for Gaussian user symbols. {_uncovered(check)}\n"
+        )
     if absent:
         md.append(f"No feasible design, and therefore no row: {'; '.join(absent)}.\n")
     return out
@@ -1931,7 +2492,7 @@ def block_ratios(robust: dict | None, budget: Budget) -> list[dict]:
     return out
 
 
-def _scatter(cases: dict, blocks: list, md: list) -> dict:
+def _scatter(cases: dict, blocks: list, md: list, check=None) -> dict:
     """Scatter over layouts and seeds, and between blocks of symbols of one design."""
     out = {"layouts": [], "blocks": blocks}
     md.append("### Scatter\n")
@@ -2004,6 +2565,11 @@ def _scatter(cases: dict, blocks: list, md: list) -> dict:
         )
         header = ["Case", "SINDR target [dB]", "Design", "Symbols", "SINDR of each set [dB]"]
         md.append(rep._table([*header, *(labels[k] for k in keys)], rows) + "\n")
+    if rows or out["layouts"]:
+        md.append(
+            "The values with the user data are for Gaussian user symbols, and so is any lead of D3 over D4 "
+            f"in them. {_uncovered(check)}\n"
+        )
     return out
 
 
@@ -2096,6 +2662,8 @@ def _margins(cases: dict, results: dict, md: list) -> dict:
         for c in close:
             at = f"- `{c['case']}`, target {c['target_db']:.2f} dB: "
             pair = f"{c['designs'][0]} over {c['designs'][1]} {c['lead_db']:.2f} dB"
+            if c["designs"] == ["D3", "D4"] and _uses_streams(c["receiver"]):
+                pair += f" {SYMBOL_MARK}"
             lines.setdefault(at, {}).setdefault(pair, []).append(labels[c["receiver"]])
         md.append(
             f"Leads within {NEAR_DB:g} dB of the margin, at 0 dBi towards the satellite, over the "
@@ -2187,11 +2755,13 @@ def report_detection(
     robust: dict | None = None,
     budget: Budget | None = None,
     sindr_levels=None,
+    check: SymbolCheck | None = None,
 ) -> None:
     """Append the detection section to ``md``, its numbers to ``summary["detection"]``.
 
     ``fronts``, ``limits`` and ``robust`` are the contents of the result files as
-    ``c3_report._load`` returns them. Figures are written to ``out``.
+    ``c3_report._load`` returns them. ``check``: the check with QPSK user symbols; it is quoted in
+    the text and adds nothing to ``summary``. Figures are written to ``out``.
     """
     budget = budget or Budget()
     md.append("## Detection by a ground receiver\n")
@@ -2218,7 +2788,7 @@ def report_detection(
     summary["detection"] = result
     blocks = block_ratios(robust, budget)
     if cases:
-        _intro(budget, md, _spread_text(cases, blocks))
+        _intro(budget, md, _spread_text(cases, blocks), _symbol_text(check, cases))
         rep.write_emission_readings(read, md)
         if read:
             _reading_notes(cases, read, md)
@@ -2231,7 +2801,7 @@ def report_detection(
     ku = _pick(cases, CONTRAST_CASES, True)
     for name, title in ((main, "Main case"), (ku, "Contrast case")):
         if name is not None:
-            result["cases"][name] = _full_case(cases[name], out, md, title, sindr_levels)
+            result["cases"][name] = _full_case(cases[name], out, md, title, sindr_levels, check)
     if ku is not None and main is not None:
         diff = cases[main].direct_level_db() - cases[ku].direct_level_db()
         md.append(
@@ -2240,13 +2810,13 @@ def report_detection(
         )
     rest = {n: c for n, c in cases.items() if n not in (main, ku)}
     if rest:
-        result["cases"] |= _short_cases(rest, md)
-    result["sensitivity"] = _sensitivity(cases, md)
+        result["cases"] |= _short_cases(rest, md, check)
+    result["sensitivity"] = _sensitivity(cases, md, check)
     same = [c for c in cases.values() if _same_case(c.front["spec"], (limits or {}).get("spec"))]
     result["limit_sweep"] = _limit_sweep(
-        limits, budget, same[0].front["meta"] if same else None, md
+        limits, budget, same[0].front["meta"] if same else None, md, check
     )
-    result["scatter"] = _scatter(cases, blocks, md)
+    result["scatter"] = _scatter(cases, blocks, md, check)
     result["margins"] = _margins(cases, result["cases"], md)
 
 
@@ -2276,6 +2846,11 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--data", type=Path, default=Path("results/c3/data"))
     parser.add_argument("--out", type=Path, default=Path("results/c3/detection"))
+    parser.add_argument(
+        "--alphabet",
+        type=Path,
+        help="alphabet.json of the check with QPSK user symbols (default: ../alphabet beside --out)",
+    )
     parser.add_argument("--range-km", type=float, default=Budget.r_r_m / 1e3)
     parser.add_argument("--interval", type=float, default=Budget.t_int_s, help="seconds")
     parser.add_argument("--rcs", type=float, default=Budget.rcs_dbsm, help="dBsm")
@@ -2296,7 +2871,8 @@ def main(argv=None) -> int:
     summary = {}
     extra = [rep._load(args.data / f"{n}.json") for n in ("limits", "robustness")]
     levels = sorted(args.sindr) if args.sindr else None
-    report_detection(fronts, args.out, md, summary, *extra, budget, levels)
+    check = SymbolCheck.load(args.alphabet or args.out.parent / "alphabet" / "alphabet.json")
+    report_detection(fronts, args.out, md, summary, *extra, budget, levels, check)
     (args.out / "DETECTION.md").write_text("\n".join(md) + "\n")
     text = json.dumps(_plain(summary["detection"]), indent=1, allow_nan=False)
     (args.out / "detection.json").write_text(text + "\n")

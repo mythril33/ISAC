@@ -6,7 +6,9 @@ the numbers are chosen or completed from them. "At most" and "within" round upwa
 drive limits in ``sections_model.md`` are computed here (:func:`model_numbers`); the parameters of
 the scenario and the other numbers in the ``sections_*.md`` files are typed by hand. The script
 stops if a number it needs is missing or if the summary was written by an earlier report. If the
-stored results lack a rule or the calibration that the sections describe, the paper says so.
+stored results lack a rule or the calibration that the sections describe, the paper says so. The
+check with QPSK user symbols (DEC-48) is read from ``alphabet/alphabet.json`` next to the summary, if
+it is there.
 
     uv run python scripts/c3_paper.py [--results results/c3] [--out docs/c3/paper/paper.md]
 
@@ -25,10 +27,12 @@ import re
 import sys
 from pathlib import Path
 
-import c3_report as rep
-import numpy as np
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import c3_detection as detection  # noqa: E402
+import c3_report as rep  # noqa: E402
+import numpy as np  # noqa: E402
 
-from satisac import pa, scenarios, study, waveform
+from satisac import pa, scenarios, study, waveform  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 HERE = ROOT / "docs" / "c3" / "paper"
@@ -1297,6 +1301,12 @@ def _scenario_text(r: Results, lim: dict) -> list[str]:
         + (
             "The first two cap the drive of an element; the last one acts on the designs, because it is about "
             "the signal that a user receives. "
+            + (
+                "Its value is the one for QPSK, while the user symbols of the designs are Gaussian (Section "
+                "“Variants and checks”). "
+                if evm_rule(r) == waveform.EVM_QPSK
+                else ""
+            )
             if evm_rule(r) is not None
             else ""
         )
@@ -2742,7 +2752,166 @@ def _checks_text(r: Results) -> list[str]:
             if n
             else "."
         )
-    return ["## Variants and checks", "", out + scatter_text(r), "", *emission_text(r), text, ""]
+    out = ["## Variants and checks", "", out + scatter_text(r), "", *alphabet_text(r)]
+    return [*out, *emission_text(r), text, ""]
+
+
+def symbol_check(r: Results) -> detection.SymbolCheck | None:
+    """The check with QPSK user symbols, or None if it is not among the results."""
+    return detection.SymbolCheck.load(r.root / "alphabet" / "alphabet.json")
+
+
+def checked_where(check: detection.SymbolCheck) -> str:
+    """Targets and cases of the check in words."""
+    count = {len(check.targets(c)) for c in check.cases}
+    if set(check.cases) == {MAIN, KU[0]} and len(count) == 1:
+        return f"{count.pop()} SINDR targets of each of the two main cases"
+    return join(
+        f"{len(check.targets(c))} SINDR target{'s' if len(check.targets(c)) > 1 else ''} of the case {CASE_TEXT[c]}"
+        for c in check.cases
+    )
+
+
+def alphabet_change(check: detection.SymbolCheck, pair: str) -> tuple[float, float]:
+    """Smallest and largest change of D4 - D3 in illumination from Gaussian symbols to a QPSK pair,
+    over the cases, targets and seeds of the check."""
+    change = [
+        b - a
+        for case, target in check.points
+        for a, b in zip(
+            *(check.illumination_db(case, target, k) for k in (detection.GAUSSIAN, pair)),
+            strict=False,
+        )
+    ]
+    return min(change), max(change)
+
+
+MATCHED = ("gs_matched_db",)  # illumination after pulse shaping, among the values of the check
+
+
+def _alphabet_signs(check: detection.SymbolCheck) -> str:
+    """The sign of D4 - D3 with Gaussian symbols and with QPSK and the best variant, in sentences."""
+    either = "has either sign, depending on the set of symbols,"
+    words = {-1: "is negative for every set of symbols", 1: "is positive for every set of symbols"}
+
+    def sign(case, target, pair):
+        v = check.illumination_db(case, target, pair)
+        return None if not v else -1 if max(v) < 0.0 else 1 if min(v) > 0.0 else 0
+
+    text, same = "", {-1: [], 1: []}
+    for case, target in check.points:
+        a, b = (sign(case, target, k) for k in (detection.GAUSSIAN, detection.QPSK_BEST))
+        name = f"{f(target)} dB ({CASE_TEXT[case].replace(' (main case)', ', main case')})"
+        if b is None:
+            continue
+        if a == b != 0:
+            same[a].append(name)
+            continue
+        text += (
+            f" At {name} D4 − D3 {words.get(a, either)} with Gaussian symbols and {words.get(b, either)} with QPSK "
+            "and the variant that illuminates most."
+        )
+    if same[-1]:
+        text += (
+            f" At {join(same[-1])} D4 illuminates less than D3 for every set of symbols, with Gaussian symbols as "
+            "with QPSK and the variant that illuminates most."
+        )
+    if same[1]:
+        text += (
+            f" At the {'other ' if text else ''}{len(same[1])} target{'s' if len(same[1]) > 1 else ''} it illuminates "
+            "more for every set, with both."
+        )
+    return text
+
+
+def alphabet_text(r: Results) -> list[str]:
+    """How D4 - D3 after pulse shaping moves with the alphabet of the user symbols."""
+    text = "All fronts use Gaussian user symbols"
+    if evm_rule(r) == waveform.EVM_QPSK:
+        text += f", while the error-vector magnitude limit of {100 * waveform.EVM_QPSK:g} % is the value for QPSK"
+    check = symbol_check(r)
+    if check is None:
+        return [text + ". A check with QPSK symbols is not among the results read here.", ""]
+    n = len(check.seeds)
+    stored, best, ranked = (
+        alphabet_change(check, k)
+        for k in (detection.QPSK, detection.QPSK_BEST, detection.QPSK_RANKED)
+    )
+    text += (
+        f". A separate check with QPSK symbols covers {checked_where(check)}, with {n} sets of symbols. D4 was designed "
+        "again on QPSK symbols, and D3 was driven by QPSK streams, as stored and in variants adapted to QPSK; "
+        "a variant counts if it meets the SINDR target and the error-vector magnitude rule, and the one of these "
+        "that illuminates most is not shown to be the best D3 for QPSK. The table gives D4 − D3 after "
+        "pulse shaping. It compares designs made for the same SINDR target, whereas the fronts are compared at "
+        "equal rate and can take a design made for a higher target, so its values are not those of the tables "
+        f"above. Relative to Gaussian symbols D4 − D3 changes by {span_signed(stored)} dB with D3 as stored and by "
+        f"{span_signed(best)} dB with the variant of D3 that illuminates most"
+    )
+    if best[0] < 0.0 < best[1]:
+        text += ", so the change has no common sign"
+    text += "."
+    if any(check.unranked(c, detection.QPSK_BEST, MATCHED) for c in check.cases):
+        both = any(check.unranked(c, detection.QPSK, MATCHED) for c in check.cases)
+        text += (
+            f" {'Both ranges include' if both else 'The second range includes'} pairs marked ‡ in the table, for "
+            "which the comparison at equal SINDR does not hold; with the best of the variants without that mark the "
+            f"change is {span_signed(ranked)} dB."
+        )
+    text += " The value of D4 − D3 is therefore sensitive to the alphabet at these targets."
+    text += _alphabet_signs(check)
+    text += (
+        " Other cases and user layouts, 16QAM symbols, multi-carrier signals, D2c and a D3 designed for QPSK from "
+        "the start were not checked, and the fronts "
+        "were not computed again. The check is reported in `results/c3/alphabet/ALPHABET.md` in the repository."
+    )
+    rows = []
+    for case in check.cases:
+        for target in check.targets(case):
+            v = [check.illumination_db(case, target, k) for k in detection.PAIRS]
+            off = [target in check.unranked(case, k, MATCHED) for k in detection.PAIRS]
+            cells = [
+                span_signed((min(x), max(x))) + " ‡" * o if x else "–"
+                for x, o in zip(v, off, strict=True)
+            ]
+            rows.append([CASE_TEXT[case], f(target), *cells])
+    header = ["Case", "SINDR target [dB]", "Gaussian symbols", "QPSK, D3 as stored"]
+    return [
+        text,
+        "",
+        table([*header, "QPSK, variant of D3 that illuminates most"], rows),
+        "",
+        f": D4 − D3 in illumination after pulse shaping [dB] at equal SINDR target, smallest to largest over {n} sets "
+        "of symbols."
+        + (
+            f" ‡: a design measures more than {detection.SINDR_TOL_DB:g} dB from the target there, or misses the "
+            "target or an emission rule."
+            if any("‡" in c for row in rows for c in row)
+            else ""
+        ),
+        "",
+    ]
+
+
+def alphabet_clause(r: Results) -> str:
+    """The same for the discussion, in one sentence; empty without the check."""
+    if (check := symbol_check(r)) is None:
+        return ""
+    pairs = detection.QPSK, detection.QPSK_BEST, detection.QPSK_RANKED
+    stored, best, ranked = (span_signed(alphabet_change(check, k)) for k in pairs)
+    return (
+        "The difference also depends on the alphabet of the user symbols: between designs made for the same SINDR "
+        f"target (not on the fronts, which were not computed again), at {checked_where(check)} and for "
+        f"{len(check.seeds)} sets of symbols, QPSK in place of "
+        f"Gaussian symbols changes it by {stored} dB with D3 as stored and by {best} "
+        "dB with the variant of D3 that illuminates most among the admissible ones tried"
+        + (
+            f", or by {ranked} dB if that variant also has to measure within {detection.SINDR_TOL_DB:g} dB of the "
+            "target"
+            if ranked != best
+            else ""
+        )
+        + " (Section “Variants and checks”). "
+    )
 
 
 def d3_starts_text(chk: dict) -> str:
@@ -2840,7 +3009,8 @@ def _evm16_text(r: Results) -> list[str]:
     text = (
         f"The fronts of D2, D3 and D4 in {'the two main cases' if len(facts) == 2 else 'one case'} were computed "
         f"again with an error-vector magnitude limit of {tight}, the value for 16QAM, in place of {wide}. The rates "
-        "are computed as before, and no 16QAM signal is simulated. D2c was not run with this limit, and no other "
+        "are computed as before, and no 16QAM signal is simulated: the user symbols are Gaussian in both sets "
+        "of runs. D2c was not run with this limit, and no other "
         "case was."
     )
     if all(e["same_but_evm"] for e in facts.values()):
@@ -3087,6 +3257,7 @@ def discussion(r: Results, lim: dict) -> str:
             f"{_finding_text(r, p2, free)}" + linear_gain_text(r),
             "",
             source
+            + alphabet_clause(r)
             + "A constant envelope is paid for with a non-convex optimisation per block, knowledge of all "
             "symbols of the block, incompatibility with CP-OFDM and a higher DC consumption on the same "
             "hardware." + note + clipping + practical,

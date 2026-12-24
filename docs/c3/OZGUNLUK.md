@@ -8,6 +8,9 @@
 >   sonuçlarıdır. Bugünkü sayılar `results/c3/RESULTS.md` ve `results/c3/RESULTS_NOTES.md` içindedir; cephelerin nasıl
 >   okunduğu ve bağımsız kontrolün sonucu DEC-44, DEC-45 ve DEC-46'dadır. Eski sayılara dayanan C, D, E ve F
 >   ifadeleri bugünkü sonuçlar için alıntılanmamalı (`QUESTIONS.md`, A2).
+> - **Simge alfabesi.** Bu belgedeki bütün benzetim sonuçları Gauss dağılımlı kullanıcı simgeleriyledir. Sonraki kontrol
+>   (DEC-48), yalnızca kullanıcı verisini bilen yer alıcısında D3 ile D4'ün tespit sırasının QPSK simgelerle değiştiğini
+>   gösterdi. Yayın adaylarına etkisi `TAKVIM_VE_YAYIN.md`, B.3'te.
 > - **Takvim geçersiz.** 24–29 haftalık toplamın yerini `TAKVIM_VE_YAYIN.md` içindeki tahmin aldı.
 > - **Karar verildi.** K1 için Bölüm 6'daki (a) seçeneği seçildi: birleşik tez (DEC-32).
 

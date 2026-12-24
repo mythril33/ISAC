@@ -1,7 +1,7 @@
 # C3 detection model: specification
 
-Version 0.4, 24 December 2026. Decision records: DEC-32 (K2: a detection model is added to the
-simulation), DEC-35, DEC-37 to DEC-40 and DEC-42 to DEC-46. DEC-43 fixes the comparison: designs
+Version 0.5, 24 December 2026. Decision records: DEC-32 (K2: a detection model is added to the
+simulation), DEC-35, DEC-37 to DEC-40 and DEC-42 to DEC-48. DEC-43 fixes the comparison: designs
 made for the same user SINDR target are compared. This file is the specification of the code:
 `src/satisac/detect.py`, `src/satisac/post/detection.py` and `scripts/c3_detection.py`.
 
@@ -9,6 +9,9 @@ Status of the numbers in it: link and scenario inputs, assumptions (Section 10) 
 follow from the formulas. The simulated examples of Section 5 come from trial runs made while the
 model was specified. The detection results of the study exist: they are in the generated report
 `results/c3/detection/DETECTION.md` and are not repeated here.
+
+Changes from version 0.4 (DEC-48): Sections 4, 9 and 11 state that the comparison holds for Gaussian
+user symbols, and what a check with QPSK symbols gave. The formulas and the code are unchanged.
 
 Changes from version 0.3: the status above; Section 6 gives the interval limits as computed by the
 code; Section 9 describes the report as it is generated (what a front takes instead of a compared
@@ -113,7 +116,9 @@ References:
 
 For a constant-envelope design the waveform is no linear function of the data; what R1u leaves
 unexplained there is mainly the symbol-level design, not amplifier distortion, and it is not
-called distortion.
+called distortion. How much R1u explains depends on the symbol alphabet of the users: in the check
+of DEC-48 (two main cases, three targets and three seeds each) it is 0.82 to 0.89 of the D4 waveform
+in the sensing direction with Gaussian symbols and 0.98 to 0.99 with QPSK symbols.
 
 ## 5. Detection signal-to-noise ratio
 
@@ -316,6 +321,23 @@ much gain of a reference antenna restores the ranking depends on the case, the S
 the direct-path level; the report gives it per target and `G_d` in the table under each map, and
 no single gain is stated as sufficient. The statement is the map.
 
+The map holds for Gaussian user symbols, which all stored designs use. Their order for a receiver
+with the user data only (R1u) depends on that (DEC-48; `results/c3/alphabet/ALPHABET.md`). D3 minus
+D4 in detection ratio, with the best variant of D3 that was tried for QPSK, over three seeds; a lead
+counts from 0.5 dB:
+
+| Case, `G_d` | Target [dB] | Gaussian symbols [dB] | QPSK symbols [dB] |
+|---|---|---|---|
+| S band, 0 dBi | -14.79, 1.71, 6.61 | +1.4 to +3.9: D3 leads in 9 of 9 | -1.3 to -0.5: D3 leads in none |
+| S band, 10 dBi | 1.71, 6.61 | +7.5 to +8.4: D3 leads | +1.5 to +2.4: D3 leads |
+| S band, 10 dBi | -14.79 | +6.2 to +7.0: D3 leads | -0.2 to +0.4: not told apart |
+| Ku band, 0 and 10 dBi | -9.56 | +0.6 to +1.0: D3 leads | +0.3 to +0.5: not told apart |
+| Ku band, 0 and 10 dBi | 5.94, 10.24 | -1.3 to -0.5: no lead of D3 | -0.7 to -0.5: no lead of D3 |
+
+At 0 dBi the lead of D4 with QPSK is close to 0.5 dB at -14.79 and 1.71 dB (S band) and at 5.94 and
+10.24 dB (Ku band): the firm statement there is that D3 does not lead. Every sentence that ranks D3
+above D4 for R1u carries the condition "with Gaussian user symbols" and the QPSK result.
+
 ## 10. Parameters and their status
 
 | Parameter | Value | Status |
@@ -340,7 +362,15 @@ no single gain is stated as sufficient. The statement is the map.
   (Section 5). Below about one symbol of delay it can be too low by a factor of two to three.
 - R1u and R1s need the users' data from the network: a cooperating receiver, not a passive
   one.
-- Single carrier with Gaussian symbols; the 3GPP downlink is CP-OFDM.
+- Single carrier with Gaussian user symbols, while the limit on the error-vector magnitude (17.5 %) is
+  the value for QPSK. With QPSK symbols the order of D3 and D4 changes for a receiver with the user
+  data only (Section 9, DEC-48). That check covers one user layout per band, in which one user lies
+  close to the sensing direction, and three targets per band. Not covered: other layouts, 16QAM, D2c
+  and a D3 designed for QPSK from the start.
+- The 3GPP downlink is CP-OFDM. Its time samples are close to Gaussian whatever the alphabet of the
+  subcarriers, so the QPSK values do not carry over to it. No detection result was computed for a
+  multi-carrier signal; one single, unrepeated design trial with an OFDM-like waveform is noted in
+  `TAKVIM_VE_YAYIN.md`, B.3.
 - Memoryless, identical amplifiers make R2 almost perfect in simulation; only a measurement
   can say what R2 is worth.
 - Point target, free space, one coherent interval, perfect alignment, no straddling or

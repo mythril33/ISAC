@@ -3,7 +3,8 @@
 The results are read from ``results/c3/summary.json`` and the result files next to it, through the
 same reader as the paper (``c3_paper.Results``). Sentences whose truth depends on the numbers are
 chosen from them; scenario values and values from the literature are typed by hand. The numbers of
-separate runs that are not stored (DEC-45) are taken from the texts of ``c3_report``.
+separate runs that are not stored (DEC-45) are taken from the texts of ``c3_report``, those of the
+check with QPSK user symbols (DEC-48) from ``results/c3/alphabet/alphabet.json``, if it is there.
 Run after ``c3_report.py``.
 
     uv run python scripts/c3_notes.py [--results results/c3]
@@ -20,7 +21,7 @@ from pathlib import Path
 import c3_paper as cp
 import c3_report as rep
 
-from satisac import study
+from satisac import study, waveform
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -960,10 +961,142 @@ def _envelope_notes(r: cp.Results, lim: dict, cases: list) -> list[str]:
         ),
         *evm_notes(r, cases, ("D4",), scope=f"aynı {len(cases)} durum"),
         *([f"- {cause_notes(why)}."] if not (why := advantage(r))["follows"] else []),
+        *_alphabet_illumination(r),
         "- Bedeli: blok başına dışbükey olmayan eniyileme, bloğun bütün simgelerini önceden bilme, "
         "CP-OFDM ile uyumsuzluk, aynı donanımda daha yüksek DC tüketimi.",
         "",
     ]
+
+
+def _targets_tr(targets) -> str:
+    """``−14,79; 1,71 ve 6,61 dB``."""
+    names = [t(x) for x in targets]
+    return " ve ".join(["; ".join(names[:-1]), names[-1]] if len(names) > 1 else names) + " dB"
+
+
+def _alphabet_illumination(r: cp.Results) -> list[str]:
+    """How D4 - D3 in illumination moves with the alphabet of the user symbols (DEC-48)."""
+    if (check := cp.symbol_check(r)) is None:
+        return []
+    d = cp.detection
+    stored, best, ranked = (
+        cp.alphabet_change(check, k) for k in (d.QPSK, d.QPSK_BEST, d.QPSK_RANKED)
+    )
+    where = " / ".join(f"{tr_case(c)}: {_targets_tr(check.targets(c))}" for c in check.cases)
+    off, off_best = (
+        " / ".join(
+            f"{tr_case(c)}, {_targets_tr(x)}"
+            for c in check.cases
+            if (x := check.unranked(c, k, cp.MATCHED))
+        )
+        for k in (d.QPSK, d.QPSK_BEST)
+    )
+    return [
+        f"- Bu fark kullanıcı simgelerinin dağılımına da duyarlı (DEC-48). Cepheler Gauss dağılımlı simgelerle "
+        f"hesaplandı. Yalnızca şu hedeflerde ve {len(check.seeds)} tohumla QPSK simgeleriyle de bakıldı: {where}. "
+        "Eşit SINDR hedefinde, darbe biçimlendirmeden sonra D4 − D3, Gauss simgelerine göre, D3 saklandığı gibi "
+        f"kullanılırsa {rng(stored, sign=True)} dB, denenen kabul edilebilir D3 seçeneklerinden (SINDR hedefini ve "
+        f"EVM kuralını tutanlar) en çok aydınlatanı alınırsa {rng(best, sign=True)} dB değişiyor. "
+        + (
+            f"Saklanan D3, QPSK akışlarıyla hedefinden {t(d.SINDR_TOL_DB)} dB'den çok sapıyor ya da hedefi veya bir "
+            f"kuralı tutmuyor: {off}. "
+            if off
+            else ""
+        )
+        + (
+            f"En çok aydınlatan seçenek de şu hedeflerde aynı durumda, bu yüzden bu iki aralık tam eşit SINDR'da bir "
+            f"karşılaştırma değildir: {off_best}. Yalnızca raporun sıralayacağı, hedefe {t(d.SINDR_TOL_DB)} dB içinde kalan seçenekler "
+            f"alınırsa değişim {rng(ranked, sign=True)} dB. "
+            if off_best
+            else ""
+        )
+        + "Tablo: `results/c3/alphabet/ALPHABET.md`.",
+    ]
+
+
+def _symbol_notes(r: cp.Results) -> list[str]:
+    """The condition on the lead of D3 over D4 for a receiver with the user data, and what QPSK gives."""
+    lines = [
+        "  - **Kullanıcı verisini bilen alıcıda D3'ün D4'e üstünlüğü Gauss dağılımlı kullanıcı simgeleri için "
+        "geçerlidir (DEC-48).** "
+        "Raporun bütün tasarımları ve tespit sayıları bu simgelerle hesaplandı. Kullanıcı verisini ya da bütün "
+        "simge akışlarını bilen bir alıcıda sıra, bilinen simgelerin dalga biçiminin ne kadarını açıkladığına "
+        "bağlı; D4 için bu pay simgelerin dağılımıyla değişiyor."
+        + (
+            f" EVM sınırı (%{100 * waveform.EVM_QPSK:g}) ise standardın QPSK için verdiği değerdir.".replace(
+                ".5)", ",5)"
+            )
+            if cp.evm_rule(r) == waveform.EVM_QPSK
+            else ""
+        )
+    ]
+    question = (
+        "  - Açık soru: çalışma QPSK simgelerine geçmeli mi (bütün koşuların yenilenmesi demektir), yoksa Gauss "
+        "simgeleriyle kalıp bu sınırı belirtmek yeterli mi? Karar adayındır: `docs/c3/QUESTIONS.md` (DEC-48)."
+    )
+    check = cp.symbol_check(r)
+    if check is None:
+        return [
+            *lines,
+            "  - QPSK simgeleriyle yapılan kontrolün sonuç dosyası burada yok.",
+            question,
+        ]
+    d, tie = cp.detection, t(check.tie_db, 1)
+    lines.append(
+        f"  - QPSK simgeleriyle kontrol (`results/c3/alphabet/ALPHABET.md`): {len(check.seeds)} tohumla D4 QPSK "
+        "simgeleriyle yeniden tasarlandı, D3 QPSK akışlarıyla sürüldü. Aşağıda yalnızca kullanıcı verisini bilen, "
+        "referans anteni olmayan alıcıda D3 − D4 tespit oranı farkı var; tohumlar üzerinde en küçük ile en büyük "
+        "değer. Her hedefte ve kazançta denenen kabul edilebilir seçeneklerin (SINDR hedefini ve EVM kuralını "
+        "tutan D3'lerin) en iyisi alındı; bunun QPSK için en iyi D3 olduğu gösterilmedi. "
+        f"{tie} dB'den küçük fark ayırt edilmez."
+    )
+    off = [
+        f"{tr_case(c)}, {_targets_tr(x)}"
+        for c in check.cases
+        if (x := check.unranked(c, d.QPSK_BEST))
+    ]
+    if off:
+        lines.append(
+            f"  - Tespit raporu bu QPSK çiftlerini şu hedeflerde sıralamazdı: {' / '.join(off)}. Tasarımlardan biri "
+            f"orada hedeften {t(d.SINDR_TOL_DB)} dB'den çok sapıyor ya da hedefi veya bir kuralı tutmuyor."
+        )
+    words = {
+        "kept": f"D3 bütün tohumlarda en az {tie} dB önde kalıyor",
+        "some": f"D3 yalnızca bazı tohumlarda en az {tie} dB önde",
+        "tie": f"D3'ün üstünlüğü {tie} dB'nin altına iniyor",
+        "gone": "D3 önde değil",
+        "none": "D3 Gauss simgeleriyle de önde değildi",
+    }
+    for case in check.cases:
+        for key, g in d.CHECK_GAINS:
+            parts = []
+            for k, targets in check.outcomes(case, key).items():
+                values = [
+                    [v for x in targets for v in check.lead_db(case, x, pair, key)]
+                    for pair in (d.GAUSSIAN, d.QPSK_BEST)
+                ]
+                if targets:
+                    gauss, qpsk = (rng((min(v), max(v)), sign=True) for v in values)
+                    parts.append(
+                        f"{_targets_tr(targets)} hedef{'lerinde' if len(targets) > 1 else 'inde'} {words[k]} "
+                        f"(QPSK {qpsk} dB; Gauss {gauss} dB)"
+                    )
+            lines.append(f"    - {tr_case(case)}, uyduya doğru {t(g, 0)} dBi: {'; '.join(parts)}.")
+    for case in check.cases:
+        if close := check.close(case):
+            v = [-x for g in close for x in check.lead_db(case, g, d.QPSK_BEST)]
+            lines.append(
+                f"  - {tr_case(case)}, {_targets_tr(close)}, 0 dBi: D4 burada {rng((min(v), max(v)))} dB önde, ama bu "
+                f"değer {tie} dB sınırına yakın. Kesin olan D3'ün önde olmadığıdır, D4'ün önde olduğu değil."
+            )
+    (a, b), (c, e) = (check.shares(k) for k in ("gaussian", "qpsk"))
+    lines.append(
+        f"  - Kontrolde görülen neden: algılama yönünde D4 dalga biçiminin kullanıcı verisiyle açıklanan payı Gauss "
+        f"simgeleriyle {rng((a, b))}, QPSK simgeleriyle {rng((c, e))}. Kapsam dışı: öbür durumlar ve kullanıcı "
+        "yerleşimleri, 16QAM, çok taşıyıcılı sinyaller (zaman örnekleri Gauss dağılımına yakındır, QPSK değerleri "
+        "onlara taşınmaz), baştan QPSK için tasarlanmış bir D3 ve D2c."
+    )
+    return [*lines, question]
 
 
 def _clipping_notes(r: cp.Results) -> list[str]:
@@ -1550,7 +1683,7 @@ def _evm16_notes(r: cp.Results) -> list[str]:
             if all(e["same_but_evm"] for e in facts.values())
             else ""
         )
-        + ". 16QAM sinyali benzetilmedi; hız yine log2(1 + SINDR). D2c bu sınırla koşulmadı. Üst sınırlar EVM "
+        + ". 16QAM sinyali benzetilmedi, iki koşu takımında da kullanıcı simgeleri Gauss dağılımlıdır; hız yine log2(1 + SINDR). D2c bu sınırla koşulmadı. Üst sınırlar EVM "
         "kuralını bilmez. Tablolar: `RESULTS.md`, 16QAM bölümü.",
     ]
     for case, e in facts.items():
@@ -1996,7 +2129,8 @@ def detection_notes(r: cp.Results) -> list[str]:
         lines.append(
             "  - Aşağıda, raporun üç hedefinde, önce kusursuz referansla sıra, sonra kullanıcı verisini bilen "
             "alıcının haritasında önde olan tasarımın alan payı var. Haritanın eksenleri alıcının uyduya doğru "
-            "kazancı ile referans antenin kazancıdır; pay çizilen haritanın alanıdır, olasılık değildir."
+            "kazancı ile referans antenin kazancıdır; pay çizilen haritanın alanıdır, olasılık değildir. Değerler "
+            "Gauss dağılımlı kullanıcı simgeleri içindir; bu koşul ve QPSK ile kontrol aşağıda."
         )
     lines += found
     said_there = " ".join(report.read_text().split())
@@ -2018,9 +2152,10 @@ def detection_notes(r: cp.Results) -> list[str]:
             f"  - {', '.join(where)}, {v[0]} dB hedefi: D3'ün D4'e bu üstünlüğü yalnızca saklanan tohum için "
             f"geçerli. İki başka tohumla D4, D3'ten {v[3]} dB yerine {v[1]} ve {v[2]} dB az aydınlatıyor; iki tasarım "
             "o zaman kusursuz referansla ayırt edilemiyor. Kullanıcı verisini bilen alıcıda D3 haritanın "
-            f"%{v[4]} ve %{v[5]} kadarında önde, D4 hiçbir yerinde önde değil."
+            f"%{v[4]} ve %{v[5]} kadarında önde, D4 hiçbir yerinde önde değil. Bu koşular da Gauss dağılımlı "
+            "simgelerledir."
         )
-    return lines
+    return [*lines, *_symbol_notes(r)] if found else lines
 
 
 def notes(r: cp.Results, lim: dict) -> str:

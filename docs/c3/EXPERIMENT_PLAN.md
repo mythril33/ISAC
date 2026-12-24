@@ -830,9 +830,9 @@ kuru prova o değerlerle yeniden koşturulur.
 Analiz bir kaydı reddederse `CaptureError` verir ve nedenini yazar. O kayıt kullanılmaz; neden
 giderilir ve kayıt yinelenir.
 
-Kasıtlı hata denemesi (sürüm 0.2'nin koduyla): analiz koduna tek tek konan 16 hatanın 16'sını
-testler yakaladı (`docs/c3/VALIDATION.md`, Bölüm 6). Benzetilmiş zincirin kendisi bu denemenin
-dışında. Deneme bugünkü kodla yinelenmedi.
+Kasıtlı hata denemesi (24 Aralık 2026, bugünkü kodla): analiz koduna tek tek konan 16 hatanın
+16'sını testler yakaladı (`docs/c3/VALIDATION.md`, Bölüm 5). Benzetilmiş zincirin kendisi bu
+denemenin dışında.
 
 **Yazılacak** (donanım ve yazılım yanıtlarınızdan sonra):
 

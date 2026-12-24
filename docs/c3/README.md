@@ -23,7 +23,17 @@ are in `results/c3/data`, and `RESULTS.md`, `RESULTS_NOTES.md` and `detection/DE
   followed by one that tried to refute it. No error was found in the stored records; the low-rate end of the
   comparisons with D2 and D2c was changed (DEC-44). The findings are applied to the results report, the detection
   report, the model documents, the plan of the measurement and the hand-written paper sections; this changed no
-  reported difference and corrected several statements of the decision log (DEC-46).
+  reported difference and corrected several statements of the decision log (DEC-46). The generated paper and
+  `RESULTS_NOTES.md` were corrected in the same way in the next step (DEC-47).
+- *Symbol alphabet (DEC-48).* All stored designs and detection results use Gaussian user symbols, while the limit of
+  17.5 % is the value for QPSK. A separate check with QPSK symbols (`results/c3/alphabet/ALPHABET.md`; the two main cases,
+  three targets and three seeds each) shows that the detection order of D3 and D4 depends on this for a ground receiver
+  that knows the user data only. In the main S-band case with 0 dBi towards the satellite, D3 leads D4 with Gaussian
+  symbols at all three targets (+1.4 to +3.9 dB) and with QPSK at none (−1.3 to −0.5 dB). With 10 dBi it stays ahead at
+  1.71 and 6.61 dB, by +1.5 to +2.4 dB in place of +7.5 to +8.4 dB. The time samples of a multi-carrier signal are near
+  Gaussian, so the QPSK values do not carry over to one. The stored results are unchanged.
+- *Deliberate-error trial.* The complete list was run on the present code on 24 Dec 2026: the tests caught 154 of 154
+  errors (`VALIDATION.md`, Section 5, also for what the trial does not cover).
 - *Closed by the check (DEC-45).* The one-sided mask readings of D4 in Ku band (7 of 11 targets of the main Ku case,
   0.11 to 0.35 dB short) are an effect of the reading, not excess emission. Over three or four seeds the
   illumination of D4 at low targets of the two main cases ranges over 0.22 to 0.39 dB.
@@ -31,19 +41,18 @@ are in `results/c3/data`, and `RESULTS.md`, `RESULTS_NOTES.md` and `detection/DE
   without D2c. They are stored in `results/c3/data_evm16qam` and reported in `RESULTS.md`, "Sensitivity to the
   modulation-quality limit (16QAM, 12.5 %)".
 - *Still open.*
-  - Text findings in the generated paper (`paper/paper.md`) and in `RESULTS_NOTES.md`; DEC-46 names them. They are
-    being corrected in the scripts that write these files.
-  - The slides, whose text and numbers describe the earlier scenario (30 MHz, leakage ratio only), are being renewed.
-    `paper/paper.pdf` is a build of 22 Dec 2026 with the earlier results; `paper.html` and `paper.pdf` have to be
-    built again.
-  - The mutation trial was not run again as a whole on the present code. The search of D2c is weaker than that of D2,
-    and the amplitude search of D4 has limits (`QUESTIONS.md`, A1).
+  - The slides, whose text and numbers describe the earlier scenario (30 MHz, leakage ratio only), are being renewed, and
+    so are `paper/paper.html` and `paper/paper.pdf`, last built on 22 Dec 2026 with the earlier results.
+  - Whether the study stays with Gaussian user symbols, moves to QPSK or adds QPSK for the two main cases
+    (`QUESTIONS.md`, A12).
+  - The search of D2c is weaker than that of D2, and the amplitude search of D4 has limits
+    (`QUESTIONS.md`, A1).
   - Decisions of the candidate and the advisor, among them the schedule and a publication from simulation alone
     (`TAKVIM_VE_YAYIN.md`; list in `QUESTIONS.md`, Section 2).
   - Nothing has been measured on hardware, and neither the candidate nor the advisor has checked the study.
 
 Where a text written by hand and a generated report disagree, the report and the decision log
-(`../thesis-audit/DECISION_LOG.md`, DEC-25 to DEC-46) hold; where two entries of the log disagree, the later one holds.
+(`../thesis-audit/DECISION_LOG.md`, DEC-25 to DEC-48) hold; where two entries of the log disagree, the later one holds.
 
 Every novelty statement is provisional (`OZGUNLUK.md`); the works a statement rests on carry their read
 level, and the items to check are in `QUESTIONS.md`.
@@ -56,8 +65,9 @@ level, and the items to check are in `QUESTIONS.md`.
 | 2 | `FORMULATION.md` | The specification: questions, model, designs D0–D4, bound, experiments, limitations |
 | 2a | `DETECTION_MODEL.md` | Specification of the detection model (DEC-35): cooperative ground receiver, references, detection signal-to-noise ratio, checks. Implemented in `satisac.detect` and `satisac.post.detection` |
 | 3 | `../../results/c3/RESULTS.md` | Generated tables and figures; `RESULTS_NOTES.md` next to it interprets them (Turkish) |
-| 3a | `../../results/c3/detection/DETECTION.md` | Generated detection results for a ground receiver, compared at equal user SINDR |
-| 4 | `QUESTIONS.md` | Questions K1–K10 with their answers, what DEC-41 to DEC-46 closed, the open questions A1–A11, and the list of things to check (Turkish) |
+| 3a | `../../results/c3/detection/DETECTION.md` | Generated detection results for a ground receiver, compared at equal user SINDR; all of it with Gaussian user symbols |
+| 3b | `../../results/c3/alphabet/ALPHABET.md` | Check of that comparison with QPSK user symbols (DEC-48): two main cases, three targets each |
+| 4 | `QUESTIONS.md` | Questions K1–K10 with their answers, what DEC-41 to DEC-48 closed, the open questions A1–A12, and the list of things to check (Turkish) |
 | 5 | `PARAMETERS.md` | Every number, its source and its status (standard, technical report, derived, assumption) |
 | 6 | `LITERATURE.md` | State of the art, nearest works with read levels, what was not found, reading list |
 | 6a | `OZGUNLUK.md` | Turkish assessment of the novelty of each claim, and candidate directions (basis of DEC-32). Its numbers are those of 22 Dec 2026, before the rerun, and its schedule is superseded by `TAKVIM_VE_YAYIN.md` |
@@ -92,6 +102,7 @@ second pass of the optimisation review).
 | `scripts/c3_rerun.sh` | Complete rerun, stage by stage, resumable; writes to `results/c3/data_rerun` with the log `rerun.log`, and commits and **pushes** the results every ten minutes (`PUSH=0`: commit only) |
 | `scripts/c3_report.py` | Writes `RESULTS.md`, `summary.json` and `fig_*.png` in `results/c3`; reads the 16QAM fronts from `results/c3/data_evm16qam` (`--data-evm16qam` for another folder) |
 | `scripts/c3_detection.py` | Detection by a ground receiver from the stored sensing records at the stored targets; writes `DETECTION.md`, `detection.json` and `fig_det_*.png` in `results/c3/detection` |
+| `scripts/c3_alphabet_check.py` | Check with QPSK in place of Gaussian user symbols (DEC-48): D4 designed again, D2 and D3 driven by QPSK streams, with a control against the stored records; writes `alphabet.json` and `ALPHABET.md` in `results/c3/alphabet`. It leaves `src/satisac` and the stored results unchanged |
 | `scripts/c3_notes.py` | Writes `results/c3/RESULTS_NOTES.md` (interpretation in Turkish) from the stored results; sentences that depend on the numbers are chosen from them |
 | `scripts/c3_paper.py`, `docs/c3/paper/build.sh` | Assemble `paper.md` from the section files and the results; build `paper.html` and `paper.pdf` (pandoc and headless Chromium, no LaTeX) |
 | `scripts/c3_slide_figures.py` | Single-panel figures with large type for the slides; writes `results/c3/slides/*.png` |
@@ -110,6 +121,7 @@ Tests:
 | `test_satisac_detect.py`, `test_satisac_post_detection.py`, `test_satisac_post_fronts.py` | Stored sensing record, detection from stored records, reading of the fronts |
 | `test_satisac_bench.py`, `test_c3_bench_levels.py` | Analysis and level plan of the bench measurement |
 | `test_c3_report.py`, `test_c3_detection.py`, `test_c3_texts.py` | Report and detection report, and which sentences the numbers permit in the paper and the notes |
+| `test_c3_alphabet_check.py` | The QPSK check: control against stored records, counting of leads, rendering |
 
 ## Run
 
@@ -170,6 +182,8 @@ Other scripts:
 
 ```bash
 uv run python scripts/c3_mutation_trial.py              # all deliberate errors: some hours; or name some: pa-05,wf-01
+uv run python scripts/c3_alphabet_check.py              # QPSK check: about four hours of processor time (measured: 3.8)
+uv run python scripts/c3_alphabet_check.py --render     # ALPHABET.md again from alphabet.json
 uv run python scripts/c3_bench_dryrun.py --quick        # dry run of the bench measurement, short records
 uv run python scripts/c3_bench_dryrun.py                # full dry run, tens of minutes; writes results/c3/bench_dryrun.md
 uv run python scripts/c3_bench_levels.py --gain 27.9 --p1db 8 --max-input 5   # level plan of an amplifier

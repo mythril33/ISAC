@@ -6,13 +6,16 @@ söyler. Sayıların kendisi burada tekrarlanmaz; `results/c3/RESULTS.md` (üret
 
 **Durum (24 Aralık 2026).** Deneyler bugünkü senaryoyla baştan koşturuldu ve 24 Aralık 2026'da bitti: iki bantta
 14 cephe. Sonuç raporu, tespit raporu, yorum ve makale taslağının metni (`paper.md`) bu verilerden yeniden üretildi.
-Kararlar DEC-46'ya kadar geliyor. Bu sonuçlar ve raporlar bağımsız olarak kontrol edildi (DEC-45): saklanan
+Kararlar DEC-48'e kadar geliyor. Bu sonuçlar ve raporlar bağımsız olarak kontrol edildi (DEC-45): saklanan
 kayıtlarda hata bulunmadı, cephelerin düşük hız ucundaki okuma değişti (DEC-44). Bulgular raporlara, model
-belgelerine, ölçüm planına ve makalenin elle yazılan bölümlerine işlendi (DEC-46). Açık kalanlar:
+belgelerine, ölçüm planına ve makalenin elle yazılan bölümlerine (DEC-46), ardından üretilen makale metnine ve yoruma
+(DEC-47) işlendi. Açık kalanlar:
 
-- Üretilen makale metninde (`paper.md`) ve yorumda (`RESULTS_NOTES.md`) kalan metin düzeltmeleri sürüyor.
-- Slaytlar yenileniyor; `paper/paper.pdf` 22 Aralık derlemesidir. İkisi de eski senaryoyu anlatıyor (30 MHz,
-  yalnızca sızıntı oranı).
+- Kullanıcı simgeleri: bütün sonuçlar Gauss dağılımlı simgelerledir. QPSK ile yapılan kontrol, tespitte D3 ile D4'ün
+  sırasının buna bağlı olduğunu gösterdi (DEC-48; Bölüm 4'ün sonu). Hangisiyle devam edileceği sizin ve danışmanın
+  kararı: `QUESTIONS.md`, A12.
+- Slaytlar, `paper/paper.html` ve `paper/paper.pdf` şu anda yenileniyor; son sürümleri eski senaryoyu anlatıyor
+  (30 MHz, yalnızca sızıntı oranı).
 - Takvim ve yalnızca benzetimle bir yayın hakkındaki kararlar sizin ve danışmanın: `TAKVIM_VE_YAYIN.md`. Bütün açık
   sorular ve neye bakılacağı: `QUESTIONS.md` Bölüm 2.
 
@@ -66,6 +69,8 @@ değişir ve hangi verici tasarımı kullanılmalıdır?
   birlikte yükseltecin ne kadar sürülebileceğini belirler.
 - **Hata vektörü büyüklüğü (EVM).** Kullanıcının aldığı sinyale vericinin eklediği hatanın, istenen sinyale göre
   büyüklüğü. En çok %17,5 (QPSK sınırı). Bu kural tasarımları doğrudan sınırlar.
+- **Simge alfabesi.** Kullanıcıya gönderilen simgelerin alabileceği değerler. QPSK'de dört değer var, hepsi aynı
+  genlikte. Bu çalışmada simgeler Gauss dağılımlıdır: genlikleri de rastgeledir. Yukarıdaki %17,5 ise QPSK'nin sınırı.
 - **Zarf.** Sinyalin anlık genliği. Doğrusal ön kodlamanın ürettiği sinyalin zarfı çok oynar (Gauss benzeri);
   sabit zarflı sinyalin genliği hep aynıdır, yalnızca fazı değişir. Zarfı az oynayan sinyal aynı sızıntı
   sınırında daha sert sürülebilir.
@@ -114,6 +119,13 @@ Cephesi daha yukarıda ve sağda olan tasarım daha iyidir. Sonuçlar iki düzey
   karşılaştırılır. Bazı hedeflerde, en belirgin olarak en düşüklerinde, iki rapor D4 ve D2c için farklı tasarımlar
   gösterebilir; rapor bunu notla söyler.
 
+**Tespit sonucunun koşulu (DEC-48).** Tespit raporunda, yalnızca kullanıcı verisini bilen bir yer alıcısı ana S
+durumunda D3 ile D4'ten daha iyi tespit ediyor. Bu, Gauss dağılımlı kullanıcı simgeleri içindir. QPSK ile, uyduya doğru
+0 dBi'de kontrol edilen üç hedefin hiçbirinde D3 önde değil; 10 dBi'de üç hedefin ikisinde önde, ama daha az. Neden:
+kullanıcı verisi, D4'ün dalga biçimini QPSK ile neredeyse bütünüyle açıklıyor (algılama yönünde 0,98–0,99; Gauss
+simgelerle 0,82–0,89). Çok taşıyıcılı sinyalin zaman örnekleri Gauss dağılımına yakındır; QPSK değerleri ona taşınamaz.
+Tablolar: `results/c3/alphabet/ALPHABET.md`.
+
 Bulguların özeti ve yorumu `results/c3/RESULTS_NOTES.md` dosyasındadır. Önce onu, sonra `RESULTS.md`
 içindeki şekilleri okuyun; tespit için `DETECTION.md` dosyasına geçin.
 
@@ -123,23 +135,24 @@ içindeki şekilleri okuyun; tespit için `DETECTION.md` dosyasına geçin.
 |---|---|---|---|
 | 1 | Bu rehber | Genel resim | 15 dk |
 | 2 | `results/c3/RESULTS_NOTES.md` | Ne bulundu, ne kadar güvenilir | 20 dk |
-| 3 | `QUESTIONS.md` | K1–K10 soruları ve yanıtları, açık sorular (A1–A11) ve kontrol listesi | 30 dk |
+| 3 | `QUESTIONS.md` | K1–K10 soruları ve yanıtları, açık sorular (A1–A12) ve kontrol listesi | 30 dk |
 | 3a | `TAKVIM_VE_YAYIN.md` | Takvim tahmini ve yalnızca benzetimle yayımlanabilecek katkının adayları | 30 dk |
 | 4 | `FORMULATION.md` | Tam tanım: model, tasarımlar, sınır, deneyler, sınırlılıklar | 1–2 saat |
 | 5 | `results/c3/RESULTS.md` | Bütün tablolar ve şekiller, 16QAM duyarlılığı dahil | 1 saat |
 | 5a | `DETECTION_MODEL.md`, `results/c3/detection/DETECTION.md` | Tespit modeli ve sonuçları | 1 saat |
+| 5b | `results/c3/alphabet/ALPHABET.md`, "Answer" | Tespit sırası QPSK simgelerle nasıl değişiyor | 15 dk |
 | 6 | `LITERATURE.md`, Bölüm 3 ve 5 | En yakın çalışmalar ve okuma listesi | 30 dk |
 | 7 | `PARAMETERS.md` | Her sayının kaynağı ve durumu | 30 dk |
 | 8 | `VALIDATION.md` | Neyin hangi testle doğrulandığı, neyin doğrulanmadığı | 20 dk |
 | 9 | `paper/paper.md` | Makale taslağı (`paper.pdf` 22 Aralık derlemesi, eski sonuçlarla) | 1 saat |
 
-Slaytların metni yenileniyor; yeni sonuçlarla çizilmiş şekilleri `results/c3/slides/` altında.
-Kararların kendisi `docs/thesis-audit/DECISION_LOG.md` dosyasında (C3 için DEC-25 … DEC-46); kalan işler
+Slaytlar ve makalenin derlemeleri yenileniyor; slaytların yeni sonuçlarla çizilmiş şekilleri `results/c3/slides/` altında.
+Kararların kendisi `docs/thesis-audit/DECISION_LOG.md` dosyasında (C3 için DEC-25 … DEC-48); kalan işler
 `DEVAM_NOTU.md` dosyasında.
 
 `REVIEW_RESPONSE.md` ve `review/` klasörü, çalışma tanımının 22 Aralık'taki üç incelemesini ve bulgulara verilen
-yanıtları içerir (eski senaryo). Neyin nasıl kontrol edildiği sorulursa oraya, sonuçların kontrolü için DEC-45 ve
-DEC-46'ya, özet için `VALIDATION.md` Bölüm 3'e bakın. İddiaların özgünlüğü ve C3 için düşünülen yönler
+yanıtları içerir (eski senaryo). Neyin nasıl kontrol edildiği sorulursa oraya, sonuçların kontrolü için DEC-45 …
+DEC-48'e, özet için `VALIDATION.md` Bölüm 3'e bakın. İddiaların özgünlüğü ve C3 için düşünülen yönler
 `OZGUNLUK.md` içindedir (22 Aralık'ın sayılarıyla; başındaki nota bakın). Ölçümün planı `EXPERIMENT_PLAN.md`, parça
 listesi `PARTS_LIST.md` dosyasındadır.
 

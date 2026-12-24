@@ -1,8 +1,9 @@
 # C3: yeni takvim tahmini ve yalnızca benzetimle yayın adayları
 
 **Durum:** 24 Aralık 2026. Karar belgesi; hiçbir karar alınmış sayılmaz. Bölüm A iki ayrı tahmine (ikincisi
-birincisini inceleyerek yazıldı), Bölüm B beş aday çözümlemesine ve üç ayrı değerlendirmeye dayanıyor. **Saat,
-hafta, olasılık ve puanların hepsi yargıdır, ölçüm değildir.** Terimler: `OKUMA_REHBERI.md`.
+birincisini inceleyerek yazıldı), Bölüm B beş aday çözümlemesine, üç ayrı değerlendirmeye ve onlardan sonra biten
+simge alfabesi kontrolüne (DEC-48) dayanıyor. **Saat, hafta, olasılık ve puanların hepsi yargıdır, ölçüm değildir.**
+Terimler: `OKUMA_REHBERI.md`.
 
 **Özet**
 
@@ -10,6 +11,8 @@ hafta, olasılık ve puanların hepsi yargıdır, ölçüm değildir.** Terimler
   olası teslim sırasıyla Mart 2028 sonu ve Ağustos 2028 sonu.
 - `OZGUNLUK.md` içindeki 24–29 hafta, olası değerin yaklaşık yarısıdır (A.3).
 - Üç değerlendirme de bugün hiçbir adayı ayrı makale olarak seçmemeyi öneriyor.
+- (a) adayının merkezindeki tespit iddiası bugünkü hâliyle yalnızca Gauss dağılımlı kullanıcı simgeleriyle geçerli;
+  QPSK ile tutmuyor (B.3, DEC-48).
 - Önce kalan dönem sayısı ve son teslim tarihi sorulmalı.
 
 ## A. Takvim
@@ -152,24 +155,32 @@ planı ve kabul kuralı. Yankı tespiti DEC-32'deki çekirdekte var, `EXPERIMENT
 ## B. Yalnızca benzetimle yayın adayları
 
 Tasarımlar: D2 yükselteci hesaba katmayan, D3 hesaba katan doğrusal ön kodlayıcı; D2c kırpmalı D2; D4 sabit zarflı
-bloklar. EVM kuralı kullanıcıda %17,5'tir; bu, QPSK'nin sınırıdır. Kullanıcı simgeleri ise **Gauss dağılımlıdır**.
+bloklar. EVM kuralı kullanıcıda %17,5'tir; bu, QPSK'nin sınırıdır. Kullanıcı simgeleri ise **Gauss dağılımlıdır**;
+aksi yazılmadıkça aşağıdaki sayıların hepsi Gauss simgelerledir. QPSK ile neyin değiştiği B.3'te.
 Okuma düzeyleri okuma kayıtlarına ve notlara aittir; bu çalışmaların hiçbirini siz henüz okumadınız. Bütün özgünlük
 ifadeleri geçicidir. Hafta değerleri haftada 10 saat içindir.
 
 ### B.1 Beş aday
 
 **(a) Tespit haritası.**
-- *İddia:* S bandında D4, en düşük hedefler dışında daha çok aydınlatır, ama yalnızca kullanıcı verisini bilen ve
-  referans anteni olmayan alıcı D3'ü daha iyi tespit eder.
-- *Tutan:* Ana S durumunda, uyduya doğru 0 dBi'de D4 on bir hedefte 1,5–4,0 dB geride. Yayın sınırlı on S durumunda
-  (hepsinde aynı göreli kullanıcı yerleşimi) 75 hedefin 71'inde en az 0,5 dB geride. Ana S durumunda, −9,79 dB ve
+- *İddia (değerlendirildiği hâliyle):* S bandında D4, en düşük hedefler dışında daha çok aydınlatır, ama yalnızca
+  kullanıcı verisini bilen ve referans anteni olmayan alıcı D3 ile daha iyi tespit eder.
+- *Tutan (Gauss simgelerle):* Ana S durumunda, uyduya doğru 0 dBi'de D4 on bir hedefte 1,5–4,0 dB geride. Yayın
+  sınırlı on S durumunda (hepsinde aynı göreli kullanıcı yerleşimi) 75 hedefin 71'inde en az 0,5 dB geride. Ana S durumunda, −9,79 dB ve
   üstündeki hedeflerde 1,5–4 dBi'lik referans anteni ya da yükselteç girişlerinin bilinmesi D4'ü yeniden öne
   geçirir; en düşük hedefte (−14,79 dB) anten bunu sağlamaz.
-- *Tutmayan:* Dört tasarımın haritası değil, doğrusal ile sabit zarfın karşılaştırmasıdır. En düşük hedeflerde
-  kazanan, D4'ün tohumuna ya da "eşit"in "en az" okunmasına bağlı. Ku bandında benzer bir dönüş yok.
-- *En zayıf nokta:* Alıcı yapay görünebilir: veriyi biliyor, ama birkaç dBi'lik anteni yok. Simge alfabesi: B.3.
+- *Tutmayan:* **İddianın merkezi QPSK ile tutmuyor (DEC-48, B.3).** Ana S durumunda, uyduya doğru 0 dBi'de, kontrol
+  edilen üç hedefin hiçbirinde D3 önde değil. 10 dBi'de D3 yalnızca 1,71 ve 6,61 dB hedeflerinde önde kalıyor, ama
+  +7,54 … +8,43 dB yerine +1,55 … +2,44 dB ile. İddia bugünkü hâliyle bu yüzden yalnızca Gauss simgeler için
+  yazılabilir.
+- *Ayrıca:* Dört tasarımın haritası değil, doğrusal ile sabit zarfın karşılaştırmasıdır. En düşük hedeflerde
+  kazanan, D4'ün tohumuna ya da "eşit"in "en az" okunmasına bağlı. Ku bandında Gauss simgelerle de benzer bir dönüş
+  yok.
+- *En zayıf nokta:* Sonuç kullanıcı simgelerinin alfabesine bağlı. Alıcı da yapay görünebilir: veriyi biliyor, ama
+  birkaç dBi'lik anteni yok.
 - *En yakın çalışma:* Searle vd. 2024; Liu, Li, Himed 2015 (ikisi de yalnızca özet).
-- *Ek iş:* 9–12 hafta (konferans ya da kısa makale).
+- *Ek iş:* 9–12 hafta (konferans ya da kısa makale). Tahmin alfabe kontrolünden önce yapıldı; iddianın yeniden
+  yazılması içinde değil.
 
 **(b) Hangi verici kuralı bağlıyor?**
 - *İddia:* EVM kuralı bağladığında yükselteci hesaba katmak aydınlatma kazandırır; aynı hedeflerde kural olmayınca
@@ -189,10 +200,12 @@ ifadeleri geçicidir. Hafta değerleri haftada 10 saat içindir.
 **(c) Kullanıcıdaki EVM kuralı, algılama yönündeki hatayı sınırlamıyor.**
 - *İddia:* D4 her kullanıcıda kurala uyarken, algılama yönünde verinin açıklayamadığı pay büyük kalır.
 - *Tutan:* Gauss simgelerle, 12 durumun 92 kaydında hata en az %36,4, ortanca %41,5.
-- *Tutmayan:* Genel hâli. Çözümlemenin tek denemesinde ana S yerleşiminde QPSK ile hata %12,2, yani sınırın altında.
-  Algılama yönüne yakın kullanıcı olmayan dört rastgele yerleşimde ise QPSK ile de hata %22–80. D3 de Ku bandında
-  kullanıcı EVM'sini aşıyor. 10 dBi referans anteniyle tespit kaybı 0,4 dB'ye iniyor.
-- *En zayıf nokta:* Sayı, Gauss simge ile QPSK sınırının birleşimine bağlı.
+- *Tutmayan:* Genel hâli. Alfabe kontrolünde (B.3) QPSK ile hata, iki ana durumun üçer hedefinde ve üç tohumda %9,3–15,5,
+  yani sınırın altında; aynı noktalarda Gauss simgelerle %36,0–46,9. Çözümlemenin kendi tek seferlik denemesinde, algılama
+  yönüne yakın kullanıcı olmayan dört rastgele yerleşimde ise QPSK ile de hata %22–80 (yinelenmedi). Gauss simgelerle
+  D3 de Ku bandında kullanıcı EVM'sini aşıyor. 10 dBi referans anteniyle tespit kaybı 0,4 dB'ye iniyor.
+- *En zayıf nokta:* Sayı, Gauss simge ile QPSK sınırının birleşimine bağlı; QPSK simge ile QPSK sınırı birlikte
+  alınınca, kontrol edilen yerleşimde iddia tutmuyor.
 - *En yakın çalışma:* Su vd. 2022 (kısmen okundu, depoda okuma kaydı yok); Larsson ve Van der Perre 2018 (tam
   metin).
 - *Ek iş:* Ayrı makale 9–12 hafta; (a) ya da (d) içinde bölüm olarak 3–4 hafta.
@@ -216,14 +229,19 @@ ifadeleri geçicidir. Hafta değerleri haftada 10 saat içindir.
 - *Tutmayan:* İki terime ayırma tanım gereği doğrudur, tek başına bulgu değildir (üç değerlendirme de belirtiyor);
   içerik, terimlerin nasıl değiştiğindedir. "İki bantta aynı üstünlük" de sonuç değil; aradaki 0,13–0,21 dB, D4'ün
   tohum yayılımının içinde. Dizi kazancı kaybının nedeni gösterilmedi.
-- *En zayıf nokta:* D4'ün EVM'si kullanıcılar arası girişimi sayıyor, doğrusal tasarımlarınki saymıyor.
+- *QPSK ile (B.3):* Sayılar değişiyor. Aynı SINDR hedefinde D4 − D3, D3'ün QPSK için denenen en parlak çeşidine
+  karşı, Ku bandında 5,94 dB'de +1,0 … +1,1 yerine +0,5 dB, 10,24 dB'de +1,9 … +2,0 yerine +0,7 dB. QPSK'li doğrusal
+  sinyallerin izinli güç oranı hesaplanmadı; iddia QPSK için sınanmış değil.
+- *En zayıf nokta:* D4'ün EVM'si kullanıcılar arası girişimi sayıyor, doğrusal tasarımlarınki saymıyor. Sayılar
+  simge alfabesine bağlı.
 - *En yakın çalışma:* Mollén vd. 2016 (ön baskının tam metni); Brihuega vd. 2018 (arXiv tam metni); Tsinos vd. 2020
   (yalnızca özet ve bir derlemeden bölümler).
 - *Ek iş:* 9–13 hafta; (b) yapılırsa ikisi tek makale olmalı.
 
 ### B.2 Üç değerlendirme
 
-Puanlar sırayla I / II / III; yüksek olan iyi, ölçek kaynakta tanımlı değil.
+Puanlar sırayla I / II / III; yüksek olan iyi, ölçek kaynakta tanımlı değil. Hepsi alfabe kontrolü bitmeden verildi
+ve değiştirilmedi.
 
 | Aday | Özgünlük | Savunulabilirlik | Yapılabilirlik | Teze değeri |
 |---|---|---|---|---|
@@ -241,31 +259,71 @@ Puanlar sırayla I / II / III; yüksek olan iyi, ölçek kaynakta tanımlı değ
 
 **Anlaştıkları:** özgünlük hiçbirinde 4'ün üstünde değil; (d) sonda. **Ayrıldıkları:** I ve III (b)'yi, II (a)'yı
 öne koyuyor. II, (b)'yi yeni çözücü işi yüzünden pahalı, III ise kodunu hazır buluyor. Alfabenin etkisinde de
-ayrılıyorlar (B.3).
+ayrılıyorlardı; kontrolün sonucu B.3'te.
 
-### B.3 Saklanan sonuçların ötesindeki tek seferlik kontroller
+### B.3 Simge alfabesi: kontrolün sonucu ve değerlendirmelerin kendi denemeleri
 
-**Aşağıdakiler tek seferlik, yinelenmemiş kontrollerdir; çalışmanın sonucu değildir.** Yeni D4 koşuları tek tohum ve
-256 simgelik tek blokla, yeniden ayarlanmadan yapıldı.
+**Kontrol bitti (DEC-48; `results/c3/alphabet/ALPHABET.md`).** İki ana durum, üçer hedef, üçer tohum. D4 QPSK
+simgelerle, saklanan cepheleri üreten işlevle yeniden tasarlandı. D2 ve D3 QPSK akışlarıyla sürüldü: önce değişmeden,
+sonra yeniden ayarlanarak; Ku bandında iki hedefte D3 ayrıca yeniden arandı. Aynı yol Gauss simgelerle saklanan
+kayıtları 0,00002 dB içinde veriyor.
 
-- **Tespit sırası işaret değiştirdi.** Ana S yerleşimi, 1,71 dB hedefi, yalnızca veriyi bilen alıcı, 0 dBi: D4 − D3,
-  Gauss simgelerle yaklaşık −3,8 dB, D4'te QPSK ile yaklaşık +1,6 dB. D3 Gauss simgelerle bırakıldı. I ve III aynı
-  değeri buldu, ama aynı yerleşim, hedef ve ayarlarla; bağımsız iki doğrulama sayılmamalı.
-- **Yerleşim de belirliyor (I).** Altı yerleşimin ikisinde D4, QPSK ile de geride kaldı.
-- **OFDM karşı görüşü (II).** QPSK'yi OFDM benzeri bir dalga biçimiyle (çevrimsel önek yok) taşıyan denemede hata
-  %39,9 (Gauss %41,3), kullanıcı EVM'si %17,7 ile sınırın biraz üstünde. II bu yüzden standart için Gauss durumunu
-  geçerli sayıyor; tespit hesaplanmadı.
-- **(b) için QPSK (I).** Yeniden tasarlamadan ölçeklenen D2 ve D3'te fark kaybolmadı: Ku'da (2,44 dB hedefi)
-  yaklaşık 2 dB, S'de (−5,79 dB hedefi) yaklaşık 1,2 dB. Eleman başına sürüş sınırı uygulanmadığı için Ku değeri
-  iyimser.
-- **(e) için QPSK (I ve III).** Ana S yerleşiminde, 1,71 dB hedefinde D4, QPSK ile Gauss simgelere göre yaklaşık 0,9
-  dB daha çok aydınlattı. I'e göre hedefe yakın kullanıcısı olan bir başka yerleşimde artış 1,1 dB, düşük
-  korelasyonlu dört yerleşimde ise 0,1 dB içinde. Yani dizi kazancı kaybı da alfabeye ve yerleşime bağlı.
+Yalnızca kullanıcı verisini bilen alıcı, tespit oranında D3 − D4 [dB], üç tohumun aralığı. QPSK sütunu D3'ün denenen
+en iyi çeşidiyledir. 0,5 dB'den küçük fark ayırt edilmiş sayılmaz. Ku bandında 10 dBi aynı sonucu veriyor.
 
-Alfabe sorusu ayrıca kontrol ediliyor; sonucu `results/c3/alphabet/` içinde olacak (bu belge yazılırken henüz yok).
-O zamana kadar tespit sırası hakkındaki her cümle "Gauss kullanıcı simgeleriyle, bu yerleşimde" koşulunu taşımalı.
+| Durum, uyduya doğru kazanç | Hedef [dB] | Gauss simgeler | QPSK | Sonuç |
+|---|---|---|---|---|
+| S bandı, 0 dBi | −14,79 | +3,4 … +3,9 | −0,7 … −0,5 | D3 önde değil |
+| S bandı, 0 dBi | 1,71 | +3,5 … +3,9 | −0,7 … −0,6 | D3 önde değil |
+| S bandı, 0 dBi | 6,61 | +1,4 … +1,6 | −1,3 | D4 önde |
+| S bandı, 10 dBi | −14,79 | +6,2 … +7,0 | −0,2 … +0,4 | ayırt edilmiyor |
+| S bandı, 10 dBi | 1,71 | +7,9 … +8,4 | +1,5 … +1,9 | D3 önde |
+| S bandı, 10 dBi | 6,61 | +7,5 … +8,0 | +2,4 | D3 önde |
+| Ku bandı, 0 dBi | −9,56 | +0,6 … +1,0 | +0,3 … +0,5 | ayırt edilmiyor |
+| Ku bandı, 0 dBi | 5,94 | −0,7 … −0,5 | −0,6 … −0,5 | D3 iki alfabede de önde değil |
+| Ku bandı, 0 dBi | 10,24 | −1,3 … −1,2 | −0,7 … −0,6 | D3 iki alfabede de önde değil |
+
+- **Kesin olan** D3'ün QPSK ile 0 dBi'de önde olmadığıdır. D4'ün üstünlüğü S bandında −14,79 ve 1,71 dB'de, Ku
+  bandında 5,94 ve 10,24 dB'de 0,5 dB sınırına yakın; D4'ün önde olduğu orada kesin değil.
+- **Verideki neden.** Kullanıcı verisi, D4'ün algılama yönündeki dalga biçiminin Gauss simgelerle 0,82–0,89'unu,
+  QPSK ile 0,98–0,99'unu açıklıyor.
+- **(a) için anlamı.** Merkezdeki iddia bugünkü hâliyle yalnızca Gauss simgelerle geçerli. QPSK ile kalan: güçlü
+  doğrudan yolda (10 dBi) ve iki yüksek S hedefinde D3'ün daha küçük bir üstünlüğü. Bunun ayrı bir iddia olup
+  olamayacağı değerlendirilmedi.
+- **(c) ve (e) için anlamı.** B.1'de, kendi maddelerinde.
+- **(b) için.** D3 − D2 aydınlatma farkı da alfabeyle değişiyor (darbe biçimlendirmeden sonra; ikisi de QPSK için
+  yeniden ayarlı; `alphabet.json` içinden hesaplandı). S bandında 1,71 ve 6,61 dB hedeflerinde 0,2 dB'den 0,0'a
+  iniyor, −14,79 dB'de +1,0 … +1,1 yerine +0,9. Ku bandında kalıyor ya da büyüyor: −9,56 / 5,94 / 10,24 dB'de Gauss
+  ile en çok +1,4 / +1,0 / 0,0, QPSK ile en az +2,8 / +1,1 / +0,8. Bunlar aynı hedefteki değerlerdir, eşit hızdaki
+  değil: D2 en düşük hedefleri 9 dB'den fazla, QPSK ile Ku 10,24 dB'yi de yaklaşık 0,7 dB aşıyor.
+- **Kapsam dışı.** Başka yerleşimler, 16QAM, D2c, baştan QPSK için tasarlanmış bir D3 ve çok taşıyıcılı sinyal. OFDM'in
+  zaman örnekleri Gauss dağılımına yakındır; QPSK değerleri bir OFDM aşağı bağlantısına taşınamaz. QPSK'nin taşıdığı
+  hız çalışmanın `log2(1 + SINDR)` hızının altındadır ve 2 bit/s/Hz'i geçemez.
+
+**Değerlendirmelerin kendi denemeleri.** Aşağıdakiler kontrolden önce yapılmış tek seferlik denemelerdir, çalışmanın
+sonucu değildir: tek tohum, 256 simgelik tek blok, yeniden ayarlama yok. Kontrolün yinelediği yerde kontrolün değeri
+yazılıdır; ötekiler yinelenmedi.
+
+- **Tespit sırası (I ve III).** Ana S yerleşimi, 1,71 dB hedefi, yalnızca veriyi bilen alıcı, 0 dBi, yalnızca D4'te
+  QPSK: D4 − D3 yaklaşık −3,8 dB'den +1,6 dB'ye geçti. Kontrol bu karşılaştırmada aynı değeri buldu (+1,6 … +1,7
+  dB); D3 de QPSK ile sürülünce +0,6 … +0,9 dB'ye iniyor.
+- **Yerleşim (I).** Altı yerleşimin ikisinde D4, yalnızca D4'te QPSK ile de geride kaldı. Yinelenmedi.
+- **OFDM karşı görüşü (II).** QPSK'yi OFDM benzeri bir dalga biçimiyle (çevrimsel önek yok) taşıyan denemede
+  algılama yönündeki hata %39,9 (Gauss %41,3), kullanıcı EVM'si %17,7 ile sınırın biraz üstünde. II bu yüzden standart
+  için Gauss durumunu geçerli sayıyor; tespit hesaplanmadı. Yinelenmedi.
+- **(b) için QPSK (I).** Yeniden tasarlamadan ölçeklenen D2 ve D3'te fark Ku'da (2,44 dB hedefi) yaklaşık 2 dB, S'de
+  (−5,79 dB hedefi) yaklaşık 1,2 dB. Eleman başına sürüş sınırı uygulanmadığı için Ku değeri iyimser. Bu iki hedef
+  kontrolde yok.
+- **(e) için QPSK (I ve III).** Ana S yerleşiminde, 1,71 dB hedefinde D4 QPSK ile Gauss simgelere göre yaklaşık 0,9
+  dB daha çok aydınlattı; kontrolde aynı hedefte +0,7 … +0,8 dB. I'e göre hedefe yakın kullanıcısı olan bir başka
+  yerleşimde artış 1,1 dB, düşük korelasyonlu dört yerleşimde 0,1 dB içinde (yinelenmedi).
+
+Tespit sırası hakkındaki her cümle "Gauss kullanıcı simgeleriyle, bu yerleşimde" koşulunu ve QPSK sonucunu taşımalı
+(DEC-48). Çalışmanın hangi alfabeyle süreceği açık bir karardır: `QUESTIONS.md`, A12.
 
 ### B.4 Öneriler ve seçenekler
+
+Üç öneri alfabe kontrolü bitmeden yazıldı:
 
 - **I:** Şimdi hiçbiri; ileride erken bir kapının ardından (e) destekli (b). (a) bugünkü hâliyle seçilmemeli.
 - **II:** Ayrı makaleye bağlanmamalı; (a) üzerine kurulu, (c) ve (d)'yi içeren tek bir tespit çalışması, erken durma
@@ -277,10 +335,12 @@ O zamana kadar tespit sırası hakkındaki her cümle "Gauss kullanıcı simgele
 |---|---|---|
 | 1. Şimdi hiçbirini seçmemek | Ek süre yok | Ölçüme zaman kalır; K8 açık kalır |
 | 2. (b) + (e), benzetim bölümünün ana çizgisi | Bölüm takvimde var (olası 28 saat); ek süre verilmedi | Ölçülen izinli gücü sistem sonucuna bağlar; makale sözü vermez |
-| 3. (a) üzerine birleşik tespit çalışması | Tez için yaklaşık 5 hafta; konferans makalesi için 5–7 hafta daha | Ölçümün yankı bölümüne öngörü verir; 2. haftanın sonunda okumayla durabilir |
-| 4. Söz vermeden önce kapı | III: 2–3 hafta. I: alfabe kontrolü 1–2 hafta, ardından (b) kapısı yaklaşık 2 hafta | Daha güçlü D2 karşısında Ku'da orta hedeflerde 0,5 dB'den azı kalırsa (b) tez bölümü olarak kalır |
+| 3. (a) üzerine birleşik tespit çalışması | Tez için yaklaşık 5 hafta; konferans makalesi için 5–7 hafta daha (kontrolden önceki tahmin) | Ölçümün yankı bölümüne öngörü verir; 2. haftanın sonunda okumayla durabilir. (a)'nın iddiası önce yeniden yazılmalı: QPSK ile tutmuyor |
+| 4. Söz vermeden önce kapı | III: 2–3 hafta. I: (b) kapısı yaklaşık 2 hafta (ondan önce istediği alfabe kontrolü, 1–2 hafta, yapıldı) | Daha güçlü D2 karşısında Ku'da orta hedeflerde 0,5 dB'den azı kalırsa (b) tez bölümü olarak kalır |
 
 Bu haftalar çekirdek tezin süresinden gider.
 
-**Öneri (karar sizin ve danışmanın):** 1 ve 2'yi birlikte seçmek, (a)'yı alfabe sonucuna kadar koşullu bir bölüm
-saymak, 4'ün kapısını yalnızca ölçüm takvimi izin verirse açmak.
+**Öneri (karar sizin ve danışmanın):** 1 ve 2'yi birlikte seçmek; (a)'yı bugünkü hâliyle aday saymamak ve tespit
+sonucunu benzetim bölümünde Gauss koşulu ve QPSK sonucuyla birlikte vermek; 4'ün kapısını yalnızca ölçüm takvimi izin
+verirse açmak. 2 seçilirse (b) ve (e)'nin sayıları da Gauss simgelerledir (B.3); alfabe kararı (`QUESTIONS.md`, A12)
+bundan önce gelir. Bölüm A'daki iki tahminde QPSK'ye geçiş için ayrı bir satır yok.
