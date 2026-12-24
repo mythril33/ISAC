@@ -1468,10 +1468,8 @@ def test_report_states_the_effort_the_lower_amplitudes_and_the_reasons(calibrate
     for case, *row in cal["d4_lower_amplitude"]:
         assert f"| {case} | {' | '.join(map(str, row))} |" in part
     fine = 0.1 / 2**study.AMPLITUDE_HALVINGS
-    assert (
-        f"The amplitudes are resolved to {fine:g} of the full amplitude (0.22 to 0.27 dB of output power)"
-        in part
-    )
+    assert "it is not always that of the largest amplitude" in part
+    assert f"resolved to {fine:g} of the full amplitude (0.22 to 0.27 dB of output power)" in part
     assert rep.BUDGET_TEXT in part and "It is no proof that none exists" in part
     assert f"| s8_nadir_p2_k4 | D2 | {rep.SINDR_REASON} | 1 | 5.00 |" in part
     assert f"| s8_nadir_p2_k4 | D4 | {rep.EVM_REASON} | 1 | 8.00 |" in part
