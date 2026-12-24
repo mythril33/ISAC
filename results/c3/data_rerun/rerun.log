@@ -206,3 +206,6 @@ done in 0 s; files in results/c3/data_rerun
 2026-12-24T06:43:08Z start front s8_nadir_p3_k4 (code f97814f)
 done in 0 s; files in results/c3/data_rerun
 2026-12-24T06:43:09Z end front s8_nadir_p3_k4, exit 0
+2026-12-24T06:43:11Z start front k8_vsat_p3_k4 (code fd400d3)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T06:43:12Z end front k8_vsat_p3_k4, exit 0
