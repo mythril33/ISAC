@@ -1,13 +1,14 @@
 # C3 detection model: specification
 
 Version 0.4, 24 December 2026. Decision records: DEC-32 (K2: a detection model is added to the
-simulation), DEC-35, DEC-37 to DEC-40 and DEC-42 to DEC-45. This file is the specification of the
-code: `src/satisac/detect.py`, `src/satisac/post/detection.py` and `scripts/c3_detection.py`.
+simulation), DEC-35, DEC-37 to DEC-40 and DEC-42 to DEC-46. DEC-43 fixes the comparison: designs
+made for the same user SINDR target are compared. This file is the specification of the code:
+`src/satisac/detect.py`, `src/satisac/post/detection.py` and `scripts/c3_detection.py`.
 
 Status of the numbers in it: link and scenario inputs, assumptions (Section 10) and constants that
 follow from the formulas. The simulated examples of Section 5 come from trial runs made while the
-model was specified. Results of the study are not repeated here; they are in the generated report
-`results/c3/detection/DETECTION.md`.
+model was specified. The detection results of the study exist: they are in the generated report
+`results/c3/detection/DETECTION.md` and are not repeated here.
 
 Changes from version 0.3: the status above; Section 6 gives the interval limits as computed by the
 code; Section 9 describes the report as it is generated (what a front takes instead of a compared
@@ -352,7 +353,7 @@ no single gain is stated as sufficient. The statement is the map.
 
 Abstract level unless stated; the candidate has read none: Liu, Li, Himed
 2015 (10.1109/radar.2015.7131100; detection probability with a noisy reference and
-direct-path interference); Searle, Lechner, Doğançay 2024 (10.1109/trs.2024.3462471); 
+direct-path interference); Searle, Lechner, Doğançay 2024 (10.1109/trs.2024.3462471);
 arXiv:2110.10960 (forms of the detection probabilities); arXiv:2512.09803 (effective
 signal-to-noise ratio with distortion on a single link; full text, reading record `n17_eya2025`);
 arXiv:2611.20859 (LEO bistatic

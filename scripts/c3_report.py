@@ -871,6 +871,11 @@ def _edge_names(rec: dict) -> list[str]:
     ]
 
 
+def _range_ends(rec: dict) -> list[str]:
+    """:func:`_edge_names` without a drive at the overdrive cap, which is no end of a search range."""
+    return [k for k in _edge_names(rec) if k != "drive" or not _at_overdrive_cap(rec)]
+
+
 def d2c_validation(records) -> dict:
     """How D2c points were accepted: ``n``, ``two_block`` (accepted on a second block), ``passed``.
 
@@ -1057,7 +1062,7 @@ def search_health(fronts: dict, limits=None) -> list[dict]:
                 misses = _d2c_misses(rec, g, aclr, p.get("limits"))
                 if misses:
                     add("d2c-miss", where, name, g, "; ".join(misses))
-                edges = [k for k in _edge_names(rec) if k != "drive" or not _at_overdrive_cap(rec)]
+                edges = _range_ends(rec)
                 if edges:
                     add("edge", where, name, g, ", ".join(edges))
     return found
@@ -1347,7 +1352,8 @@ def leakage_worth(robust) -> float | None:
     slopes = []
     for rec in (robust or {}).values():
         limit = _aclr(rec["spec"])
-        rows = sorted(rec["constant_envelope"]["shaped"], key=lambda r: r["drive_db"])
+        rows = [r for r in rec["constant_envelope"]["shaped"] if r.get("aclr_db") is not None]
+        rows.sort(key=lambda r: r["drive_db"])
         for a, b in zip(rows, rows[1:], strict=False):
             if a["aclr_db"] >= limit > b["aclr_db"]:
                 gain = float(_db(b["gs_matched"]) - _db(a["gs_matched"]))
@@ -1476,10 +1482,14 @@ def report_leakage(fronts: dict, robust, md: list, summary: dict) -> None:
         md.append(
             "Margin of the same points to the emission mask. The smallest margin over the mask is read from "
             "the spectrum of a short block, whose sampling scatter lowers it. In the D4 blocks the elements "
-            "carry related signals, so the sum over them averages less: the reading of one block scatters more "
-            "than that of the test signal in the table after this one, and at the drive cap it often falls "
-            "short of the mask in the Ku band. All targets of a case use the same symbols, so their readings "
-            "are not independent:\n"
+            "carry related signals, so the sum over them averages less"
+            + (
+                "; for D4 in the main Ku-band case separate runs found that one window of the spectrum scatters "
+                "more than in the test signal (the numbers follow with the table of readings)"
+                if "D4" in read.get("k8_vsat_p2_k4", {}).get("designs", {})
+                else ""
+            )
+            + ". All targets of a case use the same symbols, so their readings are not independent:\n"
         )
         head = ["group", "design", "points", "below the mask", "smallest margin [dB]"]
         md.append(_table([*head, "largest cost of removing the shortfall"], mask_rows))
@@ -1637,11 +1647,12 @@ def _resolution_note(summary: dict, equal_target: bool, cases=None) -> str:
     sindr, evm, scatter = (largest(k) for k in ("sindr", "evm", "scatter"))
     text = (
         "Resolution: the calibration of D2, D3 and D4 ends with a measured SINDR at most "
-        f"{study.SINDR_WINDOW_DB:g} dB above the target and, where the rule binds, an error-vector "
-        f"magnitude at most {100 * study.EVM_CLOSE:g} % ({EVM_WINDOW_DB:.2f} dB of error power) below it. A stored "
+        f"{study.SINDR_WINDOW_DB:g} dB above the target and, where the limit on the design's own error-vector "
+        "magnitude acts, a measured one at most "
+        f"{100 * study.EVM_CLOSE:g} % ({EVM_WINDOW_DB:.2f} dB of error power) below the rule. A stored "
         "design can lie further off for three reasons: the setting does not act on it (the SINDR aim on a "
         "design that exceeds it, the limit on a design whose own error-vector magnitude stays below the "
-        "limit), the number of designs allowed ended the search first, or a design inside the window was "
+        "limit), the number of designs allowed, or a setting that gave no design, ended the search first, or a design inside the window was "
         "found but the stored one illuminates more. "
     )
     parts = []
@@ -1684,6 +1695,72 @@ def _resolution_note(summary: dict, equal_target: bool, cases=None) -> str:
     return text
 
 
+def _below_rule_reason(rec: dict) -> str | None:
+    """Why a design may be stored further below the rule than ``EVM_CLOSE``, from its trials.
+
+    The conditions are those of the calibration in ``satisac.study``. None if the record does not
+    hold the values."""
+    block = rec.get("evm") or {}
+    trials = (rec.get("calibration") or {}).get("trials") or []
+    limit, own, rule = (block.get(k) for k in ("design_limit", "model_max", "rule"))
+    if limit is None or own is None or rule is None or not trials:
+        return None
+    if own < 0.96 * limit:
+        return "the limit does not act on it"
+    near = (1.0 - study.EVM_CLOSE) * rule
+    inside = (t for t in trials if t.get("admissible") and t.get("evm_measured") is not None)
+    if any(t["evm_measured"] >= near and t["gs"] <= rec["gs"] for t in inside):
+        return "a design inside the window illuminates less"
+    return "the search ended first"
+
+
+def rule_distance(fronts: dict, limits=None) -> dict:
+    """How far below the rule the designs measure that were made with a limit because of it.
+
+    ``points``: number of these designs, ``by_design``: the same by design, ``rules``: the values of
+    the rule; ``outside``: case, target, record name, distance below the rule (relative) and the
+    reason (:func:`_below_rule_reason`) of those further below it than ``EVM_CLOSE``, the furthest
+    first."""
+    counts, rules, outside = dict.fromkeys(CALIBRATED, 0), set(), []
+    for case, _, where, _, name, rec in _calibrated_records(fronts, limits):
+        block = rec.get("evm") or {}
+        measured, rule = block.get("calibration_measured"), block.get("rule")
+        if not (rec.get("feasible") and block.get("binding") and rule) or measured is None:
+            continue
+        counts[name.split("@")[0]] += 1
+        rules.add(rule)
+        if measured < (1.0 - study.EVM_CLOSE) * rule:
+            outside.append([case, where, name, 1.0 - measured / rule, _below_rule_reason(rec)])
+    return {
+        "points": sum(counts.values()),
+        "by_design": counts,
+        "rules": sorted(rules),
+        "outside": sorted(outside, key=lambda e: -e[3]),
+    }
+
+
+def _rule_distance_text(facts: dict) -> str:
+    """Sentences on :func:`rule_distance`; empty without a design made with a limit."""
+    if not facts["points"]:
+        return ""
+    counts = ", ".join(f"{d} {n}" for d, n in facts["by_design"].items() if n)
+    rules = " or ".join(f"{100 * v:g} %" for v in facts["rules"])
+    head = (
+        f"The error-vector magnitude rule ({rules}) binds for {facts['points']} stored designs ({counts}): they "
+        "were made with a limit on their own error-vector magnitude. The count covers the fronts of the table "
+        "above and the limit sweep, with each target and each DC cap counted separately; D2c, which has a "
+        "search of its own, and fronts computed for another modulation are not in it. "
+    )
+    outside, close = facts["outside"], f"{100 * study.EVM_CLOSE:g} %"
+    if not outside:
+        return head + f"All of them measure at most {close} below the rule."
+    listed = "; ".join(
+        f"`{c}` {d} at {at} dB, {100 * v:.1f} %" + (f" ({why})" if why else "")
+        for c, at, d, v, why in outside
+    )
+    return head + f"{len(outside)} of them measure more than {close} below the rule: {listed}."
+
+
 def _d2c_resolution_note() -> str:
     return (
         "D2 and D2c come from different searches on blocks of different length. D2c without clipping is a "
@@ -1703,8 +1780,8 @@ def _amplitude_note() -> str:
         "Lower amplitudes of D4 are tried only if the full amplitude has no admissible design, so a design "
         "stored at the full amplitude need not be the one that illuminates most. "
         f"D4 is tried at {', '.join(f'{v:g}' for v in steps)} times the amplitude its cap allows until an "
-        "admissible design is found; the search ends earlier if no design at an amplitude converges or measures "
-        "the target. The range between that amplitude and the next larger one tried is then "
+        "admissible design is found; the search ends earlier if no design at an amplitude converges, measures "
+        f"the target or, without converging, measures less than {study.SINDR_WINDOW_DB:g} dB below it. The range between that amplitude and the next larger one tried is then "
         f"halved {study.AMPLITUDE_HALVINGS} times, with at most {study.HALVING_DESIGNS} designs each. Of the "
         "admissible designs of all amplitudes tried the one that illuminates most is stored; it is not always "
         "that of the largest amplitude. The halving resolves the largest amplitude with an admissible design to "
@@ -1832,6 +1909,10 @@ def report_calibration(fronts: dict, limits, md: list, summary: dict) -> None:
         + _resolution_note(summary, equal_target=True)
         + "\n"
     )
+    summary["calibration"]["rule_distance"] = rule_distance(fronts, limits)
+    text = _rule_distance_text(summary["calibration"]["rule_distance"])
+    if text:
+        md.append(text + "\n")
     summary["calibration"] |= {"d4_lower_amplitude": low, "d4_not_converged": loose}
     summary["calibration"]["d4_next_larger_amplitude"] = larger
     summary["calibration"] |= {"d3_taken_from_d2": taken, "outside_window": outside}
@@ -2295,7 +2376,9 @@ def d2c_facts(front: dict) -> dict:
         "n_evm_missed": sum(_above_rule(r, front.get("limits")) for _, r in rows),
         "n_mask_missed": sum("mask" in s for s in short),
         "leaky_at_low_end": not any(miss[2:]),
-        "worst_aclr": min(r["shaped"]["aclr_db"] for _, r in rows),
+        "worst_aclr": min(
+            (v for _, r in rows if (v := r["shaped"].get("aclr_db")) is not None), default=None
+        ),
         "n_sindr_missed": sum(v < -SLACK_DB - 1e-9 for v in diff),
         "worst_sindr_shortfall_db": max(0.0, -min(diff)),
         "largest_sindr_excess_db": max(0.0, max(diff)),
@@ -2453,7 +2536,7 @@ def _front_tables(name: str, fr: dict, md: list) -> None:
             row += [
                 _f(s["min_sindr_db"]) + (" \\*" if missed else ""),
                 _f(_db(s["gs_matched"])),
-                _f(s["aclr_db"], 1),
+                _f(s.get("aclr_db"), 1),
                 _f(s["dc_load"]),
             ]
         rows.append(row)
@@ -2470,18 +2553,19 @@ def _front_tables(name: str, fr: dict, md: list) -> None:
     _quality_table(fr, md)
     _sensing_and_dc_table(fr, md)
     if any("D2c" in p["designs"] for p in fr["points"]):
-        rows = []
+        rows, n_cap = [], 0
         for p in fr["points"]:
             r = p["designs"].get("D2c", {})
             if r.get("feasible"):
                 clip = "none" if r["clip_db"] is None else f"{r['clip_db']:g}"
-                edges = _edge_names(r)
+                edges, at_cap = _range_ends(r), _at_overdrive_cap(r)
+                n_cap += at_cap
                 rows.append(
                     [
                         f"{p['gamma_db']:.2f}",
                         f"{r['design_margin_db']:g}",
                         clip,
-                        _f(r["mean_drive_db"], 3),
+                        _f(r["mean_drive_db"], 3) + " (cap)" * at_cap,
                         ", ".join(edges) or "none",
                         _f(r["shaped"]["input_papr_db"]),
                         _f(r["shaped"]["obo_db"]),
@@ -2489,7 +2573,16 @@ def _front_tables(name: str, fr: dict, md: list) -> None:
                         or "nothing",
                     ]
                 )
-        md.append("Operating points chosen for D2c:\n")
+        md.append(
+            "Operating points chosen for D2c"
+            + (
+                ". `(cap)`: the mean drive is at the overdrive cap of all designs, which is not counted as an "
+                "end of a search range here and in Search health"
+                if n_cap
+                else ""
+            )
+            + ":\n"
+        )
         head = ["target [dB]", "design margin [dB]", "clip level [dB rel. rms]", "mean drive [dB]"]
         head += ["at an end of its range", "input PAPR [dB]", "output back-off [dB]"]
         head += ["missed on the reporting block"]
@@ -3040,7 +3133,8 @@ def _report_binding(fronts: dict, md: list, summary: dict, limits=None) -> None:
             s = lim["signals"][kind]
             rows.append(
                 [name, lim["label"], text, BINDING[s["binding"]], _f(s["drive_db"])]
-                + [_f(100.0 * s["evm"], 1), _f(s["mask_margin_db"]), _f(s["aclr_db"])]
+                + [_f(100.0 * s["evm"], 1), _f(s.get("mask_margin_db"))]
+                + [_f(s.get("aclr_db"))]
             )
     if rows or evm_facts(fronts, limits):
         md.append("### Which rule binds\n")
@@ -3925,6 +4019,16 @@ def report_checks(fronts: dict, limits, md: list, summary: dict) -> None:
     )
     md.append(_table(["check", "checked", "violations"], rows))
     md.append("")
+    limited = _cases_of(fronts, LIMITED)
+    if limited:
+        obo = {fr["meta"].get("reference_obo_db") for fr in limited.values()} - {None}
+        md.append(
+            f"The group `{LIMITED}` of this report holds only the S-band cases with the leakage limit of "
+            f"{_aclr(next(iter(limited.values()))['spec']):g} dB at the reference back-off of the study"
+            f"{f' ({min(obo):g} dB)' if len(obo) == 1 else ''}: "
+            f"{_names_text(f'`{n}`' for n in limited)}. The Ku-band cases and the cases with another reference "
+            "back-off are under emission rules as well; they are counted in groups of their own.\n"
+        )
     if c["d3_short_as_measured"] or c["d3_none_made"]:
         md.append(
             f"{c['d3_without_design']} of {c['d3_records']} D3 records have no design. At "
@@ -4023,6 +4127,60 @@ def _sweep_dashes_text(data: dict) -> str:
     return _dashes_text((where(p), p) for p in data["points"].values())
 
 
+def sweep_readings(data: dict) -> dict:
+    """The stored designs of the limit sweep against the leakage ratio and the mask of their point.
+
+    ``points``: pulse-shaped designs under such a rule; ``short``: design, leakage limit (dB),
+    target (dB), the shortfalls by rule (dB) and the output power that removing them would cost
+    (dB, None: more than the estimate covers) of those that read short; ``not_measured``: designs
+    without a value for one of the rules."""
+    out = {"points": 0, "short": [], "not_measured": 0}
+    for p in data["points"].values():
+        aclr = (p["limits"].get("emission") or {}).get("aclr_min_db")
+        for design in ("D2", "D3", "D2c", "D4"):
+            shaped = _shaped_of(p["designs"], design)
+            spec = data["spec"] | {"aclr": aclr}
+            signal = shaped and _test_signal(design, shaped, spec, p["limits"])
+            if not signal or study.drive_rules(signal.rules) is None:
+                continue
+            seen = emission_judgement(design, p["designs"][design], spec, p["limits"])
+            out["points"] += 1
+            out["not_measured"] += any(k in emission.SPECTRAL for k in seen["not_measured"])
+            if seen["short"]:
+                cost = seen["cost_db"] if np.isfinite(seen["cost_db"]) else None
+                out["short"].append([design, aclr, p["gamma_db"], seen["short"], cost])
+    return out
+
+
+def _sweep_readings_text(facts: dict) -> str:
+    """Sentences on :func:`sweep_readings`; empty without a design under such a rule."""
+    if not facts["points"]:
+        return ""
+    short = facts["short"]
+    text = (
+        f"Readings of the sweep: {len(short)} of the {facts['points']} stored designs under a leakage limit or "
+        "the mask read short of one of the two on their reported block"
+    )
+    if short:
+        worst = max(short, key=lambda e: max(e[3].values()))
+        rule = max(worst[3], key=worst[3].get)
+        counts = {d: sum(e[0] == d for e in short) for d in ("D2", "D3", "D2c", "D4")}
+        costs = [e[4] for e in short]
+        text += (
+            f" ({', '.join(f'{d} {n}' for d, n in counts.items() if n)}), by up to {_f(worst[3][rule])} dB "
+            f"({worst[0]}, {emission.SPECTRAL[rule]}, "
+            + ("" if worst[1] is None else f"limit {worst[1]:g} dB, ")
+            + f"target {worst[2]:g} dB); largest cost of removing a shortfall: "
+            f"{emission.cost_text(None if None in costs else max(costs))}"
+        )
+    if facts["not_measured"]:
+        text += f"; {facts['not_measured']} lack a value for one of the rules"
+    return text + (
+        ". The section on the emission rules and its table of readings count the fronts only; these designs are "
+        "not in its numbers. The readings are judged as there."
+    )
+
+
 def report_limits(data: dict, out: Path, md: list, summary: dict) -> None:
     calibrated = _has_calibration({}, data)
     if calibrated and "calibration" not in summary:  # a run without fronts
@@ -4054,9 +4212,10 @@ def report_limits(data: dict, out: Path, md: list, summary: dict) -> None:
     )
     if any(_evm_binds(rec) for p in points for rec in p["designs"].values()):
         md.append(_bounds_note(["limit sweep"]) + "\n")
-    note = _sweep_dashes_text(data)
-    if note:
-        md.append(note + "\n")
+    summary["limits_readings"] = sweep_readings(data)
+    for note in (_sweep_dashes_text(data), _sweep_readings_text(summary["limits_readings"])):
+        if note:
+            md.append(note + "\n")
     sweep, gammas = data["aclr_db"], data["gamma_db"]
     finite = [a for a in sweep if a is not None]
     x_none = (min(finite) - 4.0) if finite else 0.0
@@ -4764,7 +4923,7 @@ def report_robustness(data: dict, out: Path, md: list, summary: dict) -> None:
                     f"{_db(w['gs_matched']):.2f}",
                     f"{s['min_sindr_db']:.2f}",
                     f"{w['min_sindr_db']:.2f}",
-                    f"{w['aclr_db']:.1f}",
+                    _f(w.get("aclr_db"), 1),
                     f"{s['dc_load']:.3f}",
                     f"{w['dc_load']:.3f}",
                     _evm_cell(w),
@@ -4803,7 +4962,7 @@ def report_robustness(data: dict, out: Path, md: list, summary: dict) -> None:
                     f"{v['min_sindr_db']:.2f}",
                     f"{v['mean_drive_db']:.2f}",
                     f"{v['max_drive_db']:.2f}",
-                    f"{v['shaped']['aclr_db']:.1f}",
+                    _f(v["shaped"].get("aclr_db"), 1),
                 ]
             )
             req = v.get("requirements")
@@ -4864,7 +5023,7 @@ def report_robustness(data: dict, out: Path, md: list, summary: dict) -> None:
                 f"{r['min_sindr_db']:.3f}",
                 ", ".join(f"{v:.2f}" for v in r["block_sindr_db"]),
                 f"{r['shaped']['min_sindr_db']:.2f}",
-                f"{r['shaped']['aclr_db']:.1f}",
+                _f(r["shaped"].get("aclr_db"), 1),
                 _evm_cell(r["shaped"]),
             ]
             for r in ce.get("pooled", [])
@@ -4916,7 +5075,7 @@ def report_robustness(data: dict, out: Path, md: list, summary: dict) -> None:
                     f"{_db(r['gs']):.2f}",
                     f"{_db(r['gs_matched']):.2f}",
                     f"{r['min_sindr_db']:.2f}",
-                    f"{r['aclr_db']:.1f}",
+                    _f(r.get("aclr_db"), 1),
                     f"{r['dc_load']:.3f}",
                 ]
             )
@@ -4947,7 +5106,8 @@ def report_robustness(data: dict, out: Path, md: list, summary: dict) -> None:
     )
     fig, axes = plt.subplots(1, 3, figsize=(10.5, 3.0))
     for ax, (field, label, ref) in zip(axes, panels, strict=True):
-        y = [r[field] if field != "gs_matched" else _db(r[field]) for r in ce["shaped"]]
+        y = [r.get(field) for r in ce["shaped"]]
+        y = [np.nan if v is None else _db(v) if field == "gs_matched" else v for v in y]
         ax.plot(x, y, color=st["color"], marker=st["marker"], label="D4 after pulse shaping")
         if ref is not None:
             ax.axhline(ref, color=MUTED, ls="--", lw=1.2, label="symbol-rate design value")

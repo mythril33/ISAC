@@ -2,24 +2,34 @@
 
 **Durum:** 22 Aralık 2026. Karar belgesi; K1 kararının girdisi. Sürüm 0.1.
 
+> **Not (24 Aralık 2026).** Bu belge 22 Aralık'ta yazıldı ve değerlendirmeleri değiştirilmedi.
+>
+> - **Sayılar eski.** Buradaki çalışma sonuçları, 24 Aralık 2026'dan önceki koşuların (eski senaryo: 2 GHz, 30 MHz)
+>   sonuçlarıdır. Bugünkü sayılar `results/c3/RESULTS.md` ve `results/c3/RESULTS_NOTES.md` içindedir; cephelerin nasıl
+>   okunduğu ve bağımsız kontrolün sonucu DEC-44, DEC-45 ve DEC-46'dadır. Eski sayılara dayanan C, D, E ve F
+>   ifadeleri bugünkü sonuçlar için alıntılanmamalı (`QUESTIONS.md`, A2).
+> - **Takvim geçersiz.** 24–29 haftalık toplamın yerini `TAKVIM_VE_YAYIN.md` içindeki tahmin aldı.
+> - **Karar verildi.** K1 için Bölüm 6'daki (a) seçeneği seçildi: birleşik tez (DEC-32).
+
 Bu belge iki soruyu yanıtlar: C3 çalışmasının sekiz iddiası (A–H) önceki çalışmalara göre özgün mü, ve özgün değilse hangi yöne dönülebilir?
 
 ## 1. Sonuç
 
 - **Sekiz iddianın hiçbiri bugünkü hâliyle bir tezin ana katkısını taşımıyor.** Yedisi "büyük ölçüde önceden yapılmış", biri (üst sınır, B) "küçük bir adım" olarak değerlendirildi. Çürütme aramaları sekizini de zayıflattı.
 - **Temiz, boş bir alan bulunmadı.** Önerilen 21 yeni yönün 21'i de "kısmen yapılmış" çıktı; hiçbiri "bulunamadı" değil.
-- **Üç bağımsız puanlayıcı aynı birleşimi önerdi:** deneysel çekirdek (tek yükselteçte, eşit ölçülmüş sızıntıda sinyal ailelerinin izinli gücü ve yankı tespiti) + düzeltilmiş mevcut çalışma (benzetim bölümü olarak, iddialar "bilinen" diye yazılarak) + isteğe bağlı küçük bir 3GPP gereksinim tablosu.
+- **Üç ayrı puanlama aynı birleşimi önerdi:** deneysel çekirdek (tek yükselteçte, eşit ölçülmüş sızıntıda sinyal ailelerinin izinli gücü ve yankı tespiti) + düzeltilmiş mevcut çalışma (benzetim bölümü olarak, iddialar "bilinen" diye yazılarak) + isteğe bağlı küçük bir 3GPP gereksinim tablosu.
 - **Bu birleşimin de özgünlüğü dört okunmamış çalışmaya bağlı** (Bölüm 5). Onlar tam metinden okunmadan konu kesinleştirilmemeli.
 
-## 2. Bu değerlendirme nasıl yapıldı, kim ne yaptı
+## 2. Bu değerlendirme nasıl yapıldı
 
-- **Okuma:** 74 çalışmanın okuma kaydını ajanlar çıkardı (56 tam metin, 18 yalnızca özet); her kaydı ikinci bir ajan kontrol etti. Kayıtlar `docs/c3/literature/records/` altında.
-- **Hakemlik:** her iddia için bir hakem ajanı karar verdi; ardından çürütme ajanları (B ve C için üçer, diğerleri için birer) iddiayı öldürecek çalışma aradı.
-- **Yön önerisi:** sekiz ajan sekiz açıdan 21 yön önerdi; her yönü ayrı bir ajan önceki çalışmalara ve süreye karşı sınadı; üç ajan (tez jürisi, dergi hakemi, süre yöneticisi) puanladı.
-- **Asistanın kendi kontrolleri:** Mollén vd. 2016 ve Mohammed–Larsson 2013'teki belirleyici ifadeler kaynak metinde; yayın sınırındaki sürüşte Gauss sinyalinin sıkışması (2,07 dB) ve sinyal-bozulma oranı (14,9 dB) kendi hesabıyla; 3GPP R1-2609479'daki yöntem cümlesi ve "Binding limit" tablosu indirilen metinde; Bölüm 5'teki ilk dört çalışmadan DOI'si olan üçünün ve EuMIC 2026 çalışmasının künyesi DOI kayıtlarında.
+- **Okuma:** 74 çalışmanın okuma kaydı çıkarıldı (56 tam metin, 18 yalnızca özet); kayıtlar ikinci, ayrı bir okumayla kontrol edildi (74 kaydın 73'ünün kontrol dosyası var; `hua2023` için yok). Kayıtlar `docs/c3/literature/records/` altında.
+- **Hakemlik:** her iddia için bir hakem kararı yazıldı; ardından çürütme aramalarında (B ve C için üçer, diğerleri için birer) iddiayı öldürecek çalışma arandı.
+- **Yön önerisi:** sekiz açıdan 21 yön önerildi; her yön önceki çalışmalara ve süreye karşı ayrıca sınandı; üç bakış açısıyla (tez jürisi, dergi hakemi, süre yöneticisi) ayrı ayrı puanlandı.
+- **Roller hakkında.** "Hakem", "jüri" ve "puanlayıcı" bu değerlendirmenin içindeki rollerin adıdır; dışarıdan bir hakemin, bir jüri üyesinin ya da danışmanın görüşü değildir.
+- **Ayrıca kontrol edilenler:** Mollén vd. 2016 ve Mohammed–Larsson 2013'teki belirleyici ifadeler kaynak metinde; yayın sınırındaki sürüşte Gauss sinyalinin sıkışması (2,07 dB) ve sinyal-bozulma oranı (14,9 dB) ayrı bir hesapla; 3GPP R1-2609479'daki yöntem cümlesi ve "Binding limit" tablosu indirilen metinde; Bölüm 5'teki ilk dört çalışmadan DOI'si olan üçünün ve EuMIC 2026 çalışmasının künyesi DOI kayıtlarında.
 - **Aday:** bu çalışmaların hiçbirini henüz okumadı. Kararı aday ve danışman verir.
 
-**Okuma düzeyi uyarısı.** Aşağıdaki her "yapılmış" ya da "bulunamadı" ifadesi ajan okumasına dayanır. "Bulunamadı", okunan çalışmalarda ve yapılan aramalarda bulunamadı demektir. Puanlar yargıdır, ölçüm değildir. Taramaların bulduğu 56 aday çalışma hiç okunmadı.
+**Okuma düzeyi uyarısı.** Aşağıdaki her "yapılmış" ya da "bulunamadı" ifadesi bu okuma kayıtlarına ve aramalara dayanır, adayın okumasına değil. "Bulunamadı", okunan çalışmalarda ve yapılan aramalarda bulunamadı demektir. Puanlar yargıdır, ölçüm değildir. Taramaların bulduğu 56 aday çalışma hiç okunmadı.
 
 ## 3. İddia iddia karar
 
@@ -89,7 +99,7 @@ C1'e dönüş açısından üretilen üç yön (konumlama) 26,0; 24,5 ve 10,5 pu
 
 - **Daraltılmış soru:** TS 38.108 sınırları altında (ACLR, maske, veride EVM) bilinen bir referans simgesi veriden kaç dB fazla sürülebilir; (a) veri EVM sınırına kadar kırpılabiliyorsa, (b) aynı yükselteç 1, 2, 4 ya da 8 hüzme taşıyorsa, (c) ortalama taşıyıcı gücü sınırlıysa ya da değilse? Bu sayı gerçek bir yükseltecin ölçülen statik eğrisinden 0,3 dB içinde öngörülebilir mi?
 - **Önceki iş:** süpürme yöntemi ve "bağlayıcı sınır" tablosu Kasım 2026 tarihli 3GPP katkılarında var (terminal ve karasal baz istasyonu için). Uydu sınırlarıyla, çok hüzmeli yükselteçle ve ölçümle yapılmışı bulunamadı.
-- **Zayıf yanı:** kazanç bir kural yorumuna bağlı (referans simgesi anma gücünü aşabilir mi); bunu tez değil 3GPP çözer. Yükselteç birden çok hüzme taşıyınca düşük tepe gücünün yararı birkaç onda bir dB'ye iniyor (sınayan ajanın hızlı hesabı).
+- **Zayıf yanı:** kazanç bir kural yorumuna bağlı (referans simgesi anma gücünü aşabilir mi); bunu tez değil 3GPP çözer. Yükselteç birden çok hüzme taşıyınca düşük tepe gücünün yararı birkaç onda bir dB'ye iniyor (sınama sırasında yapılan hızlı hesap).
 
 ### Üç puanlayıcının ortak önerisi
 
@@ -117,7 +127,7 @@ S2'nin katkısı bunlara bağlı; hepsi şu an yalnızca özet düzeyinde bilini
 | Michev, Shu, Werbunat, Hasch vd., IEEE TMTT, 2023–2024 | 10.1109/tmtt.2023.3285438 | Verici ve alıcı düzeltmesinin yüksek geri çekmeyle karşılaştırması |
 | Searle, Lechner, Doğançay, IEEE Trans. Radar Systems 2, 2024 | 10.1109/trs.2024.3462471 | Verici doğrusalsızlığı altında bistatik alıcıda bastırma (jüri puanlayıcısı bunu da istiyor) |
 
-Bu çalışmaların yayıncı siteleri bu oturumun ağından erişilemiyor; adayın üniversite kütüphanesinden alması gerekir. İTÜ tezi açık erişimli olabilir; denenmedi.
+Bu çalışmaların yayıncı sitelerine tarama sırasında erişilemedi; adayın üniversite kütüphanesinden alması gerekir. İTÜ tezi açık erişimli olabilir; denenmedi.
 
 Mevcut çalışmanın savunması için ayrıca: Pang, Zhou, Zhang 2022 (IEEE TWC; yalnızca özet), Jee, Kwon, Park 2020 (10.1109/tvt.2020.3026752; yalnızca özet), Gökçeli vd. 2020 (IEEE Access; yalnızca özet).
 
@@ -130,10 +140,10 @@ Mevcut çalışmanın savunması için ayrıca: Pang, Zhou, Zhang 2022 (IEEE TWC
 | (c) Yalnızca düzeltilmiş çalışma | Bilinenleri açıkça yazan benzetim tezi | 3–4 hafta + yazım | zayıf | deney yok; jüri sınırı ve ispatı sorgular |
 | (d) C3'ü bırak, C1 ya da C13'e dön | Önceki adaylar | C1: 24–30 hafta | C1: okumaya bağlı | bugüne kadarki C3 işi yan ürün olur |
 
-Asistanın önerisi: (a), Bölüm 5'teki dört okuma ve radyonun tek başına sızıntı tabanı ölçümü koşuluyla. İkisi de ilk üç–dört haftada bitirilebilir ve ikisi de (a)'yı (c)'ye çevirebilecek erken kapılardır.
+Öneri: (a), Bölüm 5'teki dört okuma ve radyonun tek başına sızıntı tabanı ölçümü koşuluyla. İkisi de ilk üç–dört haftada bitirilebilir ve ikisi de (a)'yı (c)'ye çevirebilecek erken kapılardır.
 
 ## 7. Bu belgede olmayanlar
 
-- İnceleme bulgularının kod düzeltmeleri ve deneylerin yeniden koşulması sürüyor; C, D, E ve F'deki sayılar o zamana kadar geçicidir.
-- Hakem ve puanlayıcı kararlarının hepsi asistan tarafından kaynak metne karşı tek tek doğrulanmadı; doğrulananlar Bölüm 2'de sayıldı.
-- 21 yönün tam metinleri, sınama gerekçeleri ve aramaları iş akışı çıktılarında duruyor; istenirse ek olarak depoya alınır.
+- İnceleme bulgularının kod düzeltmeleri ve deneylerin yeniden koşulması bu belge yazılırken sürüyordu; C, D, E ve F'deki sayılar o koşudan öncekilerdir (baştaki nota bakın).
+- Hakem ve puanlayıcı kararlarının hepsi kaynak metne karşı tek tek doğrulanmadı; doğrulananlar Bölüm 2'de sayıldı.
+- 21 yönün tam metinleri, sınama gerekçeleri ve aramaları bu depoda değil.

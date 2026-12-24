@@ -16,22 +16,34 @@ are in `results/c3/data`, and `RESULTS.md`, `RESULTS_NOTES.md` and `detection/DE
   and an error-vector magnitude of at most 17.5 % at every served user.
 - *Designs and reading (DEC-38 to DEC-44).* D2, D3 and D4 are calibrated on their pulse-shaped SINDR and
   error-vector magnitude. The front of D2, D2c, D3 or D4 takes at each target the admissible design that illuminates
-  most among those made for this and all higher targets, and starts at the rate asked for at the lowest target; the
-  front of D2c can also take a D2 design. The detection report compares designs at equal user SINDR (DEC-43).
-- *Checked (DEC-45).* The rerun and the reports made from it were checked independently: nine checks, each followed
-  by one that tried to refute it. No error was found in the stored records; the low-rate end of the comparisons with
-  D2 and D2c was changed (DEC-44). The one-sided mask readings of D4 in Ku band (7 of 11 targets of the main Ku case,
+  most among those made for this and all higher targets, and starts at the rate asked for at the lowest target. The
+  front of D2c can also take a D2 design, if that design meets the leakage ratio and the mask on its reported block.
+  The detection report compares designs at equal user SINDR (DEC-43).
+- *Checked (DEC-45, DEC-46).* The rerun and the reports made from it were checked independently: nine checks, each
+  followed by one that tried to refute it. No error was found in the stored records; the low-rate end of the
+  comparisons with D2 and D2c was changed (DEC-44). The findings are applied to the results report, the detection
+  report, the model documents, the plan of the measurement and the hand-written paper sections; this changed no
+  reported difference and corrected several statements of the decision log (DEC-46).
+- *Closed by the check (DEC-45).* The one-sided mask readings of D4 in Ku band (7 of 11 targets of the main Ku case,
   0.11 to 0.35 dB short) are an effect of the reading, not excess emission. Over three or four seeds the
   illumination of D4 at low targets of the two main cases ranges over 0.22 to 0.39 dB.
-- *Still open.* DEC-44 has had no second check, and the mutation trial was not run again as a whole on the present
-  code. The search of D2c is weaker than that of D2, and the amplitude search of D4 has limits (`QUESTIONS.md`, A1).
-  Corrections of wording from the check are being applied to the texts. The slides, `paper/paper.pdf` (22 Dec) and
-  version 0.3 of `EXPERIMENT_PLAN.md` describe the earlier scenario (30 MHz, leakage ratio only). The sensitivity run
-  with the 16QAM limit of 12.5 % is stored in `results/c3/data_evm16qam` (two main fronts, without D2c) and is in no
-  report. Nothing has been measured on hardware, and neither the candidate nor the advisor has checked the study.
+- *16QAM sensitivity.* The two main fronts were also run with the error-vector magnitude limit of 16QAM (12.5 %),
+  without D2c. They are stored in `results/c3/data_evm16qam` and reported in `RESULTS.md`, "Sensitivity to the
+  modulation-quality limit (16QAM, 12.5 %)".
+- *Still open.*
+  - Text findings in the generated paper (`paper/paper.md`) and in `RESULTS_NOTES.md`; DEC-46 names them. They are
+    being corrected in the scripts that write these files.
+  - The slides, whose text and numbers describe the earlier scenario (30 MHz, leakage ratio only), are being renewed.
+    `paper/paper.pdf` is a build of 22 Dec 2026 with the earlier results; `paper.html` and `paper.pdf` have to be
+    built again.
+  - The mutation trial was not run again as a whole on the present code. The search of D2c is weaker than that of D2,
+    and the amplitude search of D4 has limits (`QUESTIONS.md`, A1).
+  - Decisions of the candidate and the advisor, among them the schedule and a publication from simulation alone
+    (`TAKVIM_VE_YAYIN.md`; list in `QUESTIONS.md`, Section 2).
+  - Nothing has been measured on hardware, and neither the candidate nor the advisor has checked the study.
 
 Where a text written by hand and a generated report disagree, the report and the decision log
-(`../thesis-audit/DECISION_LOG.md`, DEC-25 to DEC-45) hold.
+(`../thesis-audit/DECISION_LOG.md`, DEC-25 to DEC-46) hold; where two entries of the log disagree, the later one holds.
 
 Every novelty statement is provisional (`OZGUNLUK.md`); the works a statement rests on carry their read
 level, and the items to check are in `QUESTIONS.md`.
@@ -45,16 +57,17 @@ level, and the items to check are in `QUESTIONS.md`.
 | 2a | `DETECTION_MODEL.md` | Specification of the detection model (DEC-35): cooperative ground receiver, references, detection signal-to-noise ratio, checks. Implemented in `satisac.detect` and `satisac.post.detection` |
 | 3 | `../../results/c3/RESULTS.md` | Generated tables and figures; `RESULTS_NOTES.md` next to it interprets them (Turkish) |
 | 3a | `../../results/c3/detection/DETECTION.md` | Generated detection results for a ground receiver, compared at equal user SINDR |
-| 4 | `QUESTIONS.md` | Questions K1–K10 with their answers, what DEC-41 to DEC-45 closed, the open questions A1–A9, and the list of things to check (Turkish) |
-| 5 | `PARAMETERS.md` | Every number, its source and its status (sourced, derived, assumption) |
+| 4 | `QUESTIONS.md` | Questions K1–K10 with their answers, what DEC-41 to DEC-46 closed, the open questions A1–A11, and the list of things to check (Turkish) |
+| 5 | `PARAMETERS.md` | Every number, its source and its status (standard, technical report, derived, assumption) |
 | 6 | `LITERATURE.md` | State of the art, nearest works with read levels, what was not found, reading list |
-| 6a | `OZGUNLUK.md` | Turkish assessment of the novelty of each claim, and candidate directions (basis of DEC-32) |
+| 6a | `OZGUNLUK.md` | Turkish assessment of the novelty of each claim, and candidate directions (basis of DEC-32). Its numbers are those of 22 Dec 2026, before the rerun, and its schedule is superseded by `TAKVIM_VE_YAYIN.md` |
+| 6b | `TAKVIM_VE_YAYIN.md` | Turkish: estimate of the schedule, and the candidates for a publication from simulation alone (K8) |
 | 7 | `VALIDATION.md` | What is verified, by which test, and what is not |
 | 8 | `REVIEW_RESPONSE.md` | The three reviews of the specification, finding by finding, as of 22 Dec 2026 (earlier scenario), with status notes on what later decisions changed |
-| 8a | `EXPERIMENT_PLAN.md` | Turkish plan of the conducted bench measurement (DEC-28): questions E1–E5, acceptance criteria fixed before measuring, equipment, safety, steps. Nothing has been measured; expected values come from `../../results/c3/bench_dryrun.md`. The dry run was repeated on 24 Dec 2026 for the present scenario; version 0.3 of the plan still describes the earlier one |
+| 8a | `EXPERIMENT_PLAN.md` | Turkish plan of the conducted bench measurement (DEC-28): questions E1–E5, acceptance criteria fixed before measuring, equipment, safety, steps. Nothing has been measured; expected values come from `../../results/c3/bench_dryrun.md`. Plan (version 0.4) and dry run are those of 24 Dec 2026 for the present scenario; the acceptance criteria are those of version 0.3 |
 | 8b | `PARTS_LIST.md` | Turkish proposal of the parts for the bench measurement (DEC-29): staged purchase, level plan of each amplifier candidate, radio limits with their read level, checklist before ordering. Part values and prices come from search summaries, not from opened data sheets. |
 | 9 | `paper/paper.md` | Paper draft, assembled from the section files. The numbers in its results are inserted from `results/c3/summary.json` and the result files next to it. `paper.pdf` is a build of 22 Dec with the earlier results; rebuild it with `paper/build.sh` |
-| 10 | Slides | Turkish deck of 15 slides, kept as an artifact outside the repository: https://claude.ai/artifact/ED2fa3WfN1MpmsS6QQnqBH (private to the candidate). Text and numbers still describe the earlier scenario. The figures in `results/c3/slides/` are regenerated from the present results |
+| 10 | Slides | Turkish deck, kept as an artifact outside the repository: https://claude.ai/artifact/ED2fa3WfN1MpmsS6QQnqBH (private to the candidate). Text and numbers describe the earlier scenario until the renewal under way is finished. The figures in `results/c3/slides/` are regenerated from the present results |
 | 11 | `DEVAM_NOTU.md` | Turkish continuation note: state of the work, how to repeat the runs, remaining steps |
 
 Background material: `literature/` (eight cluster notes with bibliography files, five of them re-checked and three not,
@@ -77,7 +90,7 @@ second pass of the optimisation review).
 | `src/satisac/post/` | Work on stored records only: `detection.py` (detection ratio, probabilities, smallest cross section), `emission.py` (how the leakage ratio, the mask margin and the error-vector magnitude of a stored design are judged), `fronts.py` (which stored design a front takes at a target, DEC-42 and DEC-44) |
 | `scripts/c3_experiments.py` | Experiments E1–E5 and the D2c stage (`cfr`); writes one JSON file per case in `results/c3/data` (`--out` for another folder, `--evm-rule` for another error-vector magnitude limit) |
 | `scripts/c3_rerun.sh` | Complete rerun, stage by stage, resumable; writes to `results/c3/data_rerun` with the log `rerun.log`, and commits and **pushes** the results every ten minutes (`PUSH=0`: commit only) |
-| `scripts/c3_report.py` | Writes `RESULTS.md`, `summary.json` and `fig_*.png` in `results/c3` |
+| `scripts/c3_report.py` | Writes `RESULTS.md`, `summary.json` and `fig_*.png` in `results/c3`; reads the 16QAM fronts from `results/c3/data_evm16qam` (`--data-evm16qam` for another folder) |
 | `scripts/c3_detection.py` | Detection by a ground receiver from the stored sensing records at the stored targets; writes `DETECTION.md`, `detection.json` and `fig_det_*.png` in `results/c3/detection` |
 | `scripts/c3_notes.py` | Writes `results/c3/RESULTS_NOTES.md` (interpretation in Turkish) from the stored results; sentences that depend on the numbers are chosen from them |
 | `scripts/c3_paper.py`, `docs/c3/paper/build.sh` | Assemble `paper.md` from the section files and the results; build `paper.html` and `paper.pdf` (pandoc and headless Chromium, no LaTeX) |
@@ -150,7 +163,8 @@ from `results/c3/data/rerun.log`:
 `uv run python scripts/c3_experiments.py all` runs the same experiments without the driver, in one process pool
 with one thread per process; files in `results/c3/data` whose key (case, settings, code) is current are kept. The
 16QAM sensitivity used `fronts --only s8_nadir_p2_k4 k8_vsat_p2_k4 --evm-rule 16qam --out results/c3/data_evm16qam`;
-`scripts/c3_report.py --data results/c3/data_evm16qam --out <folder>` writes its tables.
+`scripts/c3_report.py` compares these two fronts with the main ones in a section of `RESULTS.md`, and with
+`--data results/c3/data_evm16qam --out <folder>` it writes their own tables.
 
 Other scripts:
 

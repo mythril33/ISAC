@@ -12,8 +12,10 @@ içindedir.
 **Sayıların durumu.** Koşunun ve ondan üretilen raporların bağımsız kontrolü 24 Aralık'ta bitti (DEC-45): dokuz
 kontrol, her birinin ardından bulguları çürütmeye çalışan ikinci bir kontrol; 59 bulgunun 45'i doğrulandı, 13'ü
 kısmen doğrulandı, 1'i çürütüldü, ikinci kontroller 51 madde daha buldu. Saklanan kayıtlarda hata bulunmadı.
-Cephelerin düşük hız ucundaki okuma değişti (DEC-44). **Sayılar yine de geçicidir:** DEC-44'ün kendisine ikinci bir
-kontrol yapılmadı ve hiçbir sayıyı siz ya da danışman henüz kontrol etmedi (A1).
+Cephelerin düşük hız ucundaki okuma değişti (DEC-44). Bulgular raporlara ve belgelere uygulandı; bu sırada hiçbir
+raporlanan fark değişmedi, karar kaydının birkaç cümlesi düzeltildi (DEC-46). Üretilen makale metninde ve
+`RESULTS_NOTES.md` içinde kalan metin düzeltmeleri sürüyor. **Sayılar yine de geçicidir:** hiçbirini siz ya da
+danışman henüz kontrol etmedi.
 
 ## 1. Yanıtlanan sorular (K1–K10)
 
@@ -22,13 +24,13 @@ kontrol yapılmadı ve hiçbir sayıyı siz ya da danışman henüz kontrol etme
 | K1 | Birleşik tez: deneysel çekirdek + düzeltilmiş çalışma (benzetim bölümü) + isteğe bağlı 3GPP sınır tablosu | DEC-32 | Yeni sayılar kararı değiştiriyor mu (A2) |
 | K2 | Benzetime tespit modeli eklendi; karşılaştırma eşit kullanıcı SINDR'ında | DEC-32, DEC-43 | Kayıpların türü (A3); 0,5 dB ayırma kuralı (A9) |
 | K3 | İki "eşit DC güç" tanımı yan yana raporlanıyor, hiçbiri asıl ilan edilmiyor | DEC-32 | Faydalı yükte hangisinin geçerli olduğu (isteğe bağlı görüş) |
-| K4 | Ana durum S bandı, 20 MHz, 24 dB; ikinci durum Ku bandı, 100 MHz, 16 dB. Yayın maskesi ve EVM sınırı da kural | DEC-32, DEC-34, DEC-36 | 16QAM duyarlılığı makaleye girsin mi (A8) |
+| K4 | Ana durum S bandı, 20 MHz, 24 dB; ikinci durum Ku bandı, 100 MHz, 16 dB. Yayın maskesi ve EVM sınırı da kural | DEC-32, DEC-34, DEC-36 | 16QAM duyarlılığı makalede ne kadar yer alsın (A8) |
 | K5 | Rapp modeli (s = 2 ve s = 3) örnek model olarak kalıyor; ölçülen yükselteç eğrisiyle yinelenecek | DEC-32 | Ölçüme bağlı (A4) |
 | K6 | 5 dB referans geri çekme varsayım olarak kalıyor; 3 ve 7 dB duyarlılık noktaları koşuldu | DEC-32 | — |
 | K7 | Deneysel ayak tezin çekirdeği; ölçüm planlandı, yapılmadı | DEC-28, DEC-32 | Donanım ve plan soruları (A4) |
-| K8 | Ölçümü beklemeyen, yalnızca benzetimle yayımlanabilir bir katkı aranıyor | DEC-32 | Aday seçimi (A6) |
-| K9 | Metinlere beyan eklenmeyecek; okuma düzeyi etiketleri kalıyor | DEC-33 | — |
-| K10 | C1 paralel sürüyor; issue 7 sekiz kalemlik listeye göre güncellendi; 13 ve 16 açık; PR 32 değiştirilmedi | DEC-32, DEC-33 | — |
+| K8 | Ölçümü beklemeyen, yalnızca benzetimle yayımlanabilir bir katkı aranıyor | DEC-32 | Aday seçimi (A6; `TAKVIM_VE_YAYIN.md`) |
+| K9 | Metinlere beyan eklenmeyecek; okuma düzeyi etiketleri kalıyor | DEC-33 | Kurumun kuralı (A11) |
+| K10 | C1 paralel sürüyor; issue 7 sekiz kalemlik listeye göre güncellendi; 13 ve 16 açık; PR 32 değiştirilmedi | DEC-32, DEC-33 | C1 ara versin mi (A10) |
 
 ### K1. C3 tez konusu olarak nasıl sürsün? (yanıtlandı, DEC-32)
 
@@ -130,7 +132,8 @@ kontrol yapılmadı ve hiçbir sayıyı siz ya da danışman henüz kontrol etme
 ### K8. Yayın (yanıtlandı, DEC-32)
 
 - **Yanıt.** Ölçümü beklemeyen bir katkı bulunacak; tez birleşik kalıyor, buna ek olarak yalnızca benzetimle
-  yayımlanabilir bir katkı aranıyor. Adaylar ve seçim: A6. Hedef dergi ya da konferans seçilmedi.
+  yayımlanabilir bir katkı aranıyor. Adayların bugünkü sayılarla değerlendirmesi: `TAKVIM_VE_YAYIN.md`; seçim: A6.
+  Hedef dergi ya da konferans seçilmedi.
 - Makale taslağındaki "ilgili çalışmalar" bölümü çoğu özet ya da kısmi metin düzeyinde okunmuş kaynaklara
   dayanıyor. Siz tam metin okumadan hiçbir yere gönderilmemeli (A5).
 
@@ -138,18 +141,28 @@ kontrol yapılmadı ve hiçbir sayıyı siz ya da danışman henüz kontrol etme
 
 - **Yanıt.** Metinlere beyan eklenmeyecek. Kanıtla ilgili iki şey kalıyor: her literatür ifadesinin okuma
   düzeyi ve kaynağı sizin okuyup okumadığınız.
-- Kurumun ya da hedef yayının kuralı araştırılmadı; bir beyan isterlerse o zaman eklenmesi gerekir.
+- Kurumun ya da hedef yayının kuralı araştırılmadı; bir beyan isterlerse o zaman eklenmesi gerekir (A11).
 
 ### K10. C1 dönemi soruları (yanıtlandı, DEC-32 ve DEC-33)
 
 - C1 (kod, sekiz kalemlik okuma listesi, literatür kapısı) paralel sürüyor. Issue 7'nin başlığı ve listesi
-  güncellendi; issue 13 ve 16 açık kalıyor; birleştirilmiş olan PR 32 değiştirilmedi.
+  güncellendi; issue 13 ve 16 açık kalıyor; birleştirilmiş olan PR 32 değiştirilmedi. Paralel çalışmanın takvime
+  sığıp sığmadığı yeni bir sorudur: A10.
 
 ## 2. Açık sorular
 
-A2–A9 sizden yanıt, karar ya da okuma bekliyor; A1 bilgi içindir.
+A2–A11 sizden yanıt, karar ya da okuma bekliyor; A1 bilgi içindir. Önce kararlaştırılması gerekenler:
 
-### A1. DEC-41 … DEC-45: ne kapandı, ne açık (bilgi)
+| Karar | Bölüm |
+|---|---|
+| Takvim: yeni tahmin kabul ediliyor mu, teslim tarihi ne; deneyin iki kapısının yeni tarihleri | A7 |
+| Yalnızca benzetimle yayımlanacak katkının adayı ve zamanı (teslimden önce mi, sonra mı) | A6 |
+| C1 ara versin mi | A10 |
+| Laboratuvar donanımı ve deney planının 13. bölümü | A4 |
+| Tespit raporunun 0,5 dB kuralı, D4'ün tohum yayılımı karşısında | A9 |
+| Kurum, kullanılan araçlar için beyan istiyor mu | A11 |
+
+### A1. DEC-41 … DEC-46: ne kapandı, ne açık (bilgi)
 
 **Kapananlar:**
 
@@ -157,21 +170,23 @@ A2–A9 sizden yanıt, karar ya da okuma bekliyor; A1 bilgi içindir.
 |---|---|---|
 | Tespitte "eşit SINDR" mi, "en az SINDR" mi | Eşit SINDR | DEC-43 |
 | D4'te en çok aydınlatan tasarımın saklanması (DEC-41 madde 1) ve cephelerin okunması (DEC-42): bağımsız kontrol | Yapıldı. Saklanan tasarımlar 165 uygun D4 kaydının hepsinde, okuma kuralı 475 girdinin hepsinde yeniden elde edildi | DEC-45 |
-| D2 ve D2c ile karşılaştırmaların düşük hız ucu | Değişti: cepheler sorulan en düşük hızdan başlıyor; D2c de öbürleri gibi okunuyor ve D2 tasarımlarını içeriyor | DEC-44 |
+| D2 ve D2c ile karşılaştırmaların düşük hız ucu | Değişti: cepheler sorulan en düşük hızdan başlıyor; D2c de öbürleri gibi okunuyor ve sızıntı oranı ile maskeyi tutan D2 tasarımlarını da alıyor | DEC-44, DEC-46 |
+| D2c hiçbir yerde D2'nin altında değil mi | Hayır: beş hedefte 0,02–0,15 dB altında okunuyor (ana durumda 3,21 dB hedefinde 0,13 dB), çünkü oradaki D2 tasarımı sızıntı oranında 24 dB'nin 0,04 dB'ye varan farkla altında okunduğu için alınmıyor. Hedefler arasında eşit hızda en çok 0,08 dB. Liste `RESULTS.md`, "Fronts" | DEC-46 |
 | Ku bandında D4'ün maske okumalarının hep kısa olması (izinli genlikteki noktaların hepsinde: s = 2'de 11 noktanın 7'si, s = 3'te 5'in 3'ü) | Okumanın etkisi, fazla yayın değil: 200 pencerenin en küçüğü alınıyor, elemanların sinyalleri ilişkili, bütün hedefler aynı simge dizisini kullanıyor. On iki simge dizisinin ortalaması −0,04 dB (%95 aralık −0,22 … +0,16 dB). Tek dizide bedeli çıkış gücünde en çok 0,28 dB; iki tasarımı ayırmak için aranan 0,5 dB'nin altında | DEC-45 |
 | D4'ün tohumdan tohuma yayılımı | Ölçüldü: cephelerin düşük uçta aldığı tasarımlarda 0,22 dB (dört tohum); en düşük hedeflerin kendisinde S bandında 0,34 dB, Ku bandında 0,39 dB (üç tohum). D3'ün tasarımı 0,02 dB oynuyor. D4 − D3'ün en düşük ortak hızdaki işareti ve kaba büyüklüğü korunuyor (S en az +0,53 dB, Ku en az +0,40 dB), ikinci ondalık korunmuyor | DEC-45 |
-| 16QAM duyarlılık koşusu ve kuru provanın tam koşusu | İkisi de yapıldı (A8, K7) | DEC-45 (16QAM); `results/c3/bench_dryrun.md` (kuru prova) |
+| 16QAM duyarlılık koşusu ve kuru provanın tam koşusu | İkisi de yapıldı; 16QAM sonuç raporunda bir bölüm (A8, K7) | DEC-45, DEC-46 (16QAM); `results/c3/bench_dryrun.md` (kuru prova) |
 
 **Açık kalanlar** ve sizin bakabileceğiniz yer:
 
 | İş | Neden önemli | Ne kontrol edilmeli |
 |---|---|---|
-| DEC-44'ün ikinci kontrolü | D2 ya da D2c içeren her farkın düşük hız ucu bu kararla değişti; değişiklik sınandı ama ikinci bir gözle denetlenmedi | `RESULTS.md`, "Tables of every case" → `s8_nadir_p2_k4`: ana durumda D2'nin en düşük dört hedefi aynı hızı (yaklaşık 0,89 bit/s/Hz) veriyor. Bu tasarımın daha düşük hızlar için de sayılması size doğru geliyor mu? |
-| D2c araması D2'nin aramasından zayıf | Geri çekme payı ızgarası 12 dB'de bitiyor; D2 ana durumun en düşük hedefinde 14,3 dB kullanıyor. Cephe bunu D2 tasarımını alarak örtüyor, arama yeniden koşulmadı | D2c hakkındaki cümleler "bu aramayla" diye mi yazılmış? Orta hızda kırpmanın hiç kazandırmaması beklediğiniz bir şey mi? |
+| D2c araması D2'nin aramasından zayıf | Geri çekme payı ızgarası 12 dB'de bitiyor; D2 ana durumun en düşük hedefinde 14,3 dB kullanıyor. Cephe bunu, beş hedef dışında, D2 tasarımını alarak örtüyor; arama yeniden koşulmadı | D2c hakkındaki cümleler "bu aramayla" diye mi yazılmış? Orta hızda kırpmanın hiç kazandırmaması beklediğiniz bir şey mi? |
 | D4 aramasının sınırları | Daha düşük genlikler yalnızca izinli genlikte uygun tasarım bulunamayınca deneniyor; izinli genlikteki kayıt en parlak tasarım olmayabilir (Ku 4,44 dB hedefinde görüldü). Ku −4,56 dB hedefinde saklanan genlik denenenlerin en küçüğü ve aydınlatma hâlâ artıyordu; denenen bir sonraki büyük genlik 0,47 dB yukarıda (çıkış genliklerinin farkı; aydınlatma farkı değil) | D4 hakkındaki sonuçlar "en az bu kadar" diye mi okunuyor? |
 | Cephe sonunda D4 | En yüksek hedeflere yakın bir D4 tasarımı doğrudan bir tasarımın 0,1–0,15 dB altında kalabilir (tek nokta denendi); 0,5 dB'nin altında | — |
+| Simge alfabesi | Tasarımlar ve tespit sonuçları Gauss dağılımlı kullanıcı simgeleriyle hesaplandı. Tespit sırasının buna bağlı olup olmadığı ayrıca kontrol ediliyor; sonucu bu depoda henüz yok (`TAKVIM_VE_YAYIN.md`, B.3) | Tespit sırası hakkındaki cümleler "Gauss kullanıcı simgeleriyle, bu yerleşimde" koşulunu taşıyor mu? |
 | Kasıtlı hata denemesi | 154 hatalık deneme (`scripts/c3_mutation_trial.py`) bugünkü kodla bütün olarak yinelenmedi; testlerin son değişikliklerdeki hataları yakaladığı bu yolla gösterilmiş değil | Koşup koşmamak size kalmış (birkaç saat). Koşulursa bakılacak olan: yakalanmayan hata var mı? Son tam koşuda (22 Aralık, o zamanki 32 hata) hepsi yakalanmıştı |
-| Metin düzeltmeleri | Bağımsız kontrolün öbür bulguları metinlerde: bir cümlenin hangi durumları kapsadığı, verinin desteklemediği nedenler, eski senaryodan kalanlar. Betiklerde ve belgelerde uygulanıyor | Makale ya da notlarda sayısı yazılı ama hangi durum için olduğu yazılı olmayan bir cümle görürseniz iletin |
+| Metin düzeltmeleri | Raporlara, model belgelerine ve makalenin elle yazılan bölümlerine uygulandı (DEC-46). Üretilen makale metni ve `RESULTS_NOTES.md` için sürüyor; örneğin notlardaki arama sağlığı sayımı (22 kaydın 16'sında D2 ya da D3'ün noktası varken D4'ünki yok: 15'i DC sınırı altında, biri sınırsız, K = 2 durumunda 9,00 dB; bunlar D4'ün gerçek sınırı olabilir, saklanan veri karar vermiyor) | Makale ya da notlarda sayısı yazılı ama hangi durum için olduğu yazılı olmayan bir cümle görürseniz iletin |
+| Okumanın dayanağı (DEC-44) | D2 ya da D2c içeren her farkın düşük hız ucu bu karara bağlı. Okuma saklanan kayıtlardan ayrı bir hesapla yinelendi (24 Aralık): alınan tasarımlar ve darbe biçimlendirmeden sonraki D4 − D2c'nin en düşük hızdaki değeri aynı çıktı; kuraldan bulunan sapma, DEC-46'daki beş hedef. Karar kaydındaki "ikinci kontrol" maddesi henüz kapatılmadı | `RESULTS.md`, "Tables of every case" → `s8_nadir_p2_k4`: ana durumda D2'nin en düşük dört hedefi aynı hızı (yaklaşık 0,89 bit/s/Hz) veriyor. Bu tasarımın daha düşük hızlar için de sayılması size doğru geliyor mu? |
 
 ### A2. Yeni sonuçlar K1 kararını değiştiriyor mu? (danışmanla)
 
@@ -196,8 +211,8 @@ A2–A9 sizden yanıt, karar ya da okuma bekliyor; A1 bilgi içindir.
   sıfır", D4 − D2c en çok 2,05 dB idi. Tasarımlar aynı; cephelerin okunması değişti (DEC-44).
 - **Ne kontrol edilmeli.** D3'ün kazancı en çok EVM kuralının bağladığı düşük hızlarda. Danışmanla: birleşik tezin
   benzetim bölümü bu bulguyu öne çıkarsın mı, yoksa K1'deki ağırlık (deneysel çekirdek) aynen kalsın mı?
-- **Dikkat.** `OZGUNLUK.md`'deki C, D, E ve F değerlendirmeleri eski sayılara dayanıyor. Oradaki "yapılmış"
-  kararları çalışmaların içeriğiyle ilgilidir; yeni sayılar tek başına özgünlük kanıtı değildir.
+- **Dikkat.** `OZGUNLUK.md`'deki C, D, E ve F değerlendirmeleri eski sayılara dayanıyor (başındaki nota bakın).
+  Oradaki "yapılmış" kararları çalışmaların içeriğiyle ilgilidir; yeni sayılar tek başına özgünlük kanıtı değildir.
 - **Şimdilik varsayılan.** DEC-32 geçerli.
 
 ### A3. Tespit bağlantısındaki kayıplar yayılma kaybı mı, işleme kaybı mı?
@@ -259,7 +274,7 @@ yere gönderilmez.
 
 ### A6. Ölçümsüz yayın katkısı: hangi aday? (danışmanla)
 
-DEC-35'te daraltılmış hâliyle sürdürülebilir bulunan dört aday var; hepsi "kısmen yapılmış", hiçbiri seçilmedi:
+DEC-35'te daraltılmış hâliyle sürdürülebilir bulunan dört aday vardı; hepsi "kısmen yapılmış", hiçbiri seçilmedi:
 
 - (a) eşit sızıntı sınırında ve eşit kullanıcı SINDR'ında tespit haritası;
 - (b) her bantta çalışma noktasını hangi verici kuralının belirlediği ve EVM kuralı bağlayınca
@@ -270,21 +285,36 @@ DEC-35'te daraltılmış hâliyle sürdürülebilir bulunan dört aday var; heps
 - (d) buna çare olarak algılama yönünde bir dalga biçimi sadakati kısıtı (aracın kendisi yayımlanmış; yeni
   olabilecek olan yalnızca bu amaçla kullanımıdır, o da doğrulanmadı).
 
-Adaylar yeni koşudan önce yazıldı; yeni sayılarla yeniden değerlendirilip önünüze konacak. (a) ve (c) için
-belirleyici yakın çalışmalar yalnızca özet düzeyinde okundu (Searle vd. 2024; Liu, Li, Himed 2015).
+Bu dördü yeni koşudan önce yazıldı. `TAKVIM_VE_YAYIN.md`, Bölüm B onları bugünkü sayılarla değerlendiriyor ve beşinci
+bir aday ekliyor: (e) izinli güç oranının sabit zarfın üstünlüğünü ne zaman öngörmediği. **Sizden istenen, onu okuyup
+danışmanla iki şeye karar vermek:**
 
-### A7. Dalın birleştirilmesi ve takvim
+- hangi aday, ya da hiçbiri;
+- yayın ne zaman: tezin tesliminden önce mi, sonra mı (aynı dosya, A.7). Sonraya bırakmak K8'deki yanıtınızı erteler.
 
-- Çalışma dalının `main`'e birleştirilmesi her seferinde ayrıca sorulur; onayınız olmadan yapılmaz.
-- DEC-32'deki 24–29 haftalık toplam artık düşük: tespit modeli, Ku durumu ve C1'in paralel sürmesi hesapta
-  yoktu. Yeni tahmin hazırlanacak; danışmanın teslim tarihi bunun için gerekli.
+Her adayın en yakın çalışmaları ve okuma düzeyleri aynı dosyanın B.1 bölümünde. (a) için belirleyici olanlar yalnızca
+özet düzeyinde okundu (Searle vd. 2024; Liu, Li, Himed 2015).
 
-### A8. 16QAM duyarlılığı makaleye girsin mi? (danışmanla)
+**Şimdilik varsayılan.** Hiçbir aday seçilmiş sayılmaz; makale taslağı bugünkü kapsamıyla kalır.
+
+### A7. Takvim ve dalın birleştirilmesi
+
+- **Takvim (danışmanla).** `OZGUNLUK.md` ve DEC-32'deki 24–29 haftalık toplamın yerini `TAKVIM_VE_YAYIN.md` içindeki
+  tahmin aldı: eski toplam, tespit modeli ile Ku durumu eklenmeden ve C1'in paralel sürmesi kararlaştırılmadan önce
+  verilmişti. Sizden istenen: tahminin dayandığı haftalık çalışma süresi sizin için doğru mu, danışmanın istediği
+  teslim tarihi ne, süre yetmezse kapsamdan ne çıkar?
+- **Deneyin iki kapısı (danışmanla).** Radyo tabanı ve ilk yükselteç süpürmesi için `OZGUNLUK.md`'deki tarihler yeni
+  tahmine sığmıyor. Yeni tarih önerileri `TAKVIM_VE_YAYIN.md`, A.4'te; değişiklik karar kaydı ister. **Şimdilik
+  varsayılan:** eski tarihler değişmedi.
+- **Dal.** Çalışma dalının `main`'e birleştirilmesi her seferinde ayrıca sorulur; onayınız olmadan yapılmaz.
+
+### A8. 16QAM duyarlılığı makalede ne kadar yer alsın? (danışmanla)
 
 - **Durum.** İki ana cephe, EVM sınırı %17,5 (QPSK) yerine %12,5 (16QAM) alınarak ayrıca koşuldu (DEC-36, DEC-45;
-  aynı tohum ve kod; D2, D3, D4 ve sınırlar, D2c yok). Kayıtlar `results/c3/data_evm16qam/` içinde; hiçbir rapora
-  ya da makaleye konmadı.
-- **İlk okuma.** Farklar en düşük / orta / son ortak hızda, dB:
+  aynı tohum ve kod; D2, D3, D4 ve sınırlar, D2c yok). Kayıtlar `results/c3/data_evm16qam/` içinde. Sonuç
+  raporunda bir bölümü ve şekli var (`RESULTS.md`, "Sensitivity to the modulation-quality limit (16QAM, 12.5 %)";
+  DEC-46). Makalede yalnızca sınırlılıklar bölümünde birkaç cümleyle anılıyor.
+- **Sonuç.** Farklar en düşük / orta / son ortak hızda, dB:
 
   | Durum | Fark | %17,5 (QPSK) | %12,5 (16QAM) |
   |---|---|---|---|
@@ -293,30 +323,57 @@ belirleyici yakın çalışmalar yalnızca özet düzeyinde okundu (Searle vd. 2
   | Ku bandı | D3 − D2, simge hızı | +1,40 / +1,17 / +0,16 | +1,55 / +1,27 / +0,19 |
   | Ku bandı | D4 − D3, darbe biçimlendirmeden sonra | +0,40 / +0,73 / +2,02 | +0,44 / +0,92 / +3,14 |
 
-  En düşük hızda cepheler 0,7–1,1 dB aşağıda. Tasarımların sırası değişmiyor. S bandında D4'ün bir hedefi eksik,
-  bu yüzden "son" sütunu iki kural arasında karşılaştırılamaz.
+  En düşük hızda D2, D3 ve D4 cepheleri 0,7–1,1 dB aşağıda. DC sınırı olmadan, eşit hızda farkların işareti
+  değişmiyor. Rapordaki 76 değerin üçü işaret değiştiriyor (birim DC güç başına D4 − D3, S bandı, orta hız; DC yükü
+  0,45'te D3 − D2, iki bantta düşük hız). Her birinde iki değerden en az biri, aramanın açık bıraktığından ya da D4'ün
+  tohum yayılımından büyük değil; bu yayılım yalnızca düşük hedeflerde ve %17,5 sınırıyla ölçüldü. Bu değişiklikler
+  başka bir sıra göstermiyor (DEC-46). S bandında D4'ün bir hedefi eksik, bu yüzden "son" sütunu iki kural arasında
+  karşılaştırılamaz.
 - **Ne kontrol edilmeli.** (i) Hangi kiplenimin sınırı bu senaryoda gerçekçi: hedefler çoğu yerde QPSK'nin SINDR
-  aralığında mı kalıyor? (ii) Makalede bir cümle mi, bir tablo mu, hiç mi? Girecekse ana durum için D2c'nin de aynı
-  sınırla koşulması gerekir; şu an sabit zarfın kırpmalı baseline'a göre durumu %12,5 için bilinmiyor.
-- **Şimdilik varsayılan.** Makaleye konmaz; duyarlılığın yapıldığı yalnızca karar kaydında ve bu belgelerde yazar.
+  aralığında mı kalıyor? (ii) Makalede bugünkü birkaç cümle yeter mi, yoksa bir tablo mu girsin? Tablo girecekse ana
+  durum için D2c'nin de aynı sınırla koşulması gerekir; şu an sabit zarfın kırpmalı baseline'a göre durumu %12,5 için
+  bilinmiyor.
+- **Şimdilik varsayılan.** Bugünkü hâli: raporda bölüm, makalede sınırlılık olarak birkaç cümle.
 
-### A9. Tespit raporunda "farklı" demek için 0,5 dB yeterli mi?
+### A9. Tespit raporunda "farklı" demek için 0,5 dB yeterli mi? (danışmanla)
 
 - **Durum.** `results/c3/detection/DETECTION.md` iki tasarımı, aralarındaki fark gereken farka ulaşıyorsa ayrı
-  sayıyor. Gereken fark şu ikisinin büyüğü: 0,5 dB; ölçülen iki SINDR'ın farkı × tespit oranının ölçülen SINDR'a
-  göre yerel eğimi (DEC-39 madde 6; karşılaştırmanın kendisi DEC-35). Bağımsız kontrol
-  D4'ün düşük hedeflerde yalnızca tohumla 0,22–0,39 dB oynadığını gösterdi (A1): 0,5 dB'nin altında, ama aynı
-  büyüklükte. Kural değiştirilmedi; değiştirmek yeni bir karar ister (DEC-45).
-- **Ne kontrol edilmeli.** Farkı 0,5 dB sınırının hemen yanında olan satırlar:
-  - Ku bandı ana durumu, −9,56 dB hedefi: rapor D3'ü haritanın %100'ünde önde gösteriyor; bu yalnızca saklanan
-    tohum için geçerli. D3 ve D4 iki yeni tohumla yeniden tasarlanınca D3'ün önde olduğu pay, yalnızca kaydı olan
-    alıcıda %93 ve %55, kullanıcı verisini bilen alıcıda %98 ve %95; kusursuz referansla ikisi ayrılmıyor. D4
-    hiçbirinde öne geçmiyor.
-  - Ku bandı ana durumu, 5,94 dB hedefi: D4'ün 0,5 dB farkla önde sayıldığı satırlar var; gereken fark da 0,5 dB.
+  sayıyor. Gereken fark şu ikisinin büyüğü: 0,5 dB; ölçülen iki SINDR'ın farkı × tespit oranının ölçülen SINDR'a göre
+  yerel eğimi (DEC-39 madde 6; karşılaştırmanın kendisi DEC-35). Bağımsız kontrol D4'ün düşük hedeflerde yalnızca
+  tohumla 0,22–0,39 dB oynadığını gösterdi (A1): 0,5 dB'nin altında, ama aynı büyüklükte. Kural değiştirilmedi;
+  değiştirmek DEC-35'i değiştiren yeni bir karar ister ve açık bırakıldı (DEC-45). Rapor şimdi 0,5 dB'nin ölçülmüş bir
+  belirsizlik değil bir kural olduğunu yazıyor ve yanına ölçülen yayılımı koyuyor.
+- **Ne kontrol edilmeli.** İki ayrı tür satır var:
+  - **Tohuma duyarlı satır:** Ku bandı ana durumu, −9,56 dB hedefi. Farkı sınıra yakın değil: uyduya doğru 0 dBi'de
+    D3, D4'ün 0,60 dB (kusursuz referans), 0,99 dB (kullanıcı verisi ve 0 dBi referans anteni) ve 1,20 dB (yalnızca
+    o antenin kaydı) önünde. Rapor D3'ü kullanıcı verisini bilen ve yalnızca kaydı olan alıcı için haritanın
+    %100'ünde önde gösteriyor; bu yalnızca saklanan tohum için geçerli (rapor bunu orada yazıyor). D3 ve D4 iki yeni
+    tohumla yeniden tasarlanınca D3'ün önde olduğu pay, yalnızca kaydı olan alıcıda %93 ve %55, kullanıcı verisini
+    bilen alıcıda %98 ve %95; kusursuz referansla ikisi ayrılmıyor. D4 hiçbirinde öne geçmiyor.
+  - **Sınırın 0,05 dB yakınındaki satırlar** (uyduya doğru 0 dBi): liste raporun "Margins of the orders" bölümünde.
+    Ana durumlardan ikisi orada: S bandında 6,61 dB hedefi (D4, D2c'nin 0,50 ve 0,55 dB, D2 ise D4'ün 0,52 dB
+    önünde; alıcıya göre) ve Ku bandında 5,94 dB hedefi (D4, D3'ün 0,51 dB önünde).
 - **Seçenekler.** (a) 0,5 dB kalır, düşük hedeflerdeki satırlara tohum yayılımı yazılır; (b) D4 içeren
   karşılaştırmalarda sınır, ölçülen yayılım kadar genişletilir; (c) o hedefler birkaç tohumla koşulup ortalama ve
   aralık verilir (en doğru, ek koşu ister).
 - **Şimdilik varsayılan.** (a).
+
+### A10. C1 ara versin mi? (danışmanla)
+
+- **Durum.** C1 (terminal konumlama: kod, sekiz kalemlik okuma listesi, literatür kapısı) DEC-32'ye göre C3'e paralel
+  sürüyor. İkisi aynı haftalık çalışma süresini paylaşıyor. Danışman C3'ü ilk sıraya koydu, C1'i önemli buldu ama
+  literatürünün ne kadar doymuş olduğundan emin değildi (DEC-24).
+- **Seçenekler.** (a) C1 paralel sürer; (b) C1, C3'ün belirli bir aşamasına kadar ara verir, kodu ve raporları olduğu
+  gibi durur; (c) yalnızca C1'in sekiz kalemlik okuması sürer. Takvime etkisi için `TAKVIM_VE_YAYIN.md` dosyasına bakın.
+- **Şimdilik varsayılan.** (a), DEC-32 değişmedi.
+
+### A11. Kurum, kullanılan araçlar hakkında bir beyan istiyor mu?
+
+- **Durum.** DEC-33 ile metinlere beyan eklenmiyor. Kurumun, enstitünün ya da hedef yayının kuralı araştırılmadı;
+  isterlerse eklenmesi gerekir. Bunu öğrenmek ve karar vermek size kaldı.
+- **Sizden istenen.** Enstitünün tez yazım kurallarına ve A6'da seçilecek yayının yazar kurallarına bakın; gerekirse
+  danışmana sorun. Tezin teslim edilecek ilk bölümünden ve ilk gönderimden önce yanıtlanmalı.
+- **Şimdilik varsayılan.** DEC-33 geçerli.
 
 ## 3. Yeni sonuçlarda neye bakmalı
 
@@ -325,8 +382,8 @@ belirleyici yakın çalışmalar yalnızca özet düzeyinde okundu (Searle vd. 2
 
 | ✓ | Ne | RESULTS | NOTES | Sorulacak soru |
 |---|---|---|---|---|
-| [ ] | Tutarlılık | "Consistency checks over all stored operating points" | 4 | Sınır ve sıra denetimlerinde ihlal sıfır mı? Son satır (D3'te değerlendiricinin reddettikleri) bir ihlal değil, çözücü sayımıdır |
-| [ ] | Bulunamayan noktalar | "Search health"; "Targets above the last point of a design" | 4 | `n.f.`, `EVM` ve `SINDR` "imkânsız" değil "bütçe içinde bulunamadı" demek; metin böyle mi okuyor? |
+| [ ] | Tutarlılık | "Consistency checks over all stored operating points" | 4 | Bütün satırlarda ihlal sıfır mı? Son satır, çözücünün çözdüğünü bildirdiği D3 başlangıçlarından ortak değerlendiricinin reddettiklerini sayar (750'de 0; yalnızca son ayarlama denemesi saklı). Tablonun altındaki cümle: 217 D3 kaydının 39'unda tasarım yok (25'inde yapıldı ama hedefi ölçüde tutmadı, 14'ünde hiç yapılamadı) |
+| [ ] | Bulunamayan noktalar | "Search health"; "Targets above the last point of a design" | 4 | `n.f.`, `EVM` ve `SINDR` "imkânsız" değil "bütçe içinde bulunamadı" demek; çizgi (–) bir üst sınırın hedefi dışladığını ya da noktanın koşulmadığını gösterir. Arama sağlığı listesinde 22 kayıt var; 16'sında D2 ya da D3'ün noktası varken D4'ünki yok (15'i DC sınırı altında, biri sınırsız: K = 2, 9,00 dB) ve bu D4'ün gerçek sınırı olabilir. Metin böyle mi okuyor? |
 | [ ] | İzinli güç oranı | "Output power that the emission rules permit" | B1 | Simge hızı ile darbe biçimlendirilmiş oran karıştırılmamış mı? |
 | [ ] | Bağlayan kural | "Which rule binds" | B1, B7 | Sürüşü durduran kural ile tasarımı durduran kural (EVM) ayrı mı anlatılıyor? |
 | [ ] | Kısa okunan noktalar | "Emission rules on the pulse-shaped points" | 4 | En büyük eksik ve bedeli kabul edilebilir mi? Ku bandında D4'ün maske eksiklerinin tek yönlü olması açıklandı (A1, DEC-45) |
@@ -334,11 +391,12 @@ belirleyici yakın çalışmalar yalnızca özet düzeyinde okundu (Searle vd. 2
 | [ ] | Cephelerin okunması | "Fronts — minimum user rate against illumination", ilk tablo | Bölüm 1'den önceki "Cephelerin okunması" | D4'ün daha yüksek hedefe yapılmış tasarımı aldığı hedefler ve 0,99 dB'ye varan fark makul mü? D2c'nin 0,95 dB'ye varan farkla (ana durumda en çok 0,54 dB) D2 tasarımını alması makul mü? Cephelerin sorulan en düşük hızdan başlaması (DEC-44) doğru mu? |
 | [ ] | D3'ün kazancı | "Differences in illumination at equal minimum rate", D3 − D2 ve D1g − D2 satırları | B2, 3 | Kazanç hangi hızda ve bantta? D1g uzaklığının EVM kuralının bedelini içerdiği yazılı mı? |
 | [ ] | Sabit zarf | aynı bölüm, D4 − D3 ve D1c − D4 satırları | B3 | Simge hızı ile "shaped" satırlarını ayrı okuyun; aralığın sonundaki değerler durumlar arasında karşılaştırılamaz |
-| [ ] | D2c | aynı bölüm, D4 − D2c; "Tables of every case" → `s8_nadir_p2_k4` → "Operating points chosen for D2c" | B4 | Ana durumda arama 1,71 dB hedefine kadar hiç kırpma seçmiyor (orada cephe D2 tasarımını alıyor), 3,21 dB'den sonra 6, 6, 4, 3 ve 3 dB kırpma düzeyini seçiyor. Beklediğiniz bu mu? |
+| [ ] | D2c | aynı bölüm, D4 − D2c; "Tables of every case" → `s8_nadir_p2_k4` → "Operating points chosen for D2c" | B4 | Ana durumda arama 1,71 dB hedefine kadar hiç kırpma seçmiyor (orada cephe D2 tasarımını alıyor), 3,21 dB'den başlayarak 6, 6, 4, 3 ve 3 dB kırpma düzeyini seçiyor. 3,21 dB'de D2c, D2'nin 0,13 dB altında okunuyor (A1). Beklediğiniz bu mu? |
 | [ ] | Eşit DC güç | aynı bölüm, `at DC`, `per unit DC power` ve `resized` satırları | B5 | Üç satır türü birbirine karıştırılmamış mı; yüksek hızda işaret iddiası var mı? |
 | [ ] | Sızıntı sınırının taranması | "Sweep of the emission limit" | B6 | Sınır sıkılaştıkça D4 − D3'ün büyümesi hangi hedefte gösterildi? |
 | [ ] | Ku bandı | "Second case: Ku band" | B7 | D4 birkaç hedefte izinli genliğin altında; bu yazılı mı? 8 × 8 dizi 3GPP uydusu değil, onun yerine konan bir modeldir |
 | [ ] | Doyum gücü | "Sensitivity to the saturation power" | B8 | 3 / 5 / 7 dB arasında hangi cümleler değişiyor? |
+| [ ] | 16QAM duyarlılığı | "Sensitivity to the modulation-quality limit (16QAM, 12.5 %)" | — | %12,5 sınırıyla hangi hedefler kayboluyor, hangi cümle değişiyor? D2c bu sınırla koşulmadı (A8) |
 | [ ] | Tohum ve blok boyu | "Seeds and block sizes" | 4 | Saklanan sonuç tek tohumdur; D4'ün tohum yayılımı düşük hedeflerde 0,22–0,39 dB (A1). Bundan küçük bir farka yüklenen bir cümle var mı? |
 | [ ] | Bozulmanın yönü ve model varsayımları | "Where the distortion goes"; "Checks of the modelling assumptions" | 4 | Analitik model ile zaman bölgesi örtüşüyor mu? |
 | [ ] | Gösterilmeyenler | — | 5, 7 | Eksik bulduğunuz bir sınırlılık var mı? |
@@ -401,8 +459,9 @@ olması beklenir, çünkü tasarım darbe biçimlendirmeden sonraki değere gör
   doğrusal tasarımlarınki saymaz. D4, bir bloğun bütün simgelerini önceden bilir ve blok başına bir eniyileme
   ister; gerçek zamanlı bir yöntem değildir.
 - **D2c bir aramadır.** Bir simge bloğunda aranır, ikinci blokta kabul edilir ve o ikinci bloktan raporlanır;
-  yani raporlanan blok seçime katılır. Araması D2'ninkinden zayıftır (geri çekme payı en çok 12 dB); cephesi bunu D2
-  tasarımlarını alarak örter (DEC-44).
+  yani raporlanan blok seçime katılır. Araması D2'ninkinden zayıftır (geri çekme payı en çok 12 dB); cephesi bunu,
+  sızıntı oranını ve maskeyi raporlanan bloğunda tutan D2 tasarımlarını alarak örter; beş hedefte örtemiyor (DEC-44,
+  DEC-46).
 - **D3 ve D4 için küresel eniyilik yok.** İkisi de durağan nokta. D1g ve D1c aynı hızda ne kadar daha
   kazanılabileceğini sınırlar, ama EVM kuralını bilmez; kural bağladığında uzaklık kuralın bedelini de içerir.
   Daha iyi bir D4 bulunabilir; aramasının bilinen sınırları A1'de.
@@ -417,7 +476,8 @@ olması beklenir, çünkü tasarım darbe biçimlendirmeden sonraki değere gör
   varsayımdır; hareketli parazit yankı ve çoklu hedef yok (`DETECTION_MODEL.md`, Bölüm 10 ve 11).
 - **Hiçbir şey ölçülmedi.** Yükselteç eğrisi ve DC yasası modeldir; bir uydu yükseltecinden alınmadı.
 - **Bağımsız kontrol nereye kadar geçerli.** 24 Aralık koşusu ve ondan üretilen raporlar bağımsız kontrol edildi
-  (DEC-45). Bunun üzerine yapılan değişiklikler, yani DEC-44 ve metin düzeltmeleri, ikinci bir kontrolden geçmedi;
-  154 hatalık kasıtlı hata denemesi de bugünkü kodla yinelenmedi (A1). Aday ve danışman hiçbirini kontrol etmedi.
+  (DEC-45). Ardından yapılan düzeltmeler yedi parçada yazıldı, her biri ikinci bir okumayla denetlenip düzeltildi
+  (DEC-46); üretilen makale metni ve notlar o adımda yoktu. 154 hatalık kasıtlı hata denemesi bugünkü kodla bütün
+  olarak yinelenmedi (A1). Aday ve danışman hiçbirini kontrol etmedi.
 - **Özgünlük geçici.** Tarama birkaç açık arama arayüzüne dayanıyor; birçok çalışma kısmen ya da özet
   düzeyinde okundu ve hiçbirini siz henüz okumadınız (A5).

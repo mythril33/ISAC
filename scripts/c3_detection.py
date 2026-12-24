@@ -1464,10 +1464,11 @@ def _map_text(case: Case, result: dict, md: list) -> None:
 SEED_SPREAD_TEXT = (
     "From one seed to another the illumination of D4 after pulse shaping ranges over 0.22 dB at the "
     "targets whose designs the fronts take at their low end (-5.79 dB in S band, 2.44 dB in Ku band; four "
-    "seeds) and over 0.34 dB (S band) and 0.39 dB (Ku band) at the lowest targets (three seeds). The "
-    "design of D3 hardly moves with the seed (0.02 dB at symbol rate); its value after pulse shaping has a "
+    "seeds) and over 0.34 dB (S band) and 0.39 dB (Ku band) at the lowest targets (three seeds); the stored seed gave "
+    "the lowest values of those run. The design of D3 hardly moves with the seed (0.02 dB at symbol rate); its value after pulse shaping has a "
     "standard deviation of 0.04 to 0.05 dB over 40 blocks of symbols. These numbers are from separate runs "
-    "of the two main cases (DEC-45). "
+    "at low targets of the two main cases (DEC-45); for higher targets and the other cases no spread over "
+    "seeds is available. "
 )
 SEED_SPREAD_CASES = ("s8_nadir_p2_k4", "k8_vsat_p2_k4")
 
@@ -1481,10 +1482,19 @@ def _spread_text(cases: dict, blocks: list) -> str:
 
     text = ""
     if {"D3", "D4"} <= {b["design"] for b in blocks}:
+        targets = {}
+        for b in blocks:
+            targets.setdefault(b["case"], set()).add(b["target_db"])
+        places = "; ".join(
+            f"{'' if case.startswith('Ku band') else 'S band, '}{case}, user SINDR "
+            f"target{'s' * (len(v) > 1)} {' and '.join(f'{t:g}' for t in sorted(v))} dB"
+            for case, v in targets.items()
+        )
         at0 = [("ratio_db", k) for k in SCATTER_KEYS]
         at10 = [("ratio_10dbi_db", k) for k in ("data/none", "data/0")]
         text += (
-            "Between the sets of symbols of the section on scatter the detection ratio of one D2 or D3 design "
+            "Between the sets of symbols of the section on scatter "
+            f"({places}; no other case or target has such sets) the detection ratio of one D2 or D3 design "
             f"moves by up to {largest(('D2', 'D3'), *at0)} at 0 dBi and {largest(('D2', 'D3'), *at10)} at 10 dBi "
             "towards the satellite (the latter with the user data, with or without a reference antenna of 0 dBi), that of one D4 "
             f"design by up to {largest(('D4',), at0[0], at0[2])} at 0 dBi with a perfect reference or "

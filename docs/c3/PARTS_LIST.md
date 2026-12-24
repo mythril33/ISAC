@@ -11,15 +11,15 @@ sütunu (3.2), iki ayrı radyo hakkındaki yanlış ifade (Bölüm 6), kontrol l
 işaretleri. **[H]** işaretli her değer artık Ek A'daki bir komutla yeniden üretilebilir. Öneri
 değişmedi: varsayılan ZFL-500LN+. Hiçbir **[Ö]** değeri yeniden doğrulanmadı.
 
-**Kim ne yaptı.**
+**Nasıl hazırlandı.**
 
-- Parçaları dört paralel ajan aradı (küçük yükselteçler, güç yükselteci kartları, pasif parçalar
-  ve araçlar, radyo sınırları). Her birinin sonucunu ayrı bir ajan bağımsız olarak denetledi.
-- Asistan sonuçları okudu, radyo sınırlarını üreticilerin açık kaynak depolarındaki belgelerden
-  kendisi açıp kontrol etti, her aday için seviye planını hesapladı ve bu listeyi yazdı.
-- Aday veri sayfalarını açıp doğrular, kararı verir ve siparişi verir.
+- Parçalar dört başlıkta arandı (küçük yükselteçler, güç yükselteci kartları, pasif parçalar ve
+  araçlar, radyo sınırları). Her başlığın sonucu ikinci, ayrı bir okumayla denetlendi.
+- Radyo sınırları, üreticilerin açık kaynak depolarındaki belgeler açılarak kontrol edildi; her
+  yükselteç seçeneği için seviye planı hesaplandı.
+- Kalan: veri sayfalarını açıp doğrulamak, karar vermek ve sipariş vermek adaya düşer.
 
-**Okuma düzeyi.** Bu oturumun ağı satıcı ve üretici sitelerine kapalıydı. Bu yüzden parça
+**Okuma düzeyi.** Araştırma sırasında satıcı ve üretici sitelerine erişilemedi. Bu yüzden parça
 değerlerinin ve fiyatların **hepsi arama özetlerinden** gelir; hiçbir veri sayfası açılmadı.
 Yalnızca radyo sınırlarının bir kısmı birincil kaynaktan okundu. Her sayının yanında düzeyi yazar:
 

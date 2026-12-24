@@ -1260,14 +1260,22 @@ def test_texts_say_how_a_front_is_read_and_which_fronts_that_raises(stored):
     assert "no front changes by 0.05 dB or more through this" in english
     assert "hiçbir cephe bu yüzden 0,05 dB ya da daha fazla değişmiyor" in turkish
 
-    def taken(own, got):
-        return {"target_db": -9.0, "made_for_db": -5.0, "own_db": own, "taken_db": got}
+    def taken(design, own, got):  # an entry as rep.taken_from_above writes it
+        return {
+            "target_db": -9.0,
+            "made_for_db": -5.0,
+            "taken_design": design,
+            "own_db": own,
+            "taken_db": got,
+            "measured": True,
+        }
 
     r.summary["front_reading"] = {
         paper.MAIN: {
-            "D4": [taken(-3.0, -2.262), taken(-2.5, -2.4)],
-            "D2": [taken(-4.394, -4.39)],  # a trifle: not named
-            "D4@dc0.60": [taken(-5.0, -3.0)],  # the capped variants are listed in the report only
+            "D4": [taken("D4", -3.0, -2.262), taken("D4", -2.5, -2.4)],
+            "D2": [taken("D2", -4.394, -4.39)],  # a trifle: not named
+            # the capped variants are listed in the report only
+            "D4@dc0.60": [taken("D4@dc0.60", -5.0, -3.0)],
         }
     }
     english, turkish = texts(r, lim)
@@ -1709,9 +1717,12 @@ def test_statements_about_the_searches_count_the_24_db_cases_alone(stored):
     health["d2c_points_by_group"][rep.LIMITED] = 41
     health["counts"]["d2c-miss"], health["d2c_points"] = 977, 988
     english, turkish = texts(r, lim)
-    assert "3 of 41 D2c points" in english and "41 D2c noktasından" in turkish
-    for text in (english, turkish):
-        assert "977" not in text and "988" not in text
+    assert "3 of 41 D2c points" in english
+    assert "977" not in english and "988" not in english
+    # the notes give the totals of all cases under that scope, and the share of each group
+    assert "bütün durumlarda ve sınır taramasında" in turkish
+    assert "Bulunan D2c noktası: 988" in turkish
+    assert f"kaçıran D2c noktası: 977 ({notes.group_name(rep.LIMITED)} 3)" in turkish
 
 
 def test_numbers_of_the_model_section_are_computed():
@@ -2025,6 +2036,8 @@ def test_the_report_says_where_d2_exceeds_the_aim_of_its_calibration():
 def test_the_band_of_the_test_signal_is_not_offered_as_that_of_the_designs(calibrated):
     part = section(calibrated[1], "Emission rules on the pulse-shaped points")
     assert rep.ONE_SIDED in part and rep.ONE_SIDED_KU in part and rep.ONE_SIDED_S in part
+    assert "for D4 in the main Ku-band case separate runs found" in part
+    assert "a design can scatter more" not in part and "one block scatters more" not in part
     # the runs behind the numbers belong to two cases; other cases get the general statement only
     d4 = {"points": 1, "short": 0, "largest_shortfall_db": 0.0, "largest_shortfall_at": None}
     d4 |= {"largest_cost_db": 0.0, "not_measured": 0, "evm_above": 0, "not_ranked": 0}
@@ -2644,3 +2657,173 @@ def test_the_stored_16qam_fronts_differ_in_the_limit_only(stored):
     for case, f in facts.items():
         assert f["same_but_evm"] and f["evm_max"] == {"qpsk": 0.175, "16qam": 0.125}
         assert f["gaps"]["D3 - D2"]["qpsk"] == stored[0].summary["gaps"][case]["D3 - D2"]
+
+
+# ------------------------------------------------------------------ missing readings, sweep, texts
+
+
+def column(text, head, name):
+    """Cells of one column of the table that starts with the header line holding ``head``."""
+    lines = text.splitlines()
+    i = next(k for k, line in enumerate(lines) if line.startswith("|") and head in line)
+    at = [c.strip() for c in lines[i].split("|")].index(name)
+    rows = []
+    for line in lines[i + 2 :]:
+        if not line.startswith("|"):
+            break
+        rows.append(line.split("|")[at].strip())
+    return rows
+
+
+@pytest.mark.parametrize("empty", ["absent", "none"])
+def test_a_design_without_a_leakage_reading_gets_a_dash_in_the_tables(tmp_path, empty):
+    fr = stored_case({"key": "s8_nadir", "p": 2.0, "caps": [0.6], "name": "s8_nadir_p2_k4"})
+    for name in ("D2", "D3", "D2c", "D4"):
+        shaped = fr["points"][1]["designs"][name]["shaped"]
+        shaped.pop("aclr_db")
+        if empty == "none":
+            shaped["aclr_db"] = None
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "front_s8_nadir_p2_k4.json").write_text(json.dumps(fr))
+    assert rep.main(["--data", str(tmp_path / "data"), "--out", str(tmp_path)]) == 0
+    text = (tmp_path / "RESULTS.md").read_text()
+    for name in ("D2", "D3", "D2c", "D4"):
+        cells = column(text, "D2 ACLR [dB]", f"{name} ACLR [dB]")
+        assert cells == ["24.1", "–", "24.1", "24.1", "24.1"]
+    assert "leakage ratio not measured" in "; ".join(
+        column(text, "missed on the reporting block", "missed on the reporting block")
+    )
+    # a reading that is missing is counted as such and is no shortfall
+    seen = read(tmp_path / "summary.json")["emission_readings"]["s8_nadir_p2_k4"]
+    assert (seen["not_measured"], seen["short"]) == (4, 0)
+    facts = rep.d2c_facts(fr)
+    assert facts["worst_aclr"] == 24.1
+    for p in fr["points"]:
+        p["designs"]["D2c"]["shaped"].pop("aclr_db", None)
+    assert rep.d2c_facts(fr)["worst_aclr"] is None
+
+
+def test_the_drive_sweep_leaves_out_a_drive_without_a_leakage_reading():
+    rows = [
+        {"drive_db": d, "aclr_db": a, "gs_matched": lin(g)}
+        for d, a, g in ((0.0, 25.0, -3.0), (1.0, None, 0.0), (2.0, 23.0, -2.0))
+    ]
+    robust = {"x": {"spec": {"key": "s8_nadir"}, "constant_envelope": {"shaped": rows}}}
+    assert rep.leakage_worth(robust) == pytest.approx(0.5)
+
+
+def test_the_table_of_clipping_points_names_the_same_ends_as_the_section_on_search_health():
+    fr = stored_case({"key": "s8_nadir", "p": 2.0, "name": "x"})
+    drives = ((9.9, {"drive": True}), (9.8, {"drive": True, "clip": True}))
+    drives += ((-11.8, {"drive": True}), (0.0, {}), (0.0, {}))
+    for p, (drive, edge) in zip(fr["points"], drives, strict=True):
+        p["designs"]["D2c"] |= {"mean_drive_db": drive, "at_edge": edge}
+    md = []
+    rep._front_tables("x", fr, md)
+    text = "\n".join(md)
+    ends = column(text, "at an end of its range", "at an end of its range")
+    assert ends == ["none", "clip", "drive", "none", "none"]
+    assert column(text, "at an end of its range", "mean drive [dB]")[:3] == [
+        "9.900 (cap)",
+        "9.800 (cap)",
+        "-11.800",
+    ]
+    assert "`(cap)`: the mean drive is at the overdrive cap" in text
+    listed = [e for e in rep.search_health({"x": fr}) if e["kind"] == "edge"]
+    assert [e["detail"] for e in listed] == [v for v in ends if v != "none"]
+    # without such a point there is nothing to explain
+    md = []
+    rep._front_tables("x", stored_case({"key": "s8_nadir", "p": 2.0, "name": "x"}), md)
+    assert "(cap)" not in "\n".join(md)
+
+
+def test_designs_far_below_the_quality_rule_are_counted_and_named():
+    def d4(measured, binding=True, own=0.138, inside=None):
+        """``inside``: illumination (relative) of another admissible design inside the window."""
+        r = calibrate(rec(0.0, -2.0), 0.0, evm=measured)
+        r["evm"] = {"rule": 0.175, "binding": binding, "calibration_measured": measured}
+        r["evm"] |= {"design_limit": 0.138, "model_max": own}
+        if inside is not None:
+            trial = r["calibration"]["trials"][-1]
+            r["calibration"]["trials"].append(
+                trial | {"evm_measured": 0.172, "gs": inside * r["gs"]}
+            )
+        return r
+
+    pts = {0.0: d4(0.172), 1.0: d4(0.129, own=0.112), 2.0: d4(0.05, False)}
+    pts |= {3.0: d4(0.168, inside=0.9), 4.0: d4(0.169)}
+    pts[5.0] = d4(0.1695)
+    del pts[5.0]["calibration"]["trials"]
+    designs = {g: {"D4": r} for g, r in pts.items()}
+    designs[0.0] |= {"D3": d4(0.172), "D4@dc0.6": d4(0.172)}
+    facts = rep.rule_distance({"x": front(designs)})
+    assert facts["points"] == 7 and facts["by_design"] == {"D2": 0, "D3": 1, "D4": 6}
+    # each with the reason that its own trials show
+    assert [[*e[:3], e[4]] for e in facts["outside"]] == [
+        ["x", "1.00", "D4", "the limit does not act on it"],
+        ["x", "3.00", "D4", "a design inside the window illuminates less"],
+        ["x", "4.00", "D4", "the search ended first"],
+        ["x", "5.00", "D4", None],
+    ]
+    text = rep._rule_distance_text(facts)
+    assert "rule (17.5 %) binds for 7 stored designs (D3 1, D4 6)" in text
+    assert "4 of them measure more than 3 % below the rule: `x` D4 at 1.00 dB, 26.3 % (the" in text
+    assert "`x` D4 at 5.00 dB, 3.1 %." in text and "D2c, which has a search of its own" in text
+    text = rep._rule_distance_text(rep.rule_distance({"x": front({0.0: {"D4": pts[0.0]}})}))
+    assert "All of them measure at most 3 % below the rule" in text
+    assert rep._rule_distance_text(rep.rule_distance({"x": front({2.0: {"D4": pts[2.0]}})})) == ""
+
+
+def test_the_window_of_the_quality_rule_is_claimed_only_where_the_limit_acts(calibrated):
+    note = rep._resolution_note(calibrated[2], equal_target=True)
+    assert "where the limit on the design's own error-vector magnitude acts" in note
+    assert "where the rule binds" not in note
+
+
+def test_the_amplitude_note_states_every_condition_that_ends_the_search():
+    note = rep._amplitude_note()
+    assert "converges, measures the target or, without converging, measures less than" in note
+    assert f"less than {study.SINDR_WINDOW_DB:g} dB below it" in note
+
+
+def sweep_point(gamma_db, aclr, **readings):
+    """A point of the limit sweep; ``readings``: leakage ratio (dB) of each design."""
+    designs = {}
+    for name, value in readings.items():
+        designs[name] = rec(gamma_db, -3.0)
+        designs[name]["shaped"] |= {"aclr_db": value, "mask_margin_db": 1.0}
+    limits = {"emission": {"aclr_min_db": aclr, "mask_delta_db": None if aclr is None else 3.0}}
+    limits["signals"] = {"gaussian": {"drive_db": -0.9}, "ce": {"drive_db": 1.3}}
+    return {"gamma_db": gamma_db, "limits": limits, "designs": designs}
+
+
+def test_short_readings_of_the_limit_sweep_are_counted_apart_from_the_fronts():
+    points = {
+        "none_3": sweep_point(3.0, None, D2=10.0, D4=9.0),
+        "24_3": sweep_point(3.0, 24.0, D2=24.0, D3=23.98, D2c=24.1, D4=23.9),
+        "21_3": sweep_point(3.0, 21.0, D2=20.95, D3=21.0, D4=None),
+    }
+    facts = rep.sweep_readings({"spec": {"key": "s8_nadir", "p": 2.0}, "points": points})
+    assert (facts["points"], facts["not_measured"]) == (7, 1)
+    assert [e[:3] for e in facts["short"]] == [
+        ["D3", 24.0, 3.0],
+        ["D4", 24.0, 3.0],
+        ["D2", 21.0, 3.0],
+    ]
+    text = rep._sweep_readings_text(facts)
+    assert "3 of the 7 stored designs" in text and "(D2 1, D3 1, D4 1), by up to 0.10 dB" in text
+    assert "D4, leakage ratio, limit 24 dB, target 3 dB" in text
+    assert "1 lack a value for one of the rules" in text and "count the fronts only" in text
+    costs = [e[4] for e in facts["short"]]
+    largest = emission.cost_text(max(costs))
+    assert largest != emission.cost_text(min(costs))
+    assert f"largest cost of removing a shortfall: {largest}; 1 lack" in text
+    free = {"spec": {"key": "s8_nadir", "p": 2.0}, "points": {"none_3": points["none_3"]}}
+    assert rep._sweep_readings_text(rep.sweep_readings(free)) == ""
+
+
+def test_the_group_of_the_emission_limit_is_defined_by_its_cases(new_cases):
+    text = new_cases[1]
+    (line,) = [x for x in text.splitlines() if x.startswith(f"The group `{rep.LIMITED}`")]
+    assert "leakage limit of 24 dB" in line and "(5 dB): `s8_nadir_p2_k4`." in line
+    assert "Ku-band cases" in line and "groups of their own" in line

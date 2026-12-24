@@ -1,9 +1,10 @@
 # Reading records of the works nearest to the C3 study
 
-Status: 22 December 2026. Written by reading agents and checked by a second, independent agent each; the
-assistant checked the verbatim quotes against the extracted texts by script and the deciding statements of the
-nearest works by hand. **The candidate has read none of these works yet.** Nothing here may be cited in the
-thesis from these records alone (DEC-25): a work is cited after the candidate has read its full text.
+Status: 22 December 2026. Each record was written in one reading and checked in a second, separate reading (one
+exception under "Numbers"). The verbatim quotes were checked against the extracted texts by script, and the
+deciding statements of the nearest works were compared with the source text one by one. **The candidate has read
+none of these works yet.** Nothing here may be cited in the thesis from these records alone (DEC-25): a work is
+cited after the candidate has read its full text.
 
 ## What is here
 
@@ -11,19 +12,20 @@ thesis from these records alone (DEC-25): a work is cited after the candidate ha
   model, constraints and hardware, metrics and method, baselines and results, overlap with each claim of the
   study (A to H, with verbatim quotes of at most 40 words and their location), answers to work-specific
   questions, what the authors leave open, what the study can reuse, keyword scans.
-- `<key>.check.md`: the independent check of that record: quotes not found, statements the text does not
-  support, the checker's own overlap levels, and what the record missed. **Where record and check disagree,
+- `<key>.check.md`: the second reading of that record: quotes not found, statements the text does not
+  support, its own overlap levels, and what the record missed. **Where record and check disagree,
   the check is the later reading.**
-- Passages marked "reader's note", "RN" or "reader's calculation" are the reading agent's own inference or
-  simulation, not statements of the work, and have not been re-run by anyone else.
+- Passages marked "reader's note", "RN" or "reader's calculation" are inferences or simulations made while
+  reading, not statements of the work, and have not been repeated.
 
 ## Numbers
 
 - 74 works: 30 known before (from `../../LITERATURE.md`) and 44 found by ten new searches.
 - Read in full text: 56. Read as abstract only (no reachable full text): 18; these are marked in the table and
   every statement about them is abstract-level.
-- Checked by a second agent: 74. Records the checker called not acceptable as they stand: 3 (`mollen2018`,
-  `n03_hela2017`, `xiao2024`); use their check files.
+- Checked in a second reading: 73, each with its check file here. For `hua2023` there is no check file, so its
+  second reading and the overlap levels in its table row cannot be traced here. Records that the second reading
+  called not acceptable as they stand: 3 (`mollen2018`, `n03_hela2017`, `xiao2024`); use their check files.
 - Verbatim quotes checked by script against the extracted texts: 192; found exactly 171, found with small
   differences (line breaks, symbols) 9, not found 12. All 12 belong to abstract-level records, whose text is not
   in the extracted files, except one (`mirabella2026`, claim D), which paraphrases numbers from several sentences.
@@ -38,7 +40,7 @@ advantage equals the permitted output power ratio; E clipped and filtered linear
 constant-envelope design; F sign of the equal-DC-power comparison depends on the definition; G per-element
 against total power loss (baseline); H planned conducted measurement.
 
-Levels: p = partial, S = substantial, X = anticipates; empty = none. The level is the checker's.
+Levels: p = partial, S = substantial, X = anticipates; empty = none. The level is that of the second reading.
 
 | Key | Read | Checked | A | B | C | D | E | F | G | H | Citation |
 |---|---|---|---|---|---|---|---|---|---|---|---|
@@ -49,7 +51,7 @@ Levels: p = partial, S = substantial, X = anticipates; empty = none. The level i
 | [dong2026tcom](dong2026tcom.md) ([check](dong2026tcom.check.md)) | full | yes | p |  |  | p |  | p | p |  | H. Dong, O. B. Akan, "Performance Limits of Hardware-Constrained THz Inter-Satellite MIMO-ISAC Systems", IEEE Trans. Commun., vol. 74, pp. 7794-7807, 2026, doi 10.1109/tcomm.2026.3686700; arXiv 2512.13652v1 (15 Dec 2025, 12 pages) |
 | [dong2026wcl](dong2026wcl.md) ([check](dong2026wcl.check.md)) | full | yes | p |  |  |  |  |  |  |  | H. Dong and O. B. Akan, "Distortion is Not Noise: On the Limits of the Kappa Model for Monostatic ISAC," IEEE Wireless Communications Letters, vol. 15, pp. 3284-3288, 2026, doi 10.1109/lwc.2026.3697114; arXiv:2603.10958v1 (11 Mar  |
 | [fliu2018](fliu2018.md) ([check](fliu2018.check.md)) | full | yes |  | p |  |  |  |  | p |  | F. Liu, C. Masouros, A. Li, H. Sun, L. Hanzo, "MU-MIMO Communications With MIMO Radar: From Co-Existence to Joint Transmission," IEEE Trans. Wireless Commun., vol. 17, no. 4, pp. 2755-2770, Apr. 2018, doi 10.1109/twc.2018.2803045; |
-| [hua2023](hua2023.md) | full | yes | p | p |  |  |  |  | p |  | H. Hua, J. Xu, T. X. Han, "Optimal Transmit Beamforming for Integrated Sensing and Communication", IEEE Transactions on Vehicular Technology, vol. 72, no. 8, pp. 10588-10603, Aug. 2023, doi 10.1109/TVT.2023.3262513; arXiv 2104.118 |
+| [hua2023](hua2023.md) | full | no check file | p | p |  |  |  |  | p |  | H. Hua, J. Xu, T. X. Han, "Optimal Transmit Beamforming for Integrated Sensing and Communication", IEEE Transactions on Vehicular Technology, vol. 72, no. 8, pp. 10588-10603, Aug. 2023, doi 10.1109/TVT.2023.3262513; arXiv 2104.118 |
 | [isac_hwi_survey2026](isac_hwi_survey2026.md) ([check](isac_hwi_survey2026.check.md)) | abstract | yes | p |  | p |  |  |  |  |  | B. Li, J. Yang, L. Liang, H. Zhang, Y. Huang, T. Du, Y. Li, H. Que, S. Jin, G. Y. Li, "Hardware Impairments in ISAC Systems: A Comprehensive Survey," IEEE Communications Surveys & Tutorials, vol. 28, pp. 7315-7353, 2026. DOI 10.11 |
 | [lukito2025](lukito2025.md) ([check](lukito2025.check.md)) | abstract | yes |  |  |  |  |  |  |  |  | W. D. Lukito, W. Xiang, C. Liu, P. Lai, P. Cheng, G. Mao, "Learning to Design Transceiver for Integrated Sensing and Communications: A Satellite Communications Perspective", IEEE Trans. Wireless Commun., vol. 24, no. 9, pp. 7409-7 |
 | [mirabella2026](mirabella2026.md) ([check](mirabella2026.check.md)) | full | yes | p |  |  | p |  |  |  |  | M. Mirabella, P. Di Viesti, C. Masouros, G. M. Vitetta, "Impairment-Aware Sensing in SETFS: Bounds, Hardware-Informed Estimation and Hardware Reuse", arXiv:2612.15339v1 [eess.SP], 9 Dec 2026, 17 pages (preprint; no peer-reviewed v |

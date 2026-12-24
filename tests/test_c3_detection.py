@@ -773,7 +773,8 @@ def test_blocks_of_one_design_name_their_case_and_a_missed_target():
     assert d2["Design"] == "D2 ‡" and d4["Design"] == "D4"
     assert d2["SINDR target [dB]"] == d4["SINDR target [dB]"] == "-3.00"
     # the text states the largest spread of the sets, and the seeds only for the runs of DEC-45
-    text = det._spread_text({}, [*blocks, blocks[0] | {"design": "D3"}])
+    others = [blocks[0] | {"target_db": 3.0}, blocks[0] | {"design": "D3"}]
+    text = det._spread_text({}, [*others, *blocks])
     most = max(np.ptp(v) for v in blocks[0]["ratio_db"].values())
     far = max(np.ptp(v) for v in blocks[0]["ratio_10dbi_db"].values())
     assert f"design moves by up to {most:.2f} dB at 0 dBi and {far:.2f} dB at 10 dBi" in text
@@ -783,13 +784,21 @@ def test_blocks_of_one_design_name_their_case_and_a_missed_target():
         f"D4 design by up to {most:.2f} dB at 0 dBi with a perfect reference" in text
         and most > 0.29
     )
+    # with the band, the case and the targets of the sets
+    places = "8 × 8, nadir cell, Rapp s = 2, K = 4, user SINDR targets -3 and 3 dB; "
+    assert f"(S band, {places}no other case or target has such sets)" in text
+    ku = [b | {"case": "Ku band, 100 MHz"} for b in (blocks[1], blocks[1] | {"design": "D3"})]
+    assert "(Ku band, 100 MHz, user SINDR target -3 dB; " in det._spread_text({}, ku)
     assert "seed" not in text
     runs = dict.fromkeys(det.SEED_SPREAD_CASES)
     for name in runs:
         fr = three_designs()
         fr["run"] = {"seed": 20261222}
         runs[name] = case(fr)
-    assert "0.34 dB (S band) and 0.39 dB (Ku band)" in det._spread_text(runs, [])
+    text = det._spread_text(runs, [])
+    assert "0.34 dB (S band) and 0.39 dB (Ku band)" in text
+    assert "the stored seed gave the lowest values of those run" in text
+    assert "for higher targets and the other cases no spread over seeds is available" in text
 
 
 def test_tied_leaders_and_the_share_on_which_a_design_is_behind(tmp_path):

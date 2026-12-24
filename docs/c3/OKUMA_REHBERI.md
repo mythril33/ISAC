@@ -6,14 +6,15 @@ söyler. Sayıların kendisi burada tekrarlanmaz; `results/c3/RESULTS.md` (üret
 
 **Durum (24 Aralık 2026).** Deneyler bugünkü senaryoyla baştan koşturuldu ve 24 Aralık 2026'da bitti: iki bantta
 14 cephe. Sonuç raporu, tespit raporu, yorum ve makale taslağının metni (`paper.md`) bu verilerden yeniden üretildi.
-Kararlar DEC-45'e kadar geliyor. Bu sonuçlar ve raporlar bağımsız olarak kontrol edildi (DEC-45): saklanan
-kayıtlarda hata bulunmadı, cephelerin düşük hız ucundaki okuma değişti (DEC-44). Açık kalanlar:
+Kararlar DEC-46'ya kadar geliyor. Bu sonuçlar ve raporlar bağımsız olarak kontrol edildi (DEC-45): saklanan
+kayıtlarda hata bulunmadı, cephelerin düşük hız ucundaki okuma değişti (DEC-44). Bulgular raporlara, model
+belgelerine, ölçüm planına ve makalenin elle yazılan bölümlerine işlendi (DEC-46). Açık kalanlar:
 
-- DEC-44'teki değişikliğin kendisine ikinci bir kontrol yapılmadı; metin düzeltmeleri sürüyor. Ne açık, neye
-  bakmalı: `QUESTIONS.md` Bölüm 2.
-- Slaytlar, `paper/paper.pdf` (22 Aralık) ve `EXPERIMENT_PLAN.md` sürüm 0.3 eski senaryoyu anlatıyor (30 MHz,
-  yalnızca sızıntı oranı). Ölçümün kuru provası (`results/c3/bench_dryrun.md`) 24 Aralık'ta bugünkü senaryoyla
-  yenilendi.
+- Üretilen makale metninde (`paper.md`) ve yorumda (`RESULTS_NOTES.md`) kalan metin düzeltmeleri sürüyor.
+- Slaytlar yenileniyor; `paper/paper.pdf` 22 Aralık derlemesidir. İkisi de eski senaryoyu anlatıyor (30 MHz,
+  yalnızca sızıntı oranı).
+- Takvim ve yalnızca benzetimle bir yayın hakkındaki kararlar sizin ve danışmanın: `TAKVIM_VE_YAYIN.md`. Bütün açık
+  sorular ve neye bakılacağı: `QUESTIONS.md` Bölüm 2.
 
 Buradaki hiçbir şeyi aday ya da danışman henüz kontrol etmedi. Her özgünlük ifadesi geçicidir (DEC-25);
 iddiaların tek tek değerlendirmesi `OZGUNLUK.md` dosyasında.
@@ -106,7 +107,9 @@ Cephesi daha yukarıda ve sağda olan tasarım daha iyidir. Sonuçlar iki düzey
 - **Cephe "en az bu hız" sorusunu yanıtlar (DEC-41, DEC-42, DEC-44).** Yüksek bir hedef için yapılmış tasarım düşük
   hedefe de hizmet eder. D2, D2c, D3 ve D4 cepheleri bu yüzden her hedefte, o hedef ve daha yüksek hedefler için
   yapılmış uygun tasarımlar içinde en çok aydınlatanı alır ve sorulan en düşük hızdan başlar. D2c'nin cephesi
-  kırpmasız D2 tasarımlarını da alabilir. Durum tabloları her tasarımı kendi hedefinde gösterir.
+  kırpmasız D2 tasarımlarını da alabilir; sızıntı oranında ya da maskede kısa okunan bir D2 tasarımını almaz. Bu
+  yüzden beş hedefte D2'nin biraz altında okunur (en çok 0,15 dB; DEC-46). Durum tabloları her tasarımı kendi
+  hedefinde gösterir.
 - **Tespit raporu "tam bu SINDR" sorusunu yanıtlar (DEC-43).** Orada aynı hedef için yapılmış tasarımlar
   karşılaştırılır. Bazı hedeflerde, en belirgin olarak en düşüklerinde, iki rapor D4 ve D2c için farklı tasarımlar
   gösterebilir; rapor bunu notla söyler.
@@ -120,21 +123,25 @@ içindeki şekilleri okuyun; tespit için `DETECTION.md` dosyasına geçin.
 |---|---|---|---|
 | 1 | Bu rehber | Genel resim | 15 dk |
 | 2 | `results/c3/RESULTS_NOTES.md` | Ne bulundu, ne kadar güvenilir | 20 dk |
-| 3 | `QUESTIONS.md` | K1–K10 soruları ve yanıtları, açık sorular (A1–A9) ve kontrol listesi | 30 dk |
+| 3 | `QUESTIONS.md` | K1–K10 soruları ve yanıtları, açık sorular (A1–A11) ve kontrol listesi | 30 dk |
+| 3a | `TAKVIM_VE_YAYIN.md` | Takvim tahmini ve yalnızca benzetimle yayımlanabilecek katkının adayları | 30 dk |
 | 4 | `FORMULATION.md` | Tam tanım: model, tasarımlar, sınır, deneyler, sınırlılıklar | 1–2 saat |
-| 5 | `results/c3/RESULTS.md` | Bütün tablolar ve şekiller | 1 saat |
+| 5 | `results/c3/RESULTS.md` | Bütün tablolar ve şekiller, 16QAM duyarlılığı dahil | 1 saat |
 | 5a | `DETECTION_MODEL.md`, `results/c3/detection/DETECTION.md` | Tespit modeli ve sonuçları | 1 saat |
 | 6 | `LITERATURE.md`, Bölüm 3 ve 5 | En yakın çalışmalar ve okuma listesi | 30 dk |
 | 7 | `PARAMETERS.md` | Her sayının kaynağı ve durumu | 30 dk |
 | 8 | `VALIDATION.md` | Neyin hangi testle doğrulandığı, neyin doğrulanmadığı | 20 dk |
 | 9 | `paper/paper.md` | Makale taslağı (`paper.pdf` 22 Aralık derlemesi, eski sonuçlarla) | 1 saat |
 
-Slaytların metni henüz yenilenmedi; yeni sonuçlarla çizilmiş şekilleri `results/c3/slides/` altında.
-Kararların kendisi `docs/thesis-audit/DECISION_LOG.md` dosyasında (C3 için DEC-25 … DEC-45); kalan işler
+Slaytların metni yenileniyor; yeni sonuçlarla çizilmiş şekilleri `results/c3/slides/` altında.
+Kararların kendisi `docs/thesis-audit/DECISION_LOG.md` dosyasında (C3 için DEC-25 … DEC-46); kalan işler
 `DEVAM_NOTU.md` dosyasında.
 
 `REVIEW_RESPONSE.md` ve `review/` klasörü, çalışma tanımının 22 Aralık'taki üç incelemesini ve bulgulara verilen
-yanıtları içerir (eski senaryo). Neyin nasıl kontrol edildiği sorulursa oraya, sonuçların kontrolü için DEC-45'e bakın.
+yanıtları içerir (eski senaryo). Neyin nasıl kontrol edildiği sorulursa oraya, sonuçların kontrolü için DEC-45 ve
+DEC-46'ya, özet için `VALIDATION.md` Bölüm 3'e bakın. İddiaların özgünlüğü ve C3 için düşünülen yönler
+`OZGUNLUK.md` içindedir (22 Aralık'ın sayılarıyla; başındaki nota bakın). Ölçümün planı `EXPERIMENT_PLAN.md`, parça
+listesi `PARTS_LIST.md` dosyasındadır.
 
 ## 6. Kodu çalıştırmak
 

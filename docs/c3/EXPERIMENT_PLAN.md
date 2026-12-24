@@ -919,8 +919,8 @@ Parça tedarik süresi bilinmiyor; takvim parçalar geldiğinde başlar. Adım 0
 **Kontroller.**
 
 - [ ] Bölüm 2'deki kabul eşiklerini okuyun; değiştirmek istediğiniz varsa ölçümden önce söyleyin.
-- [ ] B210 alıcı giriş sınırını (−15 dBm) UHD el kitabından siz de okuyun (asistan kaynağını
-      açıp okudu: "Never apply more than -15 dBm of power into any RF input").
+- [ ] B210 alıcı giriş sınırını (−15 dBm) UHD el kitabından siz de okuyun (kaynak açıldı
+      ve şu satır okundu: "Never apply more than -15 dBm of power into any RF input"; aday henüz okumadı).
 - [ ] Pluto'nun alıcı giriş sınırını veri sayfasından bulun (kart için değer bulunamadı).
 - [ ] `PARTS_LIST.md` Bölüm 8'deki sipariş öncesi kontrol listesini izleyin.
 - [ ] Yükseltecin giriş sınırı beslemesiz durumda da geçerli mi? Veri sayfasında arayın; yazmıyorsa
