@@ -66,3 +66,7 @@ done in 1038 s; files in results/c3/data_rerun
 done in 581 s; files in results/c3/data_rerun
 2026-12-24T04:25:26Z end pattern, exit 0
 2026-12-24T04:25:29Z start robustness (code 8685d08)
+  [robustness] 1/2 done, 489 s
+  [robustness] 2/2 done, 634 s
+done in 634 s; files in results/c3/data_rerun
+2026-12-24T04:36:04Z end robustness, exit 0
