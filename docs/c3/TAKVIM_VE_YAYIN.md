@@ -227,8 +227,10 @@ ifadeleri geçicidir. Hafta değerleri haftada 10 saat içindir.
 - *Tutan:* İzinli oran S'de 1,84, Ku'da 0,26 dB; darbe biçimlendirmeden sonraki fark ise düşük ve orta hızda S'de
   +0,53 / +0,94, Ku'da +0,40 / +0,73 dB. Bu, çalışmanın kendi eski iddiasını (D) düzeltir.
 - *Tutmayan:* İki terime ayırma tanım gereği doğrudur, tek başına bulgu değildir (üç değerlendirme de belirtiyor);
-  içerik, terimlerin nasıl değiştiğindedir. "İki bantta aynı üstünlük" de sonuç değil; aradaki 0,13–0,21 dB, D4'ün
-  tohum yayılımının içinde. Dizi kazancı kaybının nedeni gösterilmedi.
+  içerik, terimlerin nasıl değiştiğindedir. "İki bantta aynı üstünlük" de sonuç değil: aradaki fark düşük hızda
+  0,13 dB, orta hızda 0,22 dB. Düşük hızdaki, D4'ün düşük hedeflerdeki tohum yayılımının (0,22–0,39 dB) içinde. Orta
+  hıza yakın kontrol edilen hedeflerde (S 1,71 dB, Ku 5,94 dB) yayılım her bantta 0,16 dB; 0,22 dB bundan büyük, ama
+  orta hızın kendisinde tohum değiştirilmedi. Dizi kazancı kaybının nedeni gösterilmedi.
 - *QPSK ile (B.3):* Sayılar değişiyor. Aynı SINDR hedefinde D4 − D3, D3'ün QPSK için denenen en parlak çeşidine
   karşı, Ku bandında 5,94 dB'de +1,0 … +1,1 yerine +0,5 dB, 10,24 dB'de +1,9 … +2,0 yerine +0,7 dB. QPSK'li doğrusal
   sinyallerin izinli güç oranı hesaplanmadı; iddia QPSK için sınanmış değil.

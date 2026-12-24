@@ -6,15 +6,15 @@ söyler. Sayıların kendisi burada tekrarlanmaz; `results/c3/RESULTS.md` (üret
 
 **Durum (24 Aralık 2026).** Deneyler bugünkü senaryoyla baştan koşturuldu ve 24 Aralık 2026'da bitti: iki bantta
 14 cephe. Sonuç raporu, tespit raporu, yorum ve makale taslağının metni (`paper.md`) bu verilerden yeniden üretildi.
-Kararlar DEC-48'e kadar geliyor. Bu sonuçlar ve raporlar bağımsız olarak kontrol edildi (DEC-45): saklanan
+Kararlar DEC-50'ye kadar geliyor. Bu sonuçlar ve raporlar bağımsız olarak kontrol edildi (DEC-45): saklanan
 kayıtlarda hata bulunmadı, cephelerin düşük hız ucundaki okuma değişti (DEC-44). Bulgular raporlara, model
 belgelerine, ölçüm planına ve makalenin elle yazılan bölümlerine (DEC-46), ardından üretilen makale metnine ve yoruma
-(DEC-47) işlendi. Açık kalanlar:
+(DEC-47) işlendi. Yeniden üretilen metinlerin son tutarlılık okuması da bitti (DEC-50). Slaytlar ve `paper/paper.pdf`
+24 Aralık'ta bugünkü sonuçlarla yenilendi. Açık kalanlar sizin ve danışmanın kararlarıdır:
 
 - Kullanıcı simgeleri: bütün sonuçlar Gauss dağılımlı simgelerledir. QPSK ile yapılan kontrol, tespitte D3 ile D4'ün
   sırasının buna bağlı olduğunu gösterdi (DEC-48; Bölüm 4'ün sonu). Hangisiyle devam edileceği sizin ve danışmanın
   kararı: `QUESTIONS.md`, A12.
-- Slaytlar ve `paper/paper.pdf` 24 Aralık'ta bugünkü sonuçlarla yenilendi.
 - Takvim ve yalnızca benzetimle bir yayın hakkındaki kararlar sizin ve danışmanın: `TAKVIM_VE_YAYIN.md`. Bütün açık
   sorular ve neye bakılacağı: `QUESTIONS.md` Bölüm 2.
 
@@ -146,12 +146,12 @@ içindeki şekilleri okuyun; tespit için `DETECTION.md` dosyasına geçin.
 | 9 | `paper/paper.md` | Makale taslağı (derlemesi `paper.pdf`, 24 Aralık) | 1 saat |
 
 Slaytların şekilleri `results/c3/slides/` altında; destenin bağlantısı `docs/c3/README.md` içinde.
-Kararların kendisi `docs/thesis-audit/DECISION_LOG.md` dosyasında (C3 için DEC-25 … DEC-49); kalan işler
+Kararların kendisi `docs/thesis-audit/DECISION_LOG.md` dosyasında (C3 için DEC-25 … DEC-50); kalan işler
 `DEVAM_NOTU.md` dosyasında.
 
 `REVIEW_RESPONSE.md` ve `review/` klasörü, çalışma tanımının 22 Aralık'taki üç incelemesini ve bulgulara verilen
 yanıtları içerir (eski senaryo). Neyin nasıl kontrol edildiği sorulursa oraya, sonuçların kontrolü için DEC-45 …
-DEC-48'e, özet için `VALIDATION.md` Bölüm 3'e bakın. İddiaların özgünlüğü ve C3 için düşünülen yönler
+DEC-50'ye, özet için `VALIDATION.md` Bölüm 3'e bakın. İddiaların özgünlüğü ve C3 için düşünülen yönler
 `OZGUNLUK.md` içindedir (22 Aralık'ın sayılarıyla; başındaki nota bakın). Ölçümün planı `EXPERIMENT_PLAN.md`, parça
 listesi `PARTS_LIST.md` dosyasındadır.
 

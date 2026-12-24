@@ -41,17 +41,20 @@ Written 22 Dec 2026 (file last written 06:23 UTC); re-checked against the files 
 > error-vector magnitude rule (DEC-32 to DEC-37). All experiments were run again for it, finished on 24 Dec 2026; the
 > numbers that count are in `results/c3/RESULTS.md` and `results/c3/detection/DETECTION.md`. These
 > results were checked independently (DEC-45); the reading of the fronts at their low-rate end was changed as a
-> result (DEC-44), and that change has not had a second check. What this changes below:
+> result (DEC-44), and that change was recomputed in a second check (DEC-46, DEC-47). What this changes below:
 >
-> - *A1 and the last sentences of section 1 no longer hold as written.* D3 is calibrated and has the D2 design as a
->   candidate (DEC-38, DEC-39), and the error-vector magnitude rule binds at part of the targets. The
+> - *A1 and the last sentences of section 1 no longer hold as written.* D3 is calibrated and has the D2 design as
+>   a candidate (DEC-38, DEC-39), and the error-vector magnitude rule binds at part of the targets. The
 >   differences D3 − D2 at the lowest common rate / the middle / the end of the common range (symbol rate) are
->   +1.06 / +0.22 / +0.20 dB in the main case and +1.40 / +1.17 / +0.16 dB in the main Ku-band case. Over the eight
->   S-band cases at 24 dB and 5 dB reference back-off they are at most 1.42 dB at the low and the middle rate and at
->   most 1.54 dB anywhere in the range. In the two main cases D2 exceeds the lowest target by 14 dB
->   (S band) and 10 dB (Ku band) under the error-vector magnitude rule. In the two S-band cases that were also run
->   without any emission rule (nadir and fixed terminal, four users), D3 − D2 at the lowest common rate is 0.00 dB
->   there. For the other cases the cause of the gain at low rates was not tested separately.
+>   +1.06 / +0.22 / +0.20 dB in the main case and +1.40 / +1.17 / +0.16 dB in the main Ku-band case. Over the
+>   eight S-band cases at 24 dB and 5 dB reference back-off they are at most 1.42 dB at the low and the middle
+>   rate and at most 1.54 dB anywhere in the range (two users, end of the range). The largest low-rate value, 1.41
+>   dB, belongs to `s8_mid_p2_k4` at 0.006 bit/s/Hz, the cell seen at 50 degrees elevation with 5.27 dB of link
+>   margins (full-beam SNR 8.2 dB); in the other seven cases the low and middle values are at most 1.07 dB. In the
+>   two main cases D2 exceeds the lowest target by 14 dB (S band) and 10 dB (Ku band) under the error-vector
+>   magnitude rule. In the two S-band cases that were also run without any emission rule (nadir and fixed
+>   terminal, four users), D3 − D2 at the lowest common rate is 0.00 dB there. For the other cases the cause of
+>   the gain at low rates was not tested separately.
 > - *A2, P-14:* D2, D3 and D4 are now calibrated until their pulse-shaped signal meets the SINDR target and the
 >   error-vector magnitude rule (DEC-37, DEC-38). The leakage ratio and the mask still act through a drive cap and
 >   are read, not constrained, on the array signal (DEC-40).

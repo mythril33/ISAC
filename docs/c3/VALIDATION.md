@@ -110,7 +110,7 @@ Other checks printed on every run:
 | D2c accepted on a second block: 156 of 156 points. The reported value is that of the second block, which therefore takes part in the choice | "Seeds and block sizes" |
 | Leakage ratio, mask margin and error-vector magnitude of every reported block, with shortfall and its cost | "Emission rules on the pulse-shaped points" |
 | Effort, windows, lowered amplitudes and reasons of the calibration | "Calibration of D2, D3 and D4" |
-| Which target each front point was made for | "Differences in illumination at equal minimum rate" |
+| Which target each front point was made for | "Fronts — minimum user rate against illumination", table "Targets at which a front takes another design than the one made for the target" |
 | Time sharing: distance of each front from its upper concave hull | "Would time sharing beat the fronts?" |
 | Series truncation at orders 4, 8, 16 and 32; analytical model against time domain for Gaussian and finite alphabets; block length, number of blocks and alphabet of the constant-envelope design (two operating points of the main case) | "Checks of the modelling assumptions" |
 
@@ -139,6 +139,9 @@ each followed by a second check that tried to refute the findings: 59 findings, 
   the stored records in a separate reading. The one deviation found is that D2c reads 0.02 to 0.15 dB below D2 at five
   targets, where the D2 design misses the leakage ratio on its reported block and is therefore not taken. A further
   recount gives 56 targets in 10 fronts at which the front of D2c takes a D2 design.
+- *Last consistency reading, finished (DEC-50).* The regenerated paper, the texts of the results, the detection report
+  and the documents were compared once more with the stored data, each part with a second reading of its findings; what
+  held is applied.
 - *Mask readings of D4 in Ku band.* They fall short always to the same side (7 of 11 targets of the main Ku case, by up
   to 0.35 dB; 3 in the second Ku case). Explained as an effect of the reading: the smallest of 200 window margins of
   a short block is biased low, the elements of a D4 block carry related signals, and all targets share one symbol
@@ -149,7 +152,8 @@ each followed by a second check that tried to refute the findings: 59 findings, 
   dB (S band) and 0.39 dB (Ku band) at the lowest targets (three seeds). The stored seed is the lowest of those run.
   D3 moves by 0.02 dB with the seed at symbol rate, and by a standard deviation of 0.04 to 0.05 dB with the
   reported block. With both redesigned, D4 − D3 after pulse shaping at the lowest common rate takes the values
-  +0.53, +0.54 and +0.65 dB (S band) and +0.40, +0.42 and +0.53 dB (Ku band); the smallest is the stored one.
+  +0.53, +0.54 and +0.65 dB (S band) and +0.40, +0.42 and +0.53 dB (Ku band); the smallest is the stored one. For the
+  higher targets checked later see Section 4.
 
 **Symbol alphabet of the users (DEC-48).** `scripts/c3_alphabet_check.py`, result in `results/c3/alphabet/ALPHABET.md`: QPSK
 in place of Gaussian user symbols in the two main cases, three targets and three seeds each.

@@ -3,7 +3,7 @@
 Status: v1.2, 24 Dec 2026. It follows the literature deep-read (`docs/c3/literature/`), the review of v0.1/v0.2
 (`docs/c3/review/`, answers in `docs/c3/REVIEW_RESPONSE.md`) and the code in `src/satisac`, which implements
 every item below unless marked *not implemented*. Decision record: DEC-25 to DEC-27, DEC-30, DEC-32 and DEC-34 to
-DEC-48. Results: `results/c3/RESULTS.md` (generated) and `results/c3/RESULTS_NOTES.md` (interpretation). Function
+DEC-50. Results: `results/c3/RESULTS.md` (generated) and `results/c3/RESULTS_NOTES.md` (interpretation). Function
 names without a module are in `src/satisac/study.py`.
 
 Every novelty statement is provisional: the literature notes rest on two search interfaces, most works were read
@@ -330,7 +330,8 @@ The waveform is single-carrier; the 3GPP downlink is CP-OFDM, which is not model
      leakage ratio and the mask, which the search of D2c enforces there. At every target D2c is therefore read no
      lower than such a D2 design. The curves can still cross slightly, because a D2 design whose block reads
      short is left out and because the points sit at different rates: after pulse shaping D2c lies at most
-     0.08 dB below D2 in the ten fronts with D2c.
+     0.08 dB below D2 at equal rate in the ten fronts with D2c. At the same target it reads 0.02 to 0.15 dB below D2
+     at five targets, where the D2 design is left out because its block reads short of the leakage ratio (DEC-46).
   3. *Nothing is read lower than it was computed.* A design that misses stays at its own target with its marks
      unless an admissible one from above illuminates more. A target without a feasible design of its own gets no
      point from above.
@@ -437,8 +438,9 @@ to feasibility give an upper bound without a semidefinite solver (weak duality h
   once more with an error-vector magnitude of at most 12.5 % (`--evm-rule 16qam`), stored apart in
   `results/c3/data_evm16qam/`. Same code, seed, SINDR targets, drive caps and DC caps as the main run. Run were
   the bounds D0, D1, D1c and D1g and the designs D2, D3 and D4 with their DC-capped variants; D2c was not run, so
-  nothing is known about clipping under this limit. No other case was run. The report scripts do not read these
-  files; a first comparison is in DEC-45.
+  nothing is known about clipping under this limit. No other case was run. `scripts/c3_report.py` compares them with
+  the main fronts in the section "Sensitivity to the modulation-quality limit (16QAM, 12.5 %)" of
+  `results/c3/RESULTS.md` (DEC-46).
 - E2b: all designs at fixed targets of the main S-band case while the leakage limit is swept from 16 to 35 dB, with
   the other two rules unchanged, and without any emission rule.
 - E3 (RQ2c): pattern of linear part and distortion; sensing direction on and off an intermodulation direction.
@@ -488,10 +490,10 @@ parameters to an array is ours and is labelled as an assumption.
   the 3GPP satellite has 38.5 dBi: it stands in for that satellite and is not that satellite. The antenna
   temperature of 150 K is the value of TR 38.821 for a Ka-band dish terminal (assumption).
 - **Other S-band cases**, with the rules and the carrier of the main one: `s8_mid` (handheld, 50 degrees elevation,
-  with the 3GPP margins, which 3GPP defines for 30 degrees; full-beam SNR 8.2 dB), `s8_fixed` (10 dBi terminal, an
-  assumption; 26.5 dB; the high-SNR case), `s16_nadir` (16 x 16 elements anchored on Set-1, 34 dBW/MHz, 0.77 W per
-  element; 22.9 dB). The full-beam SNR is what one user would see with the whole array at saturation; with four
-  users sharing the power it is 6 dB lower per user (2.2, 20.5 and 16.9 dB; main cases 10.5 and 14.7 dB).
+  with the 3GPP link margins of 5.27 dB, which 3GPP defines for 30 degrees; full-beam SNR 8.2 dB), `s8_fixed` (10 dBi
+  terminal, an assumption; 26.5 dB; the high-SNR case), `s16_nadir` (16 x 16 elements anchored on Set-1, 34 dBW/MHz,
+  0.77 W per element; 22.9 dB). The full-beam SNR is what one user would see with the whole array at saturation; with
+  four users sharing the power it is 6 dB lower per user (2.2, 20.5 and 16.9 dB; main cases 10.5 and 14.7 dB).
 - SINDR targets are set relative to what the amplifier-limited designs can reach in each case (S band: the largest
   common SINDR of D2, D3 and D4; Ku band: that of the bound D1c). That largest SINDR is computed without the
   error-vector rule and without calibration (`max_min`), so that the highest targets can turn out infeasible.
@@ -563,7 +565,7 @@ inter-satellite THz links assumes a constant envelope and a scalar distortion ra
 
 ## 10. Changes
 
-- v1.2 against v1.1 (DEC-30, DEC-32 to DEC-48): two main cases, S band 20 MHz and Ku band 100 MHz, in place of S
+- v1.2 against v1.1 (DEC-30, DEC-32 to DEC-50): two main cases, S band 20 MHz and Ku band 100 MHz, in place of S
   band 30 MHz; one bandwidth convention with SNRs per symbol and the leakage filters of the standard; emission
   mask and error-vector magnitude as rules next to the leakage ratio; D2, D3 and D4 calibrated on pulse-shaped
   values; the amplitude of D4 searched and its design chosen by illumination; the calibrated D2 a candidate of

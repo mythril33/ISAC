@@ -2,13 +2,13 @@
 
 **Sürüm:** 0.5.3 (çalışılan yön C3; aşağıdaki kilometre taşları C1'i anlatır) · **Tarih:** 24 Aralık 2026 · **T0:** 9 Aralık 2026 · **Takip:** [Issues](https://github.com/mythril33/ISAC/issues) ve [Milestones](https://github.com/mythril33/ISAC/milestones)
 
-Karar kayıtları `docs/thesis-audit/DECISION_LOG.md` dosyasının 4. bölümündedir (DEC-01 … DEC-48).
+Karar kayıtları `docs/thesis-audit/DECISION_LOG.md` dosyasının 4. bölümündedir (DEC-01 … DEC-50).
 
 ## 0. Çalışılan yön: C3 (DEC-24, DEC-25)
 
 - **19 Aralık 2026, danışman görüşmesi (DEC-24):** yön seçilmedi; üç aday (C3, C1, C13) ve ölçüt "yenilik ve yapılabilirlik birlikte".
 - **22 Aralık 2026 (DEC-25):** aday, danışmanın ilk tercihi olan C3'ün tam çalışmasını istedi. C3 çalışılan yön oldu; C1 kodu ve raporları olduğu gibi duruyor, C1 çalışması paralel sürüyor (DEC-32). **Bölüm 1–7'deki kilometre taşları, kapılar ve tarihler C1'i anlatır, C3'ü anlatmaz.**
-- **C3'ün durumu:** tanım (`docs/c3/FORMULATION.md` v1.2), kod (`src/satisac`), testler, deneyler (`results/c3/`), belgeler ve makale taslağı (`docs/c3/paper/`) yazıldı. Deneyler bugünkü senaryoyla (S bandı ana durum, Ku bandı ikinci durum) baştan koşturuldu ve 24 Aralık 2026'da bitti; sonuçlar ayrıca kontrol edildi, bulgular işlendi (DEC-45 … DEC-47). Tespitte D3 ile D4'ün sırası kullanıcı simgelerinin alfabesine bağlı çıktı (DEC-48). Aday ve danışman henüz kontrol etmedi; literatür kapısı C3 için geçilmedi.
+- **C3'ün durumu:** tanım (`docs/c3/FORMULATION.md` v1.2), kod (`src/satisac`), testler, deneyler (`results/c3/`), belgeler ve makale taslağı (`docs/c3/paper/`) yazıldı. Deneyler bugünkü senaryoyla (S bandı ana durum, Ku bandı ikinci durum) baştan koşturuldu ve 24 Aralık 2026'da bitti; sonuçlar ayrıca kontrol edildi, bulgular işlendi (DEC-45 … DEC-47). Tespitte D3 ile D4'ün sırası kullanıcı simgelerinin alfabesine bağlı çıktı (DEC-48, DEC-49). Yeniden üretilen metinlerin son tutarlılık okuması bitti ve bulguları işlendi (DEC-50). Aday ve danışman henüz kontrol etmedi; literatür kapısı C3 için geçilmedi.
 - **C3 için kapı K1 yanıtlandı (22 Aralık 2026, DEC-32):** birleşik tez: deneysel çekirdek, düzeltilmiş çalışma (benzetim bölümü) ve isteğe bağlı küçük bir 3GPP sınır tablosu. Buradaki K1, `docs/c3/QUESTIONS.md` içindeki sorudur; Bölüm 3'teki K1 kapısı C1'indir. Bekleyen kararlar aynı dosyanın 2. bölümünde: simge alfabesi (A12), takvim (A7), yayın adayı (A6), C1'in durumu (A10). Süre tahmini `docs/c3/TAKVIM_VE_YAYIN.md` içindedir ve plan tarihi değildir; takvim kararı ve danışmanın teslim tarihi gelince bu plan C3 için yeniden yazılır, o zamana kadar C3 için tarih verilmez.
 - **C3 deneysel ayağı (DEC-28, 22 Aralık 2026):** planlandı, ölçülmedi. Kablolu, tek zincirli ölçüm; plan `docs/c3/EXPERIMENT_PLAN.md`, analiz kodu `src/satisac/bench.py`, donanımsız kuru prova `results/c3/bench_dryrun.md` (24 Aralık'ta bugünkü senaryoyla yenilendi; 102 denetimin 102'si geçti). Parça listesi önerisi `docs/c3/PARTS_LIST.md` (DEC-29): aşamalı alım; parça değerleri arama özetlerinden, veri sayfaları açılmadı. Ölçüm adayın donanım yanıtlarını (plan Bölüm 13) ve danışmanın onayını bekliyor; takvim parçalar geldiğinde başlar.
 
@@ -194,5 +194,5 @@ Yedek yön aynı yörünge modelini, ölçüm üretecini, Fisher altyapısını 
 | 0.5 | 22 Aralık 2026 | Danışman görüşmesi (DEC-24) ve C3'ün çalışılan yön olması (DEC-25 … DEC-27) işlendi: Bölüm 0 eklendi. C1 kilometre taşları değiştirilmedi; C3 için tarih verilmedi (K1 kararını bekliyor). |
 | 0.5.2 | 22 Aralık 2026 | C3 deneysel ayağı için parça listesi önerisi (DEC-29) Bölüm 0'a işlendi. Başka değişiklik yok. |
 | 0.5.1 | 22 Aralık 2026 | C3 deneysel ayağının planı (DEC-28) Bölüm 0'a işlendi. Başka değişiklik yok. |
-| 0.5.3 | 24 Aralık 2026 | Bölüm 0 bugünkü duruma getirildi: C3'ün K1 sorusu yanıtlandı (DEC-32), deneyler baştan koşturuldu ve kontrol edildi (DEC-45 … DEC-48). Danışman görüşmesinin yapıldığı (DEC-24) Bölüm 1, 2 ve 6'da yazıldı. Kilometre taşları, kapılar, kabul ölçütleri ve tarihler değişmedi. |
+| 0.5.3 | 24 Aralık 2026 | Bölüm 0 bugünkü duruma getirildi: C3'ün K1 sorusu yanıtlandı (DEC-32), deneyler baştan koşturuldu ve kontrol edildi (DEC-45 … DEC-50). Danışman görüşmesinin yapıldığı (DEC-24) Bölüm 1, 2 ve 6'da yazıldı. Kilometre taşları, kapılar, kabul ölçütleri ve tarihler değişmedi. |
 | 0.4.2 | 11 Aralık 2026 | Danışman özetine D seçeneği (uydu dışında bir alan) ve Ek F eklendi; kayıt formunun birinci sorusu buna göre genişledi (DEC-23). Beş alanın hiçbiri taranmadı. Yön, kapsam, kabul ölçütleri ve tarihler değişmedi. |
