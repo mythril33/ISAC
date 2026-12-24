@@ -182,3 +182,6 @@ done in 1387 s; files in results/c3/data_rerun
   [fronts] 7/12 done, 766 s
   [fronts] 8/12 done, 770 s
 2026-12-24T06:42:39Z end front s8_mid_p2_k4, exit 143
+2026-12-24T06:42:47Z start front s8_nadir_p2_k4 (code 462e2af)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T06:42:48Z end front s8_nadir_p2_k4, exit 0
