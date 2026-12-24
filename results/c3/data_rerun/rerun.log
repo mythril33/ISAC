@@ -171,3 +171,5 @@ done in 466 s; files in results/c3/data_rerun
   [fronts] 6/6 done, 1347 s
 done in 1387 s; files in results/c3/data_rerun
 2026-12-24T06:28:58Z end front s8_nadir_p2_k7, exit 0
+2026-12-24T06:29:01Z start front s8_mid_p2_k4 (code 7b725d9)
+  [max-min] 1/1 done, 19 s
