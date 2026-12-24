@@ -121,3 +121,7 @@ done in 1437 s; files in results/c3/data_rerun
   [fronts] 12/12 done, 1197 s
 done in 1240 s; files in results/c3/data_rerun
 2026-12-24T05:27:35Z end front s8_nadir_p2_k4_obo7, exit 0
+2026-12-24T05:27:37Z start front s8_nadir_p3_k4 (code 6e32b3b)
+  [max-min] 1/1 done, 31 s
+  [fronts] 1/6 done, 193 s
+  [fronts] 2/6 done, 211 s
