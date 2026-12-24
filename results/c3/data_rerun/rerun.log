@@ -610,3 +610,6 @@ done in 0 s; files in results/c3/data_rerun
 2026-12-24T08:43:25Z start front s8_nadir_p2_k2 (code 6121448)
 done in 0 s; files in results/c3/data_rerun
 2026-12-24T08:43:26Z end front s8_nadir_p2_k2, exit 0
+2026-12-24T08:43:28Z start front s8_nadir_p2_k7 (code 35fa473)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T08:43:29Z end front s8_nadir_p2_k7, exit 0
