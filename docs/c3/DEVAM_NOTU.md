@@ -39,11 +39,12 @@ Betik biten noktaları atlar; yarıda kalan noktalar (en çok üç) baştan hesa
 
 1. Koşu bitince kayıtları denetle: D4 cephesi hedefle birlikte yükseliyor mu, hangi noktalarda
    `amplitude_factor` 1'den küçük, hangi noktalar yakınsamadı.
-2. DEC-41 madde 2'yi uygula: cepheler okunurken her hedefte, o hedef ve daha yüksek hedefler için
-   saklanan kabul edilebilir tasarımlardan en çok aydınlatanı alınır ve hangi hedef için yapıldığı
-   yazılır (D2, D3, D4 ve DC yüklü türevleri). Rapor, tespit raporu, notlar ve makale aynı kuralı
-   kullanmalı; cephenin hedefle yükselmediğini sınayan bir test eklenmeli. Çekirdek kod değişmez,
-   yeniden koşu gerekmez.
+2. **Yapıldı (24 Aralık, DEC-42):** DEC-41 madde 2 okuma katmanında uygulandı. D2, D3 ve D4 cepheleri
+   her hedefte, o hedef ve daha yüksek hedefler için saklanmış uygun tasarımlar içinde en çok
+   aydınlatanı alıyor; farklar, şekiller, makale ve notlar bunu kullanıyor, durum tabloları her
+   tasarımı hesaplandığı gibi gösteriyor. Biten iki ana cephede D4 için S bandında 2, Ku bandında 4
+   hedef değişti (en çok 0,99 dB). Kalan: tespit raporunun karşılaştırma esası (aşağıda), ve bu
+   değişikliğin bağımsız kontrolü (5. adımla birlikte).
 3. `data_rerun` içeriğini `results/c3/data` yerine koy (`points/` ve günlük hariç), sonra sırayla
    `c3_report.py`, `c3_detection.py`, `c3_notes.py`, `c3_paper.py`, `c3_slide_figures.py`.
 4. Beşinci turun kalan metin bulguları (sonuç değiştirmez): RESULTS'taki %3 penceresi cümlesi;
@@ -64,3 +65,7 @@ Betik biten noktaları atlar; yarıda kalan noktalar (en çok üç) baştan hesa
 
 - Dalın `main`'e birleştirilmesi (her seferinde ayrıca sorulur).
 - Laboratuvar donanımı ve deney planının 13. bölümü; tam metin okunacak çalışmalar.
+- Tespit raporu hangi esasla karşılaştırsın (DEC-42, açık madde 1): bugünkü gibi "eşit kullanıcı
+  SINDR'ı" mı, yoksa cephelerdeki gibi "en az bu SINDR" mı? İkincisi en düşük seviyelerde D4 için
+  daha yüksek hedefe yapılmış tasarımı sıralamaya sokar; iki tasarımı ayırt etme kuralının da
+  yeniden yazılmasını gerektirir. Tespit sonuçları bir metinde kullanılmadan önce karar gerekir.
