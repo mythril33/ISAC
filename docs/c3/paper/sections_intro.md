@@ -13,16 +13,18 @@ literature summary of the repository]. A direct-radiating array is different in 
 
 1. every element has its own solid-state amplifier, so the power limit is per element;
 2. an amplifier is efficient only near saturation, where it is non-linear;
-3. how hard it may be driven is limited by the out-of-band emission it then creates.
+3. how hard it may be driven is limited by the out-of-band emission it then creates, and the distortion that
+   stays inside the channel is limited by a rule on the signal quality at the users.
 
-For communication alone, each of the three has been modelled and designed for: per-antenna constraints are
-standard in satellite precoding, distortion-aware precoders exist for terrestrial arrays [@aghdam2020] and
-for LEO arrays [@you2022; @qureshi2026], and constant-envelope precoding, which lets an amplifier work close
-to saturation, has been compared with linear precoding in consumed power for terrestrial massive MIMO
-[@mollen2016]. For terrestrial ISAC, distortion-aware beamforming with a third-order amplifier model has
-appeared recently [@zhang2026; @chukkapalli2025]. We did not find the ISAC case for a LEO downlink array with
-a saturating amplifier per element and an emission limit. This statement is provisional: it rests on two
-search interfaces and on works that were read partly or at abstract level (Section 8).
+For communication alone, the power limit per element, the non-linear amplifier and transmission close to
+saturation have each been modelled and designed for: per-antenna constraints are standard in satellite
+precoding, distortion-aware precoders exist for terrestrial arrays [@aghdam2020] and for LEO arrays [@you2022;
+@qureshi2026], and constant-envelope precoding, which lets an amplifier work close to saturation, has been
+compared with linear precoding in consumed power for terrestrial massive MIMO [@mollen2016]. For terrestrial
+ISAC, distortion-aware beamforming with a third-order amplifier model has appeared recently [@zhang2026;
+@chukkapalli2025]. We did not find the ISAC case for a LEO downlink array with a saturating amplifier per
+element and an emission limit. This statement is provisional: it rests on two search interfaces and on works
+that were read partly or at abstract level (Section 8).
 
 This paper studies that case by numerical experiment under one hardware model. It asks:
 
@@ -30,22 +32,27 @@ This paper studies that case by numerical experiment under one hardware model. I
   the distortion, but uses the best back-off, from an upper bound, and how much of the distance does a design
   with the amplifier model in the optimisation recover?
 - **Q2.** Does constant-envelope transmission near saturation give a larger rate–illumination region than
-  backed-off linear precoding through the same amplifiers, at equal hardware and at equal DC power, after
+  backed-off linear precoding under the same emission rules, at equal hardware and at equal DC power, after
   pulse shaping, and when the linear design is allowed crest-factor reduction?
 
-The answers are less favourable to elaborate precoder designs than we expected, and we report them as
-found.
+In S band the answers are less favourable to elaborate precoder designs than we expected; in Ku band the design
+with the amplifier model gains more over the baseline than in the main S-band case. We report both as found.
 
-**Contributions.**
+**Contributions.** The list says what the paper contains. No item is claimed to be new on its own: the
+ingredients are largely known, the bound is a small step from known results, and every statement about what is
+missing in the literature is provisional.
 
-1. A common model and metric for linear and constant-envelope ISAC transmission through per-element
-   saturating amplifiers, with drive caps derived from the adjacent-channel leakage ratio and the out-of-band
-   emission mask, a rule on the error-vector magnitude at every user, and an open, tested implementation.
-2. An upper bound (Proposition 1) that holds for any transmission scheme with a given per-element output
-   power, with a dual certificate that needs no semidefinite solver. Applied to the output power that the
-   emission limit permits to a Gaussian signal, it bounds the gain of *any* amplifier-aware linear precoder.
-3. Numerical findings for a 600 km S-band scenario anchored on 3GPP parameters (Section 5): the size of that
-   gain, the comparison of constant-envelope and linear transmission at symbol rate and after pulse shaping,
-   against a clipping-and-filtering baseline, and at equal DC power, with given amplifiers and with amplifiers
-   resized for the waveform. A second case in Ku band, and the main case at other saturation powers, are reported
-   apart from it.
+1. A common model and metric for linear and constant-envelope ISAC transmission through per-element saturating
+   amplifiers, with drive caps derived from the adjacent-channel leakage ratio and the out-of-band emission
+   mask, a rule on the error-vector magnitude at every user, designs that are held to the user SINDR and to
+   this rule as measured on their pulse-shaped signals, and an open, tested implementation.
+2. An upper bound (Proposition 1) that holds for any transmission scheme with a given per-element output power,
+   with a dual certificate that needs no semidefinite solver. Applied to the output power that the drive cap
+   permits to a Gaussian signal, it bounds the gain of *any* amplifier-aware linear precoder at the rates that
+   the baseline reaches.
+3. Numerical findings for a satellite at 600 km in two cases anchored on 3GPP parameters (Sections 2.7 and 5),
+   each with the emission rules of its band: S band (20 MHz, leakage ratio of 24 dB) and Ku band (100 MHz,
+   16 dB). For both: the size of that gain, and the comparison of constant-envelope and linear transmission
+   after pulse shaping and against a clipping-and-filtering baseline. For S band also the comparison at equal
+   DC power, with given amplifiers and with amplifiers resized for the waveform, a sweep of the leakage limit,
+   and the main case at other saturation powers. The two bands are reported apart from each other.

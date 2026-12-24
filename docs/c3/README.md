@@ -5,15 +5,27 @@ direct-radiating array has its own saturating amplifier and an out-of-band emiss
 the trade-off between user rate and illumination of a sensing direction, and which transmit design should be
 used?
 
-**State on 22 Dec 2026: between two scenarios.** The package (`src/satisac`) already implements the
-scenario of DEC-32 to DEC-35: S band with a 20 MHz channel (leakage ratio 24 dB) as the main case, Ku band
-with a 100 MHz channel (16 dB) as the second case, the out-of-band emission mask and the error-vector
-magnitude next to the leakage ratio, and one bandwidth convention. The documents listed below, the results
-under `results/c3`, the paper draft and the slides still describe the earlier scenario (30 MHz, leakage ratio
-only) and code from before the review fixes of DEC-30 and DEC-31. Their numbers are provisional until the
-experiments have been run again. The detection model of DEC-35 is specified in `DETECTION_MODEL.md` and
-implemented; its report (`scripts/c3_detection.py`) needs records of the new runs, and there are none under
-`results/c3` yet.
+**State on 24 Dec 2026.** The experiments have been run again completely for the present scenario (seed
+20261222, finished on 24 Dec 2026, 08:48 UTC): 14 fronts in two bands, the sweep of the emission limit, the
+radiation maps, the robustness checks, the per-element comparison and the clipping baseline. The stored results
+are in `results/c3/data`, and `RESULTS.md`, `RESULTS_NOTES.md` and `detection/DETECTION.md` under `results/c3` and
+`paper/paper.md` have been regenerated from them.
+
+- *Scenario (DEC-32 to DEC-37).* Main case: S band, 2 GHz, 20 MHz channel, leakage ratio of at least 24 dB.
+  Second case: Ku band, 11 GHz, 100 MHz channel, at least 16 dB. Both also keep the out-of-band emission mask
+  and an error-vector magnitude of at most 17.5 % at every served user.
+- *Designs and reading (DEC-38 to DEC-43).* D2, D3 and D4 are calibrated on their pulse-shaped SINDR and
+  error-vector magnitude. A front takes at each target the admissible design that illuminates most among those
+  made for this and all higher targets; the detection report compares designs at equal user SINDR.
+- *Still open.* The independent check of DEC-41 and DEC-42 is under way; until it is finished the numbers are to be
+  read as unchecked in this respect. The slides and `EXPERIMENT_PLAN.md` still describe the earlier scenario (30 MHz,
+  leakage ratio only), and `results/c3/bench_dryrun.md` and `paper/paper.pdf` are still those of 22 Dec. D4 reads
+  short of the emission mask in Ku band always to the same side (DEC-42), and its spread over seeds at low Ku
+  targets has not been stated yet (DEC-41). The sensitivity run with the 16QAM limit of 12.5 % (DEC-36) is not in
+  the stored results. Nothing has been measured on hardware.
+
+Where a text written by hand and a generated report disagree, the report and the decision log
+(`../thesis-audit/DECISION_LOG.md`, DEC-25 to DEC-43) hold.
 
 Every novelty statement is provisional (`OZGUNLUK.md`); the works a statement rests on carry their read
 level, and the items to check are in `QUESTIONS.md`.
@@ -24,20 +36,24 @@ level, and the items to check are in `QUESTIONS.md`.
 |---|---|---|
 | 1 | `OKUMA_REHBERI.md` | Turkish guide: the study explained from zero, and how to read the rest |
 | 2 | `FORMULATION.md` | The specification: questions, model, designs D0–D4, bound, experiments, limitations |
-| 2a | `DETECTION_MODEL.md` | Specification of the detection model (DEC-35): cooperative ground receiver, references, detection signal-to-noise ratio, checks. Implemented in `satisac.detect` and `satisac.post.detection`, reported by `scripts/c3_detection.py`; no results yet |
-| 3 | `../../results/c3/RESULTS.md` | Generated tables and figures; `RESULTS_NOTES.md` next to it interprets them |
-| 4 | `QUESTIONS.md` | Open questions for the candidate and the supervisor, and the list of things to check |
+| 2a | `DETECTION_MODEL.md` | Specification of the detection model (DEC-35): cooperative ground receiver, references, detection signal-to-noise ratio, checks. Implemented in `satisac.detect` and `satisac.post.detection` |
+| 3 | `../../results/c3/RESULTS.md` | Generated tables and figures; `RESULTS_NOTES.md` next to it interprets them (Turkish) |
+| 3a | `../../results/c3/detection/DETECTION.md` | Generated detection results for a ground receiver, compared at equal user SINDR |
+| 4 | `QUESTIONS.md` | Questions K1–K10 with the answers of DEC-32 and DEC-33, and the list of things to check |
 | 5 | `PARAMETERS.md` | Every number, its source and its status (sourced, derived, assumption) |
 | 6 | `LITERATURE.md` | State of the art, nearest works with read levels, what was not found, reading list |
+| 6a | `OZGUNLUK.md` | Turkish assessment of the novelty of each claim, and candidate directions (basis of DEC-32) |
 | 7 | `VALIDATION.md` | What is verified, by which test, and what is not |
-| 8 | `REVIEW_RESPONSE.md` | The three reviews of the specification, finding by finding |
-| 8a | `EXPERIMENT_PLAN.md` | Turkish plan of the conducted bench measurement (DEC-28): questions E1–E5, acceptance criteria fixed before measuring, equipment, safety, steps. Nothing has been measured; expected values come from `../../results/c3/bench_dryrun.md` |
+| 8 | `REVIEW_RESPONSE.md` | The three reviews of the specification, finding by finding, as of 22 Dec 2026 (earlier scenario), with status notes on what later decisions changed |
+| 8a | `EXPERIMENT_PLAN.md` | Turkish plan of the conducted bench measurement (DEC-28): questions E1–E5, acceptance criteria fixed before measuring, equipment, safety, steps. Nothing has been measured; expected values come from `../../results/c3/bench_dryrun.md`. Plan and dry run still describe the earlier scenario |
 | 8b | `PARTS_LIST.md` | Turkish proposal of the parts for the bench measurement (DEC-29): staged purchase, level plan of each amplifier candidate, radio limits with their read level, checklist before ordering. Part values and prices come from search summaries, not from opened data sheets. |
-| 9 | `paper/paper.pdf` | Paper draft (12 pages). Every number in its results is inserted from `results/c3/summary.json` |
-| 10 | Slides | Turkish deck of 15 slides, kept as an artifact outside the repository: https://claude.ai/artifact/ED2fa3WfN1MpmsS6QQnqBH (private to the candidate). Its figures are in `results/c3/slides/` |
+| 9 | `paper/paper.md` | Paper draft, assembled from the section files. The numbers in its results are inserted from `results/c3/summary.json` and the result files next to it. `paper.pdf` is a build of 22 Dec with the earlier results; rebuild it with `paper/build.sh` |
+| 10 | Slides | Turkish deck of 15 slides, kept as an artifact outside the repository: https://claude.ai/artifact/ED2fa3WfN1MpmsS6QQnqBH (private to the candidate). Text and numbers still describe the earlier scenario. The figures in `results/c3/slides/` are regenerated from the present results |
+| 11 | `DEVAM_NOTU.md` | Turkish continuation note: state of the work, how to repeat the runs, remaining steps |
 
-Background material: `literature/` (eight cluster notes with bibliography files; five re-checked by a second
-agent, three not) and `review/` (the three review reports as delivered).
+Background material: `literature/` (eight cluster notes with bibliography files, five of them re-checked and three not,
+and `records/` with reading records of single works) and `review/` (the review reports as delivered, among them a
+second pass of the optimisation review).
 
 ## Code
 
@@ -48,40 +64,90 @@ agent, three not) and `review/` (the three review reports as delivered).
 | `src/satisac/pa.py` | Amplifier models; output covariance of Gaussian inputs (Bussgang part and distortion) |
 | `src/satisac/scenario.py`, `scenarios.py` | Normalised scenario; 3GPP-anchored payloads, terminals, cell layouts |
 | `src/satisac/metrics.py`, `evaluate.py` | SINDR, illumination, Fisher information; analytical and time-domain evaluation |
-| `src/satisac/symbols.py`, `waveform.py` | Symbol alphabets; pulse shaping, leakage ratio, compliant drive, iterative clipping and filtering |
+| `src/satisac/symbols.py`, `waveform.py` | Symbol alphabets; pulse shaping, emission rules (leakage ratio, mask, error-vector magnitude), compliant drive, iterative clipping and filtering |
 | `src/satisac/detect.py` | What a sensing receiver can explain of the waveform with each of its references (`DETECTION_MODEL.md`): coherence, spectral overlap, binned in-channel spectra |
 | `src/satisac/designs/` | `sdr.py` (semidefinite reference), `firstorder.py` (D0, D1, D3), `certificate.py` (dual bound), `backoff.py` (D2), `constant_envelope.py` (D4) |
-| `src/satisac/study.py` | All designs at one operating point, as plain numbers; drive limits; the clipping-and-filtering baseline D2c |
-| `src/satisac/post/` | Work on stored records only: `detection.py` (detection ratio, probabilities, smallest cross section), `emission.py` (how the leakage ratio, the mask margin and the error-vector magnitude of a stored design are judged) |
-| `scripts/c3_experiments.py`, `scripts/c3_report.py` | Experiments E1–E5, the D2c stage (`cfr`) and their report |
-| `scripts/c3_detection.py` | Detection by a ground receiver from the stored sensing records: tables, maps and figures at the stored targets; writes `DETECTION.md` and `detection.json` in `results/c3/detection` |
-| `scripts/c3_notes.py` | Write `results/c3/RESULTS_NOTES.md` (interpretation in Turkish) from the stored results; stops if a fixed sentence is no longer supported by the numbers |
+| `src/satisac/study.py` | All designs at one operating point, as plain numbers; drive limits; calibration of D2, D3 and D4 on the pulse-shaped signal; the clipping-and-filtering baseline D2c |
+| `src/satisac/post/` | Work on stored records only: `detection.py` (detection ratio, probabilities, smallest cross section), `emission.py` (how the leakage ratio, the mask margin and the error-vector magnitude of a stored design are judged), `fronts.py` (which stored design a front takes at a target, DEC-42) |
+| `scripts/c3_experiments.py` | Experiments E1–E5 and the D2c stage (`cfr`); writes one JSON file per case in `results/c3/data` (`--out` for another folder) |
+| `scripts/c3_rerun.sh` | Complete rerun, stage by stage, resumable; writes to `results/c3/data_rerun` with the log `rerun.log`, and commits and **pushes** the results every ten minutes (`PUSH=0`: commit only) |
+| `scripts/c3_report.py` | Writes `RESULTS.md`, `summary.json` and `fig_*.png` in `results/c3` |
+| `scripts/c3_detection.py` | Detection by a ground receiver from the stored sensing records at the stored targets; writes `DETECTION.md`, `detection.json` and `fig_det_*.png` in `results/c3/detection` |
+| `scripts/c3_notes.py` | Writes `results/c3/RESULTS_NOTES.md` (interpretation in Turkish) from the stored results; sentences that depend on the numbers are chosen from them |
 | `scripts/c3_paper.py`, `docs/c3/paper/build.sh` | Assemble `paper.md` from the section files and the results; build `paper.html` and `paper.pdf` (pandoc and headless Chromium, no LaTeX) |
-| `scripts/c3_slide_figures.py` | Single-panel figures with large type for the slides |
+| `scripts/c3_slide_figures.py` | Single-panel figures with large type for the slides; writes `results/c3/slides/*.png` |
 | `src/satisac/bench.py` | Analysis for the bench measurement: probes and pilot frames, alignment, leakage ratio and in-band quality from a capture, gain curve and its fit, permitted output power from a drive sweep and predicted from a curve, array emulation from one chain; a simulated chain for dry runs |
 | `scripts/c3_bench_dryrun.py` | Dry run of the measurement on simulated captures: expected values, precision, what the radio must deliver; writes `results/c3/bench_dryrun.md` |
 | `scripts/c3_bench_levels.py` | Level plan of the bench measurement from an amplifier's data-sheet numbers: drive, attenuation, required isolation, warnings (arithmetic only) |
-| `scripts/c3_mutation_trial.py` | Deliberate errors applied to a temporary copy of the package, to see whether the tests notice |
-| `tests/test_satisac_*.py` | Tests (the verification ladder of `FORMULATION.md`, Section 5) |
+| `scripts/c3_mutation_trial.py` | Deliberate errors applied to a temporary copy of the package, to see whether the tests notice (154 errors) |
+
+Tests:
+
+| File in `tests/` | What it tests |
+|---|---|
+| `test_satisac_array.py`, `test_satisac_link.py`, `test_satisac_scenarios.py` | Array, geometry and link budget, reference scenarios against the 3GPP budget |
+| `test_satisac_pa.py`, `test_satisac_evaluate.py`, `test_satisac_waveform.py` | Amplifier statistics, analytical evaluation, pulse-shaped chain and symbol alphabets |
+| `test_satisac_designs.py`, `test_satisac_backoff_search.py`, `test_satisac_study.py` | Designs and bounds, search of the baseline D2, the operating-point driver |
+| `test_satisac_detect.py`, `test_satisac_post_detection.py`, `test_satisac_post_fronts.py` | Stored sensing record, detection from stored records, reading of the fronts |
+| `test_satisac_bench.py`, `test_c3_bench_levels.py` | Analysis and level plan of the bench measurement |
+| `test_c3_report.py`, `test_c3_detection.py`, `test_c3_texts.py` | Report and detection report, and which sentences the numbers permit in the paper and the notes |
 
 ## Run
 
+Reports from the stored results, in this order (each step reads what the one before it wrote or the stored data):
+
 ```bash
 uv sync
-uv run pytest tests/test_satisac_*.py
-uv run python scripts/c3_experiments.py all --quick     # smoke run, about four minutes
-uv run python scripts/c3_experiments.py all             # full run, about an hour and a half on 4 cores
-uv run python scripts/c3_experiments.py pattern         # radiation maps only (10 MB, not in the repository), 90 s
-uv run python scripts/c3_report.py                      # writes results/c3/RESULTS.md and figures
-uv run python scripts/c3_detection.py                   # writes results/c3/detection/DETECTION.md and figures
-uv run python scripts/c3_notes.py                       # writes results/c3/RESULTS_NOTES.md
-uv run python scripts/c3_paper.py && docs/c3/paper/build.sh   # paper.md, paper.html, paper.pdf
+uv run python scripts/c3_report.py                      # results/c3/RESULTS.md, summary.json, figures
+uv run python scripts/c3_detection.py                   # results/c3/detection/
+uv run python scripts/c3_notes.py                       # results/c3/RESULTS_NOTES.md
+uv run python scripts/c3_paper.py                       # docs/c3/paper/paper.md
+docs/c3/paper/build.sh                                  # paper.html, paper.pdf
 uv run python scripts/c3_slide_figures.py               # results/c3/slides/*.png
-uv run python scripts/c3_mutation_trial.py              # about half an hour
-uv run python scripts/c3_bench_dryrun.py --quick        # dry run of the bench measurement, about three minutes
-uv run python scripts/c3_bench_dryrun.py                # full dry run, about ten minutes; writes results/c3/bench_dryrun.md
-uv run python scripts/c3_bench_levels.py --gain 27.9 --p1db 8 --max-input 5   # level plan of an amplifier
 ```
 
-The experiment script keeps one process per case and one thread per process; interrupted front runs continue
-from the cached points in `results/c3/data/points/` (not committed).
+`c3_report.py` needs `results/c3/data/pattern.json` (radiation maps, 5.6 MB, not in the repository) for the section
+on where the distortion goes; without it `RESULTS.md` is written without that section. In a fresh clone run
+`uv run python scripts/c3_experiments.py pattern` first (about ten minutes).
+
+Tests and smoke run:
+
+```bash
+uv run pytest                                           # full suite, about 20 minutes
+uv run python scripts/c3_experiments.py all --quick     # smoke run on tiny grids
+uv run python scripts/c3_report.py --data results/c3/data/quick --out /tmp/c3_quick_report
+```
+
+Complete rerun of the experiments, about 17 CPU hours:
+
+```bash
+PUSH=0 scripts/c3_rerun.sh                              # commits to the current branch, does not push
+```
+
+The rerun of 24 Dec 2026 took four slices, each started with the same command, with three worker processes on
+four cores. Finished points are cached in `points/` under the output folder (not in the repository) and skipped at
+the next start, as long as the code under `src/satisac` outside `post/` has not changed. The run is complete only
+if the last line of its log is "all stages done"; its files are then moved to `results/c3/data`. Elapsed times
+from `results/c3/data/rerun.log`:
+
+| Stage | Elapsed time |
+|---|---|
+| Two main fronts (`s8_nadir_p2_k4`, `k8_vsat_p2_k4`) | about 39 and 37 minutes, without the first point of the S-band front (about 9 minutes, in an earlier start) |
+| Each of the other twelve fronts | about 8 to 30 minutes |
+| `limits` | 17 minutes |
+| `pattern` | 10 minutes |
+| `robustness` | 11 minutes |
+| `b1` | 1 minute |
+| `cfr` (D2c for all cases) | about 45 minutes in two slices |
+
+`uv run python scripts/c3_experiments.py all` runs the same experiments without the driver, in one process pool
+with one thread per process; files in `results/c3/data` whose key (case, settings, code) is current are kept.
+
+Other scripts:
+
+```bash
+uv run python scripts/c3_mutation_trial.py              # all deliberate errors: some hours; or name some: pa-05,wf-01
+uv run python scripts/c3_bench_dryrun.py --quick        # dry run of the bench measurement, short records
+uv run python scripts/c3_bench_dryrun.py                # full dry run, tens of minutes; writes results/c3/bench_dryrun.md
+uv run python scripts/c3_bench_levels.py --gain 27.9 --p1db 8 --max-input 5   # level plan of an amplifier
+```

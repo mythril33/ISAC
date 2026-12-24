@@ -1,14 +1,15 @@
 # 3. Designs and bounds
 
 All designs maximise the illumination $G_s$ subject to a common target $\gamma$ on every user's SINDR. Sweeping
-$\gamma$ gives a front of minimum rate against illumination.
+$\gamma$ gives a front of minimum rate against illumination; how a front is read from the designs is described
+below.
 
 | | Design | Hardware model | Role |
 |---|---|---|---|
 | D0 | linear, total power $N P_\mathrm{sat}$ | ideal amplifiers | reference for the per-element limit |
 | D1 | linear, $[R]_{nn} \le P_\mathrm{sat}$ | ideal amplifiers | upper bound for everything |
-| D1c | linear, $[R]_{nn} \le P_\mathrm{c}$ | ideal amplifiers | upper bound under the emission limit |
-| D1g | linear, $[R]_{nn} \le P_\mathrm{g}$ | ideal amplifiers | upper bound for Gaussian linear precoding |
+| D1c | linear, $[R]_{nn} \le P_\mathrm{c}$ | ideal amplifiers | upper bound for D2, D3 and D4 under the drive caps |
+| D1g | linear, $[R]_{nn} \le P_\mathrm{g}$ | ideal amplifiers | upper bound for D2 and D3 under their drive cap |
 | D2 | linear, designed without the distortion, best back-off | real amplifiers | baseline practice |
 | D2c | D2 with clipping and filtering | real amplifiers, waveform level | baseline practice |
 | D3 | linear, amplifier model in the optimisation | real amplifiers | amplifier-aware design |
@@ -66,10 +67,11 @@ last setting that had a design is tried. The number of designs per point is limi
 every requirement as measured, the one with the largest illumination is kept, and a design that misses one is
 never reported as a point.
 
-The aim and the limit are settings of the search and no requirements. A D4 design is therefore admissible if its
-measured values meet the target and the rule and its amplitude is within the caps, also if its block solver
+The aim and the limit are settings of the search and no requirements. A D4 design is therefore admissible if
+its measured values meet the target and the rule and its amplitude is within the caps, also if its block solver
 missed the aim or the limit in some block. Whether it did is stored, together with the measured values of each
-block, and steers the next step of the search.
+block, and steers the next step of the search. A design that misses the measured target by less than the window
+is not admissible either, but its measured values are used in the same way to set the next aim and limit.
 
 D2 and D3 lower their drive as part of their own search. If no admissible D4 design is found at the amplitude
 that its cap allows, {{amplitudes}} times that amplitude are tried, unless the designs at the full amplitude
@@ -83,6 +85,16 @@ of output power.
 A target without an admissible design is reported as infeasible, with the requirement that rules out the designs
 made, if there is one: the SINDR target after pulse shaping, or the error-vector magnitude rule. Such a record
 says that no admissible design was found within the budget, not that none exists.
+
+**Fronts.** A design made for one SINDR target also serves every lower target, and where the error-vector
+magnitude rule binds it can illuminate more than the design made for the lower target: a larger wanted signal
+lowers the relative error. At each target the front of D2, D3 or D4 therefore takes, among the admissible
+stored designs made for this target and for all higher ones, the one with the largest illumination after pulse
+shaping. The point keeps the rate of the design made for the target itself, and no new design is computed.
+Designs under a DC cap are read in the same way, each cap by itself. A front thus answers how much illumination
+a design family can give with at least a certain SINDR. The fronts and the differences between them are read
+this way; the counts of the calibration, of the binding rule and of the emission readings concern each design
+as computed for its own target.
 
 Three consequences matter for reading the results. First, designs made for one target agree in measured SINDR
 to within the window only where the SINDR aim still sets the design. Under the error-vector magnitude rule D2 can
@@ -102,21 +114,23 @@ ideal-amplifier model with covariances $(R_y, v_k v_k^H)$ has user SINR equal to
 illumination equal to $a(u_t)^H R_y\, a(u_t)$. Hence the optimum of the ideal-amplifier problem with
 per-element limit $P$ is an upper bound on the illumination of the scheme at the same SINDR targets.
 
-*Use.* With $P = P_\mathrm{sat}$ the bound is D1 and holds for every scheme. Under the emission limit no
-element of a Gaussian linear precoder radiates more than $P_\mathrm{g}$, so D1g bounds D2 and D3; no element
-of the constant-envelope design radiates more than $P_\mathrm{c}$, so D1c bounds D4. The distance of D2 from
-D1g is therefore the largest gain that *any* amplifier-aware optimisation of a Gaussian linear precoder can
-have under the same drive cap. The bounds ignore the shape of the amplifier characteristic and do not know the
-rule on the error-vector magnitude: where that rule binds, they remain valid but loose, and the distance to them
-contains the cost of the rule. They are not claimed to be achievable.
+*Use.* With $P = P_\mathrm{sat}$ the bound is D1 and holds for every scheme. Under the drive caps no element of
+a Gaussian linear precoder radiates more than $P_\mathrm{g}$, so D1g bounds D2 and D3; no element of the
+constant-envelope design radiates more than $P_\mathrm{c}$, so D1c bounds D4. A clipped and filtered signal can
+radiate more within the same rules; only D1 bounds D2c. The distance of D2 from D1g is therefore the largest
+gain that *any* amplifier-aware optimisation of a Gaussian linear precoder can have under the same drive cap,
+at the rates that D2 reaches. The bounds ignore the shape of the amplifier characteristic and do not know the
+rule on the error-vector magnitude: where that rule binds, they remain valid but loose, and the distance to
+them contains the cost of the rule. They are not claimed to be achievable.
 
 # 4. Verification
 
 The code is tested at each level: the amplifier statistics against closed forms and Monte Carlo simulation up
 to a drive 10 dB above saturation; the analytical evaluator against a time-domain simulation; the factorised
 solver against a semidefinite program and against the dual certificate; Proposition 1 at every tested point;
-the waveform chain on signals of known spectrum. The continuous back-off search of D2 was compared with a
-dense grid on a small case and was nowhere below it. Every experiment run repeats a set of consistency checks
-over all stored operating points: the dual gap of every bound, the ordering of designs and bounds, that every
-calibrated design meets its target and the rule on the calibration measurement, and that the amplifier-aware
-design is never below the baseline, which is one of its candidates.
+the waveform chain, the leakage ratio and the mask on signals of known spectrum; the reading of the fronts on
+made-up fronts. The continuous back-off search of D2 was compared with a dense grid on a small case and was
+nowhere below it. Every experiment run repeats a set of consistency checks over all stored operating points:
+the dual gap of every bound, the ordering of designs and bounds, that every calibrated design meets its target
+and the rule on the calibration measurement, and that the amplifier-aware design is never below the baseline,
+which is one of its candidates.

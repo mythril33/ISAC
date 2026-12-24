@@ -2,19 +2,20 @@
 
 ISAC (Integrated Sensing and Communication) alanındaki yüksek lisans tezi için denetim belgeleri, tez önerisi ve çalışma planı.
 
-**Durum (22 Aralık 2026):** Çalışılan yön C3'tür (DEC-25): LEO uydularında RF ve faydalı yük kısıtları altında ISAC verici tasarımı; ayrıntı hemen aşağıdaki bölümde. C1 yönü beklemede.
+**Durum (24 Aralık 2026):** Çalışılan yön C3'tür (DEC-25): LEO uydularında RF ve faydalı yük kısıtları altında ISAC verici tasarımı; ayrıntı hemen aşağıdaki bölümde. C1 çalışması paralel sürüyor (DEC-32).
 
 **C1 döneminin durumu (10 Aralık 2026):** Master prompt'un Faz 1–5'i tamamlandı (denetim, araştırma geçmişi, yön değerlendirmesi, öneri, kapsam). Tez yönü koşullu olarak onaylandı (DEC-01; T0 = 9 Aralık 2026). Kesinleşmesi danışman görüşmesine (#2) ve literatür kapısına (#10) bağlı. Danışman görüşmesi için özet ve kayıt formu hazır ([`docs/danisman/`](docs/danisman/); DEC-12); görüşme bekleniyor. Kod tabanı sıfırdan, testlerle kuruluyor (DEC-02): N0 çekirdeği `leoloc` hazır ve denetimin deterministik sayılarını yeniden üretiyor (49/49 satır, [`results/n0_reproduction.md`](results/n0_reproduction.md)). Kestirici, Monte Carlo altyapısı ve baseline raporu hazır ([`results/m2_baseline.md`](results/m2_baseline.md), 46/46 satır; kurallar DEC-14 ve DEC-22). Rapor bir tutarlılık sınamasıdır; gürültü değerleri kaynaklı olmadığı için başarım sonucu değildir. Açık kararlar [Issues](../../issues) altında, `M0 — Kararlar ve girdiler` kilometre taşında.
 
 ## Çalışılan yön: C3 (22 Aralık 2026'dan beri, DEC-25)
 
-Danışman görüşmesinden (DEC-24) sonra aday, danışmanın ilk tercihi olan C3 adayının tam çalışmasını istedi: **LEO uydularında RF ve faydalı yük kısıtları altında ISAC verici tasarımı.** Soru: dizinin her elemanında doyan bir yükselteç ve bant dışı yayın sınırı varken, kullanıcı hızı ile algılama yönüne gönderilen güç arasındaki ödünleşim nasıl değişir ve hangi tasarım kullanılmalıdır?
+Danışman görüşmesinden (DEC-24) sonra aday, danışmanın ilk tercihi olan C3 adayının tam çalışmasını istedi: **LEO uydularında RF ve faydalı yük kısıtları altında ISAC verici tasarımı.** Soru: dizinin her elemanında doyan bir yükselteç ve yayın kuralları varken, kullanıcı hızı ile algılama yönüne gönderilen güç arasındaki ödünleşim nasıl değişir ve hangi tasarım kullanılmalıdır?
 
-- Başlangıç: [`docs/c3/OKUMA_REHBERI.md`](docs/c3/OKUMA_REHBERI.md) (Türkçe rehber), ardından [`results/c3/RESULTS_NOTES.md`](results/c3/RESULTS_NOTES.md) (bulgular) ve [`docs/c3/QUESTIONS.md`](docs/c3/QUESTIONS.md) (sizden beklenen kararlar ve kontrol listesi).
-- Kod: `src/satisac/`, testler `tests/test_satisac_*.py`, deneyler `scripts/c3_experiments.py`, rapor `scripts/c3_report.py`. Makale taslağı ve derleme betiği `docs/c3/paper/` altında.
-- Kararlar: DEC-25 (başlangıç), DEC-26 (model ve soru değişiklikleri), DEC-27 (baseline araması, kırpmalı baseline, Gauss ailesi için üst sınır).
-- Durum: tanım, kod, testler, deneyler ve belgeler asistan tarafından yazıldı; aday ve danışman henüz kontrol etmedi. Literatür kapısı C3 için geçilmedi; her özgünlük ifadesi geçicidir.
-- Deneysel ayak (DEC-28): planlandı, ölçülmedi. Eldeki radyolarla kablolu, tek zincirli ölçüm; plan [`docs/c3/EXPERIMENT_PLAN.md`](docs/c3/EXPERIMENT_PLAN.md), donanımsız kuru prova [`results/c3/bench_dryrun.md`](results/c3/bench_dryrun.md), parça listesi önerisi [`docs/c3/PARTS_LIST.md`](docs/c3/PARTS_LIST.md) (DEC-29; değerler arama özetlerinden).
+- Senaryo: ana durum S bandı (2 GHz, 20 MHz, sızıntı oranı en az 24 dB), ikinci durum Ku bandı (11 GHz, 100 MHz, en az 16 dB). İkisinde de bant dışı yayın maskesi ve en çok %17,5 hata vektörü büyüklüğü kuralı var (DEC-32 … DEC-37).
+- Durum: deneyler bu senaryoyla baştan koşturuldu ve 24 Aralık 2026'da bitti (14 cephe, iki bant; [`results/c3/data/`](results/c3/data/)). Raporlar bu verilerden yeniden üretildi. DEC-41 ve DEC-42'nin bağımsız kontrolü sürüyor. Slaytlar ve ölçüm planı hâlâ eski senaryoyu (30 MHz, yalnızca sızıntı oranı) anlatıyor. Aday ve danışman çalışmayı henüz kontrol etmedi. Literatür kapısı C3 için geçilmedi; her özgünlük ifadesi geçicidir ([`docs/c3/OZGUNLUK.md`](docs/c3/OZGUNLUK.md)).
+- Başlangıç: [`docs/c3/OKUMA_REHBERI.md`](docs/c3/OKUMA_REHBERI.md) (Türkçe rehber), ardından [`results/c3/RESULTS_NOTES.md`](results/c3/RESULTS_NOTES.md) (bulgular), [`results/c3/RESULTS.md`](results/c3/RESULTS.md) (tablolar), [`results/c3/detection/DETECTION.md`](results/c3/detection/DETECTION.md) (yer alıcısıyla tespit) ve [`docs/c3/QUESTIONS.md`](docs/c3/QUESTIONS.md) (K1–K10 soruları, yanıtları ve kontrol listesi).
+- Kod: `src/satisac/`, testler `tests/test_satisac_*.py` ve `tests/test_c3_*.py`, deneyler `scripts/c3_experiments.py`, baştan koşu `scripts/c3_rerun.sh`, raporlar `scripts/c3_report.py`, `scripts/c3_detection.py` ve `scripts/c3_notes.py`. Makale taslağı ve derleme betiği `docs/c3/paper/` altında. Bütün betikler ve süreler: [`docs/c3/README.md`](docs/c3/README.md).
+- Kararlar: DEC-25 … DEC-43. Başlıcaları: DEC-26 ve DEC-27 (model, baseline araması, kırpmalı baseline, Gauss ailesi için üst sınır), DEC-32 ve DEC-33 (birleşik tez; K1–K10 yanıtları), DEC-34 … DEC-37 (yayın kuralları, Ku durumu, tespit modeli), DEC-38 … DEC-41 (tasarımların ayarlanması ve D4 araması), DEC-42 ve DEC-43 (cephelerin ve tespit raporunun okunması).
+- Deneysel ayak (DEC-28): planlandı, ölçülmedi. Eldeki radyolarla kablolu, tek zincirli ölçüm; plan [`docs/c3/EXPERIMENT_PLAN.md`](docs/c3/EXPERIMENT_PLAN.md), donanımsız kuru prova [`results/c3/bench_dryrun.md`](results/c3/bench_dryrun.md) (22 Aralık, eski senaryo), parça listesi önerisi [`docs/c3/PARTS_LIST.md`](docs/c3/PARTS_LIST.md) (DEC-29; değerler arama özetlerinden).
 
 Aşağıdaki bölümler C1 yönünü (terminal konumlama) anlatır. C1 terk edilmedi: kodu, testleri ve raporları olduğu gibi duruyor (DEC-25).
 
@@ -32,7 +33,7 @@ Yedek yön: LEO aşağı bağlantı aydınlatıcılarıyla, senkronizasyon ve y�
 | [`docs/thesis-audit/`](docs/thesis-audit/) | 12 denetim ve öneri belgesi (İngilizce) |
 | [`docs/thesis-audit/audit_evidence/`](docs/thesis-audit/audit_evidence/) | Denetimde kullanılan salt-okunur test betikleri ve çalıştırma kayıtları |
 | [`docs/MASTER_PROMPT.md`](docs/MASTER_PROMPT.md) | Belgelerin atıf yaptığı görev tanımı |
-| [`docs/c3/`](docs/c3/), [`src/satisac/`](src/satisac/), [`results/c3/`](results/c3/) | C3 çalışması: tanım, parametreler, literatür özeti, doğrulama, sorular, makale taslağı; kod; üretilen sonuç raporu ve şekiller |
+| [`docs/c3/`](docs/c3/), [`src/satisac/`](src/satisac/), [`results/c3/`](results/c3/) | C3 çalışması: tanım, tespit modeli, parametreler, literatür özeti, doğrulama, sorular, makale taslağı; kod; üretilen sonuç ve tespit raporları, şekiller |
 | [`src/leoloc/`](src/leoloc/) | Kod çekirdeği: WGS84 ve ENU çerçeveleri, Walker yörüngeleri, gecikme ve Doppler ölçüm modeli, Fisher bilgisi ve sınırlar, Gauss-Newton kestirici, Monte Carlo tutarlılık istatistikleri, baseline satırları, deney başına rastgele akış |
 | [`tests/`](tests/) | Fizik ve tutarlılık testleri; denetim sayılarına karşı hızlı regresyon testleri |
 | [`docs/danisman/`](docs/danisman/) | Danışman görüşmesi: özet ([`DANISMAN_OZETI.md`](docs/danisman/DANISMAN_OZETI.md)), kayıt formu, özetteki sayıların kontrol betiği ve çıktısı, H4 mekanizmasının tek seferlik denemesi ve çıktısı |
@@ -46,7 +47,7 @@ Yedek yön: LEO aşağı bağlantı aydınlatıcılarıyla, senkronizasyon ve y�
 1. [`EXECUTIVE_SUMMARY.md`](docs/thesis-audit/EXECUTIVE_SUMMARY.md)
 2. [`THESIS_TOPIC_SELECTION.md`](docs/thesis-audit/THESIS_TOPIC_SELECTION.md)
 3. [`THESIS_PROPOSAL.md`](docs/thesis-audit/THESIS_PROPOSAL.md)
-4. [`DECISION_LOG.md`](docs/thesis-audit/DECISION_LOG.md), Bölüm 3 (bekleyen kararlar) ve Bölüm 4 (denetim sonrası kararlar, DEC-01 … DEC-27)
+4. [`DECISION_LOG.md`](docs/thesis-audit/DECISION_LOG.md), Bölüm 3 (bekleyen kararlar) ve Bölüm 4 (denetim sonrası kararlar, DEC-01 … DEC-43)
 5. Kanıt için [`PROJECT_AUDIT.md`](docs/thesis-audit/PROJECT_AUDIT.md) ve [`MATHEMATICAL_MODEL_REVIEW.md`](docs/thesis-audit/MATHEMATICAL_MODEL_REVIEW.md)
 
 Diğer belgeler: `RESEARCH_HISTORY`, `CURRENT_ARCHITECTURE`, `LITERATURE_REVIEW`, `RESEARCH_GAP_ANALYSIS`, `RISK_REGISTER`, `OPEN_ISSUES`.
@@ -62,7 +63,7 @@ Diğer belgeler: `RESEARCH_HISTORY`, `CURRENT_ARCHITECTURE`, `LITERATURE_REVIEW`
 
 ## Sıradaki adımlar
 
-C3 için: `docs/c3/QUESTIONS.md` içindeki kararlar (K1–K10) ve kontrol listesi. C1 için (beklemede):
+C3 için: DEC-41 ve DEC-42'nin bağımsız kontrolü, eski senaryoyu anlatan slaytlar ile ölçüm planının yenilenmesi, takvimin yeniden tahmini ve `docs/c3/QUESTIONS.md` içindeki kontrol listesi; sıralı liste [`docs/c3/DEVAM_NOTU.md`](docs/c3/DEVAM_NOTU.md) dosyasında. C1 için:
 
 1. Danışman görüşmesi (#2): özet ve kayıt formu `docs/danisman/` altında hazır (DEC-07, DEC-12). Görüşmeden sonra form doldurulur ve yanıtlar karar kaydına işlenir.
 2. Literatür ön okuması ve K2 hazırlığı (#7–#10).
@@ -98,8 +99,10 @@ uv run python scripts/c3_experiments.py all --quick
 uv run python scripts/c3_report.py --data results/c3/data/quick --out /tmp/c3_quick_report
 ```
 
-Üçüncü komut yaklaşık 30 saniye sürer ve `results/n0_reproduction.md` dosyasını yeniden yazar. Dördüncüsü dört çekirdekte yaklaşık 1,5–2,5 dakika sürer ve `results/m2_baseline.md` dosyasını yeniden yazar; bir satır kalırsa hata koduyla çıkar. Her push'ta CI aynı adımları çalıştırır.
+İkinci komut bütün testleri çalıştırır (yaklaşık 20 dakika). C3 komutları küçük bir deneme koşusu yapar ve onun raporunu üretir. Saklanan sonuçlardan raporların yeniden üretilmesi ve yaklaşık 17 CPU saatlik tam koşu [`docs/c3/README.md`](docs/c3/README.md) içinde anlatılıyor.
+
+İlk listedeki üçüncü komut yaklaşık 30 saniye sürer ve `results/n0_reproduction.md` dosyasını yeniden yazar. Dördüncüsü dört çekirdekte yaklaşık 1,5–2,5 dakika sürer ve `results/m2_baseline.md` dosyasını yeniden yazar; bir satır kalırsa hata koduyla çıkar. Her push'ta CI testleri, bu iki raporu ve C3 deneme koşularını çalıştırır.
 
 ## Dil
 
-Denetim belgeleri ve C3 teknik belgeleri (makale İngilizce yazılacağı için) İngilizce; plan, issue'lar, C3 okuma rehberi ve soru listesi Türkçedir. Belge içi kimlikler (PD-n, OI-n, F-n, R-n, G-n) her iki yerde aynıdır.
+Denetim belgeleri ve C3 teknik belgeleri (makale İngilizce yazılacağı için) İngilizce; plan, issue'lar, C3 okuma rehberi, soru listesi, sonuç yorumu ve ölçüm planı Türkçedir. Belge içi kimlikler (PD-n, OI-n, F-n, R-n, G-n) her iki yerde aynıdır.

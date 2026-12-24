@@ -16,15 +16,15 @@ these, as far as they were read, combines a saturating model, a per-element driv
 emission requirement, and a certified bound on what amplifier awareness can gain.
 
 *Constant envelope.* Constant-envelope multi-user precoding was introduced by @mohammed2013. The study closest
-to our second question is @mollen2016: with a Rapp amplifier, a class-B consumption law and an emission limit of
-$-45$ dB they find the consumed power of constant-envelope and linear precoding about equal in terrestrial
-massive MIMO. Our limits (a leakage ratio of 24 dB, an emission mask and an error-vector magnitude), geometry
-(line of sight, few users) and sensing objective differ; we did not reproduce their setting, so our comparison
-at equal DC power neither confirms nor contradicts theirs. Symbol-level and constant-envelope precoding have
-been proposed for satellite forward links [@spano2018; @tsinos2020] and constant-modulus waveforms for ISAC
-[@liu2021cm; @wu2025]; in the parts read, the comparison with linear precoding uses ideal amplifiers on the
-linear side.
+to our second question is @mollen2016: with a Rapp amplifier, a class-B consumption law and an emission limit
+of $-45$ dB they find the consumed power of constant-envelope and linear precoding about equal in terrestrial
+massive MIMO. Our limits (a leakage ratio of 24 dB in S band and 16 dB in Ku band, an emission mask and an
+error-vector magnitude), geometry (line of sight, few users) and sensing objective differ; we did not reproduce
+their setting, so our comparisons at equal DC power, in either meaning of Section 2.2, neither confirm nor
+contradict theirs. Symbol-level and constant-envelope precoding have been proposed for satellite forward links
+[@spano2018; @tsinos2020] and constant-modulus waveforms for ISAC [@liu2021cm; @wu2025]; in the parts read, the
+comparison with linear precoding uses ideal amplifiers on the linear side.
 
 *Distortion as illumination.* @dong2026wcl point out for a single antenna that amplifier distortion known to
-the sensing receiver is signal, not noise. Our illumination metric counts the whole output for that reason
-and reports the linear part separately.
+the sensing receiver is signal, not noise. Our illumination metric counts the whole output for that reason; the
+results file lists the linear part of D2 and D3 separately.

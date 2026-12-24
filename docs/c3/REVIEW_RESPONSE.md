@@ -23,7 +23,7 @@ Written 22 Dec 2026 by an agent (file last written 06:23 UTC). Checked by a seco
   R = stored results (section 5). An = open item n of section 3.
 - Severity is the review's own: "med." = medium, "prio n" = rank among review P's required changes.
 
-> **Status after DEC-27 (added 22 Dec 2026 by the assistant).** This file was written before the second-pass
+> **Status after DEC-27 (22 Dec 2026; superseded where the note below says so).** This file was written before the second-pass
 > optimisation review and before DEC-27. Since then: the search of D2 is continuous (A1, A3 and the grid
 > part of A10 are answered; the acceptance tolerance is now one value), the clipping-and-filtering baseline
 > D2c exists, is tested and is part of the experiments (A4, second half; scope item 6), the bound `D1g` for
@@ -33,6 +33,31 @@ Written 22 Dec 2026 by an agent (file last written 06:23 UTC). Checked by a seco
 > 1 to 5 and 7 to 10. The second-pass review is `review/REVIEW_optimisation_pass2.md`; its findings F1 to F3
 > and F10 are answered by DEC-27, F13 and F14 are fixed, F4 to F9, F11, F12 and F15 are open or stated as
 > limitations in FORMULATION section 8.
+
+> **Status after DEC-43 (24 Dec 2026).** Sections 1 to 6 are the record of 22 Dec 2026. Their section numbers are
+> those of `FORMULATION.md` v1.0, and every number in them belongs to the earlier scenario (2 GHz, 30 MHz, leakage
+> ratio of 24 dB as the only emission rule) and to code from before DEC-30. The present scenario is S band with a
+> 20 MHz channel and Ku band with a 100 MHz channel, each with a leakage ratio, an out-of-band emission mask and an
+> error-vector magnitude rule (DEC-32 to DEC-37). All experiments were run again for it, finished on 24 Dec 2026; the
+> numbers that count are in `results/c3/RESULTS.md` and `results/c3/detection/DETECTION.md`. The independent check of
+> DEC-41 and DEC-42 is still under way. What this changes below:
+>
+> - *A1 and the last sentences of section 1 no longer hold as written.* D3 is calibrated and has the D2 design as a
+>   candidate (DEC-38, DEC-39), and the error-vector magnitude rule binds at part of the targets. D3 exceeds D2 by up
+>   to 0.89 dB at low and middle rates in the eight S-band cases at 24 dB (main case: 0.41 dB at the low and 0.01 dB
+>   at the middle rate), and by 1.31 and 1.02 dB at the low and the middle rate of the main Ku-band case.
+> - *A2, P-14:* D2, D3 and D4 are now calibrated until their pulse-shaped signal meets the SINDR target and the
+>   error-vector magnitude rule (DEC-37, DEC-38). The leakage ratio and the mask still act through a drive cap and
+>   are read, not constrained, on the array signal (DEC-40).
+> - *A4, O-19:* the report tests at the stored points whether time sharing between two points of a front would beat
+>   it (section "Would time sharing beat the fronts?"). Time sharing is still no competing scheme.
+> - *A6, M-26, P-20, scope item 4:* a separate ground receiver is specified and reported (`DETECTION_MODEL.md`,
+>   DEC-35). The designs still maximise illumination.
+> - *A9, P-27:* the error-vector magnitude is a rule of both cases (17.5 %, DEC-36), and the channel bandwidths of
+>   both cases are covered by the tables of TS 38.108 that were read (DEC-32, DEC-35).
+> - *Section 2.4, item 8:* the largest per-element loss is now 2.41 dB (173 of 180 cases that both designs serve).
+>
+> The other open items were not gone through again for this note.
 
 ## 1. Summary
 
@@ -46,7 +71,8 @@ Written 22 Dec 2026 by an agent (file last written 06:23 UTC). Checked by a seco
 All findings rated high by a review are addressed in code, except O-4 (partly) and the first required
 change of review P (P-14: the pulse-shaped chain is an evaluation, not the design model). No finding was
 found wrong. The repaired baseline has a consequence for RQ2 that the formulation does not state: under
-the 24 dB leakage limit D3 exceeds the baseline D2 by at most 0.03 dB in the six stored points (A1).
+the 24 dB leakage limit D3 exceeds the baseline D2 by at most 0.03 dB in the six points stored on 22 Dec (A1;
+earlier scenario, see the status after DEC-43 above).
 
 ## 2. Finding by finding
 
@@ -181,7 +207,8 @@ the 24 dB leakage limit D3 exceeds the baseline D2 by at most 0.03 dB in the six
 
 ## 3. Still open, ranked by possible effect on the conclusions
 
-- **A1 (M-4, P-1, P-38) — under the leakage limit D3 is the cap and equals D2.** R (regenerated after
+- **A1 (M-4, P-1, P-38) — under the leakage limit D3 is the cap and equals D2** (22 Dec, earlier scenario; see the
+  status after DEC-43). R (regenerated after
   the D2 fix): all elements of D3 sit on the drive cap (`at_drive_limit` 1.0, spread 0.0 dB). D3 − D2 in
   illumination is 0.008 and 0.015 dB (`s8_nadir`, four users, targets −3 and 3 dB) and 0.001 to 0.023 dB
   (`s8_fixed`, two users, four cases). D2 overshoots its target by at most 0.03 dB. In the same four
