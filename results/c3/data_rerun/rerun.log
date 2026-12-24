@@ -282,3 +282,5 @@ done in 537 s; files in results/c3/data_rerun
   [fronts] 12/12 done, 548 s
 done in 571 s; files in results/c3/data_rerun
 2026-12-24T07:35:53Z end front s8_fixed_p2_k4_free, exit 0
+2026-12-24T07:35:55Z start front s16_nadir_p2_k4 (code 2a7dd3f)
+  [max-min] 1/1 done, 75 s
