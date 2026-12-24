@@ -955,9 +955,13 @@ def test_texts_without_the_clipping_baseline(stored):
     for entry in r.gaps.values():
         for label in [k for k in entry if "D2c" in k]:
             entry[label] = None
+    english, turkish = texts(r, lim)  # points are stored, but no comparison over a common range
+    assert "baseline D2c in the main case, too few for a comparison over a common range" in english
+    assert "D2c noktası var; ortak bir hız aralığında karşılaştırmaya yetmiyor." in turkish
+    r.summary["d2c"] = {}
     english, turkish = texts(r, lim)
-    assert "D2c is not in the stored results" in english
-    assert "D2c saklanan sonuçlarda yok" in turkish
+    assert "The clipping-and-filtering baseline D2c has no point in the main case." in english
+    assert "Ana durumda D2c noktası yok." in turkish
 
 
 def d2c_facts_of(r, **change):
@@ -1042,8 +1046,17 @@ def test_pooled_statements_leave_out_the_ku_band_and_the_sensitivity_cases(store
     assert "k8_vsat_p2_k4" in after.gaps and "s8_nadir_p2_k4_obo3" in after.gaps
     without = {k: v for k, v in before.gaps.items() if k not in paper.KU + paper.SENSITIVITY}
     assert {k: v for k, v in after.gaps.items() if k in without} == without
+    ku = paper.linear_gain_text(after)  # the one statement about the Ku band; it names its case
+    assert "+10.00 dB" in ku and "Ku band" in ku
+    # The closing statement of the conclusion counts the Ku-band and sensitivity cases and is made
+    # only if all of them show it; D3 - D2 of 10 dB in the two added cases withdraws it.
+    closing = re.compile(
+        r" In (all \d+|the one) emission-limited cases? computed.*?precoder optimisation\."
+    )
+    assert "more than twice as much" not in paper.conclusion(after, lim)
     for part in (paper.abstract, paper.discussion, paper.conclusion):
-        assert part(after, lim) == part(before, lim)
+        pooled = [part(r, lim).replace(paper.linear_gain_text(r), "") for r in (after, before)]
+        assert closing.sub("", pooled[0]) == closing.sub("", pooled[1])
     for part in (paper._envelope_text, paper._clipping_text, paper._limit_text, paper._dc_text):
         assert part(after) == part(before)
 
