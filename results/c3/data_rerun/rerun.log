@@ -145,3 +145,9 @@ done in 603 s; files in results/c3/data_rerun
   [max-min] 1/1 done, 24 s
   [fronts] 1/6 done, 139 s
   [fronts] 2/6 done, 202 s
+  [fronts] 3/6 done, 264 s
+  [fronts] 4/6 done, 365 s
+  [fronts] 5/6 done, 372 s
+  [fronts] 6/6 done, 519 s
+done in 555 s; files in results/c3/data_rerun
+2026-12-24T05:57:58Z end front s8_nadir_soft_k4, exit 0
