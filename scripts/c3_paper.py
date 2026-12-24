@@ -1019,10 +1019,11 @@ READING_SMALL_DB = 0.05  # a front that changes by less than this is called unch
 
 def reading_counts(r: Results, case: str) -> dict:
     """Per design of a case, without the DC-capped variants: the number of targets at which its front
-    takes a design made for a higher target, and the largest gain in illumination (dB) from it."""
+    takes another design than the one made for the target, and the largest gain in illumination (dB)
+    from it."""
     by = r.summary["front_reading"].get(case, {})
     out = {}
-    for name in ("D2", "D3", "D4"):
+    for name in ("D2", "D2c", "D3", "D4"):
         gains = [e["taken_db"] - e["own_db"] for e in by.get(name, [])]
         out[name] = {"n": len(gains), "gain_db": max(gains, default=0.0)}
     return out
@@ -1046,9 +1047,15 @@ def _reading_text(r: Results) -> str:
         "A design made for a SINDR target serves every lower target as well: its users receive more "
         "than asked. Where the rule on the error-vector magnitude binds, such a design can illuminate "
         "more than the one made for the lower target, because a larger wanted signal lowers the "
-        "relative error and lets the array radiate more. The fronts of D2, D3 and D4 therefore take, at "
-        "each target, the admissible stored design that illuminates most among those made for this "
-        "target and for all higher ones; the rate of the point stays the one asked for there."
+        "relative error and lets the array radiate more. The fronts of D2, D2c, D3 and D4 therefore "
+        "take, at each target, the admissible stored design that illuminates most among those made for "
+        "this target and for all higher ones. For D2c the designs of D2 count as well, provided they "
+        "meet the leakage ratio and the mask on their reported block: the signal of D2c without "
+        "clipping is a design of that kind, which the search of D2c reaches only on a grid of margins. "
+        "A point is drawn at the rate of the design made for the target, or at that of the design taken "
+        "if that is lower. Because a design serves every lower rate, each of these fronts starts at the "
+        "rate asked for at the lowest target of the case, with the admissible design that illuminates "
+        "most."
     )
     cases = [c for c in (MAIN, *KU, *SENSITIVITY) if c in r.gaps]
     changed = [x for c in cases if (x := _reading_case(r, c))]

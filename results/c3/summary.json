@@ -5311,6 +5311,7 @@
     {
      "target_db": -9.563,
      "made_for_db": -0.563,
+     "taken_design": "D2",
      "own_db": -4.320971568971804,
      "taken_db": -4.3151859125436784,
      "measured": true
@@ -5318,6 +5319,7 @@
     {
      "target_db": -4.563,
      "made_for_db": -0.563,
+     "taken_design": "D2",
      "own_db": -4.319599433768445,
      "taken_db": -4.3151859125436784,
      "measured": true
@@ -5327,8 +5329,199 @@
     {
      "target_db": -9.563,
      "made_for_db": -4.563,
+     "taken_design": "D2@dc0.60",
      "own_db": -4.299136031832792,
      "taken_db": -4.296348039100703,
+     "measured": true
+    }
+   ],
+   "D2c": [
+    {
+     "target_db": -9.563,
+     "made_for_db": -0.563,
+     "taken_design": "D2",
+     "own_db": -4.525178693583794,
+     "taken_db": -4.3151859125436784,
+     "measured": true
+    },
+    {
+     "target_db": -4.563,
+     "made_for_db": -0.563,
+     "taken_design": "D2",
+     "own_db": -4.50304954483832,
+     "taken_db": -4.3151859125436784,
+     "measured": true
+    },
+    {
+     "target_db": -0.563,
+     "made_for_db": -0.563,
+     "taken_design": "D2",
+     "own_db": -4.430847977072255,
+     "taken_db": -4.3151859125436784,
+     "measured": true
+    },
+    {
+     "target_db": 2.437,
+     "made_for_db": 2.437,
+     "taken_design": "D2",
+     "own_db": -4.453300979070266,
+     "taken_db": -4.370183306819343,
+     "measured": true
+    },
+    {
+     "target_db": 4.437,
+     "made_for_db": 4.437,
+     "taken_design": "D2",
+     "own_db": -4.537411685913495,
+     "taken_db": -4.491426814260037,
+     "measured": true
+    },
+    {
+     "target_db": 5.937,
+     "made_for_db": 5.937,
+     "taken_design": "D2",
+     "own_db": -4.643750280749817,
+     "taken_db": -4.614599449597504,
+     "measured": true
+    },
+    {
+     "target_db": 8.437,
+     "made_for_db": 8.437,
+     "taken_design": "D2",
+     "own_db": -5.128591875257702,
+     "taken_db": -5.011055322269709,
+     "measured": true
+    },
+    {
+     "target_db": 9.437,
+     "made_for_db": 9.437,
+     "taken_design": "D2",
+     "own_db": -5.693288891140252,
+     "taken_db": -5.429864864376897,
+     "measured": true
+    },
+    {
+     "target_db": 10.237,
+     "made_for_db": 10.237,
+     "taken_design": "D2",
+     "own_db": -6.45437889611281,
+     "taken_db": -6.326651937239395,
+     "measured": true
+    }
+   ],
+   "D2c@dc0.45": [
+    {
+     "target_db": -9.563,
+     "made_for_db": -9.563,
+     "taken_design": "D2@dc0.45",
+     "own_db": -6.212421518877234,
+     "taken_db": -6.206007613135652,
+     "measured": true
+    },
+    {
+     "target_db": -4.563,
+     "made_for_db": -4.563,
+     "taken_design": "D2@dc0.45",
+     "own_db": -6.281237443181947,
+     "taken_db": -6.234757169212509,
+     "measured": true
+    },
+    {
+     "target_db": -0.563,
+     "made_for_db": -0.563,
+     "taken_design": "D2@dc0.45",
+     "own_db": -6.485522276371628,
+     "taken_db": -6.454926321496003,
+     "measured": true
+    },
+    {
+     "target_db": 2.437,
+     "made_for_db": 2.437,
+     "taken_design": "D2@dc0.45",
+     "own_db": -6.917771637356732,
+     "taken_db": -6.9153389763027455,
+     "measured": true
+    },
+    {
+     "target_db": 5.937,
+     "made_for_db": 5.937,
+     "taken_design": "D2@dc0.45",
+     "own_db": -8.376696114026743,
+     "taken_db": -8.369956242424353,
+     "measured": true
+    },
+    {
+     "target_db": 7.437,
+     "made_for_db": 7.437,
+     "taken_design": "D2@dc0.45",
+     "own_db": -9.98421921169578,
+     "taken_db": -9.938347153053597,
+     "measured": true
+    }
+   ],
+   "D2c@dc0.60": [
+    {
+     "target_db": -9.563,
+     "made_for_db": -4.563,
+     "taken_design": "D2@dc0.60",
+     "own_db": -4.525178693583794,
+     "taken_db": -4.296348039100703,
+     "measured": true
+    },
+    {
+     "target_db": -4.563,
+     "made_for_db": -4.563,
+     "taken_design": "D2@dc0.60",
+     "own_db": -4.50304954483832,
+     "taken_db": -4.296348039100703,
+     "measured": true
+    },
+    {
+     "target_db": -0.563,
+     "made_for_db": -0.563,
+     "taken_design": "D2@dc0.60",
+     "own_db": -4.430847977072255,
+     "taken_db": -4.31345103250477,
+     "measured": true
+    },
+    {
+     "target_db": 2.437,
+     "made_for_db": 2.437,
+     "taken_design": "D2@dc0.60",
+     "own_db": -4.453300979070266,
+     "taken_db": -4.351866392261122,
+     "measured": true
+    },
+    {
+     "target_db": 5.937,
+     "made_for_db": 5.937,
+     "taken_design": "D2@dc0.60",
+     "own_db": -5.204721131151112,
+     "taken_db": -5.195611669302539,
+     "measured": true
+    },
+    {
+     "target_db": 7.437,
+     "made_for_db": 7.437,
+     "taken_design": "D2@dc0.60",
+     "own_db": -5.9681625591158,
+     "taken_db": -5.947955802068174,
+     "measured": true
+    },
+    {
+     "target_db": 8.437,
+     "made_for_db": 8.437,
+     "taken_design": "D2@dc0.60",
+     "own_db": -6.784152141413058,
+     "taken_db": -6.72755808425082,
+     "measured": true
+    },
+    {
+     "target_db": 9.437,
+     "made_for_db": 9.437,
+     "taken_design": "D2@dc0.60",
+     "own_db": -8.026924969306219,
+     "taken_db": -8.000061694778314,
      "measured": true
     }
    ],
@@ -5336,6 +5529,7 @@
     {
      "target_db": -9.563,
      "made_for_db": -4.563,
+     "taken_design": "D3",
      "own_db": -3.018770140247921,
      "taken_db": -3.0177630941727394,
      "measured": true
@@ -5345,6 +5539,7 @@
     {
      "target_db": -9.563,
      "made_for_db": 2.437,
+     "taken_design": "D4",
      "own_db": -3.6061974396809187,
      "taken_db": -2.6137779809192625,
      "measured": true
@@ -5352,6 +5547,7 @@
     {
      "target_db": -4.563,
      "made_for_db": 2.437,
+     "taken_design": "D4",
      "own_db": -2.9549477655656937,
      "taken_db": -2.6137779809192625,
      "measured": true
@@ -5359,6 +5555,7 @@
     {
      "target_db": -0.563,
      "made_for_db": 2.437,
+     "taken_design": "D4",
      "own_db": -2.6999764375161734,
      "taken_db": -2.6137779809192625,
      "measured": true
@@ -5366,6 +5563,7 @@
     {
      "target_db": 4.437,
      "made_for_db": 5.937,
+     "taken_design": "D4",
      "own_db": -2.8531126653574828,
      "taken_db": -2.6753081517604356,
      "measured": true
@@ -5373,10 +5571,53 @@
    ]
   },
   "k8_vsat_p3_k4": {
+   "D2c": [
+    {
+     "target_db": -4.541,
+     "made_for_db": -4.541,
+     "taken_design": "D2",
+     "own_db": -3.966061022255509,
+     "taken_db": -3.9172102750432005,
+     "measured": true
+    },
+    {
+     "target_db": 2.459,
+     "made_for_db": 2.459,
+     "taken_design": "D2",
+     "own_db": -4.062226078010168,
+     "taken_db": -4.00580049101653,
+     "measured": true
+    },
+    {
+     "target_db": 5.959,
+     "made_for_db": 5.959,
+     "taken_design": "D2",
+     "own_db": -4.304343993934533,
+     "taken_db": -4.267205006023634,
+     "measured": true
+    },
+    {
+     "target_db": 8.459,
+     "made_for_db": 8.459,
+     "taken_design": "D2",
+     "own_db": -4.874120501894865,
+     "taken_db": -4.786603519571765,
+     "measured": true
+    },
+    {
+     "target_db": 10.259,
+     "made_for_db": 10.259,
+     "taken_design": "D2",
+     "own_db": -6.298558666295129,
+     "taken_db": -6.125560466846768,
+     "measured": true
+    }
+   ],
    "D4": [
     {
      "target_db": -4.541,
      "made_for_db": 2.459,
+     "taken_design": "D4",
      "own_db": -2.7005215167672607,
      "taken_db": -2.498221726610004,
      "measured": true
@@ -5388,6 +5629,7 @@
     {
      "target_db": -6.285,
      "made_for_db": -1.285,
+     "taken_design": "D2",
      "own_db": -4.246786681983651,
      "taken_db": -4.246315339673071,
      "measured": true
@@ -5397,8 +5639,159 @@
     {
      "target_db": -6.285,
      "made_for_db": -1.285,
+     "taken_design": "D2@dc0.60",
      "own_db": -4.267685960972104,
      "taken_db": -4.255451481424891,
+     "measured": true
+    }
+   ],
+   "D2c": [
+    {
+     "target_db": -6.285,
+     "made_for_db": -1.285,
+     "taken_design": "D2",
+     "own_db": -4.497939783590647,
+     "taken_db": -4.246315339673071,
+     "measured": true
+    },
+    {
+     "target_db": -1.285,
+     "made_for_db": -1.285,
+     "taken_design": "D2",
+     "own_db": -4.37063891459564,
+     "taken_db": -4.246315339673071,
+     "measured": true
+    },
+    {
+     "target_db": 2.715,
+     "made_for_db": 2.715,
+     "taken_design": "D2",
+     "own_db": -4.377883515693467,
+     "taken_db": -4.27644764935249,
+     "measured": true
+    },
+    {
+     "target_db": 5.715,
+     "made_for_db": 5.715,
+     "taken_design": "D2",
+     "own_db": -4.396369937060557,
+     "taken_db": -4.325957000264783,
+     "measured": true
+    },
+    {
+     "target_db": 8.215,
+     "made_for_db": 8.215,
+     "taken_design": "D2",
+     "own_db": -4.46360261443093,
+     "taken_db": -4.430205037880644,
+     "measured": true
+    },
+    {
+     "target_db": 13.715,
+     "made_for_db": 13.715,
+     "taken_design": "D2",
+     "own_db": -6.892536091507964,
+     "taken_db": -6.705250152617222,
+     "measured": true
+    },
+    {
+     "target_db": 14.515,
+     "made_for_db": 14.515,
+     "taken_design": "D2",
+     "own_db": -8.44934776859291,
+     "taken_db": -8.3957214060578,
+     "measured": true
+    }
+   ],
+   "D2c@dc0.45": [
+    {
+     "target_db": -6.285,
+     "made_for_db": -6.285,
+     "taken_design": "D2@dc0.45",
+     "own_db": -6.183376452609789,
+     "taken_db": -6.17866930601731,
+     "measured": true
+    },
+    {
+     "target_db": -1.285,
+     "made_for_db": -1.285,
+     "taken_design": "D2@dc0.45",
+     "own_db": -6.196873460616285,
+     "taken_db": -6.190196061876042,
+     "measured": true
+    }
+   ],
+   "D2c@dc0.60": [
+    {
+     "target_db": -6.285,
+     "made_for_db": -1.285,
+     "taken_design": "D2@dc0.60",
+     "own_db": -4.497939783590647,
+     "taken_db": -4.255451481424891,
+     "measured": true
+    },
+    {
+     "target_db": -1.285,
+     "made_for_db": -1.285,
+     "taken_design": "D2@dc0.60",
+     "own_db": -4.37063891459564,
+     "taken_db": -4.255451481424891,
+     "measured": true
+    },
+    {
+     "target_db": 2.715,
+     "made_for_db": 2.715,
+     "taken_design": "D2@dc0.60",
+     "own_db": -4.377883515693467,
+     "taken_db": -4.298528783554182,
+     "measured": true
+    },
+    {
+     "target_db": 5.715,
+     "made_for_db": 5.715,
+     "taken_design": "D2@dc0.60",
+     "own_db": -4.396369937060557,
+     "taken_db": -4.348552706556413,
+     "measured": true
+    },
+    {
+     "target_db": 10.215,
+     "made_for_db": 10.215,
+     "taken_design": "D2@dc0.60",
+     "own_db": -5.036882023382683,
+     "taken_db": -5.025436218713271,
+     "measured": true
+    },
+    {
+     "target_db": 11.715,
+     "made_for_db": 11.715,
+     "taken_design": "D2@dc0.60",
+     "own_db": -5.69716091721233,
+     "taken_db": -5.680295515898319,
+     "measured": true
+    },
+    {
+     "target_db": 12.715,
+     "made_for_db": 12.715,
+     "taken_design": "D2@dc0.60",
+     "own_db": -6.3638891943845275,
+     "taken_db": -6.317150512138552,
+     "measured": true
+    },
+    {
+     "target_db": 13.715,
+     "made_for_db": 13.715,
+     "taken_design": "D2@dc0.60",
+     "own_db": -7.363843608404183,
+     "taken_db": -7.246106090669205,
+     "measured": true
+    },
+    {
+     "target_db": 14.515,
+     "made_for_db": 14.515,
+     "taken_design": "D2@dc0.60",
+     "own_db": -8.71679263779098,
+     "taken_db": -8.531536944222884,
      "measured": true
     }
    ],
@@ -5406,6 +5799,7 @@
     {
      "target_db": -6.285,
      "made_for_db": -1.285,
+     "taken_design": "D3@dc0.45",
      "own_db": -6.239151607623241,
      "taken_db": -6.193081746082308,
      "measured": true
@@ -5415,6 +5809,7 @@
     {
      "target_db": -6.285,
      "made_for_db": -1.285,
+     "taken_design": "D3@dc0.60",
      "own_db": -3.9506297799279437,
      "taken_db": -3.9014762389543227,
      "measured": true
@@ -5424,6 +5819,7 @@
     {
      "target_db": -6.285,
      "made_for_db": 2.715,
+     "taken_design": "D4",
      "own_db": -3.822351429798212,
      "taken_db": -2.8846157410441724,
      "measured": true
@@ -5431,8 +5827,53 @@
     {
      "target_db": -1.285,
      "made_for_db": 2.715,
+     "taken_design": "D4",
      "own_db": -3.116181345890137,
      "taken_db": -2.8846157410441724,
+     "measured": true
+    }
+   ]
+  },
+  "s8_fixed_p2_k4_free": {
+   "D2c": [
+    {
+     "target_db": 8.967,
+     "made_for_db": 8.967,
+     "taken_design": "D2",
+     "own_db": -2.835206035230539,
+     "taken_db": -2.823432874098075,
+     "measured": true
+    },
+    {
+     "target_db": 10.967,
+     "made_for_db": 10.967,
+     "taken_design": "D2",
+     "own_db": -4.061976103874791,
+     "taken_db": -3.9860935534921382,
+     "measured": true
+    },
+    {
+     "target_db": 12.467,
+     "made_for_db": 12.467,
+     "taken_design": "D2",
+     "own_db": -5.310057956297738,
+     "taken_db": -5.193495180140797,
+     "measured": true
+    },
+    {
+     "target_db": 13.467,
+     "made_for_db": 13.467,
+     "taken_design": "D2",
+     "own_db": -6.402386847589256,
+     "taken_db": -6.271938342529514,
+     "measured": true
+    },
+    {
+     "target_db": 14.467,
+     "made_for_db": 14.467,
+     "taken_design": "D2",
+     "own_db": -8.26554097917516,
+     "taken_db": -8.200126253748579,
      "measured": true
     }
    ]
@@ -5442,6 +5883,7 @@
     {
      "target_db": -24.128,
      "made_for_db": -15.128,
+     "taken_design": "D2",
      "own_db": -4.743654828709617,
      "taken_db": -4.7434653427296585,
      "measured": true
@@ -5449,6 +5891,7 @@
     {
      "target_db": -19.128,
      "made_for_db": -15.128,
+     "taken_design": "D2",
      "own_db": -4.799599985130958,
      "taken_db": -4.7434653427296585,
      "measured": true
@@ -5456,6 +5899,7 @@
     {
      "target_db": -12.128,
      "made_for_db": -7.628,
+     "taken_design": "D2",
      "own_db": -4.76572069972955,
      "taken_db": -4.748259895790184,
      "measured": true
@@ -5463,6 +5907,7 @@
     {
      "target_db": -9.628,
      "made_for_db": -7.628,
+     "taken_design": "D2",
      "own_db": -4.763767217301887,
      "taken_db": -4.748259895790184,
      "measured": true
@@ -5472,6 +5917,7 @@
     {
      "target_db": -24.128,
      "made_for_db": -15.128,
+     "taken_design": "D4",
      "own_db": -3.817415928849663,
      "taken_db": -2.9213257729095283,
      "measured": true
@@ -5479,6 +5925,7 @@
     {
      "target_db": -19.128,
      "made_for_db": -15.128,
+     "taken_design": "D4",
      "own_db": -3.1196809526239027,
      "taken_db": -2.9213257729095283,
      "measured": true
@@ -5490,6 +5937,7 @@
     {
      "target_db": -14.787,
      "made_for_db": -9.787,
+     "taken_design": "D2",
      "own_db": -4.3941844932307035,
      "taken_db": -4.393173875467524,
      "measured": true
@@ -5497,6 +5945,7 @@
     {
      "target_db": -5.787,
      "made_for_db": -2.787,
+     "taken_design": "D2",
      "own_db": -4.404750443192691,
      "taken_db": -4.399458638633224,
      "measured": true
@@ -5506,6 +5955,7 @@
     {
      "target_db": -14.787,
      "made_for_db": -9.787,
+     "taken_design": "D2@dc0.45",
      "own_db": -6.249339902277472,
      "taken_db": -6.247472392820473,
      "measured": true
@@ -5515,6 +5965,7 @@
     {
      "target_db": -14.787,
      "made_for_db": -2.787,
+     "taken_design": "D2@dc0.60",
      "own_db": -4.401807798418546,
      "taken_db": -4.39199517217825,
      "measured": true
@@ -5522,6 +5973,7 @@
     {
      "target_db": -9.787,
      "made_for_db": -2.787,
+     "taken_design": "D2@dc0.60",
      "own_db": -4.3934872942680085,
      "taken_db": -4.39199517217825,
      "measured": true
@@ -5529,8 +5981,183 @@
     {
      "target_db": -5.787,
      "made_for_db": -2.787,
+     "taken_design": "D2@dc0.60",
      "own_db": -4.401790065557675,
      "taken_db": -4.39199517217825,
+     "measured": true
+    }
+   ],
+   "D2c": [
+    {
+     "target_db": -14.787,
+     "made_for_db": -9.787,
+     "taken_design": "D2",
+     "own_db": -4.9372679796870695,
+     "taken_db": -4.393173875467524,
+     "measured": true
+    },
+    {
+     "target_db": -9.787,
+     "made_for_db": -9.787,
+     "taken_design": "D2",
+     "own_db": -4.59308199744752,
+     "taken_db": -4.393173875467524,
+     "measured": true
+    },
+    {
+     "target_db": -5.787,
+     "made_for_db": -2.787,
+     "taken_design": "D2",
+     "own_db": -4.592461327761263,
+     "taken_db": -4.399458638633224,
+     "measured": true
+    },
+    {
+     "target_db": -2.787,
+     "made_for_db": -2.787,
+     "taken_design": "D2",
+     "own_db": -4.489885432297937,
+     "taken_db": -4.399458638633224,
+     "measured": true
+    },
+    {
+     "target_db": -0.287,
+     "made_for_db": -0.287,
+     "taken_design": "D2",
+     "own_db": -4.568549641360623,
+     "taken_db": -4.44836873062619,
+     "measured": true
+    },
+    {
+     "target_db": 1.713,
+     "made_for_db": 1.713,
+     "taken_design": "D2",
+     "own_db": -4.70155353930142,
+     "taken_db": -4.565214129037139,
+     "measured": true
+    }
+   ],
+   "D2c@dc0.45": [
+    {
+     "target_db": -14.787,
+     "made_for_db": -9.787,
+     "taken_design": "D2@dc0.45",
+     "own_db": -6.323298961161673,
+     "taken_db": -6.247472392820473,
+     "measured": true
+    },
+    {
+     "target_db": -9.787,
+     "made_for_db": -9.787,
+     "taken_design": "D2@dc0.45",
+     "own_db": -6.310537226393721,
+     "taken_db": -6.247472392820473,
+     "measured": true
+    },
+    {
+     "target_db": -5.787,
+     "made_for_db": -5.787,
+     "taken_design": "D2@dc0.45",
+     "own_db": -6.4253599368762,
+     "taken_db": -6.360105682232529,
+     "measured": true
+    },
+    {
+     "target_db": -2.787,
+     "made_for_db": -2.787,
+     "taken_design": "D2@dc0.45",
+     "own_db": -6.738314783677732,
+     "taken_db": -6.685991305200027,
+     "measured": true
+    },
+    {
+     "target_db": -0.287,
+     "made_for_db": -0.287,
+     "taken_design": "D2@dc0.45",
+     "own_db": -7.312523090963067,
+     "taken_db": -7.306616075977517,
+     "measured": true
+    },
+    {
+     "target_db": 1.713,
+     "made_for_db": 1.713,
+     "taken_design": "D2@dc0.45",
+     "own_db": -8.299712126246234,
+     "taken_db": -8.2816391204458,
+     "measured": true
+    },
+    {
+     "target_db": 3.213,
+     "made_for_db": 3.213,
+     "taken_design": "D2@dc0.45",
+     "own_db": -9.830673564463115,
+     "taken_db": -9.790438362238124,
+     "measured": true
+    }
+   ],
+   "D2c@dc0.60": [
+    {
+     "target_db": -14.787,
+     "made_for_db": -2.787,
+     "taken_design": "D2@dc0.60",
+     "own_db": -4.9372679796870695,
+     "taken_db": -4.39199517217825,
+     "measured": true
+    },
+    {
+     "target_db": -9.787,
+     "made_for_db": -2.787,
+     "taken_design": "D2@dc0.60",
+     "own_db": -4.59308199744752,
+     "taken_db": -4.39199517217825,
+     "measured": true
+    },
+    {
+     "target_db": -5.787,
+     "made_for_db": -2.787,
+     "taken_design": "D2@dc0.60",
+     "own_db": -4.592461327761263,
+     "taken_db": -4.39199517217825,
+     "measured": true
+    },
+    {
+     "target_db": -2.787,
+     "made_for_db": -2.787,
+     "taken_design": "D2@dc0.60",
+     "own_db": -4.489885432297937,
+     "taken_db": -4.39199517217825,
+     "measured": true
+    },
+    {
+     "target_db": -0.287,
+     "made_for_db": -0.287,
+     "taken_design": "D2@dc0.60",
+     "own_db": -4.568549641360623,
+     "taken_db": -4.527405739983559,
+     "measured": true
+    },
+    {
+     "target_db": 1.713,
+     "made_for_db": 1.713,
+     "taken_design": "D2@dc0.60",
+     "own_db": -5.093140323745389,
+     "taken_db": -5.0681817936408144,
+     "measured": true
+    },
+    {
+     "target_db": 3.213,
+     "made_for_db": 3.213,
+     "taken_design": "D2@dc0.60",
+     "own_db": -5.780120130235067,
+     "taken_db": -5.7587642623058315,
+     "measured": true
+    },
+    {
+     "target_db": 4.213,
+     "made_for_db": 4.213,
+     "taken_design": "D2@dc0.60",
+     "own_db": -6.508025578503882,
+     "taken_db": -6.472439483771732,
      "measured": true
     }
    ],
@@ -5538,6 +6165,7 @@
     {
      "target_db": -14.787,
      "made_for_db": -5.787,
+     "taken_design": "D4",
      "own_db": -3.608039669705443,
      "taken_db": -2.870108641585276,
      "measured": true
@@ -5545,8 +6173,61 @@
     {
      "target_db": -9.787,
      "made_for_db": -5.787,
+     "taken_design": "D4",
      "own_db": -2.989104178092247,
      "taken_db": -2.870108641585276,
+     "measured": true
+    }
+   ]
+  },
+  "s8_nadir_p2_k4_free": {
+   "D2c": [
+    {
+     "target_db": 0.458,
+     "made_for_db": 0.458,
+     "taken_design": "D2",
+     "own_db": -1.382864819172997,
+     "taken_db": -1.3698277815419277,
+     "measured": true
+    },
+    {
+     "target_db": 2.458,
+     "made_for_db": 2.458,
+     "taken_design": "D2",
+     "own_db": -1.961761096620298,
+     "taken_db": -1.9168020583700207,
+     "measured": true
+    },
+    {
+     "target_db": 3.958,
+     "made_for_db": 3.958,
+     "taken_design": "D2",
+     "own_db": -2.5797463601102604,
+     "taken_db": -2.545804063950578,
+     "measured": true
+    },
+    {
+     "target_db": 4.958,
+     "made_for_db": 4.958,
+     "taken_design": "D2",
+     "own_db": -3.158801315415004,
+     "taken_db": -3.1206375402939868,
+     "measured": true
+    },
+    {
+     "target_db": 5.958,
+     "made_for_db": 5.958,
+     "taken_design": "D2",
+     "own_db": -4.082890145656382,
+     "taken_db": -3.897850366513796,
+     "measured": true
+    },
+    {
+     "target_db": 6.758,
+     "made_for_db": 6.758,
+     "taken_design": "D2",
+     "own_db": -5.203703694260534,
+     "taken_db": -4.988670100828073,
      "measured": true
     }
    ]
@@ -5556,6 +6237,7 @@
     {
      "target_db": -16.511,
      "made_for_db": -11.511,
+     "taken_design": "D2",
      "own_db": -4.475867845368603,
      "taken_db": -4.474124249180894,
      "measured": true
@@ -5563,6 +6245,7 @@
     {
      "target_db": -7.511,
      "made_for_db": -2.011,
+     "taken_design": "D2",
      "own_db": -4.481213249245832,
      "taken_db": -4.476173342464748,
      "measured": true
@@ -5570,8 +6253,59 @@
     {
      "target_db": -4.511,
      "made_for_db": -2.011,
+     "taken_design": "D2",
      "own_db": -4.481384796400816,
      "taken_db": -4.476173342464748,
+     "measured": true
+    }
+   ],
+   "D2c": [
+    {
+     "target_db": -16.511,
+     "made_for_db": -11.511,
+     "taken_design": "D2",
+     "own_db": -5.424139905535763,
+     "taken_db": -4.474124249180894,
+     "measured": true
+    },
+    {
+     "target_db": -11.511,
+     "made_for_db": -11.511,
+     "taken_design": "D2",
+     "own_db": -4.6934394752036255,
+     "taken_db": -4.474124249180894,
+     "measured": true
+    },
+    {
+     "target_db": -7.511,
+     "made_for_db": -2.011,
+     "taken_design": "D2",
+     "own_db": -4.648472427903535,
+     "taken_db": -4.476173342464748,
+     "measured": true
+    },
+    {
+     "target_db": -4.511,
+     "made_for_db": -2.011,
+     "taken_design": "D2",
+     "own_db": -4.632639546017913,
+     "taken_db": -4.476173342464748,
+     "measured": true
+    },
+    {
+     "target_db": -2.011,
+     "made_for_db": -2.011,
+     "taken_design": "D2",
+     "own_db": -4.625718185187082,
+     "taken_db": -4.476173342464748,
+     "measured": true
+    },
+    {
+     "target_db": -0.011,
+     "made_for_db": -0.011,
+     "taken_design": "D2",
+     "own_db": -4.736001079866626,
+     "taken_db": -4.591110116932053,
      "measured": true
     }
    ],
@@ -5579,6 +6313,7 @@
     {
      "target_db": -16.511,
      "made_for_db": -7.511,
+     "taken_design": "D4",
      "own_db": -3.5102071241172847,
      "taken_db": -2.8697949935372815,
      "measured": true
@@ -5586,6 +6321,7 @@
     {
      "target_db": -11.511,
      "made_for_db": -7.511,
+     "taken_design": "D4",
      "own_db": -2.9751307203002124,
      "taken_db": -2.8697949935372815,
      "measured": true
@@ -5597,8 +6333,59 @@
     {
      "target_db": -4.081,
      "made_for_db": -1.081,
+     "taken_design": "D2",
      "own_db": -4.328028873728292,
      "taken_db": -4.3269000286247525,
+     "measured": true
+    }
+   ],
+   "D2c": [
+    {
+     "target_db": -13.081,
+     "made_for_db": -13.081,
+     "taken_design": "D2",
+     "own_db": -4.592843143312444,
+     "taken_db": -4.325898929363504,
+     "measured": true
+    },
+    {
+     "target_db": -8.081,
+     "made_for_db": -8.081,
+     "taken_design": "D2",
+     "own_db": -4.594335105176033,
+     "taken_db": -4.326585290652492,
+     "measured": true
+    },
+    {
+     "target_db": -4.081,
+     "made_for_db": -1.081,
+     "taken_design": "D2",
+     "own_db": -4.594525921577885,
+     "taken_db": -4.3269000286247525,
+     "measured": true
+    },
+    {
+     "target_db": -1.081,
+     "made_for_db": -1.081,
+     "taken_design": "D2",
+     "own_db": -4.476443631535167,
+     "taken_db": -4.3269000286247525,
+     "measured": true
+    },
+    {
+     "target_db": 1.419,
+     "made_for_db": 1.419,
+     "taken_design": "D2",
+     "own_db": -4.556405575015345,
+     "taken_db": -4.431191841327432,
+     "measured": true
+    },
+    {
+     "target_db": 3.419,
+     "made_for_db": 3.419,
+     "taken_design": "D2",
+     "own_db": -4.653844109316,
+     "taken_db": -4.554657674431218,
      "measured": true
     }
    ],
@@ -5606,6 +6393,7 @@
     {
      "target_db": -13.081,
      "made_for_db": -4.081,
+     "taken_design": "D4",
      "own_db": -3.6060524909537452,
      "taken_db": -2.8708718055882225,
      "measured": true
@@ -5613,6 +6401,7 @@
     {
      "target_db": -8.081,
      "made_for_db": -4.081,
+     "taken_design": "D4",
      "own_db": -3.0488914853343534,
      "taken_db": -2.8708718055882225,
      "measured": true
@@ -5624,6 +6413,7 @@
     {
      "target_db": -12.129,
      "made_for_db": -5.129,
+     "taken_design": "D2",
      "own_db": -4.651671154302263,
      "taken_db": -4.6318752809601165,
      "measured": true
@@ -5633,6 +6423,7 @@
     {
      "target_db": -12.129,
      "made_for_db": -5.129,
+     "taken_design": "D4",
      "own_db": -4.184973596330154,
      "taken_db": -3.4357920287566124,
      "measured": true
@@ -5640,10 +6431,37 @@
    ]
   },
   "s8_nadir_p3_k4": {
+   "D2c": [
+    {
+     "target_db": -9.458,
+     "made_for_db": -9.458,
+     "taken_design": "D2",
+     "own_db": -4.208922337525918,
+     "taken_db": -3.9939228381707643,
+     "measured": true
+    },
+    {
+     "target_db": -2.458,
+     "made_for_db": -2.458,
+     "taken_design": "D2",
+     "own_db": -4.091672558901843,
+     "taken_db": -3.995003284992898,
+     "measured": true
+    },
+    {
+     "target_db": 2.042,
+     "made_for_db": 2.042,
+     "taken_design": "D2",
+     "own_db": -4.380280278804999,
+     "taken_db": -4.235292385221195,
+     "measured": true
+    }
+   ],
    "D4": [
     {
      "target_db": -9.458,
      "made_for_db": -2.458,
+     "taken_design": "D4",
      "own_db": -2.739610104955582,
      "taken_db": -2.6396507154131466,
      "measured": true
@@ -5651,10 +6469,37 @@
    ]
   },
   "s8_nadir_soft_k4": {
+   "D2c": [
+    {
+     "target_db": -9.024,
+     "made_for_db": -9.024,
+     "taken_design": "D2",
+     "own_db": -3.9281227053004546,
+     "taken_db": -3.6926457823516845,
+     "measured": true
+    },
+    {
+     "target_db": -2.024,
+     "made_for_db": -2.024,
+     "taken_design": "D2",
+     "own_db": -3.792730800820407,
+     "taken_db": -3.699814125304392,
+     "measured": true
+    },
+    {
+     "target_db": 2.476,
+     "made_for_db": 2.476,
+     "taken_design": "D2",
+     "own_db": -4.1670279076684995,
+     "taken_db": -3.9602601645231243,
+     "measured": true
+    }
+   ],
    "D4": [
     {
      "target_db": -9.024,
      "made_for_db": -2.024,
+     "taken_design": "D4",
      "own_db": -2.5612889539397132,
      "taken_db": -2.53572113389918,
      "measured": true
@@ -6732,7 +7577,7 @@
    },
    "D2c": {
     "points": 10,
-    "gain_db": 0.03153403184920371,
+    "gain_db": 0.0,
     "rate": 0.3263546722100307
    }
   },
@@ -6794,7 +7639,7 @@
    },
    "D2c": {
     "points": 10,
-    "gain_db": 0.09256613747634708,
+    "gain_db": 0.0,
     "rate": 0.612049649263737
    }
   },
@@ -6816,14 +7661,14 @@
    },
    "D2c": {
     "points": 9,
-    "gain_db": 0.028379013125166382,
-    "rate": 3.7530154408905894
+    "gain_db": 0.025647172164188894,
+    "rate": 3.13993303232546
    }
   },
   "s8_mid_p2_k4": {
    "D2": {
     "points": 10,
-    "gain_db": 0.0037407730185260654,
+    "gain_db": 0.002281526655620873,
     "rate": 0.2779945572189704
    },
    "D3": {
@@ -6859,7 +7704,7 @@
   "s8_nadir_p2_k4": {
    "D2": {
     "points": 11,
-    "gain_db": 0.004614293660599844,
+    "gain_db": 0.0043142465597650545,
     "rate": 0.8989182875121596
    },
    "D3": {
@@ -6874,8 +7719,8 @@
    },
    "D2c": {
     "points": 11,
-    "gain_db": 0.29400593566602595,
-    "rate": 0.42373954547695775
+    "gain_db": 0.09975688063263292,
+    "rate": 1.8809571067878756
    }
   },
   "s8_nadir_p2_k4_free": {
@@ -6896,14 +7741,14 @@
    },
    "D2c": {
     "points": 11,
-    "gain_db": 0.010998336216862217,
-    "rate": 2.5332337723015073
+    "gain_db": 0.006619386160444566,
+    "rate": 1.0793339822287762
    }
   },
   "s8_nadir_p2_k4_obo3": {
    "D2": {
     "points": 10,
-    "gain_db": 0.001961178354314311,
+    "gain_db": 0.0015103422432736656,
     "rate": 0.7654315056018505
    },
    "D3": {
@@ -6918,8 +7763,8 @@
    },
    "D2c": {
     "points": 11,
-    "gain_db": 0.39258444380876967,
-    "rate": 0.2796003289398053
+    "gain_db": 0.1700936286643173,
+    "rate": 1.485141121740453
    }
   },
   "s8_nadir_p2_k4_obo7": {
@@ -6940,8 +7785,8 @@
    },
    "D2c": {
     "points": 11,
-    "gain_db": 0.07832932265953876,
-    "rate": 0.593212538727946
+    "gain_db": 0.05279232365603699,
+    "rate": 2.302698416067614
    }
   },
   "s8_nadir_p2_k7": {
@@ -7033,14 +7878,14 @@
     "D4": 11.552173117529094
    },
    "D3 - D2": {
-    "low": 1.3059546983757633,
-    "middle": 1.0216757549306585,
+    "low": 1.40379405746841,
+    "middle": 1.1697350863879152,
     "high": 0.16386934523536922,
-    "from_rate": 1.0350976078728518,
+    "from_rate": 0.15238683763694516,
     "to_rate": 3.341999700909984,
     "reached_rate": 3.341999700909984,
-    "max": 1.3059546983757633,
-    "max_at": 1.0350976078728518,
+    "max": 1.40379405746841,
+    "max_at": 0.15238683763694516,
     "min": 0.16386934523536922,
     "min_at": 3.341999700909984,
     "last": {
@@ -7051,15 +7896,15 @@
    },
    "D4 - D3": {
     "low": 0.6923893375075352,
-    "middle": 0.9909737807631052,
+    "middle": 0.9896009487299549,
     "high": 3.1613158701964927,
-    "from_rate": 0.17097769338763769,
+    "from_rate": 0.15238683763694516,
     "to_rate": 3.375752187963306,
     "reached_rate": 3.375752187963306,
     "max": 3.1613158701964927,
     "max_at": 3.375752187963306,
     "min": 0.6923893375075352,
-    "min_at": 0.17097769338763769,
+    "min_at": 0.15238683763694516,
     "last": {
      "rate": 3.375752187963306,
      "value": 3.1613158701964927,
@@ -7067,10 +7912,10 @@
     }
    },
    "D1g - D2": {
-    "low": 3.766991742692886,
-    "middle": 3.6942004690207084,
+    "low": 3.862017923528579,
+    "middle": 3.708696615170905,
     "high": 4.592983545841248,
-    "from_rate": 1.0350976078728518,
+    "from_rate": 0.15132106515163524,
     "to_rate": 3.341999700909984,
     "reached_rate": 3.341999700909984,
     "max": 4.592983545841248,
@@ -7118,10 +7963,10 @@
     }
    },
    "D1c - D4": {
-    "low": 2.1412147311352236,
-    "middle": 1.9553654495250457,
+    "low": 2.1424009480096426,
+    "middle": 1.9559284743129943,
     "high": 2.2656921471397475,
-    "from_rate": 0.17097769338763769,
+    "from_rate": 0.15132106515163524,
     "to_rate": 3.7641421052714485,
     "reached_rate": 3.7641421052714485,
     "max": 2.2656921471397475,
@@ -7152,36 +7997,36 @@
     }
    },
    "D2c - D3, shaped": {
-    "low": -1.507415599411055,
-    "middle": -1.0955457266211122,
-    "high": -0.16880595464885406,
-    "from_rate": 0.3263546722100307,
-    "to_rate": 3.528979871118254,
-    "reached_rate": 3.528979871118254,
-    "max": -0.16880595464885406,
-    "max_at": 3.528979871118254,
-    "min": -1.507415599411055,
-    "min_at": 0.3263546722100307,
+    "low": -1.297422818370939,
+    "middle": -1.066003697970444,
+    "high": -0.16125352386498637,
+    "from_rate": 0.1514748432378125,
+    "to_rate": 3.500371812537349,
+    "reached_rate": 3.500371812537349,
+    "max": -0.16125352386498637,
+    "max_at": 3.500371812537349,
+    "min": -1.297422818370939,
+    "min_at": 0.1514748432378125,
     "last": {
-     "rate": 3.528979871118254,
-     "value": -0.16880595464885406,
+     "rate": 3.500371812537349,
+     "value": -0.16125352386498637,
      "side": "at most"
     }
    },
    "D4 - D2c, shaped": {
-    "low": 1.9114007126645318,
-    "middle": 1.8468444122873633,
-    "high": 2.1790549235784793,
-    "from_rate": 0.3263546722100307,
-    "to_rate": 3.528979871118254,
-    "reached_rate": 3.528979871118254,
-    "max": 2.1790549235784793,
-    "max_at": 3.528979871118254,
-    "min": 1.8170699961529926,
-    "min_at": 0.9833562517475462,
+    "low": 1.701407931624416,
+    "middle": 1.7856269779158964,
+    "high": 2.1228380987237605,
+    "from_rate": 0.15262547176022762,
+    "to_rate": 3.500371812537349,
+    "reached_rate": 3.500371812537349,
+    "max": 2.1228380987237605,
+    "max_at": 3.500371812537349,
+    "min": 1.701407931624416,
+    "min_at": 0.15262547176022762,
     "last": {
-     "rate": 3.528979871118254,
-     "value": 2.1790549235784793,
+     "rate": 3.500371812537349,
+     "value": 2.1228380987237605,
      "side": "at least"
     }
    },
@@ -7232,39 +8077,39 @@
     "min_at": 0.15262547176022762
    },
    "D4 - D2c per unit DC power, shaped": {
-    "low": -0.3558854585108171,
-    "middle": -0.1741062009618206,
-    "high": 1.2586298476287103,
-    "from_rate": 0.3263546722100307,
-    "to_rate": 3.528979871118254,
-    "reached_rate": 3.528979871118254,
-    "max": 1.2586298476287103,
-    "max_at": 3.528979871118254,
-    "min": -0.3558854585108171,
-    "min_at": 0.3263546722100307,
+    "low": -0.32000843890162134,
+    "middle": -0.20709601391540478,
+    "high": 1.211435357674957,
+    "from_rate": 0.15262547176022762,
+    "to_rate": 3.500371812537349,
+    "reached_rate": 3.500371812537349,
+    "max": 1.211435357674957,
+    "max_at": 3.500371812537349,
+    "min": -0.32000843890162134,
+    "min_at": 0.15262547176022762,
     "last": {
-     "rate": 3.528979871118254,
-     "value": 1.2586298476287103,
+     "rate": 3.500371812537349,
+     "value": 1.211435357674957,
      "side": "at least"
     }
    },
    "D4 - D2c resized, noise-limited, shaped": {
-    "low": -0.35588545851081665,
-    "middle": -0.21004627323666458,
+    "low": -0.32000843890162134,
+    "middle": -0.27872449878132155,
     "high": null,
-    "from_rate": 0.3263546722100307,
-    "to_rate": 3.528979871118254,
-    "reached_rate": 3.4377050529493696,
-    "max": -0.08502064853742564,
-    "max_at": 2.2062956639691578,
-    "min": -0.7679626986168016,
-    "min_at": 3.4377050529493696
+    "from_rate": 0.15262547176022762,
+    "to_rate": 3.500371812537349,
+    "reached_rate": 3.4585249832776346,
+    "max": -0.11958180396578566,
+    "max_at": 2.203120105486214,
+    "min": -0.6883629384387095,
+    "min_at": 3.4585249832776346
    },
    "D4 - D3 at DC 0.6": {
-    "low": -1.7415268336462297,
-    "middle": -1.9966268097770694,
+    "low": -1.742795519323515,
+    "middle": -1.9958031261321922,
     "high": -3.1484633510658524,
-    "from_rate": 0.1583914663932178,
+    "from_rate": 0.15314986642290002,
     "to_rate": 2.676167419630761,
     "reached_rate": 2.676167419630761,
     "max": -1.7415268336462297,
@@ -7295,14 +8140,14 @@
     }
    },
    "D3 - D2 at DC 0.6": {
-    "low": 0.20329727132049946,
-    "middle": 0.006342249404804434,
+    "low": 0.4308644422817052,
+    "middle": 0.000544868261191489,
     "high": 0.06271033275243187,
-    "from_rate": 0.9381180065135852,
+    "from_rate": 0.15314986642290002,
     "to_rate": 3.2529380366245615,
     "reached_rate": 3.2529380366245615,
-    "max": 0.20329727132049946,
-    "max_at": 0.9381180065135852,
+    "max": 0.4308644422817052,
+    "max_at": 0.15314986642290002,
     "min": 0.0,
     "min_at": 1.895444161524347,
     "last": {
@@ -7312,14 +8157,14 @@
     }
    },
    "D3 - D2 at DC 0.6, shaped": {
-    "low": 0.17996883443313383,
-    "middle": 0.005717223025328622,
+    "low": 0.32926177447806904,
+    "middle": 0.0004068813710986774,
     "high": 0.06193763567288002,
-    "from_rate": 0.9367669533300599,
+    "from_rate": 0.15312416096436093,
     "to_rate": 3.2804708701309817,
     "reached_rate": 3.2804708701309817,
-    "max": 0.1800925604695749,
-    "max_at": 0.9760131954952579,
+    "max": 0.32926177447806904,
+    "max_at": 0.15312416096436093,
     "min": 0.0,
     "min_at": 1.916847927973807,
     "last": {
@@ -7329,37 +8174,37 @@
     }
    },
    "D2c - D3 at DC 0.6, shaped": {
-    "low": -0.5284090119035061,
-    "middle": -0.0035623888767073453,
-    "high": -0.02977294884413162,
-    "from_rate": 0.3263546722100307,
-    "to_rate": 3.2885019261558766,
-    "reached_rate": 3.2885019261558766,
-    "max": 0.05101683550950664,
-    "max_at": 3.014872744092773,
-    "min": -0.5284090119035061,
-    "min_at": 0.3263546722100307,
+    "low": -0.32926177447806904,
+    "middle": 0.010506695114332665,
+    "high": -0.06193763567288002,
+    "from_rate": 0.15312416096436093,
+    "to_rate": 3.2804708701309817,
+    "reached_rate": 3.2804708701309817,
+    "max": 0.028270361224793206,
+    "max_at": 1.9379880432858199,
+    "min": -0.32926177447806904,
+    "min_at": 0.15312416096436093,
     "last": {
-     "rate": 3.2885019261558766,
-     "value": -0.02977294884413162,
-     "side": "at least"
+     "rate": 3.2804708701309817,
+     "value": -0.06193763567288002,
+     "side": "at most"
     }
    },
    "D4 - D2c at DC 0.6, shaped": {
-    "low": -1.2645882942145157,
-    "middle": -2.122854892566365,
-    "high": -3.6050808423696754,
-    "from_rate": 0.3263546722100307,
-    "to_rate": 2.7211240130583314,
-    "reached_rate": 2.7211240130583314,
-    "max": -1.2645882942145157,
-    "max_at": 0.3263546722100307,
-    "min": -3.6050808423696754,
-    "min_at": 2.7211240130583314,
+    "low": -1.4347487073345562,
+    "middle": -2.1242603335342105,
+    "high": -3.5687302381887793,
+    "from_rate": 0.15263701830504559,
+    "to_rate": 2.709128184709041,
+    "reached_rate": 2.709128184709041,
+    "max": -1.4347487073345562,
+    "max_at": 0.15263701830504559,
+    "min": -3.5687302381887793,
+    "min_at": 2.709128184709041,
     "last": {
      "rate": 2.7211240130583314,
-     "value": -3.6050808423696754,
-     "side": ""
+     "value": -3.5833266723354953,
+     "side": "at most"
     }
    },
    "D4 - D3 at DC 0.45": {
@@ -7397,10 +8242,10 @@
     }
    },
    "D3 - D2 at DC 0.45": {
-    "low": 0.0065475517441315745,
-    "middle": 0.03528124290426149,
+    "low": 0.024511663065297284,
+    "middle": 0.034577568306532136,
     "high": 0.09485844034214885,
-    "from_rate": 0.21972715573445792,
+    "from_rate": 0.15257455259224856,
     "to_rate": 2.707820803578008,
     "reached_rate": 2.707820803578008,
     "max": 0.09485844034214885,
@@ -7414,10 +8259,10 @@
     }
    },
    "D3 - D2 at DC 0.45, shaped": {
-    "low": -0.0620571701615269,
-    "middle": 0.03865277005355949,
+    "low": -0.05244877523634894,
+    "middle": 0.036277792730309955,
     "high": 0.09033258053277038,
-    "from_rate": 0.21728817016679053,
+    "from_rate": 0.15132106515163524,
     "to_rate": 2.6979916026263613,
     "reached_rate": 2.6979916026263613,
     "max": 0.09033258053277038,
@@ -7431,36 +8276,36 @@
     }
    },
    "D2c - D3 at DC 0.45, shaped": {
-    "low": 0.05613309255952181,
-    "middle": -0.02083954625112394,
-    "high": -0.028802567942527446,
-    "from_rate": 0.22065111939758422,
-    "to_rate": 2.6986489982238213,
-    "reached_rate": 2.6986489982238213,
-    "max": 0.05613309255952181,
-    "max_at": 0.22065111939758422,
-    "min": -0.04320945771002993,
-    "min_at": 0.9044392172835741,
+    "low": 0.05244877523634894,
+    "middle": -0.036277792730309955,
+    "high": -0.09033258053277038,
+    "from_rate": 0.15132106515163524,
+    "to_rate": 2.6979916026263613,
+    "reached_rate": 2.6979916026263613,
+    "max": 0.06436447717596128,
+    "max_at": 0.42885078435719676,
+    "min": -0.09033258053277038,
+    "min_at": 2.6979916026263613,
     "last": {
-     "rate": 2.6986489982238213,
-     "value": -0.028802567942527446,
-     "side": "at least"
+     "rate": 2.6979916026263613,
+     "value": -0.09033258053277038,
+     "side": ""
     }
    },
    "D4 - D2c at DC 0.45, shaped": {
-    "low": -1.9584576135590837,
-    "middle": -2.38981053135383,
+    "low": -1.9219391594625108,
+    "middle": -2.3740738741991514,
     "high": -3.383631698055355,
-    "from_rate": 0.22065111939758422,
+    "from_rate": 0.15265051844904842,
     "to_rate": 1.9274125112962315,
     "reached_rate": 1.9274125112962315,
-    "max": -1.9584576135590837,
-    "max_at": 0.22065111939758422,
+    "max": -1.9219391594625108,
+    "max_at": 0.15265051844904842,
     "min": -3.383631698055355,
     "min_at": 1.9274125112962315,
     "last": {
      "rate": 1.9276901728192255,
-     "value": -3.3838212883709256,
+     "value": -3.3837899149758606,
      "side": ""
     }
    }
@@ -7476,14 +8321,14 @@
     "D4": 11.570712768123117
    },
    "D3 - D2": {
-    "low": 1.0615910561408848,
-    "middle": 0.8197210524347667,
+    "low": 1.2206537944404534,
+    "middle": 0.9219286957126771,
     "high": 0.0,
-    "from_rate": 1.1011821620483264,
+    "from_rate": 0.4358902381672155,
     "to_rate": 3.3553180090004617,
     "reached_rate": 3.3553180090004617,
-    "max": 1.0615910561408848,
-    "max_at": 1.1011821620483264,
+    "max": 1.2206537944404534,
+    "max_at": 0.4358902381672155,
     "min": 0.0,
     "min_at": 3.3553180090004617,
     "last": {
@@ -7493,16 +8338,16 @@
     }
    },
    "D4 - D3": {
-    "low": 0.6866675115411676,
-    "middle": 1.0863915658241359,
+    "low": 0.6728146466536824,
+    "middle": 1.0797605389616587,
     "high": 2.996443360048358,
-    "from_rate": 0.4938308924699394,
+    "from_rate": 0.4358902381672155,
     "to_rate": 3.3553180090004617,
     "reached_rate": 3.3553180090004617,
     "max": 2.996443360048358,
     "max_at": 3.3553180090004617,
-    "min": 0.6866675115411676,
-    "min_at": 0.4938308924699394,
+    "min": 0.6728146466536824,
+    "min_at": 0.4358902381672155,
     "last": {
      "rate": 3.3553180090004617,
      "value": 2.996443360048358,
@@ -7510,10 +8355,10 @@
     }
    },
    "D1g - D2": {
-    "low": 3.3732570455614623,
-    "middle": 3.3685562725365235,
+    "low": 3.4742755092131223,
+    "middle": 3.3834513204256496,
     "high": 4.3893670491599135,
-    "from_rate": 1.1011821620483264,
+    "from_rate": 0.4345396284986763,
     "to_rate": 3.3553180090004617,
     "reached_rate": 3.3553180090004617,
     "max": 4.3893670491599135,
@@ -7561,10 +8406,10 @@
     }
    },
    "D1c - D4": {
-    "low": 1.9433194321594407,
-    "middle": 1.7856537324329884,
+    "low": 1.951546412771017,
+    "middle": 1.7837955978406312,
     "high": 2.0963921120272264,
-    "from_rate": 0.4938308924699394,
+    "from_rate": 0.4345396284986763,
     "to_rate": 3.5378565352058966,
     "reached_rate": 3.5378565352058966,
     "max": 2.0963921120272264,
@@ -7595,36 +8440,36 @@
     }
    },
    "D2c - D3, shaped": {
-    "low": -1.1625957471575559,
-    "middle": -0.8613424261333047,
-    "high": -0.0648898035063823,
-    "from_rate": 0.4599868005068953,
+    "low": -1.1199318732449361,
+    "middle": -0.826916263252695,
+    "high": 0.0,
+    "from_rate": 0.4345396284986763,
     "to_rate": 3.50423422946693,
     "reached_rate": 3.50423422946693,
-    "max": -0.0648898035063823,
+    "max": 0.0,
     "max_at": 3.50423422946693,
-    "min": -1.1625957471575559,
-    "min_at": 0.4599868005068953,
+    "min": -1.1199318732449361,
+    "min_at": 0.4345396284986763,
     "last": {
      "rate": 3.50423422946693,
-     "value": -0.0648898035063823,
-     "side": "at least"
+     "value": 0.0,
+     "side": ""
     }
    },
    "D4 - D2c, shaped": {
-    "low": 1.4678392956455046,
-    "middle": 1.606425905332209,
-    "high": 2.0159212704134273,
-    "from_rate": 0.4599868005068953,
-    "to_rate": 3.5436857373868613,
-    "reached_rate": 3.5436857373868613,
-    "max": 2.0159212704134273,
-    "max_at": 3.5436857373868613,
-    "min": 1.4678392956455046,
-    "min_at": 0.4599868005068953,
+    "low": 1.4189885484331963,
+    "middle": 1.5653590421051664,
+    "high": 1.9268327367990876,
+    "from_rate": 0.43825114844209434,
+    "to_rate": 3.50423422946693,
+    "reached_rate": 3.50423422946693,
+    "max": 1.9268327367990876,
+    "max_at": 3.50423422946693,
+    "min": 1.4189885484331963,
+    "min_at": 0.43825114844209434,
     "last": {
-     "rate": 3.5436857373868613,
-     "value": 2.0159212704134273,
+     "rate": 3.50423422946693,
+     "value": 1.9268327367990876,
      "side": "at least"
     }
    },
@@ -7675,33 +8520,33 @@
     "min_at": 0.43825114844209434
    },
    "D4 - D2c per unit DC power, shaped": {
-    "low": -0.45057848262096556,
-    "middle": -0.14270384874258557,
-    "high": 1.0947860157092988,
-    "from_rate": 0.4599868005068953,
-    "to_rate": 3.5436857373868613,
-    "reached_rate": 3.5436857373868613,
-    "max": 1.0947860157092988,
-    "max_at": 3.5436857373868613,
-    "min": -0.45057848262096556,
-    "min_at": 0.4599868005068953,
+    "low": -0.35648847980978227,
+    "middle": -0.17041145025715965,
+    "high": 0.9737154776790566,
+    "from_rate": 0.43825114844209434,
+    "to_rate": 3.50423422946693,
+    "reached_rate": 3.50423422946693,
+    "max": 0.9737154776790566,
+    "max_at": 3.50423422946693,
+    "min": -0.35648847980978227,
+    "min_at": 0.43825114844209434,
     "last": {
-     "rate": 3.5436857373868613,
-     "value": 1.0947860157092988,
+     "rate": 3.50423422946693,
+     "value": 0.9737154776790566,
      "side": "at least"
     }
    },
    "D4 - D2c resized, noise-limited, shaped": {
-    "low": -0.450578482620966,
-    "middle": -0.43546574829542184,
+    "low": -0.3564884798097827,
+    "middle": -0.4557001519742423,
     "high": null,
-    "from_rate": 0.4599868005068953,
-    "to_rate": 3.5436857373868613,
-    "reached_rate": 3.184434811240345,
-    "max": -0.1967645887855518,
-    "max_at": 3.184434811240345,
-    "min": -0.5112781360774257,
-    "min_at": 3.0238719612722913
+    "from_rate": 0.43825114844209434,
+    "to_rate": 3.50423422946693,
+    "reached_rate": 3.188437972121372,
+    "max": -0.21366062010314657,
+    "max_at": 3.188437972121372,
+    "min": -0.559289326197784,
+    "min_at": 2.9992492133199358
    }
   },
   "s16_nadir_p2_k4": {
@@ -7715,14 +8560,14 @@
     "D4": 12.757630649097946
    },
    "D3 - D2": {
-    "low": 0.6711743066018254,
-    "middle": 0.24802841026627043,
+    "low": 0.7211860086366375,
+    "middle": 0.2647432795616682,
     "high": 0.0,
-    "from_rate": 1.060080224718416,
+    "from_rate": 0.960364544287328,
     "to_rate": 3.584436247432898,
     "reached_rate": 3.584436247432898,
-    "max": 0.6711743066018254,
-    "max_at": 1.060080224718416,
+    "max": 0.7211860086366375,
+    "max_at": 0.960364544287328,
     "min": 0.0,
     "min_at": 3.584436247432898,
     "last": {
@@ -7732,16 +8577,16 @@
     }
    },
    "D4 - D3": {
-    "low": 1.4340564995787353,
-    "middle": 1.6663394274482326,
+    "low": 1.385097869596824,
+    "middle": 1.6573645880724266,
     "high": 2.5876088436133773,
-    "from_rate": 1.0579805601994026,
+    "from_rate": 0.960364544287328,
     "to_rate": 3.584436247432898,
     "reached_rate": 3.584436247432898,
     "max": 2.5876088436133773,
     "max_at": 3.584436247432898,
-    "min": 1.4340564995787353,
-    "min_at": 1.0579805601994026,
+    "min": 1.385097869596824,
+    "min_at": 0.960364544287328,
     "last": {
      "rate": 3.584436247432898,
      "value": 2.5876088436133773,
@@ -7749,10 +8594,10 @@
     }
    },
    "D1g - D2": {
-    "low": 0.9411512725639253,
-    "middle": 0.6621411769028667,
+    "low": 0.9797758332372095,
+    "middle": 0.6731624755175001,
     "high": 1.1974164708005626,
-    "from_rate": 1.060080224718416,
+    "from_rate": 0.960364544287328,
     "to_rate": 3.584436247432898,
     "reached_rate": 3.584436247432898,
     "max": 1.1974164708005626,
@@ -7800,10 +8645,10 @@
     }
    },
    "D1c - D4": {
-    "low": 1.1265074693314376,
-    "middle": 1.2512112587858053,
+    "low": 1.1482666848431835,
+    "middle": 1.246586390926529,
     "high": 1.7875189288508686,
-    "from_rate": 1.0579805601994026,
+    "from_rate": 0.960364544287328,
     "to_rate": 3.690074593168682,
     "reached_rate": 3.690074593168682,
     "max": 1.7875189288508686,
@@ -7817,16 +8662,16 @@
     }
    },
    "D4 - D3, shaped": {
-    "low": 0.9647925538172322,
-    "middle": 1.1452190698549907,
+    "low": 0.961747978083459,
+    "middle": 1.144775804786545,
     "high": 1.7805411502303023,
-    "from_rate": 0.9668531992679803,
+    "from_rate": 0.960364544287328,
     "to_rate": 3.607993896492697,
     "reached_rate": 3.607993896492697,
     "max": 1.7805411502303023,
     "max_at": 3.607993896492697,
-    "min": 0.9647925538172322,
-    "min_at": 0.9668531992679803,
+    "min": 0.961747978083459,
+    "min_at": 0.960364544287328,
     "last": {
      "rate": 3.607993896492697,
      "value": 1.7805411502303023,
@@ -7836,10 +8681,10 @@
    "D2c - D3, shaped": null,
    "D4 - D2c, shaped": null,
    "D1 - D4, shaped": {
-    "low": 2.5091702288617195,
-    "middle": 2.7157556408853556,
+    "low": 2.510343806970456,
+    "middle": 2.715263407141284,
     "high": 3.6221269758448713,
-    "from_rate": 0.9668531992679803,
+    "from_rate": 0.960364544287328,
     "to_rate": 3.690074593168682,
     "reached_rate": 3.690074593168682,
     "max": 3.6221269758448713,
@@ -7853,16 +8698,16 @@
     }
    },
    "D4 - D3 per unit DC power, shaped": {
-    "low": -0.12803825693913207,
-    "middle": 0.0375095747724008,
+    "low": -0.13102085416732479,
+    "middle": 0.03710286309517041,
     "high": 0.6461221234897065,
-    "from_rate": 0.9668531992679803,
+    "from_rate": 0.960364544287328,
     "to_rate": 3.607993896492697,
     "reached_rate": 3.607993896492697,
     "max": 0.6461221234897065,
     "max_at": 3.607993896492697,
-    "min": -0.12803825693913207,
-    "min_at": 0.9668531992679803,
+    "min": -0.13102085416732479,
+    "min_at": 0.960364544287328,
     "last": {
      "rate": 3.607993896492697,
      "value": 0.6461221234897065,
@@ -7870,14 +8715,14 @@
     }
    },
    "D4 - D3 resized, noise-limited, shaped": {
-    "low": -0.18826234302739087,
-    "middle": -0.06172960043409059,
+    "low": -0.18888656837924644,
+    "middle": -0.062039215231424194,
     "high": null,
-    "from_rate": 0.9668531992679803,
+    "from_rate": 0.960364544287328,
     "to_rate": 3.607993896492697,
-    "reached_rate": 3.3584061006049613,
-    "max": 0.0689755522876343,
-    "max_at": 3.3584061006049613,
+    "reached_rate": 3.359116737385392,
+    "max": 0.06927423247649589,
+    "max_at": 3.359116737385392,
     "min": -0.256602598384859,
     "min_at": 2.5852391992074626
    },
@@ -7895,14 +8740,14 @@
     "D4": 15.715198353188487
    },
    "D3 - D2": {
-    "low": 0.8204184356950774,
-    "middle": 0.3903046109477244,
+    "low": 0.9140516484417036,
+    "middle": 0.4904916901262135,
     "high": 0.2451114941856236,
-    "from_rate": 0.9196767267001381,
+    "from_rate": 0.30753715205741244,
     "to_rate": 4.7091875157474625,
     "reached_rate": 4.7091875157474625,
-    "max": 0.8204184356950774,
-    "max_at": 0.9196767267001381,
+    "max": 0.9140516484417036,
+    "max_at": 0.30753715205741244,
     "min": 0.0,
     "min_at": 3.7866665825612356,
     "last": {
@@ -7912,16 +8757,16 @@
     }
    },
    "D4 - D3": {
-    "low": 0.8639857221793705,
-    "middle": 1.362676910723255,
+    "low": 0.859125477131494,
+    "middle": 1.3579025161733629,
     "high": 4.369090137381196,
-    "from_rate": 0.3413926352514174,
+    "from_rate": 0.30753715205741244,
     "to_rate": 4.717576530083668,
     "reached_rate": 4.717576530083668,
     "max": 4.369090137381196,
     "max_at": 4.717576530083668,
-    "min": 0.8639857221793705,
-    "min_at": 0.3413926352514174,
+    "min": 0.859125477131494,
+    "min_at": 0.30753715205741244,
     "last": {
      "rate": 4.717576530083668,
      "value": 4.369090137381196,
@@ -7929,10 +8774,10 @@
     }
    },
    "D1g - D2": {
-    "low": 1.0246954970600348,
-    "middle": 0.8406592323456792,
+    "low": 1.0582949395972698,
+    "middle": 0.884944058614086,
     "high": 3.3311388115134717,
-    "from_rate": 0.9196767267001381,
+    "from_rate": 0.30478430949145496,
     "to_rate": 4.7091875157474625,
     "reached_rate": 4.7091875157474625,
     "max": 3.3311388115134717,
@@ -7980,10 +8825,10 @@
     }
    },
    "D1c - D4": {
-    "low": 1.5204794704392208,
-    "middle": 1.383877266065826,
+    "low": 1.5214528501925708,
+    "middle": 1.383671960277784,
     "high": 2.3506372373229714,
-    "from_rate": 0.3413926352514174,
+    "from_rate": 0.30478430949145496,
     "to_rate": 5.064853723987404,
     "reached_rate": 5.064853723987404,
     "max": 2.3506372373229714,
@@ -8014,36 +8859,36 @@
     }
    },
    "D2c - D3, shaped": {
-    "low": -1.0633410630415194,
-    "middle": -0.4592469684588707,
-    "high": -0.2531265902923536,
-    "from_rate": 0.612049649263737,
-    "to_rate": 4.873145953432758,
-    "reached_rate": 4.873145953432758,
-    "max": 0.020047283675135752,
-    "max_at": 4.623453898451051,
-    "min": -1.0633410630415194,
-    "min_at": 0.612049649263737,
+    "low": -0.8495423640442654,
+    "middle": -0.4611745532391591,
+    "high": -0.29005863143837907,
+    "from_rate": 0.3062925585671688,
+    "to_rate": 4.857211799399011,
+    "reached_rate": 4.857211799399011,
+    "max": 0.0,
+    "max_at": 4.582831473047785,
+    "min": -0.8495423640442654,
+    "min_at": 0.3062925585671688,
     "last": {
-     "rate": 4.873145953432758,
-     "value": -0.2531265902923536,
-     "side": ""
+     "rate": 4.857211799399011,
+     "value": -0.29005863143837907,
+     "side": "at most"
     }
    },
    "D4 - D2c, shaped": {
-    "low": 1.6133240425464748,
-    "middle": 1.4380292394846466,
-    "high": 3.072620570946781,
-    "from_rate": 0.612049649263737,
-    "to_rate": 4.874635462485859,
-    "reached_rate": 4.874635462485859,
-    "max": 3.072620570946781,
-    "max_at": 4.874635462485859,
+    "low": 1.3616995986288987,
+    "middle": 1.4031970167749126,
+    "high": 3.0742555887405505,
+    "from_rate": 0.3073105315400771,
+    "to_rate": 4.857211799399011,
+    "reached_rate": 4.857211799399011,
+    "max": 3.0742555887405505,
+    "max_at": 4.857211799399011,
     "min": 1.3069297079046414,
     "min_at": 3.5276810689888545,
     "last": {
-     "rate": 4.874635462485859,
-     "value": 3.072620570946781,
+     "rate": 4.857211799399011,
+     "value": 3.0742555887405505,
      "side": "at least"
     }
    },
@@ -8094,43 +8939,43 @@
     "min_at": 0.3073105315400771
    },
    "D4 - D2c per unit DC power, shaped": {
-    "low": -0.2509495875741887,
-    "middle": -0.0813834348993625,
-    "high": 1.8900195344790989,
-    "from_rate": 0.612049649263737,
-    "to_rate": 4.874635462485859,
-    "reached_rate": 4.874635462485859,
-    "max": 1.8900195344790989,
-    "max_at": 4.874635462485859,
-    "min": -0.29250083227110535,
-    "min_at": 0.8451035830091956,
+    "low": -0.3370516988906149,
+    "middle": -0.1269947201884971,
+    "high": 1.7058860455692102,
+    "from_rate": 0.3073105315400771,
+    "to_rate": 4.857211799399011,
+    "reached_rate": 4.857211799399011,
+    "max": 1.7058860455692102,
+    "max_at": 4.857211799399011,
+    "min": -0.3370516988906149,
+    "min_at": 0.3073105315400771,
     "last": {
-     "rate": 4.874635462485859,
-     "value": 1.8900195344790989,
+     "rate": 4.857211799399011,
+     "value": 1.7058860455692102,
      "side": "at least"
     }
    },
    "D4 - D2c resized, noise-limited, shaped": {
-    "low": -0.2509495875741887,
-    "middle": -0.2133942424914208,
+    "low": -0.33705169889061537,
+    "middle": -0.2234415280515325,
     "high": null,
-    "from_rate": 0.612049649263737,
-    "to_rate": 4.874635462485859,
-    "reached_rate": 4.5357598903347,
-    "max": 0.07472064377463639,
-    "max_at": 3.9901489062422684,
-    "min": -0.2925008322711049,
-    "min_at": 0.8451035830091956
+    "from_rate": 0.3073105315400771,
+    "to_rate": 4.857211799399011,
+    "reached_rate": 4.534168809381026,
+    "max": 0.07469847608123903,
+    "max_at": 3.9904556078718842,
+    "min": -0.33705169889061537,
+    "min_at": 0.3073105315400771
    },
    "D4 - D3 at DC 0.6": {
     "low": -1.7040654523238072,
-    "middle": -1.8132906211756872,
+    "middle": -1.8127918845249358,
     "high": -1.9947507598318994,
-    "from_rate": 0.31837923957962144,
+    "from_rate": 0.3077141863053857,
     "to_rate": 3.8515358823197987,
     "reached_rate": 3.8515358823197987,
     "max": -1.7040654523238072,
-    "max_at": 0.31837923957962144,
+    "max_at": 0.3077141863053857,
     "min": -1.9947507598318994,
     "min_at": 3.8515358823197987,
     "last": {
@@ -8157,14 +9002,14 @@
     }
    },
    "D3 - D2 at DC 0.6": {
-    "low": 0.3172072657330487,
-    "middle": 0.0,
+    "low": 0.347527643175789,
+    "middle": 0.07274699729584899,
     "high": 0.0,
-    "from_rate": 1.0196198578864084,
+    "from_rate": 0.3077141863053857,
     "to_rate": 4.722659320060136,
     "reached_rate": 4.722659320060136,
-    "max": 0.3172072657330487,
-    "max_at": 1.0196198578864084,
+    "max": 0.347527643175789,
+    "max_at": 0.3077141863053857,
     "min": 0.0,
     "min_at": 2.8417851496235014,
     "last": {
@@ -8174,14 +9019,14 @@
     }
    },
    "D3 - D2 at DC 0.6, shaped": {
-    "low": 0.3141853706220341,
-    "middle": 0.0,
+    "low": 0.3539752424705682,
+    "middle": 0.06546428309071306,
     "high": 0.0,
-    "from_rate": 1.0212750147567131,
+    "from_rate": 0.3073315026484037,
     "to_rate": 4.847849751527713,
     "reached_rate": 4.847849751527713,
-    "max": 0.3141853706220341,
-    "max_at": 1.0212750147567131,
+    "max": 0.3539752424705682,
+    "max_at": 0.3073315026484037,
     "min": 0.0,
     "min_at": 2.933127915447423,
     "last": {
@@ -8191,48 +9036,48 @@
     }
    },
    "D2c - D3 at DC 0.6, shaped": {
-    "low": -0.5964635446363244,
-    "middle": -0.04593685266109748,
-    "high": -0.03925737305814714,
-    "from_rate": 0.612049649263737,
+    "low": -0.3539752424705682,
+    "middle": -0.061249369664373,
+    "high": 0.0,
+    "from_rate": 0.3073315026484037,
     "to_rate": 4.847849751527713,
     "reached_rate": 4.847849751527713,
-    "max": 0.024815411449848668,
-    "max_at": 4.621607642550748,
-    "min": -0.5964635446363244,
-    "min_at": 0.612049649263737,
+    "max": 0.02459248547709958,
+    "max_at": 2.9572592407093117,
+    "min": -0.3539752424705682,
+    "min_at": 0.3073315026484037,
     "last": {
      "rate": 4.847849751527713,
-     "value": -0.03925737305814714,
-     "side": "at least"
+     "value": 0.0,
+     "side": ""
     }
    },
    "D4 - D2c at DC 0.6, shaped": {
-    "low": -1.2534808124801193,
-    "middle": -1.7856592911586198,
-    "high": -2.453251763249642,
-    "from_rate": 0.612049649263737,
-    "to_rate": 3.993690094912542,
-    "reached_rate": 3.993690094912542,
-    "max": -1.2534808124801193,
-    "max_at": 0.612049649263737,
-    "min": -2.453251763249642,
-    "min_at": 3.993690094912542,
+    "low": -1.4699711380641078,
+    "middle": -1.7756679337061367,
+    "high": -2.4523743710489505,
+    "from_rate": 0.3075304938095234,
+    "to_rate": 3.9842888162810497,
+    "reached_rate": 3.9842888162810497,
+    "max": -1.4699711380641078,
+    "max_at": 0.3075304938095234,
+    "min": -2.4523743710489505,
+    "min_at": 3.9842888162810497,
     "last": {
      "rate": 3.9979870032122804,
-     "value": -2.452012962486707,
-     "side": ""
+     "value": -2.449474519495771,
+     "side": "at most"
     }
    },
    "D4 - D3 at DC 0.45": {
     "low": -1.8932533706093446,
-    "middle": -2.21474102866535,
+    "middle": -2.2136744252318863,
     "high": -3.5626671108023853,
-    "from_rate": 0.311473485130709,
+    "from_rate": 0.30478430949145496,
     "to_rate": 3.5225270133030224,
     "reached_rate": 3.5225270133030224,
     "max": -1.8932533706093446,
-    "max_at": 0.311473485130709,
+    "max_at": 0.30478430949145496,
     "min": -3.5626671108023853,
     "min_at": 3.5225270133030224,
     "last": {
@@ -8293,16 +9138,16 @@
     }
    },
    "D2c - D3 at DC 0.45, shaped": {
-    "low": 0.009705293472519472,
-    "middle": 0.010770369254721857,
+    "low": 0.014412440064997867,
+    "middle": 0.010747119900511137,
     "high": -0.002790647202076002,
-    "from_rate": 0.3075948524583331,
+    "from_rate": 0.29861541787628004,
     "to_rate": 4.61379277118186,
     "reached_rate": 4.61379277118186,
     "max": 0.0510156644565658,
     "max_at": 4.317718118254283,
-    "min": -0.003349995445868892,
-    "min_at": 0.7976534503706628,
+    "min": -0.002790647202076002,
+    "min_at": 4.61379277118186,
     "last": {
      "rate": 4.61379277118186,
      "value": -0.002790647202076002,
@@ -8310,13 +9155,13 @@
     }
    },
    "D4 - D2c at DC 0.45, shaped": {
-    "low": -1.912676161525808,
+    "low": -1.9171754416678688,
     "middle": -2.2668630759944968,
     "high": -3.664494423454781,
     "from_rate": 0.3076152172327361,
     "to_rate": 3.536688230103404,
     "reached_rate": 3.536688230103404,
-    "max": -1.912676161525808,
+    "max": -1.9171754416678688,
     "max_at": 0.3076152172327361,
     "min": -3.664494423454781,
     "min_at": 3.536688230103404,
@@ -8355,16 +9200,16 @@
     }
    },
    "D4 - D3": {
-    "low": 0.3728615398528372,
-    "middle": 1.300275543930844,
+    "low": 0.3678336426540275,
+    "middle": 1.2843265211161323,
     "high": 5.572579094143503,
-    "from_rate": 0.39705941466551187,
+    "from_rate": 0.35581110887278444,
     "to_rate": 4.699620170492069,
     "reached_rate": 4.699620170492069,
     "max": 5.572579094143503,
     "max_at": 4.699620170492069,
-    "min": 0.3728615398528372,
-    "min_at": 0.39705941466551187,
+    "min": 0.3678336426540275,
+    "min_at": 0.35581110887278444,
     "last": {
      "rate": 4.699620170492069,
      "value": 5.572579094143503,
@@ -8423,10 +9268,10 @@
     }
    },
    "D1c - D4": {
-    "low": 0.004114475071463827,
-    "middle": 0.4004160213348983,
+    "low": 0.005138146998702513,
+    "middle": 0.3881408326238259,
     "high": 2.3624651593135004,
-    "from_rate": 0.39705941466551187,
+    "from_rate": 0.35581110887278444,
     "to_rate": 5.307793438483567,
     "reached_rate": 5.307793438483567,
     "max": 2.3624651593135004,
@@ -8440,10 +9285,10 @@
     }
    },
    "D4 - D3, shaped": {
-    "low": 0.36162138319621284,
-    "middle": 0.751019274979694,
+    "low": 0.36196319855648135,
+    "middle": 0.7502991939757726,
     "high": 3.8194827806164264,
-    "from_rate": 0.3630375612303822,
+    "from_rate": 0.3589656740260294,
     "to_rate": 4.85884935014826,
     "reached_rate": 4.85884935014826,
     "max": 3.8194827806164264,
@@ -8457,36 +9302,36 @@
     }
    },
    "D2c - D3, shaped": {
-    "low": 0.3091857086907064,
-    "middle": -0.16993731108010612,
-    "high": -0.2096218150004603,
-    "from_rate": 0.41359080389466424,
-    "to_rate": 4.857114908016959,
-    "reached_rate": 4.857114908016959,
+    "low": 0.3043332270133864,
+    "middle": -0.1567182479201641,
+    "high": -0.27055880594029347,
+    "from_rate": 0.35581110887278444,
+    "to_rate": 4.8356987625838865,
+    "reached_rate": 4.8356987625838865,
     "max": 0.3091857086907064,
     "max_at": 0.41359080389466424,
-    "min": -0.4875372363441275,
+    "min": -0.46235382271528325,
     "min_at": 3.758470786628455,
     "last": {
-     "rate": 4.857114908016959,
-     "value": -0.2096218150004603,
-     "side": ""
+     "rate": 4.8356987625838865,
+     "value": -0.27055880594029347,
+     "side": "at most"
     }
    },
    "D4 - D2c, shaped": {
-    "low": 0.0530444544330429,
-    "middle": 0.9295898043032849,
-    "high": 4.023282343462227,
-    "from_rate": 0.41359080389466424,
-    "to_rate": 4.857114908016959,
-    "reached_rate": 4.857114908016959,
-    "max": 4.023282343462227,
-    "max_at": 4.857114908016959,
+    "low": 0.05762997154309496,
+    "middle": 0.9034908168584281,
+    "high": 4.012328669016358,
+    "from_rate": 0.3589656740260294,
+    "to_rate": 4.8356987625838865,
+    "reached_rate": 4.8356987625838865,
+    "max": 4.012328669016358,
+    "max_at": 4.8356987625838865,
     "min": 0.0530444544330429,
     "min_at": 0.41359080389466424,
     "last": {
-     "rate": 4.857114908016959,
-     "value": 4.023282343462227,
+     "rate": 4.8356987625838865,
+     "value": 4.012328669016358,
      "side": "at least"
     }
    },
@@ -8508,10 +9353,10 @@
     }
    },
    "D4 - D3 per unit DC power, shaped": {
-    "low": 0.21053458382540252,
-    "middle": 0.5389983590813299,
+    "low": 0.21089138111498879,
+    "middle": 0.538718155935704,
     "high": 1.905040803753475,
-    "from_rate": 0.3630375612303822,
+    "from_rate": 0.3589656740260294,
     "to_rate": 4.85884935014826,
     "reached_rate": 4.85884935014826,
     "max": 1.905040803753475,
@@ -8525,45 +9370,45 @@
     }
    },
    "D4 - D3 resized, noise-limited, shaped": {
-    "low": 0.20954814078973705,
-    "middle": 0.48860727657833203,
+    "low": 0.20991332299847598,
+    "middle": 0.48844059467559786,
     "high": null,
-    "from_rate": 0.3630375612303822,
+    "from_rate": 0.3589656740260294,
     "to_rate": 4.85884935014826,
-    "reached_rate": 4.454226289145652,
-    "max": 0.5234597261244005,
-    "max_at": 3.0717641640534037,
+    "reached_rate": 4.453859819297259,
+    "max": 0.523359612859492,
+    "max_at": 3.072395530727735,
     "min": 0.20444274295250686,
     "min_at": 0.9199352408533784
    },
    "D4 - D2c per unit DC power, shaped": {
-    "low": 0.06649832727571686,
-    "middle": 0.7151245945088605,
-    "high": 2.2226742141174185,
-    "from_rate": 0.41359080389466424,
-    "to_rate": 4.857114908016959,
-    "reached_rate": 4.857114908016959,
-    "max": 2.2226742141174185,
-    "max_at": 4.857114908016959,
+    "low": 0.071284829774998,
+    "middle": 0.6444021167807996,
+    "high": 2.030464647309774,
+    "from_rate": 0.3589656740260294,
+    "to_rate": 4.8356987625838865,
+    "reached_rate": 4.8356987625838865,
+    "max": 2.030464647309774,
+    "max_at": 4.8356987625838865,
     "min": 0.06649832727571686,
     "min_at": 0.41359080389466424,
     "last": {
-     "rate": 4.857114908016959,
-     "value": 2.2226742141174185,
+     "rate": 4.8356987625838865,
+     "value": 2.030464647309774,
      "side": "at least"
     }
    },
    "D4 - D2c resized, noise-limited, shaped": {
-    "low": 0.0665928500793736,
-    "middle": 0.6646458280629617,
+    "low": 0.07128482977499784,
+    "middle": 0.5873475576032194,
     "high": null,
-    "from_rate": 0.41359080389466424,
-    "to_rate": 4.857114908016959,
-    "reached_rate": 4.448310690437707,
-    "max": 0.8415616203081764,
-    "max_at": 3.572936441925616,
-    "min": 0.0665928500793736,
-    "min_at": 0.41359080389466424
+    "from_rate": 0.3589656740260294,
+    "to_rate": 4.8356987625838865,
+    "reached_rate": 4.376833621006706,
+    "max": 0.6011164365924198,
+    "max_at": 2.4460838672905787,
+    "min": 0.057382957115977185,
+    "min_at": 4.376833621006706
    }
   },
   "s8_mid_p2_k4": {
@@ -8577,14 +9422,14 @@
     "D4": -2.1280116315860402
    },
    "D3 - D2": {
-    "low": 0.23279704126289147,
-    "middle": 0.005133942302374628,
+    "low": 1.413297306171767,
+    "middle": 0.18189603472586224,
     "high": 0.11563787620791821,
-    "from_rate": 0.26620162762767463,
+    "from_rate": 0.005661481461397476,
     "to_rate": 0.5498407703068171,
     "reached_rate": 0.5498407703068171,
-    "max": 0.23279704126289147,
-    "max_at": 0.26620162762767463,
+    "max": 1.413297306171767,
+    "max_at": 0.005661481461397476,
     "min": 0.00372084444481402,
     "min_at": 0.38919111881364293,
     "last": {
@@ -8611,14 +9456,14 @@
     }
    },
    "D1g - D2": {
-    "low": 0.45602574692306685,
-    "middle": 0.23731587495296846,
+    "low": 1.572802702464176,
+    "middle": 0.3919696997337141,
     "high": 1.1810525826790714,
-    "from_rate": 0.26620162762767463,
+    "from_rate": 0.005565914312117524,
     "to_rate": 0.5498407703068171,
     "reached_rate": 0.5498407703068171,
-    "max": 1.1810525826790714,
-    "max_at": 0.5498407703068171,
+    "max": 1.572802702464176,
+    "max_at": 0.005565914312117524,
     "min": 0.21190411837379042,
     "min_at": 0.38919111881364293,
     "last": {
@@ -8757,10 +9602,10 @@
     "D4": 9.198457295066294
    },
    "D3 - D2": {
-    "low": 0.8828854861398567,
-    "middle": 0.260632111560013,
+    "low": 0.9685445541532958,
+    "middle": 0.29626860431266255,
     "high": 1.5348031700911804,
-    "from_rate": 0.38012892581931423,
+    "from_rate": 0.2238456393997769,
     "to_rate": 3.1019261917280283,
     "reached_rate": 3.1019261917280283,
     "max": 1.5348031700911804,
@@ -8774,16 +9619,16 @@
     }
    },
    "D4 - D3": {
-    "low": 2.321474633909409,
-    "middle": 2.6360896046861493,
+    "low": 2.30959547935402,
+    "middle": 2.634058383425227,
     "high": 4.399905554397119,
-    "from_rate": 0.245518923464816,
+    "from_rate": 0.2238456393997769,
     "to_rate": 2.832273558559931,
     "reached_rate": 2.832273558559931,
     "max": 4.399905554397119,
     "max_at": 2.832273558559931,
-    "min": 2.321474633909409,
-    "min_at": 0.245518923464816,
+    "min": 2.30959547935402,
+    "min_at": 0.2238456393997769,
     "last": {
      "rate": 3.044107102535879,
      "value": 7.285700050464323,
@@ -8791,10 +9636,10 @@
     }
    },
    "D1g - D2": {
-    "low": 1.0171388825827568,
-    "middle": 0.6149375074102554,
+    "low": 1.0652896745473428,
+    "middle": 0.6237493390103186,
     "high": 5.8159444537311735,
-    "from_rate": 0.38012892581931423,
+    "from_rate": 0.22142212780454454,
     "to_rate": 3.1110001069608395,
     "reached_rate": 3.1110001069608395,
     "max": 5.8159444537311735,
@@ -8842,10 +9687,10 @@
     }
    },
    "D1c - D4": {
-    "low": 0.030167825349565303,
-    "middle": 0.27074464141566845,
+    "low": 0.0336542597905809,
+    "middle": 0.2676016471938161,
     "high": 0.9332066672943875,
-    "from_rate": 0.245518923464816,
+    "from_rate": 0.22142212780454454,
     "to_rate": 2.8692137441482646,
     "reached_rate": 2.8692137441482646,
     "max": 0.9332066672943875,
@@ -8937,14 +9782,14 @@
     "D4": 7.21280399604623
    },
    "D3 - D2": {
-    "low": 0.41038606694381397,
-    "middle": 0.0051074924400467125,
+    "low": 1.061051865285524,
+    "middle": 0.2154664694506483,
     "high": 0.20283505094732668,
-    "from_rate": 0.8935087903150657,
+    "from_rate": 0.04792137989310689,
     "to_rate": 2.463329468981772,
     "reached_rate": 2.463329468981772,
-    "max": 0.4123344530329214,
-    "max_at": 0.8989182875121596,
+    "max": 1.061051865285524,
+    "max_at": 0.04792137989310689,
     "min": 0.004622590618249767,
     "min_at": 1.8613740922493467,
     "last": {
@@ -8954,16 +9799,16 @@
     }
    },
    "D4 - D3": {
-    "low": 0.8922493600878112,
-    "middle": 1.440287625470237,
+    "low": 0.8880372110368571,
+    "middle": 1.4401369952683027,
     "high": 4.18960515946003,
-    "from_rate": 0.052842996550514776,
+    "from_rate": 0.04792137989310689,
     "to_rate": 2.4663572601212103,
     "reached_rate": 2.4663572601212103,
     "max": 4.18960515946003,
     "max_at": 2.4663572601212103,
-    "min": 0.8922493600878112,
-    "min_at": 0.052842996550514776,
+    "min": 0.8880372110368571,
+    "min_at": 0.04792137989310689,
     "last": {
      "rate": 2.4663572601212103,
      "value": 4.18960515946003,
@@ -8971,10 +9816,10 @@
     }
    },
    "D1g - D2": {
-    "low": 0.7583080730854403,
-    "middle": 0.3430381897111081,
+    "low": 1.2167594239193935,
+    "middle": 0.5182753974932077,
     "high": 2.135367172131134,
-    "from_rate": 0.8935087903150657,
+    "from_rate": 0.047136835297914466,
     "to_rate": 2.463329468981772,
     "reached_rate": 2.463329468981772,
     "max": 2.135367172131134,
@@ -9022,10 +9867,10 @@
     }
    },
    "D1c - D4": {
-    "low": 1.5044215705206394,
-    "middle": 1.4768232054576225,
+    "low": 1.5053234391877885,
+    "middle": 1.4760537924800963,
     "high": 2.419777339826185,
-    "from_rate": 0.052842996550514776,
+    "from_rate": 0.047136835297914466,
     "to_rate": 2.4814499961322722,
     "reached_rate": 2.4814499961322722,
     "max": 2.419777339826185,
@@ -9056,16 +9901,16 @@
     }
    },
    "D2c - D3, shaped": {
-    "low": -1.2402258412677725,
-    "middle": -0.20112065222317632,
+    "low": -0.992156454303041,
+    "middle": -0.20321942824699413,
     "high": 2.1048917659931456,
-    "from_rate": 0.42373954547695775,
+    "from_rate": 0.04773026835751187,
     "to_rate": 2.476911585364116,
     "reached_rate": 2.476911585364116,
     "max": 2.1048917659931456,
     "max_at": 2.476911585364116,
-    "min": -1.2402258412677725,
-    "min_at": 0.42373954547695775,
+    "min": -0.992156454303041,
+    "min_at": 0.04773026835751187,
     "last": {
      "rate": 2.476911585364116,
      "value": 2.1048917659931456,
@@ -9073,14 +9918,14 @@
     }
    },
    "D4 - D2c, shaped": {
-    "low": 2.048630930178107,
-    "middle": 1.1716625796039941,
+    "low": 1.5230652338822481,
+    "middle": 1.1441902329889628,
     "high": 0.5235815296452513,
-    "from_rate": 0.42373954547695775,
+    "from_rate": 0.04747826761777439,
     "to_rate": 2.4906904533845657,
     "reached_rate": 2.4906904533845657,
-    "max": 2.048630930178107,
-    "max_at": 0.42373954547695775,
+    "max": 1.5230652338822481,
+    "max_at": 0.04747826761777439,
     "min": 0.5235815296452513,
     "min_at": 2.4906904533845657,
     "last": {
@@ -9136,16 +9981,16 @@
     "min_at": 2.1890535992988336
    },
    "D4 - D2c per unit DC power, shaped": {
-    "low": 0.06348466900910132,
-    "middle": -0.07974007850630427,
+    "low": 0.05247495679632053,
+    "middle": -0.14142725666679068,
     "high": -0.1529160071535971,
-    "from_rate": 0.42373954547695775,
+    "from_rate": 0.04747826761777439,
     "to_rate": 2.4906904533845657,
     "reached_rate": 2.4906904533845657,
     "max": 0.15334448686481128,
     "max_at": 2.3306117256190415,
-    "min": -0.1529160071535971,
-    "min_at": 2.4906904533845657,
+    "min": -0.16427259602273914,
+    "min_at": 1.3478156530229104,
     "last": {
      "rate": 2.4906904533845657,
      "value": -0.1529160071535971,
@@ -9153,16 +9998,16 @@
     }
    },
    "D4 - D2c resized, noise-limited, shaped": {
-    "low": 0.01658303333733091,
-    "middle": -0.4905801785437305,
+    "low": 0.05247495679632053,
+    "middle": -0.46573127434045425,
     "high": null,
-    "from_rate": 0.42373954547695775,
+    "from_rate": 0.04747826761777439,
     "to_rate": 2.4906904533845657,
-    "reached_rate": 2.282961887139851,
-    "max": 0.01658303333733091,
-    "max_at": 0.42373954547695775,
-    "min": -1.3133213781306052,
-    "min_at": 2.282961887139851
+    "reached_rate": 2.2830174175943885,
+    "max": 0.05247495679632053,
+    "max_at": 0.04747826761777439,
+    "min": -1.3134478725267353,
+    "min_at": 2.2830174175943885
    },
    "D4 - D3 at DC 0.6": {
     "low": -1.7493863943207657,
@@ -9199,16 +10044,16 @@
     }
    },
    "D3 - D2 at DC 0.6": {
-    "low": -0.0026906345780322027,
-    "middle": 0.04085157239242054,
+    "low": 0.5365983070153715,
+    "middle": 0.035379158509348585,
     "high": 0.22668604323070518,
-    "from_rate": 0.836266540956246,
+    "from_rate": 0.04777781131160565,
     "to_rate": 2.317830116075801,
     "reached_rate": 2.317830116075801,
-    "max": 0.22668604323070518,
-    "max_at": 2.317830116075801,
-    "min": -0.010548131395990978,
-    "min_at": 0.8451375652410872,
+    "max": 0.5365983070153715,
+    "max_at": 0.04777781131160565,
+    "min": -0.0026906345780322027,
+    "min_at": 0.836266540956246,
     "last": {
      "rate": 2.317830116075801,
      "value": 0.22668604323070518,
@@ -9216,16 +10061,16 @@
     }
    },
    "D3 - D2 at DC 0.6, shaped": {
-    "low": -0.00863957049331443,
-    "middle": 0.04076064225698328,
+    "low": 0.42570154849089636,
+    "middle": 0.03510296104645949,
     "high": 0.2205413342755147,
-    "from_rate": 0.8327166248413748,
+    "from_rate": 0.0476661828727805,
     "to_rate": 2.316507469722198,
     "reached_rate": 2.316507469722198,
-    "max": 0.2205413342755147,
-    "max_at": 2.316507469722198,
-    "min": -0.016091703590179307,
-    "min_at": 0.841656202118826,
+    "max": 0.42570154849089636,
+    "max_at": 0.0476661828727805,
+    "min": -0.00863957049331443,
+    "min_at": 0.8327166248413748,
     "last": {
      "rate": 2.316507469722198,
      "value": 0.2205413342755147,
@@ -9233,16 +10078,16 @@
     }
    },
    "D2c - D3 at DC 0.6, shaped": {
-    "low": -0.8348015289950323,
-    "middle": -0.034500155941995736,
+    "low": -0.42570154849089636,
+    "middle": -0.03510296104645949,
     "high": 0.025303954011569374,
-    "from_rate": 0.42373954547695775,
+    "from_rate": 0.0476661828727805,
     "to_rate": 2.316507469722198,
     "reached_rate": 2.316507469722198,
     "max": 0.03694074870380337,
     "max_at": 2.1185065932153977,
-    "min": -0.8348015289950323,
-    "min_at": 0.42373954547695775,
+    "min": -0.42570154849089636,
+    "min_at": 0.0476661828727805,
     "last": {
      "rate": 2.316507469722198,
      "value": 0.025303954011569374,
@@ -9250,20 +10095,20 @@
     }
    },
    "D4 - D2c at DC 0.6, shaped": {
-    "low": -1.1359828365545939,
-    "middle": -2.38264377397111,
-    "high": -3.3347661956599923,
-    "from_rate": 0.42373954547695775,
-    "to_rate": 1.640176579536257,
-    "reached_rate": 1.640176579536257,
-    "max": -1.1359828365545939,
-    "max_at": 0.42373954547695775,
-    "min": -3.3347661956599923,
-    "min_at": 1.640176579536257,
+    "low": -1.340559206638317,
+    "middle": -2.1877426317640207,
+    "high": -3.3131796112291667,
+    "from_rate": 0.047558401857810836,
+    "to_rate": 1.6316353948855133,
+    "reached_rate": 1.6316353948855133,
+    "max": -1.340559206638317,
+    "max_at": 0.047558401857810836,
+    "min": -3.3131796112291667,
+    "min_at": 1.6316353948855133,
     "last": {
      "rate": 1.640176579536257,
-     "value": -3.3347661956599923,
-     "side": ""
+     "value": -3.32293509345521,
+     "side": "at most"
     }
    },
    "D4 - D3 at DC 0.45": {
@@ -9301,16 +10146,16 @@
     }
    },
    "D3 - D2 at DC 0.45": {
-    "low": 0.02204386810716663,
-    "middle": 0.12079981370280812,
+    "low": 0.10058467910771274,
+    "middle": 0.11414640727933012,
     "high": 0.12616042478288492,
-    "from_rate": 0.1888993925343552,
+    "from_rate": 0.04763717087021347,
     "to_rate": 1.6285030409308265,
     "reached_rate": 1.6285030409308265,
     "max": 0.13185563241385623,
     "max_at": 1.311106175399686,
-    "min": 0.01946334173107278,
-    "min_at": 0.19260992433674173,
+    "min": 0.02204386810716663,
+    "min_at": 0.1888993925343552,
     "last": {
      "rate": 1.6285030409308265,
      "value": 0.12616042478288492,
@@ -9318,16 +10163,16 @@
     }
    },
    "D3 - D2 at DC 0.45, shaped": {
-    "low": -0.08422487910245646,
-    "middle": 0.12580961810928049,
+    "low": -0.0077760314555535,
+    "middle": 0.11941882956377992,
     "high": 0.11844192997998348,
-    "from_rate": 0.18737548426056205,
+    "from_rate": 0.047136835297914466,
     "to_rate": 1.61667417397755,
     "reached_rate": 1.61667417397755,
     "max": 0.13481843581654473,
     "max_at": 1.3038965466705634,
-    "min": -0.0867999924272791,
-    "min_at": 0.19103813595155875,
+    "min": -0.08422487910245646,
+    "min_at": 0.18737548426056205,
     "last": {
      "rate": 1.61667417397755,
      "value": 0.11844192997998348,
@@ -9335,36 +10180,36 @@
     }
    },
    "D2c - D3 at DC 0.45, shaped": {
-    "low": 0.02193013847043712,
-    "middle": -0.12815225737476776,
-    "high": -0.05661581129428406,
-    "from_rate": 0.20662216018878277,
-    "to_rate": 1.6184584672329265,
-    "reached_rate": 1.6184584672329265,
-    "max": 0.03710061338150883,
-    "max_at": 0.21004817490950434,
-    "min": -0.1297289839371265,
-    "min_at": 0.6119380908738419,
+    "low": 0.0077760314555535,
+    "middle": -0.11941882956377992,
+    "high": -0.11844192997998348,
+    "from_rate": 0.047136835297914466,
+    "to_rate": 1.61667417397755,
+    "reached_rate": 1.61667417397755,
+    "max": 0.08422487910245646,
+    "max_at": 0.18737548426056205,
+    "min": -0.13481843581654473,
+    "min_at": 1.3038965466705634,
     "last": {
-     "rate": 1.6184584672329265,
-     "value": -0.05661581129428406,
-     "side": "at least"
+     "rate": 1.61667417397755,
+     "value": -0.11844192997998348,
+     "side": ""
     }
    },
    "D4 - D2c at DC 0.45, shaped": {
-    "low": -2.0331730425188086,
-    "middle": -2.4307443486528166,
-    "high": -3.0215023183968253,
-    "from_rate": 0.20662216018878277,
-    "to_rate": 0.9540655810041834,
-    "reached_rate": 0.9540655810041834,
-    "max": -2.0331730425188086,
-    "max_at": 0.20662216018878277,
-    "min": -3.0215023183968253,
-    "min_at": 0.9540655810041834,
+    "low": -1.8717343623988523,
+    "middle": -2.3847589395329143,
+    "high": -3.0122592824480767,
+    "from_rate": 0.04755992434132593,
+    "to_rate": 0.949513095824535,
+    "reached_rate": 0.949513095824535,
+    "max": -1.8717343623988523,
+    "max_at": 0.04755992434132593,
+    "min": -3.0122592824480767,
+    "min_at": 0.949513095824535,
     "last": {
      "rate": 0.959385024964583,
-     "value": -3.024694029746355,
+     "value": -3.017711668501896,
      "side": "at most"
     }
    }
@@ -9397,16 +10242,16 @@
     }
    },
    "D4 - D3": {
-    "low": 0.36853924862588533,
-    "middle": 0.8770422405522162,
+    "low": 0.36664233037965416,
+    "middle": 0.8754626886425572,
     "high": 2.575999016181042,
-    "from_rate": 0.06203788433846606,
+    "from_rate": 0.05578922953482011,
     "to_rate": 2.5672167223147464,
     "reached_rate": 2.5672167223147464,
     "max": 2.575999016181042,
     "max_at": 2.5672167223147464,
-    "min": 0.36853924862588533,
-    "min_at": 0.06203788433846606,
+    "min": 0.36664233037965416,
+    "min_at": 0.05578922953482011,
     "last": {
      "rate": 2.5672167223147464,
      "value": 2.575999016181042,
@@ -9465,10 +10310,10 @@
     }
    },
    "D1c - D4": {
-    "low": 0.004452761443127923,
-    "middle": 0.42855993673895887,
+    "low": 0.005264419362093535,
+    "middle": 0.4267896364552306,
     "high": 2.02961877830265,
-    "from_rate": 0.06203788433846606,
+    "from_rate": 0.05578922953482011,
     "to_rate": 2.687625016333189,
     "reached_rate": 2.687625016333189,
     "max": 2.02961877830265,
@@ -9500,29 +10345,29 @@
    },
    "D2c - D3, shaped": {
     "low": 0.3064894636172731,
-    "middle": 0.010292667677809453,
-    "high": -0.13557242735711483,
+    "middle": 0.0,
+    "high": -0.13318415443874532,
     "from_rate": 0.0605761363739569,
     "to_rate": 2.688792438991704,
     "reached_rate": 2.688792438991704,
     "max": 0.3064894636172731,
     "max_at": 0.0605761363739569,
-    "min": -0.2267323814990494,
-    "min_at": 2.5261163725627114,
+    "min": -0.13318415443874532,
+    "min_at": 2.688792438991704,
     "last": {
      "rate": 2.688792438991704,
-     "value": -0.13557242735711483,
+     "value": -0.13318415443874532,
      "side": ""
     }
    },
    "D4 - D2c, shaped": {
     "low": 0.05944446873606807,
-    "middle": 0.4317287232014462,
+    "middle": 0.44189413975947534,
     "high": 0.5694936015689427,
     "from_rate": 0.0605761363739569,
     "to_rate": 2.6924603139020853,
     "reached_rate": 2.6924603139020853,
-    "max": 1.005763281873497,
+    "max": 0.9061055142104406,
     "max_at": 2.53940735968381,
     "min": 0.05944446873606807,
     "min_at": 0.0605761363739569,
@@ -9580,12 +10425,12 @@
    },
    "D4 - D2c per unit DC power, shaped": {
     "low": 0.07090726702543676,
-    "middle": 0.3016973537431342,
+    "middle": 0.2801005535797054,
     "high": 0.41342279272416604,
     "from_rate": 0.0605761363739569,
     "to_rate": 2.6924603139020853,
     "reached_rate": 2.6924603139020853,
-    "max": 0.894600012343254,
+    "max": 0.6558903906861744,
     "max_at": 2.53940735968381,
     "min": 0.07090726702543676,
     "min_at": 0.0605761363739569,
@@ -9597,15 +10442,15 @@
    },
    "D4 - D2c resized, noise-limited, shaped": {
     "low": 0.07095290003514182,
-    "middle": 0.2700233861753556,
+    "middle": 0.24038561257469881,
     "high": null,
     "from_rate": 0.0605761363739569,
     "to_rate": 2.6924603139020853,
-    "reached_rate": 2.6674574142155683,
-    "max": 0.7270070504492718,
-    "max_at": 2.5082284214751165,
-    "min": 0.07095290003514182,
-    "min_at": 0.0605761363739569
+    "reached_rate": 2.6608777037717477,
+    "max": 0.3858756987946035,
+    "max_at": 2.2805704401189333,
+    "min": 0.006108675338883707,
+    "min_at": 2.6608777037717477
    }
   },
   "s8_nadir_p2_k4_obo3": {
@@ -9619,14 +10464,14 @@
     "D4": 5.488546783105106
    },
    "D3 - D2": {
-    "low": 0.35838693770572494,
-    "middle": 0.0036537277990040806,
+    "low": 1.1419645917591197,
+    "middle": 0.2177486091165628,
     "high": 0.023653101956137235,
-    "from_rate": 0.7641945828153943,
+    "from_rate": 0.03240189998759504,
     "to_rate": 1.8797201979454357,
     "reached_rate": 1.8797201979454357,
-    "max": 0.35898177443016976,
-    "max_at": 0.7654315056018505,
+    "max": 1.1419645917591197,
+    "max_at": 0.03240189998759504,
     "min": 0.00312261763112609,
     "min_at": 1.4700698221516224,
     "last": {
@@ -9653,14 +10498,14 @@
     }
    },
    "D1g - D2": {
-    "low": 0.6809087038844406,
-    "middle": 0.2991359023545588,
+    "low": 1.2999522730385937,
+    "middle": 0.49345459923852175,
     "high": 0.829138437109723,
-    "from_rate": 0.7641945828153943,
+    "from_rate": 0.03186178019361702,
     "to_rate": 1.8797201979454357,
     "reached_rate": 1.8797201979454357,
-    "max": 0.829138437109723,
-    "max_at": 1.8797201979454357,
+    "max": 1.2999522730385937,
+    "max_at": 0.03186178019361702,
     "min": 0.27077632037774,
     "min_at": 1.2667293825562298,
     "last": {
@@ -9738,16 +10583,16 @@
     }
    },
    "D2c - D3, shaped": {
-    "low": -1.7311914501771923,
-    "middle": -0.21432890835598783,
+    "low": -1.07028498624011,
+    "middle": -0.20021655420980267,
     "high": 1.2001886676933857,
-    "from_rate": 0.2796003289398053,
+    "from_rate": 0.03226278288965982,
     "to_rate": 1.8802171117503153,
     "reached_rate": 1.8802171117503153,
     "max": 1.2001886676933857,
     "max_at": 1.8802171117503153,
-    "min": -1.7311914501771923,
-    "min_at": 0.2796003289398053,
+    "min": -1.07028498624011,
+    "min_at": 0.03226278288965982,
     "last": {
      "rate": 1.8802171117503153,
      "value": 1.2001886676933857,
@@ -9755,14 +10600,14 @@
     }
    },
    "D4 - D2c, shaped": {
-    "low": 2.5392617902148005,
-    "middle": 1.1323087689830986,
+    "low": 1.6043292556436128,
+    "middle": 1.0828877865831146,
     "high": 0.4822624214748146,
-    "from_rate": 0.2796003289398053,
+    "from_rate": 0.0321437099037008,
     "to_rate": 2.034742522742496,
     "reached_rate": 2.034742522742496,
-    "max": 2.5392617902148005,
-    "max_at": 0.2796003289398053,
+    "max": 1.6043292556436128,
+    "max_at": 0.0321437099037008,
     "min": 0.4822624214748146,
     "min_at": 2.034742522742496,
     "last": {
@@ -9818,14 +10663,14 @@
     "min_at": 1.7591761032099422
    },
    "D4 - D2c per unit DC power, shaped": {
-    "low": 0.2964758757489685,
-    "middle": -0.08287923874267156,
+    "low": 0.19145848942751886,
+    "middle": -0.1567419154553651,
     "high": -0.20451907020126647,
-    "from_rate": 0.2796003289398053,
+    "from_rate": 0.0321437099037008,
     "to_rate": 2.034742522742496,
     "reached_rate": 2.034742522742496,
-    "max": 0.2964758757489685,
-    "max_at": 0.2796003289398053,
+    "max": 0.19145848942751886,
+    "max_at": 0.0321437099037008,
     "min": -0.20451907020126647,
     "min_at": 2.034742522742496,
     "last": {
@@ -9835,16 +10680,16 @@
     }
    },
    "D4 - D2c resized, noise-limited, shaped": {
-    "low": 0.23725892242509872,
-    "middle": -0.5278455206870518,
+    "low": 0.19145848942751886,
+    "middle": -0.5173200430397209,
     "high": null,
-    "from_rate": 0.2796003289398053,
+    "from_rate": 0.0321437099037008,
     "to_rate": 2.034742522742496,
-    "reached_rate": 1.8460647369087069,
-    "max": 0.23725892242509872,
-    "max_at": 0.2796003289398053,
-    "min": -1.522133993381189,
-    "min_at": 1.8460647369087069
+    "reached_rate": 1.8464982343356493,
+    "max": 0.19145848942751886,
+    "max_at": 0.0321437099037008,
+    "min": -1.5235897719619462,
+    "min_at": 1.8464982343356493
    }
   },
   "s8_nadir_p2_k4_obo7": {
@@ -9858,14 +10703,14 @@
     "D4": 8.919303886347231
    },
    "D3 - D2": {
-    "low": 0.5721253395406554,
-    "middle": 0.0539199491271356,
+    "low": 0.9990816095897772,
+    "middle": 0.2675885345279365,
     "high": 0.10386757450986472,
-    "from_rate": 0.8516524093407469,
+    "from_rate": 0.07039799485312169,
     "to_rate": 2.9236396978289187,
     "reached_rate": 2.9236396978289187,
-    "max": 0.5721882625771437,
-    "max_at": 0.8531423658334369,
+    "max": 0.9990816095897772,
+    "max_at": 0.07039799485312169,
     "min": 0.0,
     "min_at": 2.0065256575509496,
     "last": {
@@ -9875,16 +10720,16 @@
     }
    },
    "D4 - D3": {
-    "low": 0.8873509221505493,
-    "middle": 1.4459112201744961,
+    "low": 0.883065277378499,
+    "middle": 1.4455726532250308,
     "high": 3.5426104804749725,
-    "from_rate": 0.07772138213728952,
+    "from_rate": 0.07039799485312169,
     "to_rate": 2.9297969810579563,
     "reached_rate": 2.9297969810579563,
     "max": 3.5426104804749725,
     "max_at": 2.9297969810579563,
-    "min": 0.8873509221505493,
-    "min_at": 0.07772138213728952,
+    "min": 0.883065277378499,
+    "min_at": 0.07039799485312169,
     "last": {
      "rate": 2.9297969810579563,
      "value": 3.5426104804749725,
@@ -9892,10 +10737,10 @@
     }
    },
    "D1g - D2": {
-    "low": 0.9077841265158026,
-    "middle": 0.4099896577442852,
+    "low": 1.1513072886520463,
+    "middle": 0.6104238466664502,
     "high": 1.697256316844923,
-    "from_rate": 0.8516524093407469,
+    "from_rate": 0.06927957207300413,
     "to_rate": 2.9236396978289187,
     "reached_rate": 2.9236396978289187,
     "max": 1.697256316844923,
@@ -9943,10 +10788,10 @@
     }
    },
    "D1c - D4": {
-    "low": 1.5055600704099432,
-    "middle": 1.4410498842426007,
+    "low": 1.506422062003347,
+    "middle": 1.440065193064256,
     "high": 2.336949038965447,
-    "from_rate": 0.07772138213728952,
+    "from_rate": 0.06927957207300413,
     "to_rate": 2.9617108470421396,
     "reached_rate": 2.9617108470421396,
     "max": 2.336949038965447,
@@ -9977,16 +10822,16 @@
     }
    },
    "D2c - D3, shaped": {
-    "low": -0.9161832640723788,
-    "middle": -0.2124416332276553,
+    "low": -0.9182846469791741,
+    "middle": -0.24268868899196594,
     "high": 1.1385488626661502,
-    "from_rate": 0.5789489124676622,
+    "from_rate": 0.06991367497850683,
     "to_rate": 2.956815646012471,
     "reached_rate": 2.956815646012471,
     "max": 1.1385488626661502,
     "max_at": 2.956815646012471,
-    "min": -0.9161832640723788,
-    "min_at": 0.5789489124676622,
+    "min": -0.9182846469791741,
+    "min_at": 0.06991367497850683,
     "last": {
      "rate": 2.956815646012471,
      "value": 1.1385488626661502,
@@ -9994,14 +10839,14 @@
     }
    },
    "D4 - D2c, shaped": {
-    "low": 1.708141226213995,
-    "middle": 1.189140756609198,
+    "low": 1.4550271237752814,
+    "middle": 1.2042700962492168,
     "high": 0.8954447135348573,
-    "from_rate": 0.5789489124676622,
+    "from_rate": 0.07007439093272434,
     "to_rate": 2.964535110083714,
     "reached_rate": 2.964535110083714,
-    "max": 1.708141226213995,
-    "max_at": 0.5789489124676622,
+    "max": 1.4550271237752814,
+    "max_at": 0.07007439093272434,
     "min": 0.8954447135348573,
     "min_at": 2.964535110083714,
     "last": {
@@ -10057,16 +10902,16 @@
     "min_at": 2.645047590463858
    },
    "D4 - D2c per unit DC power, shaped": {
-    "low": -0.10381589653209256,
-    "middle": -0.09274945150532021,
+    "low": -0.12603833694047983,
+    "middle": -0.14598735310301736,
     "high": 0.21922345357015338,
-    "from_rate": 0.5789489124676622,
+    "from_rate": 0.07007439093272434,
     "to_rate": 2.964535110083714,
     "reached_rate": 2.964535110083714,
     "max": 0.29252706402787787,
     "max_at": 2.801007665128909,
-    "min": -0.11491126371259108,
-    "min_at": 0.9050319523589464,
+    "min": -0.18075195247144293,
+    "min_at": 0.8503501993498368,
     "last": {
      "rate": 2.964535110083714,
      "value": 0.21922345357015338,
@@ -10074,16 +10919,16 @@
     }
    },
    "D4 - D2c resized, noise-limited, shaped": {
-    "low": -0.1358388596429485,
-    "middle": -0.44869039435532354,
+    "low": -0.12603833694048028,
+    "middle": -0.41755828148271146,
     "high": null,
-    "from_rate": 0.5789489124676622,
+    "from_rate": 0.07007439093272434,
     "to_rate": 2.964535110083714,
-    "reached_rate": 2.7319404558161486,
-    "max": -0.13350132595152164,
-    "max_at": 0.593212538727946,
-    "min": -1.109596629387843,
-    "min_at": 2.7319404558161486
+    "reached_rate": 2.7315310221920592,
+    "max": -0.12603833694048028,
+    "max_at": 0.07007439093272434,
+    "min": -1.108604480313753,
+    "min_at": 2.7315310221920592
    }
   },
   "s8_nadir_p2_k7": {
@@ -10097,14 +10942,14 @@
     "D4": 4.8705478212468005
    },
    "D3 - D2": {
-    "low": 0.2750512626546895,
-    "middle": 0.07824966520033527,
+    "low": 1.0361219934655628,
+    "middle": 0.24521755672838097,
     "high": 0.33454100820863353,
-    "from_rate": 0.7489018455042564,
+    "from_rate": 0.08689996081648826,
     "to_rate": 1.7331849341939103,
     "reached_rate": 1.7331849341939103,
-    "max": 0.33454100820863353,
-    "max_at": 1.7331849341939103,
+    "max": 1.0361219934655628,
+    "max_at": 0.08689996081648826,
     "min": 0.03998253227651016,
     "min_at": 1.3423138093850486,
     "last": {
@@ -10114,16 +10959,16 @@
     }
    },
    "D4 - D3": {
-    "low": 0.61767005377214,
-    "middle": 1.1650039688067255,
+    "low": 0.6090350857240812,
+    "middle": 1.1555716826237408,
     "high": 3.206912521741569,
-    "from_rate": 0.09549045086727555,
+    "from_rate": 0.08689996081648826,
     "to_rate": 1.7334126521287907,
     "reached_rate": 1.7334126521287907,
     "max": 3.206912521741569,
     "max_at": 1.7334126521287907,
-    "min": 0.61767005377214,
-    "min_at": 0.09549045086727555,
+    "min": 0.6090350857240812,
+    "min_at": 0.08689996081648826,
     "last": {
      "rate": 1.7334126521287907,
      "value": 3.206912521741569,
@@ -10131,10 +10976,10 @@
     }
    },
    "D1g - D2": {
-    "low": 0.6797105729841402,
-    "middle": 0.5034558270184677,
+    "low": 1.4635970477272968,
+    "middle": 0.613633152000375,
     "high": 1.6529716979012097,
-    "from_rate": 0.7489018455042564,
+    "from_rate": 0.08576338559894613,
     "to_rate": 1.7331849341939103,
     "reached_rate": 1.7331849341939103,
     "max": 1.6529716979012097,
@@ -10182,10 +11027,10 @@
     }
    },
    "D1c - D4": {
-    "low": 2.0631850924180055,
-    "middle": 1.9319353122562195,
+    "low": 2.067314828893608,
+    "middle": 1.9344624854204246,
     "high": 3.136414958502016,
-    "from_rate": 0.09549045086727555,
+    "from_rate": 0.08576338559894613,
     "to_rate": 1.7349273793615163,
     "reached_rate": 1.7349273793615163,
     "max": 3.136414958502016,
@@ -10277,14 +11122,14 @@
     "D4": 7.542081700245569
    },
    "D3 - D2": {
-    "low": 0.3721337488784475,
-    "middle": 0.08659950302183272,
+    "low": 0.8685899776527535,
+    "middle": 0.18245540977355734,
     "high": 0.03269843841859821,
-    "from_rate": 0.8246355415492013,
+    "from_rate": 0.15652074948217595,
     "to_rate": 2.4059284977984357,
     "reached_rate": 2.4059284977984357,
-    "max": 0.3722801570773382,
-    "max_at": 0.8257413927835908,
+    "max": 0.8685899776527535,
+    "max_at": 0.15652074948217595,
     "min": 0.004602420021930342,
     "min_at": 1.9414032937456853,
     "last": {
@@ -10294,16 +11139,16 @@
     }
    },
    "D4 - D3": {
-    "low": 1.0032961611800006,
-    "middle": 1.5112842839403422,
+    "low": 0.9883359311290505,
+    "middle": 1.509313323986674,
     "high": 2.9367306741016277,
-    "from_rate": 0.177523293962479,
+    "from_rate": 0.15652074948217595,
     "to_rate": 2.4062069185101533,
     "reached_rate": 2.4062069185101533,
     "max": 2.9367306741016277,
     "max_at": 2.4062069185101533,
-    "min": 1.0032961611800006,
-    "min_at": 0.177523293962479,
+    "min": 0.9883359311290505,
+    "min_at": 0.15652074948217595,
     "last": {
      "rate": 2.4062069185101533,
      "value": 2.9367306741016277,
@@ -10311,14 +11156,14 @@
     }
    },
    "D1g - D2": {
-    "low": 0.6988273717011957,
-    "middle": 0.4531631905856015,
+    "low": 1.0764096795554705,
+    "middle": 0.4799594532403706,
     "high": 0.9986820248562536,
-    "from_rate": 0.8246355415492013,
+    "from_rate": 0.15483229552431985,
     "to_rate": 2.4059284977984357,
     "reached_rate": 2.4059284977984357,
-    "max": 0.9986820248562536,
-    "max_at": 2.4059284977984357,
+    "max": 1.0764096795554705,
+    "max_at": 0.15483229552431985,
     "min": 0.43828092211781433,
     "min_at": 1.3669267423791387,
     "last": {
@@ -10362,10 +11207,10 @@
     }
    },
    "D1c - D4": {
-    "low": 1.5654575798018244,
-    "middle": 1.5063971095817417,
+    "low": 1.5708915301750692,
+    "middle": 1.5045368020071912,
     "high": 2.210237519617091,
-    "from_rate": 0.177523293962479,
+    "from_rate": 0.15483229552431985,
     "to_rate": 2.4079642942422237,
     "reached_rate": 2.4079642942422237,
     "max": 2.210237519617091,
@@ -10396,16 +11241,16 @@
     }
    },
    "D2c - D3, shaped": {
-    "low": -0.7595798250194923,
-    "middle": -0.1421575744708976,
+    "low": -0.797221456731223,
+    "middle": -0.17121350016141612,
     "high": 1.0339581717306876,
-    "from_rate": 0.5092428814715664,
+    "from_rate": 0.15522289405870304,
     "to_rate": 2.4123429170323183,
     "reached_rate": 2.4123429170323183,
     "max": 1.0339581717306876,
     "max_at": 2.4123429170323183,
-    "min": -0.7595798250194923,
-    "min_at": 0.5092428814715664,
+    "min": -0.797221456731223,
+    "min_at": 0.15522289405870304,
     "last": {
      "rate": 2.4123429170323183,
      "value": 1.0339581717306876,
@@ -10413,14 +11258,14 @@
     }
    },
    "D4 - D2c, shaped": {
-    "low": 1.5692716221127712,
-    "middle": 1.1512120389233278,
+    "low": 1.3542721227576178,
+    "middle": 1.1284679123116863,
     "high": 0.9133089295785037,
-    "from_rate": 0.5092428814715664,
+    "from_rate": 0.15624280353512632,
     "to_rate": 2.4123429170323183,
     "reached_rate": 2.4123429170323183,
-    "max": 1.5692716221127712,
-    "max_at": 0.5092428814715664,
+    "max": 1.3550188073032423,
+    "max_at": 0.6537049009541839,
     "min": 0.9133089295785037,
     "min_at": 2.4123429170323183,
     "last": {
@@ -10476,15 +11321,15 @@
     "min_at": 1.9566094232217697
    },
    "D4 - D2c per unit DC power, shaped": {
-    "low": -0.19314476325827368,
-    "middle": -0.13668264761434035,
+    "low": -0.15182877653314408,
+    "middle": -0.1858210280066448,
     "high": 0.15578577666321092,
-    "from_rate": 0.5092428814715664,
+    "from_rate": 0.15624280353512632,
     "to_rate": 2.4123429170323183,
     "reached_rate": 2.4123429170323183,
     "max": 0.15578577666321092,
     "max_at": 2.4123429170323183,
-    "min": -0.20109064584275282,
+    "min": -0.195455363315431,
     "min_at": 0.718278317899998,
     "last": {
      "rate": 2.4123429170323183,
@@ -10493,14 +11338,14 @@
     }
    },
    "D4 - D2c resized, noise-limited, shaped": {
-    "low": -0.229866660048196,
-    "middle": -0.5660673705556025,
+    "low": -0.15182877653314364,
+    "middle": -0.5097390296549333,
     "high": null,
-    "from_rate": 0.5092428814715664,
+    "from_rate": 0.15624280353512632,
     "to_rate": 2.4123429170323183,
-    "reached_rate": 2.1677945624627615,
-    "max": -0.229866660048196,
-    "max_at": 0.5092428814715664,
+    "reached_rate": 2.167556054717873,
+    "max": -0.15182877653314364,
+    "max_at": 0.15624280353512632,
     "min": -0.8052891659957622,
     "min_at": 1.94996130816428
    }
@@ -10516,14 +11361,14 @@
     "D4": 7.976153603173745
    },
    "D3 - D2": {
-    "low": 0.30571077113271183,
-    "middle": -0.006339022883652845,
+    "low": 0.7234315718503246,
+    "middle": 0.05526961700057953,
     "high": 0.0696999945649246,
-    "from_rate": 0.7860748783126982,
+    "from_rate": 0.171867203297837,
     "to_rate": 2.5240036470595615,
     "reached_rate": 2.5240036470595615,
-    "max": 0.3062209779239784,
-    "max_at": 0.7940731838418559,
+    "max": 0.7234315718503246,
+    "max_at": 0.171867203297837,
     "min": -0.011269950858143751,
     "min_at": 1.4674799026271217,
     "last": {
@@ -10533,16 +11378,16 @@
     }
    },
    "D4 - D3": {
-    "low": 1.375650313409817,
-    "middle": 1.8888481253809157,
+    "low": 1.348491314724368,
+    "middle": 1.8859757113835958,
     "high": 3.9218668551080063,
-    "from_rate": 0.21308557316652788,
+    "from_rate": 0.171867203297837,
     "to_rate": 2.5242600222293765,
     "reached_rate": 2.5242600222293765,
     "max": 3.9218668551080063,
     "max_at": 2.5242600222293765,
-    "min": 1.375650313409817,
-    "min_at": 0.21308557316652788,
+    "min": 1.348491314724368,
+    "min_at": 0.171867203297837,
     "last": {
      "rate": 2.5242600222293765,
      "value": 3.9218668551080063,
@@ -10550,10 +11395,10 @@
     }
    },
    "D1g - D2": {
-    "low": 0.5948367524800955,
-    "middle": 0.3046462387787541,
+    "low": 0.9113753868860286,
+    "middle": 0.28463240937195433,
     "high": 1.260310633998719,
-    "from_rate": 0.7860748783126982,
+    "from_rate": 0.17017985769925503,
     "to_rate": 2.5240036470595615,
     "reached_rate": 2.5240036470595615,
     "max": 1.260310633998719,
@@ -10601,10 +11446,10 @@
     }
    },
    "D1c - D4": {
-    "low": 1.545476385578844,
-    "middle": 1.4928260213790094,
+    "low": 1.5549117881292573,
+    "middle": 1.4879015793485513,
     "high": 2.2627842681327714,
-    "from_rate": 0.21308557316652788,
+    "from_rate": 0.17017985769925503,
     "to_rate": 2.5260497250547544,
     "reached_rate": 2.5260497250547544,
     "max": 2.2627842681327714,
@@ -10635,16 +11480,16 @@
     }
    },
    "D2c - D3, shaped": {
-    "low": -0.6810683036474252,
-    "middle": -0.09363988225187114,
+    "low": -0.6605081303441889,
+    "middle": -0.04596197381334344,
     "high": 1.4071551774429008,
-    "from_rate": 0.4927125019385397,
+    "from_rate": 0.17017985769925503,
     "to_rate": 2.5336572698329793,
     "reached_rate": 2.5336572698329793,
     "max": 1.4071551774429008,
     "max_at": 2.5336572698329793,
-    "min": -0.6810683036474252,
-    "min_at": 0.4927125019385397,
+    "min": -0.6605081303441889,
+    "min_at": 0.17017985769925503,
     "last": {
      "rate": 2.5336572698329793,
      "value": 1.4071551774429008,
@@ -10652,14 +11497,14 @@
     }
    },
    "D4 - D2c, shaped": {
-    "low": 1.3924015714012747,
-    "middle": 0.9731930862111646,
+    "low": 1.1569246484525046,
+    "middle": 0.8930966965625156,
     "high": 0.6455196462424073,
-    "from_rate": 0.4927125019385397,
+    "from_rate": 0.17171398185334924,
     "to_rate": 2.5369256428914047,
     "reached_rate": 2.5369256428914047,
-    "max": 1.3924015714012747,
-    "max_at": 0.4927125019385397,
+    "max": 1.1620928610637709,
+    "max_at": 0.7077510526329158,
     "min": 0.6455196462424073,
     "min_at": 2.5369256428914047,
     "last": {
@@ -10715,16 +11560,16 @@
     "min_at": 2.061795206349439
    },
    "D4 - D2c per unit DC power, shaped": {
-    "low": -0.2907072547328684,
-    "middle": -0.21746458403883828,
+    "low": -0.27689527150849313,
+    "middle": -0.3011315696240908,
     "high": -0.01824224056163004,
-    "from_rate": 0.4927125019385397,
+    "from_rate": 0.17171398185334924,
     "to_rate": 2.5369256428914047,
     "reached_rate": 2.5369256428914047,
     "max": -0.01824224056163004,
     "max_at": 2.5369256428914047,
-    "min": -0.2907072547328684,
-    "min_at": 0.4927125019385397,
+    "min": -0.33258354163476067,
+    "min_at": 0.7909723057380569,
     "last": {
      "rate": 2.5369256428914047,
      "value": -0.01824224056163004,
@@ -10732,14 +11577,14 @@
     }
    },
    "D4 - D2c resized, noise-limited, shaped": {
-    "low": -0.29070725473286885,
-    "middle": -0.6596164120668444,
+    "low": -0.2768952715084936,
+    "middle": -0.60672620634397,
     "high": null,
-    "from_rate": 0.4927125019385397,
+    "from_rate": 0.17171398185334924,
     "to_rate": 2.5369256428914047,
-    "reached_rate": 2.3222832630913537,
-    "max": -0.2849937416238273,
-    "max_at": 0.5172430596299741,
+    "reached_rate": 2.3228739875674607,
+    "max": -0.2757711875120332,
+    "max_at": 0.5406870009752859,
     "min": -1.0178676983859196,
     "min_at": 2.1104989470008495
    }
@@ -11228,18 +12073,18 @@
     "consistent": false,
     "note": "Internally inconsistent by 0.13 dB: the 3GPP EIRP is assumed at 3.00 dB output back-off, while the emission rules (ACLR >= 24 dB, mask (3 dB)) ask a Gaussian signal for 3.13 dB."
    },
-   "rate": 1.3854007567701958,
+   "rate": 0.9750859251769564,
    "gs_db": {
-    "D2": -5.2835190888888,
-    "D3": -5.280931641133457,
-    "D2c": -5.206202714657523,
-    "D4": -4.159403629140457
+    "D2": -4.572603482862524,
+    "D3": -4.384163943620855,
+    "D2c": -4.572603482862524,
+    "D4": -3.4532541905634395
    },
    "gs_same_reference_db": {
-    "D2": -7.283519088888801,
-    "D3": -7.280931641133458,
-    "D2c": -7.206202714657524,
-    "D4": -6.159403629140458
+    "D2": -6.572603482862525,
+    "D3": -6.384163943620856,
+    "D2c": -6.572603482862525,
+    "D4": -5.45325419056344
    }
   },
   "s8_nadir_p2_k4": {
@@ -11250,18 +12095,18 @@
     "shortfall_db": 0.0,
     "consistent": true
    },
-   "rate": 1.3854007567701958,
+   "rate": 0.9750859251769564,
    "gs_db": {
-    "D2": -4.605492453528859,
-    "D3": -4.487445383709387,
-    "D2c": -4.72760305549829,
-    "D4": -3.5277251011474986
+    "D2": -4.4285885477856075,
+    "D3": -4.096358352466466,
+    "D2c": -4.450107532995016,
+    "D4": -3.1316052153325717
    },
    "gs_same_reference_db": {
-    "D2": -4.605492453528859,
-    "D3": -4.487445383709387,
-    "D2c": -4.72760305549829,
-    "D4": -3.5277251011474986
+    "D2": -4.4285885477856075,
+    "D3": -4.096358352466466,
+    "D2c": -4.450107532995016,
+    "D4": -3.1316052153325717
    }
   },
   "s8_nadir_p2_k4_obo7": {
@@ -11272,18 +12117,18 @@
     "shortfall_db": 0.0,
     "consistent": true
    },
-   "rate": 1.3854007567701958,
+   "rate": 0.9750859251769564,
    "gs_db": {
-    "D2": -4.441172000851247,
-    "D3": -4.147635373139552,
-    "D2c": -4.564232695012228,
-    "D4": -3.1831331124240574
+    "D2": -4.352705844931515,
+    "D3": -3.8919728174956565,
+    "D2c": -4.352705844931515,
+    "D4": -2.9764998450756055
    },
    "gs_same_reference_db": {
-    "D2": -2.441172000851248,
-    "D3": -2.147635373139553,
-    "D2c": -2.5642326950122287,
-    "D4": -1.1831331124240583
+    "D2": -2.352705844931516,
+    "D3": -1.8919728174956574,
+    "D2c": -2.352705844931516,
+    "D4": -0.9764998450756064
    }
   }
  },

@@ -438,9 +438,13 @@ def _bound_gain(rec: dict) -> float:
 
 READ_FROM_ABOVE = (
     "D2",
+    "D2c",
     "D3",
     "D4",
 )  # designs whose fronts take the best design at or above a target
+# A family whose fronts also take the designs of another one: the signal of D2c without clipping
+# is a design of the kind of D2, so every D2 design is a member of the family of D2c.
+MEMBER = {"D2c": "D2"}
 
 
 def _measured_gain(rec: dict) -> float | None:
@@ -448,58 +452,109 @@ def _measured_gain(rec: dict) -> float | None:
     return sh["gs_matched"] if sh and sh.get("gs_matched", 0) > 0 else None
 
 
-def front_reading(front: dict, name: str) -> dict:
-    """What the front of a design takes at each target: {target: (target it was made for, record)}.
+def _candidates(front: dict, name: str) -> tuple[list[tuple], bool]:
+    """Feasible records of a design in a front and whether they are judged as measured.
 
-    For D2, D3 and D4, with or without a DC cap, the front takes at each target the admissible
-    design that illuminates most among those stored for this target and for all higher ones
-    (:func:`satisac.post.fronts.sources`): a design made for a higher target gives the users more
-    than asked, and where the rule on the error-vector magnitude binds it can radiate more. The
-    illumination compared is the measured one after pulse shaping where every feasible record of
-    the design has it, the symbol-rate one otherwise. A design is admissible by what its search
-    enforces as measured: it reaches its own SINDR target and keeps the rule on the error-vector
-    magnitude. The leakage ratio and the mask read on the one reported block are not asked here:
-    all designs of a family in a case stand under the same drive caps, the readings scatter
-    around the value of the long test signal, and they are judged where they are reported
-    (:func:`emission_readings`). Without a pulse-shaped evaluation there is nothing measured and
-    every feasible design counts. A design that is not admissible is never taken by another
-    target; at its own target it stays, with the marks of its miss, unless an admissible design
-    from above illuminates more. For the other designs, and at targets without a feasible design
-    of their own, nothing is taken from above: every target maps to its own record.
+    Each: (target, record, value compared, admissible). With a pulse-shaped evaluation on every
+    feasible record the value is the in-band illumination measured after pulse shaping, and a
+    design is admissible if it reaches its own SINDR target and keeps the rule on the
+    error-vector magnitude, both as measured. Without one the value is the symbol-rate
+    illumination and every feasible design with such a value counts.
     """
     rows = [(p, p["designs"].get(name)) for p in front["points"]]
     rows = [(p, r) for p, r in rows if r and r.get("feasible")]
-    own = {p["gamma_db"]: (p["gamma_db"], r) for p, r in rows}
-    if name.split("@")[0] not in READ_FROM_ABOVE or len(rows) < 2:
-        return own
     measured = [_measured_gain(r) for _, r in rows]
-    if all(v is not None for v in measured):
-        values = measured
+    if rows and all(v is not None for v in measured):
         ok = [
             not _short_of_target(r, p["gamma_db"])
             and not _above_rule(r, p.get("limits") or front.get("limits"))
             for p, r in rows
         ]
-    else:
-        values = [r.get("gs", 0.0) for _, r in rows]
-        ok = [v > 0 and not r.get("waveform_only") for v, (_, r) in zip(values, rows, strict=True)]
-    targets = [p["gamma_db"] for p, _ in rows]
-    taken = front_sources(targets, values, ok)
-    return {t: (targets[j], rows[j][1]) for t, j in zip(targets, taken, strict=True)}
+        return [
+            (p["gamma_db"], r, v, a) for (p, r), v, a in zip(rows, measured, ok, strict=True)
+        ], True
+    values = [r.get("gs", 0.0) for _, r in rows]
+    ok = [v > 0 and not r.get("waveform_only") for v, (_, r) in zip(values, rows, strict=True)]
+    return [(p["gamma_db"], r, v, a) for (p, r), v, a in zip(rows, values, ok, strict=True)], False
+
+
+def front_origin(front: dict, name: str) -> dict:
+    """What the front of a design takes at each target of its own feasible records.
+
+    ``{target: (design the record belongs to, target it was made for, record, admissible)}``.
+
+    For D2, D2c, D3 and D4, with or without a DC cap, the front takes at each target the
+    admissible design that illuminates most among those stored for this target and for all higher
+    ones (:func:`satisac.post.fronts.sources`): a design made for a higher target gives the users
+    more than asked, and where the rule on the error-vector magnitude binds it can radiate more.
+    The illumination compared is the measured one after pulse shaping where every feasible record
+    of the design has it, the symbol-rate one otherwise. A design is admissible by what its search
+    enforces as measured: it reaches its own SINDR target and keeps the rule on the error-vector
+    magnitude. The leakage ratio and the mask read on the one reported block are not asked here:
+    all designs of a family in a case stand under the same drive caps and the readings are judged
+    where they are reported (:func:`emission_readings`). Without a pulse-shaped evaluation there
+    is nothing measured and every feasible design counts. A design that is not admissible is never
+    taken by another target; at its own target it stays, with the marks of its miss, unless an
+    admissible design from above illuminates more.
+
+    The family of D2c also holds the designs of D2 (``MEMBER``): its signal without clipping is a
+    design of that kind, but its search reaches it only on a grid of margins that ends before the
+    margin D2 uses at low targets. At each target the front of D2c therefore also takes the
+    admissible D2 design, of the same DC cap and made for this target or a higher one, if that
+    illuminates more than what the front has so far. Such a design must meet on its reported block
+    what the search of D2c enforces there, the leakage ratio and the mask, as well.
+
+    For the other designs, and at targets without a feasible design of their own, nothing is
+    taken: every target maps to its own record.
+    """
+    own, measured = _candidates(front, name)
+    out = {t: (name, t, r, ok) for t, r, _, ok in own}
+    base, _, cap = name.partition("@")
+    if base not in READ_FROM_ABOVE or not own:
+        return out
+    targets, values, admissible = ([c[k] for c in own] for k in (0, 2, 3))
+    taken = front_sources(targets, values, admissible)
+    out = {
+        t: (name, targets[j], own[j][1], admissible[j]) for t, j in zip(targets, taken, strict=True)
+    }
+    member = MEMBER.get(base)
+    if member is None or not measured:
+        return out
+    member += "@" + cap if cap else ""
+    others, others_measured = _candidates(front, member)
+    if not others_measured:
+        return out
+    aclr = _aclr(front["spec"])
+    limits = {p["gamma_db"]: p.get("limits") or front.get("limits") for p in front["points"]}
+    others = [c for c in others if c[3] and emission_reading(c[1], aclr, limits[c[0]])["met"]]
+    for t, j in zip(targets, taken, strict=True):
+        above = [c for c in others if c[0] >= t]
+        best = max(above, key=lambda c: c[2], default=None)
+        if best is not None and best[2] > values[j]:
+            out[t] = (member, best[0], best[1], True)
+    return out
+
+
+def front_reading(front: dict, name: str) -> dict:
+    """What the front of a design takes at each target: {target: (target it was made for, record)}
+    (:func:`front_origin`, which also names the design the record belongs to)."""
+    return {t: (at, rec) for t, (_, at, rec, _) in front_origin(front, name).items()}
 
 
 def taken_from_above(front: dict, name: str) -> list[dict]:
-    """Targets at which the front of a design takes a design made for a higher target.
+    """Targets at which the front of a design takes another record than the one made for the target.
 
-    Each: ``target_db``, ``made_for_db``, and the illumination (dB) of the design made for the
+    Each: ``target_db``, ``taken_design`` and ``made_for_db`` (the design the record taken belongs
+    to and the target it was made for), and the illumination (dB) of the design made for the
     target itself and of the one taken, measured after pulse shaping (``measured``) or at symbol
     rate.
     """
     out = []
+    origin = front_origin(front, name)
     for p in front["points"]:
         own = p["designs"].get(name)
-        at, rec = front_reading(front, name).get(p["gamma_db"], (p["gamma_db"], own))
-        if at == p["gamma_db"]:
+        design, at, rec, _ = origin.get(p["gamma_db"], (name, p["gamma_db"], own, True))
+        if rec is own:
             continue
         measured = _measured_gain(own) is not None and _measured_gain(rec) is not None
         gain = _measured_gain if measured else (lambda r: r["gs"])
@@ -507,6 +562,7 @@ def taken_from_above(front: dict, name: str) -> list[dict]:
             {
                 "target_db": p["gamma_db"],
                 "made_for_db": at,
+                "taken_design": design,
                 "own_db": float(_db(gain(own))),
                 "taken_db": float(_db(gain(rec))),
                 "measured": measured,
@@ -515,7 +571,9 @@ def taken_from_above(front: dict, name: str) -> list[dict]:
     return out
 
 
-def _series(front: dict, name: str, shaped: bool = False, per_dc: bool = False):
+def _series(
+    front: dict, name: str, shaped: bool = False, per_dc: bool = False, extend: bool = True
+):
     """(min rate, sensing gain in dB, target, record) of the feasible points of one design.
 
     With ``shaped`` the rate and the in-band illumination of the pulse-shaped evaluation are
@@ -523,28 +581,50 @@ def _series(front: dict, name: str, shaped: bool = False, per_dc: bool = False):
     the bounds keep their symbol-rate values, which bound the shaped metrics as well. With
     ``per_dc`` the illumination is divided by the DC load (illumination per unit DC power).
 
-    For D2, D3 and D4 the illumination and the record are those of the design the front takes at
-    the target (:func:`front_reading`), which can be one made for a higher target; the rate stays
-    that of the design made for the target itself, the rate asked for there.
+    For D2, D2c, D3 and D4 the illumination and the record are those of the design the front
+    takes at the target (:func:`front_origin`), which can be one made for a higher target. The
+    point sits at the rate of the design made for the target itself, or at that of the design
+    taken if that is lower, so that the design drawn reaches the rate it is drawn at.
+
+    A design serves every rate below its own. With ``extend`` the front of these designs
+    therefore starts at the rate asked for at the lowest target of the case: a first point is
+    added there, with target None, if the stored points start later. It carries the design that
+    the reading puts first among the admissible ones on the front (the largest illumination
+    measured after pulse shaping, or at symbol rate without a measurement). Without an admissible
+    design nothing is added.
     """
-    pts = []
-    reading = front_reading(front, name)
+    pts, order = [], []
+    base = name.split("@")[0]
+    origin = front_origin(front, name)
     for p in front["points"]:
         own = p["designs"].get(name)
         if not (own and own.get("feasible")):
             continue
-        r = reading[p["gamma_db"]][1]
-        if shaped and name.split("@")[0] not in BOUNDS:
+        _, _, r, ok = origin[p["gamma_db"]]
+        if shaped and base not in BOUNDS:
             sh, mine = r.get("shaped"), own.get("shaped")
             if not mine or mine["gs_matched"] <= 0:
                 continue
             if not sh or sh["gs_matched"] <= 0:
-                sh, r = mine, own
+                sh, r, ok = mine, own, False
             y = _db(sh["gs_matched"]) - (_db(sh["dc_load"]) if per_dc else 0.0)
-            pts.append((mine["min_rate"], y, p["gamma_db"], r))
+            pts.append((min(mine["min_rate"], sh["min_rate"]), y, p["gamma_db"], r))
         elif own.get("gs", 0) > 0 and not own.get("waveform_only"):
+            if r.get("gs", 0) <= 0 or r.get("waveform_only"):
+                r, ok = own, False
             y = _db(_bound_gain(r)) - (_db(r["dc_load"]) if per_dc else 0.0)
-            pts.append((own["min_rate"], y, p["gamma_db"], r))
+            pts.append((min(own["min_rate"], r["min_rate"]), y, p["gamma_db"], r))
+        else:
+            continue
+        measured = _measured_gain(r)
+        order.append((ok, measured if measured is not None else r.get("gs", 0.0)))
+    if extend and base in READ_FROM_ABOVE and pts:
+        low = min(p["gamma_db"] for p in front["points"])
+        start = float(np.log2(1.0 + 10.0 ** (low / 10.0)))
+        serving = [(v, q) for (ok, v), q in zip(order, pts, strict=True) if ok]
+        if serving and start < min(q[0] for q in pts) - SAME_RATE:
+            _, first = max(serving, key=lambda e: e[0])
+            pts.append((start, first[1], None, first[3]))
     pts.sort(key=lambda t: t[0])
     return pts
 
@@ -562,7 +642,7 @@ def _common_range(pa_, pb):
     lo, last = max(pa_[0][0], pb[0][0]), min(pa_[-1][0], pb[-1][0])
     longer = pa_ if pa_[-1][0] > pb[-1][0] else pb
     ends = [p[0] for p in longer if p[0] <= last]
-    ra, rb = {p[2]: p[0] for p in pa_}, {p[2]: p[0] for p in pb}
+    ra, rb = ({p[2]: p[0] for p in q if p[2] is not None} for q in (pa_, pb))
     both = set(ra) & set(rb)
     if both:
         ends.append(min(ra[max(both)], rb[max(both)]))
@@ -1721,10 +1801,15 @@ def _front_axes(ax, front, designs=FRONT_DESIGNS, suffix="", shaped=False):
         ax.plot([], [], color=st["color"], ls=st["ls"], marker=st["marker"], label=st["label"])
         if st["marker"]:
             hollow = [
-                shaped and not bound and marked_hollow(p[3], p[2], limit, front.get("limits"))
+                shaped
+                and not bound
+                and p[2] is not None
+                and marked_hollow(p[3], p[2], limit, front.get("limits"))
                 for p in pts
             ]
-            for xi, yi, h in zip(x, y, hollow, strict=True):
+            for xi, yi, h, p in zip(x, y, hollow, pts, strict=True):
+                if p[2] is None:  # the start of the front, not a stored point
+                    continue
                 ax.plot(
                     xi,
                     yi,
@@ -1773,7 +1858,7 @@ def _time_sharing(front: dict, name: str, shaped: bool = False):
     common rate of the design with zero illumination (both conservative). The hull is compared
     with the front at the stored points only; ``gain_db`` is None if there are too few of them.
     """
-    pts = _series(front, name, shaped)
+    pts = _series(front, name, shaped, extend=False)
     if not pts:
         return None
     if len(pts) < MIN_HULL_POINTS:
@@ -2842,11 +2927,17 @@ def reading_facts(fronts: dict) -> dict:
 READING_RULE = (
     "A design made for a SINDR target serves every lower target too, and where a rule on the "
     "signal quality binds it can illuminate more than the design made for the lower target. The "
-    "fronts of `D2`, `D3` and `D4` (with or without a DC cap) therefore take, at each target, the "
-    "admissible stored design that illuminates most among those made for this target and for all "
-    "higher ones; the rate of the point stays the one asked for there. The differences between "
-    "designs and the figures use the fronts read in this way. The tables of each case further "
-    "down list every design as it was computed for its own target."
+    "fronts of `D2`, `D2c`, `D3` and `D4` (with or without a DC cap) therefore take, at each target, "
+    "the admissible stored design that illuminates most among those made for this target and for "
+    "all higher ones. For `D2c` the designs of `D2` count as well, if they also meet the leakage "
+    "ratio and the mask on their reported block: the signal of `D2c` without clipping is a design "
+    "of that kind, which its own search reaches only on a grid of margins. A point is drawn at the "
+    "rate of the design made for the target, or at that of the design taken if that is lower. "
+    "Because a design serves every lower rate, each of these fronts starts at the rate asked for at "
+    "the lowest target of the case, with the admissible design that illuminates most; the lowest "
+    "common rate of two such fronts is that rate. The differences between designs and the figures "
+    "use the fronts read in this way. The tables of each case further down list every design as it "
+    "was computed for its own target."
 )
 
 
@@ -2859,6 +2950,7 @@ def _report_reading(fronts: dict, md: list, summary: dict) -> None:
             case,
             name,
             f"{e['target_db']:.2f}",
+            e["taken_design"],
             f"{e['made_for_db']:.2f}",
             _f(e["own_db"], 3),
             _f(e["taken_db"], 3),
@@ -2869,15 +2961,15 @@ def _report_reading(fronts: dict, md: list, summary: dict) -> None:
         for name, entries in by.items()
         for e in entries
     ]
-    head = ["case", "design", "target [dB]", "design made for [dB]", "own G_s [dB]"]
+    head = ["case", "front of", "target [dB]", "design taken", "made for [dB]", "own G_s [dB]"]
     head += ["taken G_s [dB]", "difference [dB]", "illumination"]
     _list_table(
         md,
-        "Targets at which a front takes a design made for a higher target:",
+        "Targets at which a front takes another design than the one made for the target:",
         head,
         rows,
-        "No front takes a design made for a higher target: at every target the design made for "
-        "it is the admissible one that illuminates most.",
+        "No front takes another design: at every target the design made for it is the admissible "
+        "one that illuminates most.",
     )
 
 

@@ -74,7 +74,7 @@ def front(points, **extra):
 
 
 def reading_front():
-    """D4 rises with the target up to 2 dB; D3 falls; D2c rises too but is read as computed."""
+    """D4 and D2c rise with the target up to 2 dB; D3 falls; the bound is read as computed."""
     gains = {-10.0: -3.1, -5.0: -2.8, 2.0: -2.2, 5.0: -2.5, 8.0: -4.0}
     points = {}
     for g, y in gains.items():
@@ -107,13 +107,115 @@ def test_a_front_takes_the_best_admissible_design_at_or_above_each_target():
     assert all(t == at for t, (at, _) in rep.front_reading(fr, "D3").items())
 
 
-def test_the_clipping_baseline_and_the_bounds_are_read_as_computed():
+def test_the_bounds_are_read_as_computed_and_the_clipping_baseline_like_the_other_designs():
     fr = reading_front()
-    for name in ("D2c", "D1"):
-        assert all(t == at for t, (at, _) in rep.front_reading(fr, name).items())
+    assert all(t == at for t, (at, _) in rep.front_reading(fr, "D1").items())
+    assert [p[1] for p in rep._series(fr, "D1")] == pytest.approx([0.0] * 5)
+    assert [at for at, _ in rep.front_reading(fr, "D2c").values()] == [2.0, 2.0, 2.0, 5.0, 8.0]
     assert [p[1] for p in rep._series(fr, "D2c", True)] == pytest.approx(
-        [-4.1, -3.8, -3.2, -3.5, -5.0]
+        [-3.2, -3.2, -3.2, -3.5, -5.0]
     )
+
+
+def member_front():
+    """D2c with the D2 designs of the same targets; D2 is better at -10 and 2 dB, worse at 8 dB."""
+    d2 = {-10.0: -3.0, 2.0: -3.1, 8.0: -6.0}
+    d2c = {-10.0: -3.6, 2.0: -3.3, 8.0: -5.0}
+    points = {g: {"D2": rec(g, d2[g]), "D2c": rec(g, d2c[g])} for g in d2}
+    for g in d2:
+        points[g] |= {"D2@dc0.60": rec(g, d2[g] - 1.0), "D2c@dc0.60": rec(g, d2c[g] - 0.2)}
+    return front(points)
+
+
+def test_the_front_of_the_clipping_baseline_also_takes_the_designs_without_clipping():
+    fr = member_front()
+    origin = rep.front_origin(fr, "D2c")
+    assert [(o[0], o[1]) for o in origin.values()] == [("D2", -10.0), ("D2", 2.0), ("D2c", 8.0)]
+    assert origin[-10.0][2] is fr["points"][0]["designs"]["D2"]
+    assert [p[1] for p in rep._series(fr, "D2c", True)] == pytest.approx([-3.0, -3.1, -5.0])
+    # with it D2c is nowhere below D2
+    gap = rep._gap(fr, "D2c", "D2", shaped=True)
+    assert gap["min"] == pytest.approx(0.0, abs=1e-12) and gap["high"] == pytest.approx(1.0)
+    # a capped front takes the designs of the same cap only, and only where they are better
+    capped = rep.front_origin(fr, "D2c@dc0.60")
+    assert [o[0] for o in capped.values()] == ["D2c@dc0.60"] * 3
+    # D2 itself is read from its own designs
+    assert {o[0] for o in rep.front_origin(fr, "D2").values()} == {"D2"}
+    facts = rep.reading_facts({"x": fr})["x"]["D2c"]
+    assert [(e["target_db"], e["taken_design"], e["made_for_db"]) for e in facts] == [
+        (-10.0, "D2", -10.0),
+        (2.0, "D2", 2.0),
+    ]
+
+
+def test_a_design_without_clipping_counts_only_if_it_keeps_what_the_clipping_search_enforces():
+    fr = member_front()
+    fr["points"][0]["designs"]["D2"]["shaped"]["aclr_db"] = 23.95  # short on its reported block
+    origin = rep.front_origin(fr, "D2c")
+    # the D2 design for -10 dB is out; the one for 2 dB serves -10 dB as well
+    assert [(o[0], o[1]) for o in origin.values()] == [("D2", 2.0), ("D2", 2.0), ("D2c", 8.0)]
+    fr = member_front()
+    fr["limits"] = {"emission": {"evm_max": 0.175}}
+    for p in fr["points"]:
+        for r in p["designs"].values():
+            r["evm"] = {"calibration_measured": 0.17}
+    fr["points"][1]["designs"]["D2"]["evm"] = {"calibration_measured": 0.19}  # above the rule
+    origin = rep.front_origin(fr, "D2c")
+    assert [(o[0], o[1]) for o in origin.values()] == [("D2", -10.0), ("D2c", 2.0), ("D2c", 8.0)]
+
+
+def overshoot_front():
+    """D2 cannot go below 0 dB of SINDR: its designs for -10 and -5 dB give the users 0 dB."""
+    points = {}
+    for g, y3 in {-10.0: -3.0, -5.0: -3.2, 0.0: -3.6, 5.0: -4.5}.items():
+        points[g] = {"D3": rec(g, y3), "D2": rec(max(g, 0.0), -4.0 if g <= 0 else -4.6)}
+    return front(points)
+
+
+def test_a_front_starts_at_the_rate_asked_for_at_the_lowest_target():
+    fr = overshoot_front()
+    for shaped in (False, True):
+        pts = rep._series(fr, "D2", shaped)
+        # three stored designs sit at the rate of 0 dB; the front starts at that of -10 dB
+        assert [p[2] for p in pts] == [None, -10.0, -5.0, 0.0, 5.0]
+        assert pts[0][0] == pytest.approx(rate(-10.0)) and pts[0][1] == pytest.approx(-4.0)
+        assert [p[0] for p in pts[1:4]] == pytest.approx([rate(0.0)] * 3)
+        stored = rep._series(fr, "D2", shaped, extend=False)
+        assert [p[2] for p in stored] == [-10.0, -5.0, 0.0, 5.0]
+        # a front whose first design sits at the lowest rate asked for gets no further point
+        assert [p[2] for p in rep._series(fr, "D3", shaped)] == [-10.0, -5.0, 0.0, 5.0]
+        gap = rep._gap(fr, "D3", "D2", shaped)
+        # compared from the lowest rate asked for, where D2 serves with its design for 0 dB
+        assert gap["low"] == pytest.approx(1.0) and gap["high"] == pytest.approx(0.1)
+        assert gap["max"] == pytest.approx(1.0)
+
+
+def test_the_start_of_a_front_is_the_design_the_reading_puts_first_and_needs_an_admissible_one():
+    fr = overshoot_front()
+    fr["points"][3]["designs"]["D2"] = rec(5.0, -3.5)  # the design for 5 dB illuminates most
+    pts = rep._series(fr, "D2", True)
+    assert pts[0][2] is None and pts[0][1] == pytest.approx(-3.5)
+    assert pts[0][3] is fr["points"][3]["designs"]["D2"]
+    # every point shows a design that reaches the rate it is drawn at
+    assert all(p[0] <= p[3]["shaped"]["min_rate"] + 1e-12 for p in pts)
+    fr = overshoot_front() | {"limits": {"emission": {"evm_max": 0.175}}}
+    for p in fr["points"]:
+        p["designs"]["D2"]["evm"] = {"calibration_measured": 0.19}  # none keeps the rule
+    assert [p[2] for p in rep._series(fr, "D2", True)] == [-10.0, -5.0, 0.0, 5.0]
+    # the bounds are not extended
+    fr = front({g: {"D1": bound(g, 0.0)} for g in (0.0, 5.0)} | {-10.0: {"D1": NONE}})
+    assert [p[2] for p in rep._series(fr, "D1")] == [0.0, 5.0]
+
+
+def test_a_point_taken_from_another_design_sits_at_a_rate_that_design_reaches():
+    # the design for 0 dB gives the users 3 dB; the one for 2 dB illuminates more but gives 2 dB
+    fr = front(
+        {0.0: {"D4": rec(3.0, -3.0)}, 2.0: {"D4": rec(2.0, -2.5)}, 6.0: {"D4": rec(6.0, -4.0)}}
+    )
+    pts = rep._series(fr, "D4", True, extend=False)
+    assert [p[2] for p in pts] == [0.0, 2.0, 6.0]
+    assert [p[1] for p in pts] == pytest.approx([-2.5, -2.5, -4.0])
+    assert pts[0][0] == pytest.approx(rate(2.0))
 
 
 @pytest.mark.parametrize("name", ["D2", "D3", "D4", "D4@dc0.60", "D3@dc0.45"])
@@ -164,14 +266,18 @@ def test_without_measured_values_the_symbol_rate_illumination_decides():
 def test_a_target_without_a_design_of_its_own_gets_no_point_from_above():
     fr = reading_front()
     fr["points"][0]["designs"]["D4"] = NONE
-    assert [p[2] for p in rep._series(fr, "D4")] == [-5.0, 2.0, 5.0, 8.0]
+    assert [p[2] for p in rep._series(fr, "D4", extend=False)] == [-5.0, 2.0, 5.0, 8.0]
     assert -10.0 not in rep.front_reading(fr, "D4")
+    # the front still starts at the rate asked for there, with the design that illuminates most
+    pts = rep._series(fr, "D4")
+    assert [p[2] for p in pts] == [None, -5.0, 2.0, 5.0, 8.0]
+    assert pts[0][0] == pytest.approx(rate(-10.0)) and pts[0][1] == pytest.approx(-2.2)
 
 
 def test_the_report_lists_what_was_taken_from_above_and_the_gaps_use_it():
     fr = reading_front()
     facts = rep.reading_facts({"x": fr})
-    assert set(facts["x"]) == {"D4", "D4@dc0.60"}
+    assert set(facts["x"]) == {"D2c", "D4", "D4@dc0.60"}
     assert [(e["target_db"], e["made_for_db"]) for e in facts["x"]["D4"]] == [
         (-10.0, 2.0),
         (-5.0, 2.0),
@@ -183,14 +289,14 @@ def test_the_report_lists_what_was_taken_from_above_and_the_gaps_use_it():
     rep._report_reading({"x": fr}, md, summary)
     assert summary["front_reading"] == facts
     text = "\n".join(md)
-    assert "| x | D4 | -10.00 | 2.00 | -3.100 | -2.200 | 0.900 | after pulse shaping |" in text
+    assert "| x | D4 | -10.00 | D4 | 2.00 | -3.100 | -2.200 | 0.900 | after pulse shaping |" in text
     # D4 - D3 at the lowest rate: the design taken (-2.2 dB) against D3 (-3.0 dB), not the own one
     assert rep._gap(fr, "D4", "D3")["low"] == pytest.approx(0.8)
     md, summary = [], {}
     rep._report_reading(
         {"x": front({0.0: {"D4": rec(0.0, -2.0)}, 3.0: {"D4": rec(3.0, -3.0)}})}, md, summary
     )
-    assert summary["front_reading"] == {} and "No front takes a design" in "\n".join(md)
+    assert summary["front_reading"] == {} and "No front takes another design" in "\n".join(md)
 
 
 # ------------------------------------------------------------------ differences of fronts
@@ -281,12 +387,13 @@ def test_time_sharing_is_judged_only_with_enough_points():
     assert rep._time_sharing(front(few), "D3")["gain_db"] is None
     # a dent in the front: sharing between its neighbours is better there
     dent = {g: -6.0 if g == 0.0 else -3.0 for g in range(-8, 5, 2)}
-    pts = {g: {"D2c": rec(g, y), "D3": rec(g, y)} for g, y in dent.items()}
-    ts = rep._time_sharing(front(pts), "D2c")
+    pts = {g: {"D1": rec(g, y), "D3": rec(g, y), "D2c": rec(g, y)} for g, y in dent.items()}
+    ts = rep._time_sharing(front(pts), "D1")  # a bound is read as computed
     assert ts["gain_db"] == pytest.approx(3.0, abs=1e-6) and ts["rate"] == pytest.approx(rate(0.0))
-    # D3 needs no sharing there: the design made for the next target serves this one and
+    # D3 and D2c need no sharing there: the design made for the next target serves this one and
     # fills the dent
-    assert rep._time_sharing(front(pts), "D3")["gain_db"] == pytest.approx(0.0, abs=1e-9)
+    for name in ("D3", "D2c"):
+        assert rep._time_sharing(front(pts), name)["gain_db"] == pytest.approx(0.0, abs=1e-9)
     assert rep._time_sharing(front(pts), "D2") is None
 
 
@@ -1025,7 +1132,12 @@ def test_texts_say_how_a_front_is_read_and_which_fronts_that_raises(stored):
     r, lim = copy.deepcopy(stored)
     r.summary["front_reading"] = {}
     english, turkish = texts(r, lim)
-    assert "The fronts of D2, D3 and D4 therefore take, at each target, the admissible" in english
+    assert (
+        "The fronts of D2, D2c, D3 and D4 therefore take, at each target, the admissible" in english
+    )
+    assert "each of these fronts starts at the rate asked for at the lowest target" in english
+    assert "For D2c the designs of D2 count as well" in english
+    assert "en düşük hedefinde istenen hızdan" in turkish and "D2 tasarımları da sayılır" in turkish
     assert "no front changes by 0.05 dB or more through this" in english
     assert "hiçbir cephe bu yüzden 0,05 dB ya da daha fazla değişmiyor" in turkish
 

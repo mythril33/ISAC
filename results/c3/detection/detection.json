@@ -813,8 +813,10 @@
        "shortfall_cost_db": 0.0,
        "comparable": false,
        "remarks": [],
-       "states": [],
-       "front_made_for_db": -14.787,
+       "states": [
+        "the front of D2c in the results report takes at this target the design made for -9.79 dB, which illuminates 0.54 dB more and gives the users -0.63 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+       ],
+       "front_made_for_db": -9.787,
        "i_ch_db": -4.93243,
        "share": {
         "R1u": 0.987871,
@@ -3722,7 +3724,9 @@
        "shortfall_cost_db": 0.0,
        "comparable": false,
        "remarks": [],
-       "states": [],
+       "states": [
+        "the front of D2c in the results report takes at this target the design made for 1.71 dB, which illuminates 0.14 dB more and gives the users 1.93 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+       ],
        "front_made_for_db": 1.713,
        "i_ch_db": -4.69476,
        "share": {
@@ -9927,8 +9931,10 @@
        "shortfall_cost_db": 0.0,
        "comparable": false,
        "remarks": [],
-       "states": [],
-       "front_made_for_db": -9.563,
+       "states": [
+        "the front of D2c in the results report takes at this target the design made for -0.56 dB, which illuminates 0.21 dB more and gives the users 0.25 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+       ],
+       "front_made_for_db": -0.563,
        "i_ch_db": -4.51933,
        "share": {
         "R1u": 0.985739,
@@ -15739,7 +15745,9 @@
        "shortfall_cost_db": 0.0,
        "comparable": true,
        "remarks": [],
-       "states": [],
+       "states": [
+        "the front of D2c in the results report takes at this target the design made for 10.24 dB, which illuminates 0.13 dB more and gives the users 10.25 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+       ],
        "front_made_for_db": 10.237,
        "i_ch_db": -6.44155,
        "share": {
@@ -24832,7 +24840,9 @@
        "shortfall_cost_db": 0.0,
        "comparable": true,
        "remarks": [],
-       "states": [],
+       "states": [
+        "the front of D2c in the results report takes at this target the design made for 10.26 dB, which illuminates 0.17 dB more and gives the users 10.26 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+       ],
        "front_made_for_db": 10.259,
        "i_ch_db": -6.28618,
        "share": {
@@ -34372,8 +34382,10 @@
        "shortfall_cost_db": 0.0,
        "comparable": false,
        "remarks": [],
-       "states": [],
-       "front_made_for_db": -6.285,
+       "states": [
+        "the front of D2c in the results report takes at this target the design made for -1.28 dB, which illuminates 0.25 dB more and gives the users -0.46 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+       ],
+       "front_made_for_db": -1.285,
        "i_ch_db": -4.49202,
        "share": {
         "R1u": 0.98582,
@@ -40192,7 +40204,9 @@
        "shortfall_cost_db": 0.0,
        "comparable": true,
        "remarks": [],
-       "states": [],
+       "states": [
+        "the front of D2c in the results report takes at this target the design made for 14.52 dB, which illuminates 0.05 dB more and gives the users 14.59 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+       ],
        "front_made_for_db": 14.515,
        "i_ch_db": -8.44364,
        "share": {
@@ -48965,7 +48979,9 @@
        "shortfall_cost_db": 0.0,
        "comparable": true,
        "remarks": [],
-       "states": [],
+       "states": [
+        "the front of D2c in the results report takes at this target the design made for 14.47 dB, which illuminates 0.07 dB more and gives the users 14.52 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+       ],
        "front_made_for_db": 14.467,
        "i_ch_db": -8.25972,
        "share": {
@@ -73902,8 +73918,10 @@
        "shortfall_cost_db": 0.0,
        "comparable": false,
        "remarks": [],
-       "states": [],
-       "front_made_for_db": -16.511,
+       "states": [
+        "the front of D2c in the results report takes at this target the design made for -11.51 dB, which illuminates 0.95 dB more and gives the users -1.53 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+       ],
+       "front_made_for_db": -11.511,
        "i_ch_db": -5.42049,
        "share": {
         "R1u": 0.990667,
@@ -76811,7 +76829,9 @@
        "shortfall_cost_db": 0.0,
        "comparable": false,
        "remarks": [],
-       "states": [],
+       "states": [
+        "the front of D2c in the results report takes at this target the design made for -0.01 dB, which illuminates 0.14 dB more and gives the users 0.14 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+       ],
        "front_made_for_db": -0.011,
        "i_ch_db": -4.72909,
        "share": {
@@ -82691,7 +82711,9 @@
        "shortfall_cost_db": 0.0,
        "comparable": false,
        "remarks": [],
-       "states": [],
+       "states": [
+        "the front of D2c in the results report takes at this target the design made for -13.08 dB, which illuminates 0.27 dB more and gives the users -0.91 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+       ],
        "front_made_for_db": -13.081,
        "i_ch_db": -4.58704,
        "share": {
@@ -85600,7 +85622,9 @@
        "shortfall_cost_db": 0.0,
        "comparable": false,
        "remarks": [],
-       "states": [],
+       "states": [
+        "the front of D2c in the results report takes at this target the design made for 3.42 dB, which illuminates 0.10 dB more and gives the users 3.71 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+       ],
        "front_made_for_db": 3.419,
        "i_ch_db": -4.64702,
        "share": {
@@ -98042,7 +98066,9 @@
        "shortfall_cost_db": 0.0,
        "comparable": false,
        "remarks": [],
-       "states": [],
+       "states": [
+        "the front of D2c in the results report takes at this target the design made for -9.46 dB, which illuminates 0.21 dB more and gives the users -1.10 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+       ],
        "front_made_for_db": -9.458,
        "i_ch_db": -4.20331,
        "share": {
@@ -100954,7 +100980,9 @@
        "shortfall_cost_db": 0.0,
        "comparable": false,
        "remarks": [],
-       "states": [],
+       "states": [
+        "the front of D2c in the results report takes at this target the design made for 2.04 dB, which illuminates 0.14 dB more and gives the users 2.06 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+       ],
        "front_made_for_db": 2.042,
        "i_ch_db": -4.37356,
        "share": {
@@ -106811,7 +106839,9 @@
        "shortfall_cost_db": 0.0,
        "comparable": false,
        "remarks": [],
-       "states": [],
+       "states": [
+        "the front of D2c in the results report takes at this target the design made for -9.02 dB, which illuminates 0.24 dB more and gives the users -1.38 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+       ],
        "front_made_for_db": -9.024,
        "i_ch_db": -3.92307,
        "share": {
@@ -109713,7 +109743,9 @@
        "shortfall_cost_db": 0.0,
        "comparable": false,
        "remarks": [],
-       "states": [],
+       "states": [
+        "the front of D2c in the results report takes at this target the design made for 2.48 dB, which illuminates 0.21 dB more and gives the users 2.56 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+       ],
        "front_made_for_db": 2.476,
        "i_ch_db": -4.16051,
        "share": {
@@ -116600,7 +116632,9 @@
    "shortfall_cost_db": 0.0,
    "comparable": true,
    "remarks": [],
-   "states": [],
+   "states": [
+    "the front of D2c in the results report takes at this target the design made for 3.00 dB, which illuminates 0.08 dB more and gives the users 3.04 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+   ],
    "front_made_for_db": 3.0,
    "ratio_db": {
     "perfect": 12.9548,
@@ -116696,7 +116730,9 @@
    "shortfall_cost_db": 0.0,
    "comparable": false,
    "remarks": [],
-   "states": [],
+   "states": [
+    "the front of D2c in the results report takes at this target the design made for -3.00 dB, which illuminates 0.07 dB more and gives the users -0.89 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+   ],
    "front_made_for_db": -3.0,
    "ratio_db": {
     "perfect": 13.2536,
@@ -116790,7 +116826,9 @@
    "shortfall_cost_db": 0.0,
    "comparable": false,
    "remarks": [],
-   "states": [],
+   "states": [
+    "the front of D2c in the results report takes at this target the design made for -3.00 dB, which illuminates 0.07 dB more and gives the users -0.93 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+   ],
    "front_made_for_db": -3.0,
    "ratio_db": {
     "perfect": 13.252,
@@ -116884,7 +116922,9 @@
    "shortfall_cost_db": 0.0,
    "comparable": false,
    "remarks": [],
-   "states": [],
+   "states": [
+    "the front of D2c in the results report takes at this target the design made for 3.00 dB, which illuminates 0.07 dB more and gives the users 3.04 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+   ],
    "front_made_for_db": 3.0,
    "ratio_db": {
     "perfect": 12.9553,
@@ -116981,7 +117021,9 @@
    "shortfall_cost_db": 0.0,
    "comparable": false,
    "remarks": [],
-   "states": [],
+   "states": [
+    "the front of D2c in the results report takes at this target the design made for -3.00 dB, which illuminates 0.06 dB more and gives the users -1.19 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+   ],
    "front_made_for_db": -3.0,
    "ratio_db": {
     "perfect": 13.2401,
@@ -117077,7 +117119,9 @@
    "shortfall_cost_db": 0.0,
    "comparable": false,
    "remarks": [],
-   "states": [],
+   "states": [
+    "the front of D2c in the results report takes at this target the design made for 3.00 dB, which illuminates 0.15 dB more and gives the users 3.04 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+   ],
    "front_made_for_db": 3.0,
    "ratio_db": {
     "perfect": 12.9362,
@@ -117277,7 +117321,9 @@
    "shortfall_cost_db": 0.0,
    "comparable": false,
    "remarks": [],
-   "states": [],
+   "states": [
+    "the front of D2c in the results report takes at this target the design made for -3.00 dB, which illuminates 0.13 dB more and gives the users -0.59 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+   ],
    "front_made_for_db": -3.0,
    "ratio_db": {
     "perfect": 13.1894,
@@ -117377,7 +117423,9 @@
    "shortfall_cost_db": 0.0,
    "comparable": false,
    "remarks": [],
-   "states": [],
+   "states": [
+    "the front of D2c in the results report takes at this target the design made for -3.00 dB, which illuminates 0.07 dB more and gives the users -2.98 dB; the comparison here is at equal user SINDR and keeps the design made for this target"
+   ],
    "front_made_for_db": -3.0,
    "ratio_db": {
     "perfect": 12.9437,

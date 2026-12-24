@@ -386,9 +386,14 @@ def _reading_notes(r: cp.Results) -> list[str]:
         "Cephelerin okunması: bir SINDR hedefi için yapılmış tasarım daha düşük her hedefe de hizmet "
         "eder; kullanıcılar istenenden fazlasını alır. Hata vektörü büyüklüğü kuralının bağladığı yerde "
         "böyle bir tasarım, düşük hedef için yapılmış olandan daha çok aydınlatabilir, çünkü istenen "
-        "sinyal büyüdükçe bağıl hata küçülür ve dizi daha çok güç yayabilir. Bu yüzden D2, D3 ve D4 "
-        "cepheleri her hedefte, o hedef ve daha yüksek hedefler için saklanmış uygun tasarımlar içinde "
-        "en çok aydınlatanı alır; noktanın hızı o hedefte istenen hız olarak kalır."
+        "sinyal büyüdükçe bağıl hata küçülür ve dizi daha çok güç yayabilir. Bu yüzden D2, D2c, D3 ve "
+        "D4 cepheleri her hedefte, o hedef ve daha yüksek hedefler için saklanmış uygun tasarımlar "
+        "içinde en çok aydınlatanı alır. D2c için D2 tasarımları da sayılır (raporlanan bloklarında "
+        "sızıntı oranını ve maskeyi de tutuyorlarsa): kırpılmamış D2c sinyali o türden bir tasarımdır ve "
+        "D2c araması ona yalnızca bir pay ızgarası üzerinde ulaşır. Nokta, hedef için yapılmış tasarımın "
+        "hızına, alınan tasarımın hızı daha düşükse ona çizilir. Bir tasarım daha düşük her hıza da "
+        "hizmet ettiği için bu cephelerin her biri, durumun en düşük hedefinde istenen hızdan, en çok "
+        "aydınlatan uygun tasarımla başlar."
     ]
     cases = [c for c in (cp.MAIN, *cp.KU, *cp.SENSITIVITY) if c in r.gaps]
     items = []

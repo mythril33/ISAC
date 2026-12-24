@@ -452,53 +452,149 @@ Targets without a stored design, by reason. Except for the two reasons about an 
 
 Illumination `G_s` is relative to one coherent beam with every element at saturation (0 dB = `N² P_sat`). Each point is a design that meets its SINDR target as measured after pulse shaping on the calibration measurement; the symbol-rate curves show it at the rate of its own symbol-rate SINDR. `D1` is the upper bound with every element allowed its saturation power; `D1c` is the same bound at the largest output power the drive limits allow to any of the designs (that of a constant envelope); `D1g` is the same at the largest output power of a Gaussian signal at its drive cap, and bounds `D2` and `D3` only. At a given rate, the distance of a design from its bound is the most any further optimisation of that kind could gain there, as long as the error-vector magnitude rule, which no bound knows, does not bind. Bounds are the dual values where these are above the primal ones.
 
-A design made for a SINDR target serves every lower target too, and where a rule on the signal quality binds it can illuminate more than the design made for the lower target. The fronts of `D2`, `D3` and `D4` (with or without a DC cap) therefore take, at each target, the admissible stored design that illuminates most among those made for this target and for all higher ones; the rate of the point stays the one asked for there. The differences between designs and the figures use the fronts read in this way. The tables of each case further down list every design as it was computed for its own target.
+A design made for a SINDR target serves every lower target too, and where a rule on the signal quality binds it can illuminate more than the design made for the lower target. The fronts of `D2`, `D2c`, `D3` and `D4` (with or without a DC cap) therefore take, at each target, the admissible stored design that illuminates most among those made for this target and for all higher ones. For `D2c` the designs of `D2` count as well, if they also meet the leakage ratio and the mask on their reported block: the signal of `D2c` without clipping is a design of that kind, which its own search reaches only on a grid of margins. A point is drawn at the rate of the design made for the target, or at that of the design taken if that is lower. Because a design serves every lower rate, each of these fronts starts at the rate asked for at the lowest target of the case, with the admissible design that illuminates most; the lowest common rate of two such fronts is that rate. The differences between designs and the figures use the fronts read in this way. The tables of each case further down list every design as it was computed for its own target.
 
-Targets at which a front takes a design made for a higher target:
+Targets at which a front takes another design than the one made for the target:
 
-| case | design | target [dB] | design made for [dB] | own G_s [dB] | taken G_s [dB] | difference [dB] | illumination |
-|---|---|---|---|---|---|---|---|
-| k8_vsat_p2_k4 | D2 | -9.56 | -0.56 | -4.321 | -4.315 | 0.006 | after pulse shaping |
-| k8_vsat_p2_k4 | D2 | -4.56 | -0.56 | -4.320 | -4.315 | 0.004 | after pulse shaping |
-| k8_vsat_p2_k4 | D2@dc0.60 | -9.56 | -4.56 | -4.299 | -4.296 | 0.003 | after pulse shaping |
-| k8_vsat_p2_k4 | D3 | -9.56 | -4.56 | -3.019 | -3.018 | 0.001 | after pulse shaping |
-| k8_vsat_p2_k4 | D4 | -9.56 | 2.44 | -3.606 | -2.614 | 0.992 | after pulse shaping |
-| k8_vsat_p2_k4 | D4 | -4.56 | 2.44 | -2.955 | -2.614 | 0.341 | after pulse shaping |
-| k8_vsat_p2_k4 | D4 | -0.56 | 2.44 | -2.700 | -2.614 | 0.086 | after pulse shaping |
-| k8_vsat_p2_k4 | D4 | 4.44 | 5.94 | -2.853 | -2.675 | 0.178 | after pulse shaping |
-| k8_vsat_p3_k4 | D4 | -4.54 | 2.46 | -2.701 | -2.498 | 0.202 | after pulse shaping |
-| s8_fixed_p2_k4 | D2 | -6.29 | -1.28 | -4.247 | -4.246 | 0.000 | after pulse shaping |
-| s8_fixed_p2_k4 | D2@dc0.60 | -6.29 | -1.28 | -4.268 | -4.255 | 0.012 | after pulse shaping |
-| s8_fixed_p2_k4 | D3@dc0.45 | -6.29 | -1.28 | -6.239 | -6.193 | 0.046 | after pulse shaping |
-| s8_fixed_p2_k4 | D3@dc0.60 | -6.29 | -1.28 | -3.951 | -3.901 | 0.049 | after pulse shaping |
-| s8_fixed_p2_k4 | D4 | -6.29 | 2.71 | -3.822 | -2.885 | 0.938 | after pulse shaping |
-| s8_fixed_p2_k4 | D4 | -1.28 | 2.71 | -3.116 | -2.885 | 0.232 | after pulse shaping |
-| s8_mid_p2_k4 | D2 | -24.13 | -15.13 | -4.744 | -4.743 | 0.000 | after pulse shaping |
-| s8_mid_p2_k4 | D2 | -19.13 | -15.13 | -4.800 | -4.743 | 0.056 | after pulse shaping |
-| s8_mid_p2_k4 | D2 | -12.13 | -7.63 | -4.766 | -4.748 | 0.017 | after pulse shaping |
-| s8_mid_p2_k4 | D2 | -9.63 | -7.63 | -4.764 | -4.748 | 0.016 | after pulse shaping |
-| s8_mid_p2_k4 | D4 | -24.13 | -15.13 | -3.817 | -2.921 | 0.896 | after pulse shaping |
-| s8_mid_p2_k4 | D4 | -19.13 | -15.13 | -3.120 | -2.921 | 0.198 | after pulse shaping |
-| s8_nadir_p2_k4 | D2 | -14.79 | -9.79 | -4.394 | -4.393 | 0.001 | after pulse shaping |
-| s8_nadir_p2_k4 | D2 | -5.79 | -2.79 | -4.405 | -4.399 | 0.005 | after pulse shaping |
-| s8_nadir_p2_k4 | D2@dc0.45 | -14.79 | -9.79 | -6.249 | -6.247 | 0.002 | after pulse shaping |
-| s8_nadir_p2_k4 | D2@dc0.60 | -14.79 | -2.79 | -4.402 | -4.392 | 0.010 | after pulse shaping |
-| s8_nadir_p2_k4 | D2@dc0.60 | -9.79 | -2.79 | -4.393 | -4.392 | 0.001 | after pulse shaping |
-| s8_nadir_p2_k4 | D2@dc0.60 | -5.79 | -2.79 | -4.402 | -4.392 | 0.010 | after pulse shaping |
-| s8_nadir_p2_k4 | D4 | -14.79 | -5.79 | -3.608 | -2.870 | 0.738 | after pulse shaping |
-| s8_nadir_p2_k4 | D4 | -9.79 | -5.79 | -2.989 | -2.870 | 0.119 | after pulse shaping |
-| s8_nadir_p2_k4_obo3 | D2 | -16.51 | -11.51 | -4.476 | -4.474 | 0.002 | after pulse shaping |
-| s8_nadir_p2_k4_obo3 | D2 | -7.51 | -2.01 | -4.481 | -4.476 | 0.005 | after pulse shaping |
-| s8_nadir_p2_k4_obo3 | D2 | -4.51 | -2.01 | -4.481 | -4.476 | 0.005 | after pulse shaping |
-| s8_nadir_p2_k4_obo3 | D4 | -16.51 | -7.51 | -3.510 | -2.870 | 0.640 | after pulse shaping |
-| s8_nadir_p2_k4_obo3 | D4 | -11.51 | -7.51 | -2.975 | -2.870 | 0.105 | after pulse shaping |
-| s8_nadir_p2_k4_obo7 | D2 | -4.08 | -1.08 | -4.328 | -4.327 | 0.001 | after pulse shaping |
-| s8_nadir_p2_k4_obo7 | D4 | -13.08 | -4.08 | -3.606 | -2.871 | 0.735 | after pulse shaping |
-| s8_nadir_p2_k4_obo7 | D4 | -8.08 | -4.08 | -3.049 | -2.871 | 0.178 | after pulse shaping |
-| s8_nadir_p2_k7 | D2 | -12.13 | -5.13 | -4.652 | -4.632 | 0.020 | after pulse shaping |
-| s8_nadir_p2_k7 | D4 | -12.13 | -5.13 | -4.185 | -3.436 | 0.749 | after pulse shaping |
-| s8_nadir_p3_k4 | D4 | -9.46 | -2.46 | -2.740 | -2.640 | 0.100 | after pulse shaping |
-| s8_nadir_soft_k4 | D4 | -9.02 | -2.02 | -2.561 | -2.536 | 0.026 | after pulse shaping |
+| case | front of | target [dB] | design taken | made for [dB] | own G_s [dB] | taken G_s [dB] | difference [dB] | illumination |
+|---|---|---|---|---|---|---|---|---|
+| k8_vsat_p2_k4 | D2 | -9.56 | D2 | -0.56 | -4.321 | -4.315 | 0.006 | after pulse shaping |
+| k8_vsat_p2_k4 | D2 | -4.56 | D2 | -0.56 | -4.320 | -4.315 | 0.004 | after pulse shaping |
+| k8_vsat_p2_k4 | D2@dc0.60 | -9.56 | D2@dc0.60 | -4.56 | -4.299 | -4.296 | 0.003 | after pulse shaping |
+| k8_vsat_p2_k4 | D2c | -9.56 | D2 | -0.56 | -4.525 | -4.315 | 0.210 | after pulse shaping |
+| k8_vsat_p2_k4 | D2c | -4.56 | D2 | -0.56 | -4.503 | -4.315 | 0.188 | after pulse shaping |
+| k8_vsat_p2_k4 | D2c | -0.56 | D2 | -0.56 | -4.431 | -4.315 | 0.116 | after pulse shaping |
+| k8_vsat_p2_k4 | D2c | 2.44 | D2 | 2.44 | -4.453 | -4.370 | 0.083 | after pulse shaping |
+| k8_vsat_p2_k4 | D2c | 4.44 | D2 | 4.44 | -4.537 | -4.491 | 0.046 | after pulse shaping |
+| k8_vsat_p2_k4 | D2c | 5.94 | D2 | 5.94 | -4.644 | -4.615 | 0.029 | after pulse shaping |
+| k8_vsat_p2_k4 | D2c | 8.44 | D2 | 8.44 | -5.129 | -5.011 | 0.118 | after pulse shaping |
+| k8_vsat_p2_k4 | D2c | 9.44 | D2 | 9.44 | -5.693 | -5.430 | 0.263 | after pulse shaping |
+| k8_vsat_p2_k4 | D2c | 10.24 | D2 | 10.24 | -6.454 | -6.327 | 0.128 | after pulse shaping |
+| k8_vsat_p2_k4 | D2c@dc0.45 | -9.56 | D2@dc0.45 | -9.56 | -6.212 | -6.206 | 0.006 | after pulse shaping |
+| k8_vsat_p2_k4 | D2c@dc0.45 | -4.56 | D2@dc0.45 | -4.56 | -6.281 | -6.235 | 0.046 | after pulse shaping |
+| k8_vsat_p2_k4 | D2c@dc0.45 | -0.56 | D2@dc0.45 | -0.56 | -6.486 | -6.455 | 0.031 | after pulse shaping |
+| k8_vsat_p2_k4 | D2c@dc0.45 | 2.44 | D2@dc0.45 | 2.44 | -6.918 | -6.915 | 0.002 | after pulse shaping |
+| k8_vsat_p2_k4 | D2c@dc0.45 | 5.94 | D2@dc0.45 | 5.94 | -8.377 | -8.370 | 0.007 | after pulse shaping |
+| k8_vsat_p2_k4 | D2c@dc0.45 | 7.44 | D2@dc0.45 | 7.44 | -9.984 | -9.938 | 0.046 | after pulse shaping |
+| k8_vsat_p2_k4 | D2c@dc0.60 | -9.56 | D2@dc0.60 | -4.56 | -4.525 | -4.296 | 0.229 | after pulse shaping |
+| k8_vsat_p2_k4 | D2c@dc0.60 | -4.56 | D2@dc0.60 | -4.56 | -4.503 | -4.296 | 0.207 | after pulse shaping |
+| k8_vsat_p2_k4 | D2c@dc0.60 | -0.56 | D2@dc0.60 | -0.56 | -4.431 | -4.313 | 0.117 | after pulse shaping |
+| k8_vsat_p2_k4 | D2c@dc0.60 | 2.44 | D2@dc0.60 | 2.44 | -4.453 | -4.352 | 0.101 | after pulse shaping |
+| k8_vsat_p2_k4 | D2c@dc0.60 | 5.94 | D2@dc0.60 | 5.94 | -5.205 | -5.196 | 0.009 | after pulse shaping |
+| k8_vsat_p2_k4 | D2c@dc0.60 | 7.44 | D2@dc0.60 | 7.44 | -5.968 | -5.948 | 0.020 | after pulse shaping |
+| k8_vsat_p2_k4 | D2c@dc0.60 | 8.44 | D2@dc0.60 | 8.44 | -6.784 | -6.728 | 0.057 | after pulse shaping |
+| k8_vsat_p2_k4 | D2c@dc0.60 | 9.44 | D2@dc0.60 | 9.44 | -8.027 | -8.000 | 0.027 | after pulse shaping |
+| k8_vsat_p2_k4 | D3 | -9.56 | D3 | -4.56 | -3.019 | -3.018 | 0.001 | after pulse shaping |
+| k8_vsat_p2_k4 | D4 | -9.56 | D4 | 2.44 | -3.606 | -2.614 | 0.992 | after pulse shaping |
+| k8_vsat_p2_k4 | D4 | -4.56 | D4 | 2.44 | -2.955 | -2.614 | 0.341 | after pulse shaping |
+| k8_vsat_p2_k4 | D4 | -0.56 | D4 | 2.44 | -2.700 | -2.614 | 0.086 | after pulse shaping |
+| k8_vsat_p2_k4 | D4 | 4.44 | D4 | 5.94 | -2.853 | -2.675 | 0.178 | after pulse shaping |
+| k8_vsat_p3_k4 | D2c | -4.54 | D2 | -4.54 | -3.966 | -3.917 | 0.049 | after pulse shaping |
+| k8_vsat_p3_k4 | D2c | 2.46 | D2 | 2.46 | -4.062 | -4.006 | 0.056 | after pulse shaping |
+| k8_vsat_p3_k4 | D2c | 5.96 | D2 | 5.96 | -4.304 | -4.267 | 0.037 | after pulse shaping |
+| k8_vsat_p3_k4 | D2c | 8.46 | D2 | 8.46 | -4.874 | -4.787 | 0.088 | after pulse shaping |
+| k8_vsat_p3_k4 | D2c | 10.26 | D2 | 10.26 | -6.299 | -6.126 | 0.173 | after pulse shaping |
+| k8_vsat_p3_k4 | D4 | -4.54 | D4 | 2.46 | -2.701 | -2.498 | 0.202 | after pulse shaping |
+| s8_fixed_p2_k4 | D2 | -6.29 | D2 | -1.28 | -4.247 | -4.246 | 0.000 | after pulse shaping |
+| s8_fixed_p2_k4 | D2@dc0.60 | -6.29 | D2@dc0.60 | -1.28 | -4.268 | -4.255 | 0.012 | after pulse shaping |
+| s8_fixed_p2_k4 | D2c | -6.29 | D2 | -1.28 | -4.498 | -4.246 | 0.252 | after pulse shaping |
+| s8_fixed_p2_k4 | D2c | -1.28 | D2 | -1.28 | -4.371 | -4.246 | 0.124 | after pulse shaping |
+| s8_fixed_p2_k4 | D2c | 2.71 | D2 | 2.71 | -4.378 | -4.276 | 0.101 | after pulse shaping |
+| s8_fixed_p2_k4 | D2c | 5.71 | D2 | 5.71 | -4.396 | -4.326 | 0.070 | after pulse shaping |
+| s8_fixed_p2_k4 | D2c | 8.21 | D2 | 8.21 | -4.464 | -4.430 | 0.033 | after pulse shaping |
+| s8_fixed_p2_k4 | D2c | 13.71 | D2 | 13.71 | -6.893 | -6.705 | 0.187 | after pulse shaping |
+| s8_fixed_p2_k4 | D2c | 14.52 | D2 | 14.52 | -8.449 | -8.396 | 0.054 | after pulse shaping |
+| s8_fixed_p2_k4 | D2c@dc0.45 | -6.29 | D2@dc0.45 | -6.29 | -6.183 | -6.179 | 0.005 | after pulse shaping |
+| s8_fixed_p2_k4 | D2c@dc0.45 | -1.28 | D2@dc0.45 | -1.28 | -6.197 | -6.190 | 0.007 | after pulse shaping |
+| s8_fixed_p2_k4 | D2c@dc0.60 | -6.29 | D2@dc0.60 | -1.28 | -4.498 | -4.255 | 0.242 | after pulse shaping |
+| s8_fixed_p2_k4 | D2c@dc0.60 | -1.28 | D2@dc0.60 | -1.28 | -4.371 | -4.255 | 0.115 | after pulse shaping |
+| s8_fixed_p2_k4 | D2c@dc0.60 | 2.71 | D2@dc0.60 | 2.71 | -4.378 | -4.299 | 0.079 | after pulse shaping |
+| s8_fixed_p2_k4 | D2c@dc0.60 | 5.71 | D2@dc0.60 | 5.71 | -4.396 | -4.349 | 0.048 | after pulse shaping |
+| s8_fixed_p2_k4 | D2c@dc0.60 | 10.21 | D2@dc0.60 | 10.21 | -5.037 | -5.025 | 0.011 | after pulse shaping |
+| s8_fixed_p2_k4 | D2c@dc0.60 | 11.71 | D2@dc0.60 | 11.71 | -5.697 | -5.680 | 0.017 | after pulse shaping |
+| s8_fixed_p2_k4 | D2c@dc0.60 | 12.71 | D2@dc0.60 | 12.71 | -6.364 | -6.317 | 0.047 | after pulse shaping |
+| s8_fixed_p2_k4 | D2c@dc0.60 | 13.71 | D2@dc0.60 | 13.71 | -7.364 | -7.246 | 0.118 | after pulse shaping |
+| s8_fixed_p2_k4 | D2c@dc0.60 | 14.52 | D2@dc0.60 | 14.52 | -8.717 | -8.532 | 0.185 | after pulse shaping |
+| s8_fixed_p2_k4 | D3@dc0.45 | -6.29 | D3@dc0.45 | -1.28 | -6.239 | -6.193 | 0.046 | after pulse shaping |
+| s8_fixed_p2_k4 | D3@dc0.60 | -6.29 | D3@dc0.60 | -1.28 | -3.951 | -3.901 | 0.049 | after pulse shaping |
+| s8_fixed_p2_k4 | D4 | -6.29 | D4 | 2.71 | -3.822 | -2.885 | 0.938 | after pulse shaping |
+| s8_fixed_p2_k4 | D4 | -1.28 | D4 | 2.71 | -3.116 | -2.885 | 0.232 | after pulse shaping |
+| s8_fixed_p2_k4_free | D2c | 8.97 | D2 | 8.97 | -2.835 | -2.823 | 0.012 | after pulse shaping |
+| s8_fixed_p2_k4_free | D2c | 10.97 | D2 | 10.97 | -4.062 | -3.986 | 0.076 | after pulse shaping |
+| s8_fixed_p2_k4_free | D2c | 12.47 | D2 | 12.47 | -5.310 | -5.193 | 0.117 | after pulse shaping |
+| s8_fixed_p2_k4_free | D2c | 13.47 | D2 | 13.47 | -6.402 | -6.272 | 0.130 | after pulse shaping |
+| s8_fixed_p2_k4_free | D2c | 14.47 | D2 | 14.47 | -8.266 | -8.200 | 0.065 | after pulse shaping |
+| s8_mid_p2_k4 | D2 | -24.13 | D2 | -15.13 | -4.744 | -4.743 | 0.000 | after pulse shaping |
+| s8_mid_p2_k4 | D2 | -19.13 | D2 | -15.13 | -4.800 | -4.743 | 0.056 | after pulse shaping |
+| s8_mid_p2_k4 | D2 | -12.13 | D2 | -7.63 | -4.766 | -4.748 | 0.017 | after pulse shaping |
+| s8_mid_p2_k4 | D2 | -9.63 | D2 | -7.63 | -4.764 | -4.748 | 0.016 | after pulse shaping |
+| s8_mid_p2_k4 | D4 | -24.13 | D4 | -15.13 | -3.817 | -2.921 | 0.896 | after pulse shaping |
+| s8_mid_p2_k4 | D4 | -19.13 | D4 | -15.13 | -3.120 | -2.921 | 0.198 | after pulse shaping |
+| s8_nadir_p2_k4 | D2 | -14.79 | D2 | -9.79 | -4.394 | -4.393 | 0.001 | after pulse shaping |
+| s8_nadir_p2_k4 | D2 | -5.79 | D2 | -2.79 | -4.405 | -4.399 | 0.005 | after pulse shaping |
+| s8_nadir_p2_k4 | D2@dc0.45 | -14.79 | D2@dc0.45 | -9.79 | -6.249 | -6.247 | 0.002 | after pulse shaping |
+| s8_nadir_p2_k4 | D2@dc0.60 | -14.79 | D2@dc0.60 | -2.79 | -4.402 | -4.392 | 0.010 | after pulse shaping |
+| s8_nadir_p2_k4 | D2@dc0.60 | -9.79 | D2@dc0.60 | -2.79 | -4.393 | -4.392 | 0.001 | after pulse shaping |
+| s8_nadir_p2_k4 | D2@dc0.60 | -5.79 | D2@dc0.60 | -2.79 | -4.402 | -4.392 | 0.010 | after pulse shaping |
+| s8_nadir_p2_k4 | D2c | -14.79 | D2 | -9.79 | -4.937 | -4.393 | 0.544 | after pulse shaping |
+| s8_nadir_p2_k4 | D2c | -9.79 | D2 | -9.79 | -4.593 | -4.393 | 0.200 | after pulse shaping |
+| s8_nadir_p2_k4 | D2c | -5.79 | D2 | -2.79 | -4.592 | -4.399 | 0.193 | after pulse shaping |
+| s8_nadir_p2_k4 | D2c | -2.79 | D2 | -2.79 | -4.490 | -4.399 | 0.090 | after pulse shaping |
+| s8_nadir_p2_k4 | D2c | -0.29 | D2 | -0.29 | -4.569 | -4.448 | 0.120 | after pulse shaping |
+| s8_nadir_p2_k4 | D2c | 1.71 | D2 | 1.71 | -4.702 | -4.565 | 0.136 | after pulse shaping |
+| s8_nadir_p2_k4 | D2c@dc0.45 | -14.79 | D2@dc0.45 | -9.79 | -6.323 | -6.247 | 0.076 | after pulse shaping |
+| s8_nadir_p2_k4 | D2c@dc0.45 | -9.79 | D2@dc0.45 | -9.79 | -6.311 | -6.247 | 0.063 | after pulse shaping |
+| s8_nadir_p2_k4 | D2c@dc0.45 | -5.79 | D2@dc0.45 | -5.79 | -6.425 | -6.360 | 0.065 | after pulse shaping |
+| s8_nadir_p2_k4 | D2c@dc0.45 | -2.79 | D2@dc0.45 | -2.79 | -6.738 | -6.686 | 0.052 | after pulse shaping |
+| s8_nadir_p2_k4 | D2c@dc0.45 | -0.29 | D2@dc0.45 | -0.29 | -7.313 | -7.307 | 0.006 | after pulse shaping |
+| s8_nadir_p2_k4 | D2c@dc0.45 | 1.71 | D2@dc0.45 | 1.71 | -8.300 | -8.282 | 0.018 | after pulse shaping |
+| s8_nadir_p2_k4 | D2c@dc0.45 | 3.21 | D2@dc0.45 | 3.21 | -9.831 | -9.790 | 0.040 | after pulse shaping |
+| s8_nadir_p2_k4 | D2c@dc0.60 | -14.79 | D2@dc0.60 | -2.79 | -4.937 | -4.392 | 0.545 | after pulse shaping |
+| s8_nadir_p2_k4 | D2c@dc0.60 | -9.79 | D2@dc0.60 | -2.79 | -4.593 | -4.392 | 0.201 | after pulse shaping |
+| s8_nadir_p2_k4 | D2c@dc0.60 | -5.79 | D2@dc0.60 | -2.79 | -4.592 | -4.392 | 0.200 | after pulse shaping |
+| s8_nadir_p2_k4 | D2c@dc0.60 | -2.79 | D2@dc0.60 | -2.79 | -4.490 | -4.392 | 0.098 | after pulse shaping |
+| s8_nadir_p2_k4 | D2c@dc0.60 | -0.29 | D2@dc0.60 | -0.29 | -4.569 | -4.527 | 0.041 | after pulse shaping |
+| s8_nadir_p2_k4 | D2c@dc0.60 | 1.71 | D2@dc0.60 | 1.71 | -5.093 | -5.068 | 0.025 | after pulse shaping |
+| s8_nadir_p2_k4 | D2c@dc0.60 | 3.21 | D2@dc0.60 | 3.21 | -5.780 | -5.759 | 0.021 | after pulse shaping |
+| s8_nadir_p2_k4 | D2c@dc0.60 | 4.21 | D2@dc0.60 | 4.21 | -6.508 | -6.472 | 0.036 | after pulse shaping |
+| s8_nadir_p2_k4 | D4 | -14.79 | D4 | -5.79 | -3.608 | -2.870 | 0.738 | after pulse shaping |
+| s8_nadir_p2_k4 | D4 | -9.79 | D4 | -5.79 | -2.989 | -2.870 | 0.119 | after pulse shaping |
+| s8_nadir_p2_k4_free | D2c | 0.46 | D2 | 0.46 | -1.383 | -1.370 | 0.013 | after pulse shaping |
+| s8_nadir_p2_k4_free | D2c | 2.46 | D2 | 2.46 | -1.962 | -1.917 | 0.045 | after pulse shaping |
+| s8_nadir_p2_k4_free | D2c | 3.96 | D2 | 3.96 | -2.580 | -2.546 | 0.034 | after pulse shaping |
+| s8_nadir_p2_k4_free | D2c | 4.96 | D2 | 4.96 | -3.159 | -3.121 | 0.038 | after pulse shaping |
+| s8_nadir_p2_k4_free | D2c | 5.96 | D2 | 5.96 | -4.083 | -3.898 | 0.185 | after pulse shaping |
+| s8_nadir_p2_k4_free | D2c | 6.76 | D2 | 6.76 | -5.204 | -4.989 | 0.215 | after pulse shaping |
+| s8_nadir_p2_k4_obo3 | D2 | -16.51 | D2 | -11.51 | -4.476 | -4.474 | 0.002 | after pulse shaping |
+| s8_nadir_p2_k4_obo3 | D2 | -7.51 | D2 | -2.01 | -4.481 | -4.476 | 0.005 | after pulse shaping |
+| s8_nadir_p2_k4_obo3 | D2 | -4.51 | D2 | -2.01 | -4.481 | -4.476 | 0.005 | after pulse shaping |
+| s8_nadir_p2_k4_obo3 | D2c | -16.51 | D2 | -11.51 | -5.424 | -4.474 | 0.950 | after pulse shaping |
+| s8_nadir_p2_k4_obo3 | D2c | -11.51 | D2 | -11.51 | -4.693 | -4.474 | 0.219 | after pulse shaping |
+| s8_nadir_p2_k4_obo3 | D2c | -7.51 | D2 | -2.01 | -4.648 | -4.476 | 0.172 | after pulse shaping |
+| s8_nadir_p2_k4_obo3 | D2c | -4.51 | D2 | -2.01 | -4.633 | -4.476 | 0.156 | after pulse shaping |
+| s8_nadir_p2_k4_obo3 | D2c | -2.01 | D2 | -2.01 | -4.626 | -4.476 | 0.150 | after pulse shaping |
+| s8_nadir_p2_k4_obo3 | D2c | -0.01 | D2 | -0.01 | -4.736 | -4.591 | 0.145 | after pulse shaping |
+| s8_nadir_p2_k4_obo3 | D4 | -16.51 | D4 | -7.51 | -3.510 | -2.870 | 0.640 | after pulse shaping |
+| s8_nadir_p2_k4_obo3 | D4 | -11.51 | D4 | -7.51 | -2.975 | -2.870 | 0.105 | after pulse shaping |
+| s8_nadir_p2_k4_obo7 | D2 | -4.08 | D2 | -1.08 | -4.328 | -4.327 | 0.001 | after pulse shaping |
+| s8_nadir_p2_k4_obo7 | D2c | -13.08 | D2 | -13.08 | -4.593 | -4.326 | 0.267 | after pulse shaping |
+| s8_nadir_p2_k4_obo7 | D2c | -8.08 | D2 | -8.08 | -4.594 | -4.327 | 0.268 | after pulse shaping |
+| s8_nadir_p2_k4_obo7 | D2c | -4.08 | D2 | -1.08 | -4.595 | -4.327 | 0.268 | after pulse shaping |
+| s8_nadir_p2_k4_obo7 | D2c | -1.08 | D2 | -1.08 | -4.476 | -4.327 | 0.150 | after pulse shaping |
+| s8_nadir_p2_k4_obo7 | D2c | 1.42 | D2 | 1.42 | -4.556 | -4.431 | 0.125 | after pulse shaping |
+| s8_nadir_p2_k4_obo7 | D2c | 3.42 | D2 | 3.42 | -4.654 | -4.555 | 0.099 | after pulse shaping |
+| s8_nadir_p2_k4_obo7 | D4 | -13.08 | D4 | -4.08 | -3.606 | -2.871 | 0.735 | after pulse shaping |
+| s8_nadir_p2_k4_obo7 | D4 | -8.08 | D4 | -4.08 | -3.049 | -2.871 | 0.178 | after pulse shaping |
+| s8_nadir_p2_k7 | D2 | -12.13 | D2 | -5.13 | -4.652 | -4.632 | 0.020 | after pulse shaping |
+| s8_nadir_p2_k7 | D4 | -12.13 | D4 | -5.13 | -4.185 | -3.436 | 0.749 | after pulse shaping |
+| s8_nadir_p3_k4 | D2c | -9.46 | D2 | -9.46 | -4.209 | -3.994 | 0.215 | after pulse shaping |
+| s8_nadir_p3_k4 | D2c | -2.46 | D2 | -2.46 | -4.092 | -3.995 | 0.097 | after pulse shaping |
+| s8_nadir_p3_k4 | D2c | 2.04 | D2 | 2.04 | -4.380 | -4.235 | 0.145 | after pulse shaping |
+| s8_nadir_p3_k4 | D4 | -9.46 | D4 | -2.46 | -2.740 | -2.640 | 0.100 | after pulse shaping |
+| s8_nadir_soft_k4 | D2c | -9.02 | D2 | -9.02 | -3.928 | -3.693 | 0.235 | after pulse shaping |
+| s8_nadir_soft_k4 | D2c | -2.02 | D2 | -2.02 | -3.793 | -3.700 | 0.093 | after pulse shaping |
+| s8_nadir_soft_k4 | D2c | 2.48 | D2 | 2.48 | -4.167 | -3.960 | 0.207 | after pulse shaping |
+| s8_nadir_soft_k4 | D4 | -9.02 | D4 | -2.02 | -2.561 | -2.536 | 0.026 | after pulse shaping |
 
 Signals under the emission rules of the case, the leakage ratio (at least 24 dB), the emission mask and the error-vector magnitude (at most 17.5 %), symbol-rate model:
 
@@ -644,17 +740,17 @@ Largest gain in illumination of sharing time between two operating points of the
 
 | case | D2 | D3 | D4 | D2c (shaped) |
 |---|---|---|---|---|
-| k8_vsat_p2_k4 | 0.00 (10 points) | 0.00 (10 points) | 0.07 (at 2.10; 11 points) | 0.03 (at 0.33; 10 points) |
+| k8_vsat_p2_k4 | 0.00 (10 points) | 0.00 (10 points) | 0.07 (at 2.10; 11 points) | 0.00 (10 points) |
 | k8_vsat_p3_k4 | not judged (5 points) | not judged (5 points) | not judged (5 points) | not judged (5 points) |
 | s16_nadir_p2_k4 | not judged (3 points) | not judged (3 points) | not judged (3 points) | – |
-| s8_fixed_p2_k4 | 0.00 (10 points) | 0.00 (10 points) | 0.00 (10 points) | 0.09 (at 0.61; 10 points) |
-| s8_fixed_p2_k4_free | 0.13 (at 3.41; 9 points) | 0.00 (9 points) | 0.00 (9 points) | 0.03 (at 3.75; 9 points) |
+| s8_fixed_p2_k4 | 0.00 (10 points) | 0.00 (10 points) | 0.00 (10 points) | 0.00 (10 points) |
+| s8_fixed_p2_k4_free | 0.13 (at 3.41; 9 points) | 0.00 (9 points) | 0.00 (9 points) | 0.03 (at 3.14; 9 points) |
 | s8_mid_p2_k4 | 0.00 (10 points) | 0.12 (at 0.09; 10 points) | 0.00 (10 points) | – |
 | s8_nadir_p2_k2 | 0.02 (at 0.88; 6 points) | 0.00 (6 points) | not judged (5 points) | – |
-| s8_nadir_p2_k4 | 0.00 (11 points) | 0.02 (at 0.34; 11 points) | 0.00 (11 points) | 0.29 (at 0.42; 11 points) |
-| s8_nadir_p2_k4_free | 0.00 (11 points) | 0.00 (11 points) | 0.00 (11 points) | 0.01 (at 2.53; 11 points) |
-| s8_nadir_p2_k4_obo3 | 0.00 (10 points) | 0.04 (at 0.24; 10 points) | 0.00 (11 points) | 0.39 (at 0.28; 11 points) |
-| s8_nadir_p2_k4_obo7 | 0.00 (11 points) | 0.01 (at 0.21; 11 points) | 0.00 (11 points) | 0.08 (at 0.59; 11 points) |
+| s8_nadir_p2_k4 | 0.00 (11 points) | 0.02 (at 0.34; 11 points) | 0.00 (11 points) | 0.10 (at 1.88; 11 points) |
+| s8_nadir_p2_k4_free | 0.00 (11 points) | 0.00 (11 points) | 0.00 (11 points) | 0.01 (at 1.08; 11 points) |
+| s8_nadir_p2_k4_obo3 | 0.00 (10 points) | 0.04 (at 0.24; 10 points) | 0.00 (11 points) | 0.17 (at 1.49; 11 points) |
+| s8_nadir_p2_k4_obo7 | 0.00 (11 points) | 0.01 (at 0.21; 11 points) | 0.00 (11 points) | 0.05 (at 2.30; 11 points) |
 | s8_nadir_p2_k7 | not judged (5 points) | not judged (5 points) | not judged (5 points) | – |
 | s8_nadir_p3_k4 | not judged (5 points) | not judged (5 points) | not judged (5 points) | not judged (5 points) |
 | s8_nadir_soft_k4 | not judged (5 points) | not judged (5 points) | not judged (5 points) | not judged (5 points) |
@@ -675,99 +771,99 @@ Resolution: the calibration of D2, D3 and D4 ends with a measured SINDR at most 
 
 | case | difference | level | from rate | to rate | low [dB] | middle [dB] | end [dB] | largest [dB] | smallest [dB] | last point [dB] |
 |---|---|---|---|---|---|---|---|---|---|---|
-| k8_vsat_p2_k4 | D3 - D2 | symbol rate | 1.04 | 3.34 | 1.31 | 1.02 | 0.16 | 1.31 (at 1.04) | 0.16 (at 3.34) | at least 0.16 (at 3.34) |
-| k8_vsat_p2_k4 | D4 - D3 | symbol rate | 0.17 | 3.38 | 0.69 | 0.99 | 3.16 | 3.16 (at 3.38) | 0.69 (at 0.17) | at least 3.16 (at 3.38) |
-| k8_vsat_p2_k4 | D1g - D2 | symbol rate | 1.04 | 3.34 | 3.77 | 3.69 | 4.59 | 4.59 (at 3.34) | 3.69 (at 1.98) | at least 4.59 (at 3.34) |
+| k8_vsat_p2_k4 | D3 - D2 | symbol rate | 0.15 | 3.34 | 1.40 | 1.17 | 0.16 | 1.40 (at 0.15) | 0.16 (at 3.34) | at least 0.16 (at 3.34) |
+| k8_vsat_p2_k4 | D4 - D3 | symbol rate | 0.15 | 3.38 | 0.69 | 0.99 | 3.16 | 3.16 (at 3.38) | 0.69 (at 0.15) | at least 3.16 (at 3.38) |
+| k8_vsat_p2_k4 | D1g - D2 | symbol rate | 0.15 | 3.34 | 3.86 | 3.71 | 4.59 | 4.59 (at 3.34) | 3.69 (at 1.98) | at least 4.59 (at 3.34) |
 | k8_vsat_p2_k4 | D1g - D3 | symbol rate | 0.15 | 3.38 | 2.46 | 2.54 | 4.55 | 4.55 (at 3.38) | 2.44 (at 0.43) | at least 4.55 (at 3.38) |
 | k8_vsat_p2_k4 | D1c - D3 | symbol rate | 0.15 | 3.38 | 2.83 | 2.94 | 5.05 | 5.05 (at 3.38) | 2.82 (at 0.43) | at least 5.05 (at 3.38) |
-| k8_vsat_p2_k4 | D1c - D4 | symbol rate | 0.17 | 3.76 | 2.14 | 1.96 | 2.27 | 2.27 (at 3.76) | 1.62 (at 2.94) | at most 3.37 (at 3.90) |
+| k8_vsat_p2_k4 | D1c - D4 | symbol rate | 0.15 | 3.76 | 2.14 | 1.96 | 2.27 | 2.27 (at 3.76) | 1.62 (at 2.94) | at most 3.37 (at 3.90) |
 | k8_vsat_p2_k4 | D4 - D3 | shaped | 0.15 | 3.54 | 0.40 | 0.73 | 2.02 | 2.02 (at 3.54) | 0.40 (at 0.15) | at least 2.02 (at 3.54) |
-| k8_vsat_p2_k4 | D2c - D3 | shaped | 0.33 | 3.53 | -1.51 | -1.10 | -0.17 | -0.17 (at 3.53) | -1.51 (at 0.33) | at most -0.17 (at 3.53) |
-| k8_vsat_p2_k4 | D4 - D2c | shaped | 0.33 | 3.53 | 1.91 | 1.85 | 2.18 | 2.18 (at 3.53) | 1.82 (at 0.98) | at least 2.18 (at 3.53) |
+| k8_vsat_p2_k4 | D2c - D3 | shaped | 0.15 | 3.50 | -1.30 | -1.07 | -0.16 | -0.16 (at 3.50) | -1.30 (at 0.15) | at most -0.16 (at 3.50) |
+| k8_vsat_p2_k4 | D4 - D2c | shaped | 0.15 | 3.50 | 1.70 | 1.79 | 2.12 | 2.12 (at 3.50) | 1.70 (at 0.15) | at least 2.12 (at 3.50) |
 | k8_vsat_p2_k4 | D1 - D4 | shaped | 0.15 | 3.75 | 2.61 | 2.38 | 4.28 | 4.28 (at 3.75) | 2.15 (at 2.72) | 4.30 (at 3.75) |
 | k8_vsat_p2_k4 | D4 - D3 per unit DC power | shaped | 0.15 | 3.54 | -0.65 | -0.23 | 1.16 | 1.16 (at 3.54) | -0.65 (at 0.15) | at least 1.16 (at 3.54) |
 | k8_vsat_p2_k4 | D4 - D3 resized, noise-limited | shaped | 0.15 | 3.54 | -0.65 | -0.28 | – (to 3.49) | 0.20 (at 3.30) | -0.65 (at 0.15) | – |
-| k8_vsat_p2_k4 | D4 - D2c per unit DC power | shaped | 0.33 | 3.53 | -0.36 | -0.17 | 1.26 | 1.26 (at 3.53) | -0.36 (at 0.33) | at least 1.26 (at 3.53) |
-| k8_vsat_p2_k4 | D4 - D2c resized, noise-limited | shaped | 0.33 | 3.53 | -0.36 | -0.21 | – (to 3.44) | -0.09 (at 2.21) | -0.77 (at 3.44) | – |
-| k8_vsat_p2_k4 | D4 - D3 at DC 0.6 | symbol rate | 0.16 | 2.68 | -1.74 | -2.00 | -3.15 | -1.74 (at 0.16) | -3.15 (at 2.68) | at most -3.26 (at 2.77) |
+| k8_vsat_p2_k4 | D4 - D2c per unit DC power | shaped | 0.15 | 3.50 | -0.32 | -0.21 | 1.21 | 1.21 (at 3.50) | -0.32 (at 0.15) | at least 1.21 (at 3.50) |
+| k8_vsat_p2_k4 | D4 - D2c resized, noise-limited | shaped | 0.15 | 3.50 | -0.32 | -0.28 | – (to 3.46) | -0.12 (at 2.20) | -0.69 (at 3.46) | – |
+| k8_vsat_p2_k4 | D4 - D3 at DC 0.6 | symbol rate | 0.15 | 2.68 | -1.74 | -2.00 | -3.15 | -1.74 (at 0.16) | -3.15 (at 2.68) | at most -3.26 (at 2.77) |
 | k8_vsat_p2_k4 | D4 - D3 at DC 0.6 | shaped | 0.15 | 2.71 | -1.76 | -2.14 | -3.57 | -1.76 (at 0.15) | -3.57 (at 2.71) | at most -3.58 (at 2.72) |
-| k8_vsat_p2_k4 | D3 - D2 at DC 0.6 | symbol rate | 0.94 | 3.25 | 0.20 | 0.01 | 0.06 | 0.20 (at 0.94) | 0.00 (at 1.90) | at least 0.06 (at 3.25) |
-| k8_vsat_p2_k4 | D3 - D2 at DC 0.6 | shaped | 0.94 | 3.28 | 0.18 | 0.01 | 0.06 | 0.18 (at 0.98) | 0.00 (at 1.92) | at least 0.06 (at 3.28) |
-| k8_vsat_p2_k4 | D2c - D3 at DC 0.6 | shaped | 0.33 | 3.29 | -0.53 | 0.00 | -0.03 | 0.05 (at 3.01) | -0.53 (at 0.33) | at least -0.03 (at 3.29) |
-| k8_vsat_p2_k4 | D4 - D2c at DC 0.6 | shaped | 0.33 | 2.72 | -1.26 | -2.12 | -3.61 | -1.26 (at 0.33) | -3.61 (at 2.72) | -3.61 (at 2.72) |
+| k8_vsat_p2_k4 | D3 - D2 at DC 0.6 | symbol rate | 0.15 | 3.25 | 0.43 | 0.00 | 0.06 | 0.43 (at 0.15) | 0.00 (at 1.90) | at least 0.06 (at 3.25) |
+| k8_vsat_p2_k4 | D3 - D2 at DC 0.6 | shaped | 0.15 | 3.28 | 0.33 | 0.00 | 0.06 | 0.33 (at 0.15) | 0.00 (at 1.92) | at least 0.06 (at 3.28) |
+| k8_vsat_p2_k4 | D2c - D3 at DC 0.6 | shaped | 0.15 | 3.28 | -0.33 | 0.01 | -0.06 | 0.03 (at 1.94) | -0.33 (at 0.15) | at most -0.06 (at 3.28) |
+| k8_vsat_p2_k4 | D4 - D2c at DC 0.6 | shaped | 0.15 | 2.71 | -1.43 | -2.12 | -3.57 | -1.43 (at 0.15) | -3.57 (at 2.71) | at most -3.58 (at 2.72) |
 | k8_vsat_p2_k4 | D4 - D3 at DC 0.45 | symbol rate | 0.15 | 1.92 | -1.96 | -2.36 | -3.32 | -1.96 (at 0.15) | -3.32 (at 1.92) | at most -3.34 (at 1.94) |
 | k8_vsat_p2_k4 | D4 - D3 at DC 0.45 | shaped | 0.15 | 1.91 | -1.87 | -2.39 | -3.37 | -1.87 (at 0.15) | -3.37 (at 1.91) | at most -3.39 (at 1.93) |
-| k8_vsat_p2_k4 | D3 - D2 at DC 0.45 | symbol rate | 0.22 | 2.71 | 0.01 | 0.04 | 0.09 | 0.09 (at 2.71) | 0.01 (at 0.22) | 0.09 (at 2.71) |
-| k8_vsat_p2_k4 | D3 - D2 at DC 0.45 | shaped | 0.22 | 2.70 | -0.06 | 0.04 | 0.09 | 0.09 (at 2.70) | -0.06 (at 0.43) | 0.09 (at 2.70) |
-| k8_vsat_p2_k4 | D2c - D3 at DC 0.45 | shaped | 0.22 | 2.70 | 0.06 | -0.02 | -0.03 | 0.06 (at 0.22) | -0.04 (at 0.90) | at least -0.03 (at 2.70) |
-| k8_vsat_p2_k4 | D4 - D2c at DC 0.45 | shaped | 0.22 | 1.93 | -1.96 | -2.39 | -3.38 | -1.96 (at 0.22) | -3.38 (at 1.93) | -3.38 (at 1.93) |
-| k8_vsat_p3_k4 | D3 - D2 | symbol rate | 1.10 | 3.36 | 1.06 | 0.82 | 0.00 | 1.06 (at 1.10) | 0.00 (at 3.36) | 0.00 (at 3.36) |
-| k8_vsat_p3_k4 | D4 - D3 | symbol rate | 0.49 | 3.36 | 0.69 | 1.09 | 3.00 | 3.00 (at 3.36) | 0.69 (at 0.49) | at least 3.00 (at 3.36) |
-| k8_vsat_p3_k4 | D1g - D2 | symbol rate | 1.10 | 3.36 | 3.37 | 3.37 | 4.39 | 4.39 (at 3.36) | 3.37 (at 2.29) | at least 4.39 (at 3.36) |
+| k8_vsat_p2_k4 | D3 - D2 at DC 0.45 | symbol rate | 0.15 | 2.71 | 0.02 | 0.03 | 0.09 | 0.09 (at 2.71) | 0.01 (at 0.22) | 0.09 (at 2.71) |
+| k8_vsat_p2_k4 | D3 - D2 at DC 0.45 | shaped | 0.15 | 2.70 | -0.05 | 0.04 | 0.09 | 0.09 (at 2.70) | -0.06 (at 0.43) | 0.09 (at 2.70) |
+| k8_vsat_p2_k4 | D2c - D3 at DC 0.45 | shaped | 0.15 | 2.70 | 0.05 | -0.04 | -0.09 | 0.06 (at 0.43) | -0.09 (at 2.70) | -0.09 (at 2.70) |
+| k8_vsat_p2_k4 | D4 - D2c at DC 0.45 | shaped | 0.15 | 1.93 | -1.92 | -2.37 | -3.38 | -1.92 (at 0.15) | -3.38 (at 1.93) | -3.38 (at 1.93) |
+| k8_vsat_p3_k4 | D3 - D2 | symbol rate | 0.44 | 3.36 | 1.22 | 0.92 | 0.00 | 1.22 (at 0.44) | 0.00 (at 3.36) | 0.00 (at 3.36) |
+| k8_vsat_p3_k4 | D4 - D3 | symbol rate | 0.44 | 3.36 | 0.67 | 1.08 | 3.00 | 3.00 (at 3.36) | 0.67 (at 0.44) | at least 3.00 (at 3.36) |
+| k8_vsat_p3_k4 | D1g - D2 | symbol rate | 0.43 | 3.36 | 3.47 | 3.38 | 4.39 | 4.39 (at 3.36) | 3.37 (at 2.29) | at least 4.39 (at 3.36) |
 | k8_vsat_p3_k4 | D1g - D3 | symbol rate | 0.44 | 3.36 | 2.25 | 2.46 | 4.39 | 4.39 (at 3.36) | 2.25 (at 0.44) | at least 4.39 (at 3.36) |
 | k8_vsat_p3_k4 | D1c - D3 | symbol rate | 0.44 | 3.36 | 2.62 | 2.86 | 4.88 | 4.88 (at 3.36) | 2.62 (at 0.44) | at least 4.88 (at 3.36) |
-| k8_vsat_p3_k4 | D1c - D4 | symbol rate | 0.49 | 3.54 | 1.94 | 1.79 | 2.10 | 2.10 (at 3.54) | 1.75 (at 3.24) | at least 2.25 (at 3.77) |
+| k8_vsat_p3_k4 | D1c - D4 | symbol rate | 0.43 | 3.54 | 1.95 | 1.78 | 2.10 | 2.10 (at 3.54) | 1.75 (at 3.24) | at least 2.25 (at 3.77) |
 | k8_vsat_p3_k4 | D4 - D3 | shaped | 0.44 | 3.50 | 0.30 | 0.74 | 1.93 | 1.93 (at 3.50) | 0.30 (at 0.44) | at least 1.93 (at 3.50) |
-| k8_vsat_p3_k4 | D2c - D3 | shaped | 0.46 | 3.50 | -1.16 | -0.86 | -0.06 | -0.06 (at 3.50) | -1.16 (at 0.46) | at least -0.06 (at 3.50) |
-| k8_vsat_p3_k4 | D4 - D2c | shaped | 0.46 | 3.54 | 1.47 | 1.61 | 2.02 | 2.02 (at 3.54) | 1.47 (at 0.46) | at least 2.02 (at 3.54) |
+| k8_vsat_p3_k4 | D2c - D3 | shaped | 0.43 | 3.50 | -1.12 | -0.83 | 0.00 | 0.00 (at 3.50) | -1.12 (at 0.43) | 0.00 (at 3.50) |
+| k8_vsat_p3_k4 | D4 - D2c | shaped | 0.44 | 3.50 | 1.42 | 1.57 | 1.93 | 1.93 (at 3.50) | 1.42 (at 0.44) | at least 1.93 (at 3.50) |
 | k8_vsat_p3_k4 | D1 - D4 | shaped | 0.44 | 3.54 | 2.48 | 2.27 | 2.94 | 2.94 (at 3.54) | 2.23 (at 2.32) | at least 2.95 (at 3.55) |
 | k8_vsat_p3_k4 | D4 - D3 per unit DC power | shaped | 0.44 | 3.50 | -0.66 | -0.14 | 0.97 | 0.97 (at 3.50) | -0.66 (at 0.44) | at least 0.97 (at 3.50) |
 | k8_vsat_p3_k4 | D4 - D3 resized, noise-limited | shaped | 0.44 | 3.50 | -0.66 | -0.28 | – (to 3.27) | 0.12 (at 3.27) | -0.66 (at 0.44) | – |
-| k8_vsat_p3_k4 | D4 - D2c per unit DC power | shaped | 0.46 | 3.54 | -0.45 | -0.14 | 1.09 | 1.09 (at 3.54) | -0.45 (at 0.46) | at least 1.09 (at 3.54) |
-| k8_vsat_p3_k4 | D4 - D2c resized, noise-limited | shaped | 0.46 | 3.54 | -0.45 | -0.44 | – (to 3.18) | -0.20 (at 3.18) | -0.51 (at 3.02) | – |
-| s16_nadir_p2_k4 | D3 - D2 | symbol rate | 1.06 | 3.58 | 0.67 | 0.25 | 0.00 | 0.67 (at 1.06) | 0.00 (at 3.58) | 0.00 (at 3.58) |
-| s16_nadir_p2_k4 | D4 - D3 | symbol rate | 1.06 | 3.58 | 1.43 | 1.67 | 2.59 | 2.59 (at 3.58) | 1.43 (at 1.06) | at least 2.59 (at 3.58) |
-| s16_nadir_p2_k4 | D1g - D2 | symbol rate | 1.06 | 3.58 | 0.94 | 0.66 | 1.20 | 1.20 (at 3.58) | 0.60 (at 2.62) | at least 1.20 (at 3.58) |
+| k8_vsat_p3_k4 | D4 - D2c per unit DC power | shaped | 0.44 | 3.50 | -0.36 | -0.17 | 0.97 | 0.97 (at 3.50) | -0.36 (at 0.44) | at least 0.97 (at 3.50) |
+| k8_vsat_p3_k4 | D4 - D2c resized, noise-limited | shaped | 0.44 | 3.50 | -0.36 | -0.46 | – (to 3.19) | -0.21 (at 3.19) | -0.56 (at 3.00) | – |
+| s16_nadir_p2_k4 | D3 - D2 | symbol rate | 0.96 | 3.58 | 0.72 | 0.26 | 0.00 | 0.72 (at 0.96) | 0.00 (at 3.58) | 0.00 (at 3.58) |
+| s16_nadir_p2_k4 | D4 - D3 | symbol rate | 0.96 | 3.58 | 1.39 | 1.66 | 2.59 | 2.59 (at 3.58) | 1.39 (at 0.96) | at least 2.59 (at 3.58) |
+| s16_nadir_p2_k4 | D1g - D2 | symbol rate | 0.96 | 3.58 | 0.98 | 0.67 | 1.20 | 1.20 (at 3.58) | 0.60 (at 2.62) | at least 1.20 (at 3.58) |
 | s16_nadir_p2_k4 | D1g - D3 | symbol rate | 0.96 | 3.58 | 0.26 | 0.41 | 1.20 | 1.20 (at 3.58) | 0.26 (at 0.96) | at least 1.20 (at 3.58) |
 | s16_nadir_p2_k4 | D1c - D3 | symbol rate | 0.96 | 3.58 | 2.53 | 2.90 | 4.30 | 4.30 (at 3.58) | 2.53 (at 0.96) | at least 4.30 (at 3.58) |
-| s16_nadir_p2_k4 | D1c - D4 | symbol rate | 1.06 | 3.69 | 1.13 | 1.25 | 1.79 | 1.79 (at 3.69) | 1.13 (at 1.06) | at most 1.79 (at 3.69) |
-| s16_nadir_p2_k4 | D4 - D3 | shaped | 0.97 | 3.61 | 0.96 | 1.15 | 1.78 | 1.78 (at 3.61) | 0.96 (at 0.97) | at least 1.78 (at 3.61) |
-| s16_nadir_p2_k4 | D1 - D4 | shaped | 0.97 | 3.69 | 2.51 | 2.72 | 3.62 | 3.62 (at 3.69) | 2.51 (at 0.97) | at most 3.62 (at 3.69) |
-| s16_nadir_p2_k4 | D4 - D3 per unit DC power | shaped | 0.97 | 3.61 | -0.13 | 0.04 | 0.65 | 0.65 (at 3.61) | -0.13 (at 0.97) | at least 0.65 (at 3.61) |
-| s16_nadir_p2_k4 | D4 - D3 resized, noise-limited | shaped | 0.97 | 3.61 | -0.19 | -0.06 | – (to 3.36) | 0.07 (at 3.36) | -0.26 (at 2.59) | – |
-| s8_fixed_p2_k4 | D3 - D2 | symbol rate | 0.92 | 4.71 | 0.82 | 0.39 | 0.25 | 0.82 (at 0.92) | 0.00 (at 3.79) | at least 0.25 (at 4.71) |
-| s8_fixed_p2_k4 | D4 - D3 | symbol rate | 0.34 | 4.72 | 0.86 | 1.36 | 4.37 | 4.37 (at 4.72) | 0.86 (at 0.34) | at least 4.37 (at 4.72) |
-| s8_fixed_p2_k4 | D1g - D2 | symbol rate | 0.92 | 4.71 | 1.02 | 0.84 | 3.33 | 3.33 (at 4.71) | 0.76 (at 3.43) | at least 3.33 (at 4.71) |
+| s16_nadir_p2_k4 | D1c - D4 | symbol rate | 0.96 | 3.69 | 1.15 | 1.25 | 1.79 | 1.79 (at 3.69) | 1.13 (at 1.06) | at most 1.79 (at 3.69) |
+| s16_nadir_p2_k4 | D4 - D3 | shaped | 0.96 | 3.61 | 0.96 | 1.14 | 1.78 | 1.78 (at 3.61) | 0.96 (at 0.96) | at least 1.78 (at 3.61) |
+| s16_nadir_p2_k4 | D1 - D4 | shaped | 0.96 | 3.69 | 2.51 | 2.72 | 3.62 | 3.62 (at 3.69) | 2.51 (at 0.97) | at most 3.62 (at 3.69) |
+| s16_nadir_p2_k4 | D4 - D3 per unit DC power | shaped | 0.96 | 3.61 | -0.13 | 0.04 | 0.65 | 0.65 (at 3.61) | -0.13 (at 0.96) | at least 0.65 (at 3.61) |
+| s16_nadir_p2_k4 | D4 - D3 resized, noise-limited | shaped | 0.96 | 3.61 | -0.19 | -0.06 | – (to 3.36) | 0.07 (at 3.36) | -0.26 (at 2.59) | – |
+| s8_fixed_p2_k4 | D3 - D2 | symbol rate | 0.31 | 4.71 | 0.91 | 0.49 | 0.25 | 0.91 (at 0.31) | 0.00 (at 3.79) | at least 0.25 (at 4.71) |
+| s8_fixed_p2_k4 | D4 - D3 | symbol rate | 0.31 | 4.72 | 0.86 | 1.36 | 4.37 | 4.37 (at 4.72) | 0.86 (at 0.31) | at least 4.37 (at 4.72) |
+| s8_fixed_p2_k4 | D1g - D2 | symbol rate | 0.30 | 4.71 | 1.06 | 0.88 | 3.33 | 3.33 (at 4.71) | 0.76 (at 3.43) | at least 3.33 (at 4.71) |
 | s8_fixed_p2_k4 | D1g - D3 | symbol rate | 0.31 | 4.72 | 0.14 | 0.40 | 3.11 | 3.11 (at 4.72) | 0.14 (at 0.31) | at least 3.11 (at 4.72) |
 | s8_fixed_p2_k4 | D1c - D3 | symbol rate | 0.31 | 4.72 | 2.38 | 2.74 | 6.20 | 6.20 (at 4.72) | 2.38 (at 0.31) | at least 6.20 (at 4.72) |
-| s8_fixed_p2_k4 | D1c - D4 | symbol rate | 0.34 | 5.06 | 1.52 | 1.38 | 2.35 | 2.35 (at 5.06) | 1.37 (at 3.16) | at least 2.58 (at 5.17) |
+| s8_fixed_p2_k4 | D1c - D4 | symbol rate | 0.30 | 5.06 | 1.52 | 1.38 | 2.35 | 2.35 (at 5.06) | 1.37 (at 3.16) | at least 2.58 (at 5.17) |
 | s8_fixed_p2_k4 | D4 - D3 | shaped | 0.31 | 4.87 | 0.51 | 0.94 | 2.81 | 2.81 (at 4.87) | 0.51 (at 0.31) | at least 2.81 (at 4.87) |
-| s8_fixed_p2_k4 | D2c - D3 | shaped | 0.61 | 4.87 | -1.06 | -0.46 | -0.25 | 0.02 (at 4.62) | -1.06 (at 0.61) | -0.25 (at 4.87) |
-| s8_fixed_p2_k4 | D4 - D2c | shaped | 0.61 | 4.87 | 1.61 | 1.44 | 3.07 | 3.07 (at 4.87) | 1.31 (at 3.53) | at least 3.07 (at 4.87) |
+| s8_fixed_p2_k4 | D2c - D3 | shaped | 0.31 | 4.86 | -0.85 | -0.46 | -0.29 | 0.00 (at 4.58) | -0.85 (at 0.31) | at most -0.29 (at 4.86) |
+| s8_fixed_p2_k4 | D4 - D2c | shaped | 0.31 | 4.86 | 1.36 | 1.40 | 3.07 | 3.07 (at 4.86) | 1.31 (at 3.53) | at least 3.07 (at 4.86) |
 | s8_fixed_p2_k4 | D1 - D4 | shaped | 0.31 | 4.87 | 2.88 | 2.81 | 4.44 | 4.44 (at 4.87) | 2.79 (at 2.25) | at least 4.50 (at 4.90) |
 | s8_fixed_p2_k4 | D4 - D3 per unit DC power | shaped | 0.31 | 4.87 | -0.68 | -0.21 | 1.52 | 1.52 (at 4.87) | -0.68 (at 0.31) | at least 1.52 (at 4.87) |
 | s8_fixed_p2_k4 | D4 - D3 resized, noise-limited | shaped | 0.31 | 4.87 | -0.68 | -0.27 | – (to 4.53) | -0.01 (at 4.27) | -0.68 (at 0.31) | – |
-| s8_fixed_p2_k4 | D4 - D2c per unit DC power | shaped | 0.61 | 4.87 | -0.25 | -0.08 | 1.89 | 1.89 (at 4.87) | -0.29 (at 0.85) | at least 1.89 (at 4.87) |
-| s8_fixed_p2_k4 | D4 - D2c resized, noise-limited | shaped | 0.61 | 4.87 | -0.25 | -0.21 | – (to 4.54) | 0.07 (at 3.99) | -0.29 (at 0.85) | – |
-| s8_fixed_p2_k4 | D4 - D3 at DC 0.6 | symbol rate | 0.32 | 3.85 | -1.70 | -1.81 | -1.99 | -1.70 (at 0.32) | -1.99 (at 3.85) | at most -1.96 (at 4.05) |
+| s8_fixed_p2_k4 | D4 - D2c per unit DC power | shaped | 0.31 | 4.86 | -0.34 | -0.13 | 1.71 | 1.71 (at 4.86) | -0.34 (at 0.31) | at least 1.71 (at 4.86) |
+| s8_fixed_p2_k4 | D4 - D2c resized, noise-limited | shaped | 0.31 | 4.86 | -0.34 | -0.22 | – (to 4.53) | 0.07 (at 3.99) | -0.34 (at 0.31) | – |
+| s8_fixed_p2_k4 | D4 - D3 at DC 0.6 | symbol rate | 0.31 | 3.85 | -1.70 | -1.81 | -1.99 | -1.70 (at 0.31) | -1.99 (at 3.85) | at most -1.96 (at 4.05) |
 | s8_fixed_p2_k4 | D4 - D3 at DC 0.6 | shaped | 0.31 | 3.98 | -1.82 | -1.93 | -2.45 | -1.82 (at 0.31) | -2.45 (at 3.98) | at most -2.45 (at 4.00) |
-| s8_fixed_p2_k4 | D3 - D2 at DC 0.6 | symbol rate | 1.02 | 4.72 | 0.32 | 0.00 | 0.00 | 0.32 (at 1.02) | 0.00 (at 2.84) | 0.00 (at 4.72) |
-| s8_fixed_p2_k4 | D3 - D2 at DC 0.6 | shaped | 1.02 | 4.85 | 0.31 | 0.00 | 0.00 | 0.31 (at 1.02) | 0.00 (at 2.93) | 0.00 (at 4.85) |
-| s8_fixed_p2_k4 | D2c - D3 at DC 0.6 | shaped | 0.61 | 4.85 | -0.60 | -0.05 | -0.04 | 0.02 (at 4.62) | -0.60 (at 0.61) | at least -0.04 (at 4.85) |
-| s8_fixed_p2_k4 | D4 - D2c at DC 0.6 | shaped | 0.61 | 3.99 | -1.25 | -1.79 | -2.45 | -1.25 (at 0.61) | -2.45 (at 3.99) | -2.45 (at 4.00) |
-| s8_fixed_p2_k4 | D4 - D3 at DC 0.45 | symbol rate | 0.31 | 3.52 | -1.89 | -2.21 | -3.56 | -1.89 (at 0.31) | -3.56 (at 3.52) | at most -3.58 (at 3.55) |
+| s8_fixed_p2_k4 | D3 - D2 at DC 0.6 | symbol rate | 0.31 | 4.72 | 0.35 | 0.07 | 0.00 | 0.35 (at 0.31) | 0.00 (at 2.84) | 0.00 (at 4.72) |
+| s8_fixed_p2_k4 | D3 - D2 at DC 0.6 | shaped | 0.31 | 4.85 | 0.35 | 0.07 | 0.00 | 0.35 (at 0.31) | 0.00 (at 2.93) | 0.00 (at 4.85) |
+| s8_fixed_p2_k4 | D2c - D3 at DC 0.6 | shaped | 0.31 | 4.85 | -0.35 | -0.06 | 0.00 | 0.02 (at 2.96) | -0.35 (at 0.31) | 0.00 (at 4.85) |
+| s8_fixed_p2_k4 | D4 - D2c at DC 0.6 | shaped | 0.31 | 3.98 | -1.47 | -1.78 | -2.45 | -1.47 (at 0.31) | -2.45 (at 3.98) | at most -2.45 (at 4.00) |
+| s8_fixed_p2_k4 | D4 - D3 at DC 0.45 | symbol rate | 0.30 | 3.52 | -1.89 | -2.21 | -3.56 | -1.89 (at 0.30) | -3.56 (at 3.52) | at most -3.58 (at 3.55) |
 | s8_fixed_p2_k4 | D4 - D3 at DC 0.45 | shaped | 0.31 | 3.53 | -1.90 | -2.25 | -3.65 | -1.90 (at 0.31) | -3.65 (at 3.53) | at most -3.65 (at 3.54) |
 | s8_fixed_p2_k4 | D3 - D2 at DC 0.45 | symbol rate | 0.30 | 4.61 | -0.05 | 0.00 | 0.42 | 0.42 (at 4.61) | -0.05 (at 0.30) | 0.42 (at 4.61) |
 | s8_fixed_p2_k4 | D3 - D2 at DC 0.45 | shaped | 0.30 | 4.62 | -0.01 | 0.01 | 0.42 | 0.42 (at 4.62) | -0.01 (at 0.30) | 0.42 (at 4.62) |
-| s8_fixed_p2_k4 | D2c - D3 at DC 0.45 | shaped | 0.31 | 4.61 | 0.01 | 0.01 | 0.00 | 0.05 (at 4.32) | 0.00 (at 0.80) | at most 0.00 (at 4.61) |
-| s8_fixed_p2_k4 | D4 - D2c at DC 0.45 | shaped | 0.31 | 3.54 | -1.91 | -2.27 | -3.66 | -1.91 (at 0.31) | -3.66 (at 3.54) | -3.66 (at 3.54) |
+| s8_fixed_p2_k4 | D2c - D3 at DC 0.45 | shaped | 0.30 | 4.61 | 0.01 | 0.01 | 0.00 | 0.05 (at 4.32) | 0.00 (at 4.61) | at most 0.00 (at 4.61) |
+| s8_fixed_p2_k4 | D4 - D2c at DC 0.45 | shaped | 0.31 | 3.54 | -1.92 | -2.27 | -3.66 | -1.92 (at 0.31) | -3.66 (at 3.54) | -3.66 (at 3.54) |
 | s8_fixed_p2_k4_free | D3 - D2 | symbol rate | 0.35 | 4.68 | 0.00 | 0.56 | 0.22 | 0.81 (at 3.56) | 0.00 (at 0.79) | at least 0.22 (at 4.68) |
-| s8_fixed_p2_k4_free | D4 - D3 | symbol rate | 0.40 | 4.70 | 0.37 | 1.30 | 5.57 | 5.57 (at 4.70) | 0.37 (at 0.40) | at least 5.57 (at 4.70) |
+| s8_fixed_p2_k4_free | D4 - D3 | symbol rate | 0.36 | 4.70 | 0.37 | 1.28 | 5.57 | 5.57 (at 4.70) | 0.37 (at 0.36) | at least 5.57 (at 4.70) |
 | s8_fixed_p2_k4_free | D1g - D2 | symbol rate | 0.36 | 4.68 | 0.01 | 1.76 | 6.86 | 6.86 (at 4.68) | 0.01 (at 0.36) | at least 6.86 (at 4.68) |
 | s8_fixed_p2_k4_free | D1g - D3 | symbol rate | 0.36 | 4.70 | 0.01 | 1.21 | 6.71 | 6.71 (at 4.70) | 0.01 (at 0.36) | at least 6.71 (at 4.70) |
 | s8_fixed_p2_k4_free | D1c - D3 | symbol rate | 0.36 | 4.70 | 0.37 | 1.59 | 7.16 | 7.16 (at 4.70) | 0.37 (at 0.36) | at least 7.16 (at 4.70) |
-| s8_fixed_p2_k4_free | D1c - D4 | symbol rate | 0.40 | 5.31 | 0.00 | 0.40 | 2.36 | 2.36 (at 5.31) | 0.00 (at 0.40) | at least 2.47 (at 5.38) |
+| s8_fixed_p2_k4_free | D1c - D4 | symbol rate | 0.36 | 5.31 | 0.01 | 0.39 | 2.36 | 2.36 (at 5.31) | 0.00 (at 0.40) | at least 2.47 (at 5.38) |
 | s8_fixed_p2_k4_free | D4 - D3 | shaped | 0.36 | 4.86 | 0.36 | 0.75 | 3.82 | 3.82 (at 4.86) | 0.36 (at 0.36) | at least 3.82 (at 4.86) |
-| s8_fixed_p2_k4_free | D2c - D3 | shaped | 0.41 | 4.86 | 0.31 | -0.17 | -0.21 | 0.31 (at 0.41) | -0.49 (at 3.76) | -0.21 (at 4.86) |
-| s8_fixed_p2_k4_free | D4 - D2c | shaped | 0.41 | 4.86 | 0.05 | 0.93 | 4.02 | 4.02 (at 4.86) | 0.05 (at 0.41) | at least 4.02 (at 4.86) |
+| s8_fixed_p2_k4_free | D2c - D3 | shaped | 0.36 | 4.84 | 0.30 | -0.16 | -0.27 | 0.31 (at 0.41) | -0.46 (at 3.76) | at most -0.27 (at 4.84) |
+| s8_fixed_p2_k4_free | D4 - D2c | shaped | 0.36 | 4.84 | 0.06 | 0.90 | 4.01 | 4.01 (at 4.84) | 0.05 (at 0.41) | at least 4.01 (at 4.84) |
 | s8_fixed_p2_k4_free | D1 - D4 | shaped | 0.36 | 4.86 | 0.33 | 0.91 | 3.32 | 3.32 (at 4.86) | 0.33 (at 0.36) | at least 3.34 (at 4.87) |
 | s8_fixed_p2_k4_free | D4 - D3 per unit DC power | shaped | 0.36 | 4.86 | 0.21 | 0.54 | 1.91 | 1.91 (at 4.86) | 0.21 (at 0.92) | at least 1.91 (at 4.86) |
 | s8_fixed_p2_k4_free | D4 - D3 resized, noise-limited | shaped | 0.36 | 4.86 | 0.21 | 0.49 | – (to 4.45) | 0.52 (at 3.07) | 0.20 (at 0.92) | – |
-| s8_fixed_p2_k4_free | D4 - D2c per unit DC power | shaped | 0.41 | 4.86 | 0.07 | 0.72 | 2.22 | 2.22 (at 4.86) | 0.07 (at 0.41) | at least 2.22 (at 4.86) |
-| s8_fixed_p2_k4_free | D4 - D2c resized, noise-limited | shaped | 0.41 | 4.86 | 0.07 | 0.66 | – (to 4.45) | 0.84 (at 3.57) | 0.07 (at 0.41) | – |
-| s8_mid_p2_k4 | D3 - D2 | symbol rate | 0.27 | 0.55 | 0.23 | 0.01 | 0.12 | 0.23 (at 0.27) | 0.00 (at 0.39) | 0.12 (at 0.55) |
+| s8_fixed_p2_k4_free | D4 - D2c per unit DC power | shaped | 0.36 | 4.84 | 0.07 | 0.64 | 2.03 | 2.03 (at 4.84) | 0.07 (at 0.41) | at least 2.03 (at 4.84) |
+| s8_fixed_p2_k4_free | D4 - D2c resized, noise-limited | shaped | 0.36 | 4.84 | 0.07 | 0.59 | – (to 4.38) | 0.60 (at 2.45) | 0.06 (at 4.38) | – |
+| s8_mid_p2_k4 | D3 - D2 | symbol rate | 0.01 | 0.55 | 1.41 | 0.18 | 0.12 | 1.41 (at 0.01) | 0.00 (at 0.39) | 0.12 (at 0.55) |
 | s8_mid_p2_k4 | D4 - D3 | symbol rate | 0.01 | 0.55 | 0.85 | 1.47 | 3.41 | 3.41 (at 0.55) | 0.85 (at 0.01) | at least 3.41 (at 0.55) |
-| s8_mid_p2_k4 | D1g - D2 | symbol rate | 0.27 | 0.55 | 0.46 | 0.24 | 1.18 | 1.18 (at 0.55) | 0.21 (at 0.39) | 1.18 (at 0.55) |
+| s8_mid_p2_k4 | D1g - D2 | symbol rate | 0.01 | 0.55 | 1.57 | 0.39 | 1.18 | 1.57 (at 0.01) | 0.21 (at 0.39) | 1.18 (at 0.55) |
 | s8_mid_p2_k4 | D1g - D3 | symbol rate | 0.01 | 0.55 | 0.16 | 0.21 | 1.07 | 1.07 (at 0.55) | 0.16 (at 0.01) | 1.07 (at 0.55) |
 | s8_mid_p2_k4 | D1c - D3 | symbol rate | 0.01 | 0.55 | 2.40 | 3.00 | 5.52 | 5.52 (at 0.55) | 2.40 (at 0.01) | 5.52 (at 0.55) |
 | s8_mid_p2_k4 | D1c - D4 | symbol rate | 0.01 | 0.55 | 1.56 | 1.53 | 2.11 | 2.11 (at 0.55) | 1.42 (at 0.10) | at least 2.58 (at 0.61) |
@@ -775,122 +871,122 @@ Resolution: the calibration of D2, D3 and D4 ends with a measured SINDR at most 
 | s8_mid_p2_k4 | D1 - D4 | shaped | 0.01 | 0.55 | 2.92 | 3.16 | 4.58 | 4.58 (at 0.55) | 2.84 (at 0.09) | 4.63 (at 0.55) |
 | s8_mid_p2_k4 | D4 - D3 per unit DC power | shaped | 0.01 | 0.54 | -0.70 | -0.18 | 1.28 | 1.28 (at 0.54) | -0.70 (at 0.01) | at least 1.28 (at 0.54) |
 | s8_mid_p2_k4 | D4 - D3 resized, noise-limited | shaped | 0.01 | 0.54 | -0.70 | -0.54 | – (to 0.44) | -0.31 (at 0.12) | -1.10 (at 0.44) | – |
-| s8_nadir_p2_k2 | D3 - D2 | symbol rate | 0.38 | 3.10 | 0.88 | 0.26 | 1.53 | 1.53 (at 3.10) | 0.00 (at 2.34) | at most 1.53 (at 3.10) |
-| s8_nadir_p2_k2 | D4 - D3 | symbol rate | 0.25 | 2.83 | 2.32 | 2.64 | 4.40 | 4.40 (at 2.83) | 2.32 (at 0.25) | at most 7.29 (at 3.04) |
-| s8_nadir_p2_k2 | D1g - D2 | symbol rate | 0.38 | 3.11 | 1.02 | 0.61 | 5.82 | 5.82 (at 3.11) | 0.58 (at 2.34) | at least 5.82 (at 3.11) |
+| s8_nadir_p2_k2 | D3 - D2 | symbol rate | 0.22 | 3.10 | 0.97 | 0.30 | 1.53 | 1.53 (at 3.10) | 0.00 (at 2.34) | at most 1.53 (at 3.10) |
+| s8_nadir_p2_k2 | D4 - D3 | symbol rate | 0.22 | 2.83 | 2.31 | 2.63 | 4.40 | 4.40 (at 2.83) | 2.31 (at 0.22) | at most 7.29 (at 3.04) |
+| s8_nadir_p2_k2 | D1g - D2 | symbol rate | 0.22 | 3.11 | 1.07 | 0.62 | 5.82 | 5.82 (at 3.11) | 0.58 (at 2.34) | at least 5.82 (at 3.11) |
 | s8_nadir_p2_k2 | D1g - D3 | symbol rate | 0.22 | 3.10 | 0.10 | 0.33 | 4.14 | 4.14 (at 3.10) | 0.10 (at 0.22) | at least 4.14 (at 3.10) |
 | s8_nadir_p2_k2 | D1c - D3 | symbol rate | 0.22 | 3.10 | 2.34 | 2.96 | 9.12 | 9.12 (at 3.10) | 2.34 (at 0.22) | at least 9.12 (at 3.10) |
-| s8_nadir_p2_k2 | D1c - D4 | symbol rate | 0.25 | 2.87 | 0.03 | 0.27 | 0.93 | 0.93 (at 2.87) | 0.03 (at 0.25) | at least 1.02 (at 3.04) |
+| s8_nadir_p2_k2 | D1c - D4 | symbol rate | 0.22 | 2.87 | 0.03 | 0.27 | 0.93 | 0.93 (at 2.87) | 0.03 (at 0.25) | at least 1.02 (at 3.04) |
 | s8_nadir_p2_k2 | D4 - D3 | shaped | 0.22 | 2.85 | 1.84 | 2.12 | 3.39 | 3.39 (at 2.85) | 1.84 (at 0.22) | at most 3.81 (at 2.89) |
 | s8_nadir_p2_k2 | D1 - D4 | shaped | 0.22 | 2.87 | 1.42 | 1.82 | 3.11 | 3.11 (at 2.87) | 1.42 (at 0.22) | at least 3.13 (at 2.89) |
 | s8_nadir_p2_k2 | D4 - D3 per unit DC power | shaped | 0.22 | 2.85 | 0.73 | 1.00 | 2.28 | 2.28 (at 2.85) | 0.73 (at 0.22) | at most 2.70 (at 2.89) |
 | s8_nadir_p2_k2 | D4 - D3 resized, noise-limited | shaped | 0.22 | 2.85 | 0.72 | 0.79 | – (to 2.57) | 0.96 (at 2.57) | 0.58 (at 2.35) | – |
-| s8_nadir_p2_k4 | D3 - D2 | symbol rate | 0.89 | 2.46 | 0.41 | 0.01 | 0.20 | 0.41 (at 0.90) | 0.00 (at 1.86) | 0.20 (at 2.46) |
+| s8_nadir_p2_k4 | D3 - D2 | symbol rate | 0.05 | 2.46 | 1.06 | 0.22 | 0.20 | 1.06 (at 0.05) | 0.00 (at 1.86) | 0.20 (at 2.46) |
 | s8_nadir_p2_k4 | D4 - D3 | symbol rate | 0.05 | 2.47 | 0.89 | 1.44 | 4.19 | 4.19 (at 2.47) | 0.89 (at 0.05) | 4.19 (at 2.47) |
-| s8_nadir_p2_k4 | D1g - D2 | symbol rate | 0.89 | 2.46 | 0.76 | 0.34 | 2.14 | 2.14 (at 2.46) | 0.32 (at 1.63) | at least 2.14 (at 2.46) |
+| s8_nadir_p2_k4 | D1g - D2 | symbol rate | 0.05 | 2.46 | 1.22 | 0.52 | 2.14 | 2.14 (at 2.46) | 0.32 (at 1.63) | at least 2.14 (at 2.46) |
 | s8_nadir_p2_k4 | D1g - D3 | symbol rate | 0.05 | 2.47 | 0.16 | 0.30 | 1.95 | 1.95 (at 2.47) | 0.16 (at 0.05) | at least 1.95 (at 2.47) |
 | s8_nadir_p2_k4 | D1c - D3 | symbol rate | 0.05 | 2.47 | 2.39 | 2.91 | 6.52 | 6.52 (at 2.47) | 2.39 (at 0.05) | at least 6.52 (at 2.47) |
-| s8_nadir_p2_k4 | D1c - D4 | symbol rate | 0.05 | 2.48 | 1.50 | 1.48 | 2.42 | 2.42 (at 2.48) | 1.40 (at 0.68) | at most 3.03 (at 2.59) |
+| s8_nadir_p2_k4 | D1c - D4 | symbol rate | 0.05 | 2.48 | 1.51 | 1.48 | 2.42 | 2.42 (at 2.48) | 1.40 (at 0.68) | at most 3.03 (at 2.59) |
 | s8_nadir_p2_k4 | D4 - D3 | shaped | 0.05 | 2.48 | 0.53 | 0.94 | 2.66 | 2.66 (at 2.48) | 0.53 (at 0.05) | at least 2.66 (at 2.48) |
-| s8_nadir_p2_k4 | D2c - D3 | shaped | 0.42 | 2.48 | -1.24 | -0.20 | 2.10 | 2.10 (at 2.48) | -1.24 (at 0.42) | at least 2.10 (at 2.48) |
-| s8_nadir_p2_k4 | D4 - D2c | shaped | 0.42 | 2.49 | 2.05 | 1.17 | 0.52 | 2.05 (at 0.42) | 0.52 (at 2.49) | 0.52 (at 2.49) |
+| s8_nadir_p2_k4 | D2c - D3 | shaped | 0.05 | 2.48 | -0.99 | -0.20 | 2.10 | 2.10 (at 2.48) | -0.99 (at 0.05) | at least 2.10 (at 2.48) |
+| s8_nadir_p2_k4 | D4 - D2c | shaped | 0.05 | 2.49 | 1.52 | 1.14 | 0.52 | 1.52 (at 0.05) | 0.52 (at 2.49) | 0.52 (at 2.49) |
 | s8_nadir_p2_k4 | D1 - D4 | shaped | 0.05 | 2.48 | 2.87 | 3.03 | 5.29 | 5.29 (at 2.48) | 2.82 (at 0.61) | at least 5.35 (at 2.49) |
 | s8_nadir_p2_k4 | D4 - D3 per unit DC power | shaped | 0.05 | 2.48 | -0.65 | -0.19 | 1.52 | 1.52 (at 2.48) | -0.65 (at 0.05) | at least 1.52 (at 2.48) |
 | s8_nadir_p2_k4 | D4 - D3 resized, noise-limited | shaped | 0.05 | 2.48 | -0.65 | -0.47 | – (to 2.19) | -0.31 (at 0.79) | -1.30 (at 2.19) | – |
-| s8_nadir_p2_k4 | D4 - D2c per unit DC power | shaped | 0.42 | 2.49 | 0.06 | -0.08 | -0.15 | 0.15 (at 2.33) | -0.15 (at 2.49) | -0.15 (at 2.49) |
-| s8_nadir_p2_k4 | D4 - D2c resized, noise-limited | shaped | 0.42 | 2.49 | 0.02 | -0.49 | – (to 2.28) | 0.02 (at 0.42) | -1.31 (at 2.28) | – |
+| s8_nadir_p2_k4 | D4 - D2c per unit DC power | shaped | 0.05 | 2.49 | 0.05 | -0.14 | -0.15 | 0.15 (at 2.33) | -0.16 (at 1.35) | -0.15 (at 2.49) |
+| s8_nadir_p2_k4 | D4 - D2c resized, noise-limited | shaped | 0.05 | 2.49 | 0.05 | -0.47 | – (to 2.28) | 0.05 (at 0.05) | -1.31 (at 2.28) | – |
 | s8_nadir_p2_k4 | D4 - D3 at DC 0.6 | symbol rate | 0.05 | 1.63 | -1.75 | -2.10 | -3.07 | -1.75 (at 0.05) | -3.07 (at 1.63) | at most -3.12 (at 1.68) |
 | s8_nadir_p2_k4 | D4 - D3 at DC 0.6 | shaped | 0.05 | 1.63 | -1.77 | -2.26 | -3.36 | -1.77 (at 0.05) | -3.36 (at 1.63) | at most -3.37 (at 1.64) |
-| s8_nadir_p2_k4 | D3 - D2 at DC 0.6 | symbol rate | 0.84 | 2.32 | 0.00 | 0.04 | 0.23 | 0.23 (at 2.32) | -0.01 (at 0.85) | 0.23 (at 2.32) |
-| s8_nadir_p2_k4 | D3 - D2 at DC 0.6 | shaped | 0.83 | 2.32 | -0.01 | 0.04 | 0.22 | 0.22 (at 2.32) | -0.02 (at 0.84) | 0.22 (at 2.32) |
-| s8_nadir_p2_k4 | D2c - D3 at DC 0.6 | shaped | 0.42 | 2.32 | -0.83 | -0.03 | 0.03 | 0.04 (at 2.12) | -0.83 (at 0.42) | 0.03 (at 2.32) |
-| s8_nadir_p2_k4 | D4 - D2c at DC 0.6 | shaped | 0.42 | 1.64 | -1.14 | -2.38 | -3.33 | -1.14 (at 0.42) | -3.33 (at 1.64) | -3.33 (at 1.64) |
+| s8_nadir_p2_k4 | D3 - D2 at DC 0.6 | symbol rate | 0.05 | 2.32 | 0.54 | 0.04 | 0.23 | 0.54 (at 0.05) | 0.00 (at 0.84) | 0.23 (at 2.32) |
+| s8_nadir_p2_k4 | D3 - D2 at DC 0.6 | shaped | 0.05 | 2.32 | 0.43 | 0.04 | 0.22 | 0.43 (at 0.05) | -0.01 (at 0.83) | 0.22 (at 2.32) |
+| s8_nadir_p2_k4 | D2c - D3 at DC 0.6 | shaped | 0.05 | 2.32 | -0.43 | -0.04 | 0.03 | 0.04 (at 2.12) | -0.43 (at 0.05) | 0.03 (at 2.32) |
+| s8_nadir_p2_k4 | D4 - D2c at DC 0.6 | shaped | 0.05 | 1.63 | -1.34 | -2.19 | -3.31 | -1.34 (at 0.05) | -3.31 (at 1.63) | at most -3.32 (at 1.64) |
 | s8_nadir_p2_k4 | D4 - D3 at DC 0.45 | symbol rate | 0.05 | 0.95 | -1.96 | -2.42 | -3.09 | -1.96 (at 0.05) | -3.09 (at 0.95) | at most -3.10 (at 0.97) |
 | s8_nadir_p2_k4 | D4 - D3 at DC 0.45 | shaped | 0.05 | 0.95 | -1.86 | -2.41 | -3.14 | -1.86 (at 0.05) | -3.14 (at 0.95) | at most -3.15 (at 0.96) |
-| s8_nadir_p2_k4 | D3 - D2 at DC 0.45 | symbol rate | 0.19 | 1.63 | 0.02 | 0.12 | 0.13 | 0.13 (at 1.31) | 0.02 (at 0.19) | 0.13 (at 1.63) |
-| s8_nadir_p2_k4 | D3 - D2 at DC 0.45 | shaped | 0.19 | 1.62 | -0.08 | 0.13 | 0.12 | 0.13 (at 1.30) | -0.09 (at 0.19) | 0.12 (at 1.62) |
-| s8_nadir_p2_k4 | D2c - D3 at DC 0.45 | shaped | 0.21 | 1.62 | 0.02 | -0.13 | -0.06 | 0.04 (at 0.21) | -0.13 (at 0.61) | at least -0.06 (at 1.62) |
-| s8_nadir_p2_k4 | D4 - D2c at DC 0.45 | shaped | 0.21 | 0.95 | -2.03 | -2.43 | -3.02 | -2.03 (at 0.21) | -3.02 (at 0.95) | at most -3.02 (at 0.96) |
+| s8_nadir_p2_k4 | D3 - D2 at DC 0.45 | symbol rate | 0.05 | 1.63 | 0.10 | 0.11 | 0.13 | 0.13 (at 1.31) | 0.02 (at 0.19) | 0.13 (at 1.63) |
+| s8_nadir_p2_k4 | D3 - D2 at DC 0.45 | shaped | 0.05 | 1.62 | -0.01 | 0.12 | 0.12 | 0.13 (at 1.30) | -0.08 (at 0.19) | 0.12 (at 1.62) |
+| s8_nadir_p2_k4 | D2c - D3 at DC 0.45 | shaped | 0.05 | 1.62 | 0.01 | -0.12 | -0.12 | 0.08 (at 0.19) | -0.13 (at 1.30) | -0.12 (at 1.62) |
+| s8_nadir_p2_k4 | D4 - D2c at DC 0.45 | shaped | 0.05 | 0.95 | -1.87 | -2.38 | -3.01 | -1.87 (at 0.05) | -3.01 (at 0.95) | at most -3.02 (at 0.96) |
 | s8_nadir_p2_k4_free | D3 - D2 | symbol rate | 0.06 | 2.56 | 0.00 | 0.00 | 0.32 | 0.32 (at 2.56) | 0.00 (at 0.64) | at least 0.32 (at 2.56) |
 | s8_nadir_p2_k4_free | D4 - D3 | symbol rate | 0.06 | 2.57 | 0.37 | 0.88 | 2.58 | 2.58 (at 2.57) | 0.37 (at 0.06) | at least 2.58 (at 2.57) |
 | s8_nadir_p2_k4_free | D1g - D2 | symbol rate | 0.06 | 2.56 | 0.01 | 0.86 | 3.98 | 3.98 (at 2.56) | 0.01 (at 0.06) | at least 3.98 (at 2.56) |
 | s8_nadir_p2_k4_free | D1g - D3 | symbol rate | 0.06 | 2.57 | 0.01 | 0.86 | 3.70 | 3.70 (at 2.57) | 0.01 (at 0.06) | at least 3.70 (at 2.57) |
 | s8_nadir_p2_k4_free | D1c - D3 | symbol rate | 0.06 | 2.57 | 0.37 | 1.27 | 4.25 | 4.25 (at 2.57) | 0.37 (at 0.06) | at least 4.25 (at 2.57) |
-| s8_nadir_p2_k4_free | D1c - D4 | symbol rate | 0.06 | 2.69 | 0.00 | 0.43 | 2.03 | 2.03 (at 2.69) | 0.00 (at 0.06) | at most 2.90 (at 2.80) |
+| s8_nadir_p2_k4_free | D1c - D4 | symbol rate | 0.06 | 2.69 | 0.01 | 0.43 | 2.03 | 2.03 (at 2.69) | 0.00 (at 0.06) | at most 2.90 (at 2.80) |
 | s8_nadir_p2_k4_free | D4 - D3 | shaped | 0.06 | 2.69 | 0.37 | 0.44 | 0.44 | 0.80 (at 2.54) | 0.33 (at 0.69) | at least 0.44 (at 2.69) |
-| s8_nadir_p2_k4_free | D2c - D3 | shaped | 0.06 | 2.69 | 0.31 | 0.01 | -0.14 | 0.31 (at 0.06) | -0.23 (at 2.53) | -0.14 (at 2.69) |
-| s8_nadir_p2_k4_free | D4 - D2c | shaped | 0.06 | 2.69 | 0.06 | 0.43 | 0.57 | 1.01 (at 2.54) | 0.06 (at 0.06) | at least 0.57 (at 2.69) |
+| s8_nadir_p2_k4_free | D2c - D3 | shaped | 0.06 | 2.69 | 0.31 | 0.00 | -0.13 | 0.31 (at 0.06) | -0.13 (at 2.69) | -0.13 (at 2.69) |
+| s8_nadir_p2_k4_free | D4 - D2c | shaped | 0.06 | 2.69 | 0.06 | 0.44 | 0.57 | 0.91 (at 2.54) | 0.06 (at 0.06) | at least 0.57 (at 2.69) |
 | s8_nadir_p2_k4_free | D1 - D4 | shaped | 0.06 | 2.69 | 0.33 | 0.91 | 3.71 | 3.71 (at 2.69) | 0.33 (at 0.06) | at least 3.86 (at 2.71) |
 | s8_nadir_p2_k4_free | D4 - D3 per unit DC power | shaped | 0.06 | 2.69 | 0.21 | 0.28 | 0.11 | 0.59 (at 2.54) | 0.11 (at 2.69) | at least 0.11 (at 2.69) |
 | s8_nadir_p2_k4_free | D4 - D3 resized, noise-limited | shaped | 0.06 | 2.69 | 0.21 | 0.24 | – (to 2.63) | 0.39 (at 2.28) | -0.43 (at 2.63) | – |
-| s8_nadir_p2_k4_free | D4 - D2c per unit DC power | shaped | 0.06 | 2.69 | 0.07 | 0.30 | 0.41 | 0.89 (at 2.54) | 0.07 (at 0.06) | at least 0.41 (at 2.69) |
-| s8_nadir_p2_k4_free | D4 - D2c resized, noise-limited | shaped | 0.06 | 2.69 | 0.07 | 0.27 | – (to 2.67) | 0.73 (at 2.51) | 0.07 (at 0.06) | – |
-| s8_nadir_p2_k4_obo3 | D3 - D2 | symbol rate | 0.76 | 1.88 | 0.36 | 0.00 | 0.02 | 0.36 (at 0.77) | 0.00 (at 1.47) | 0.02 (at 1.88) |
+| s8_nadir_p2_k4_free | D4 - D2c per unit DC power | shaped | 0.06 | 2.69 | 0.07 | 0.28 | 0.41 | 0.66 (at 2.54) | 0.07 (at 0.06) | at least 0.41 (at 2.69) |
+| s8_nadir_p2_k4_free | D4 - D2c resized, noise-limited | shaped | 0.06 | 2.69 | 0.07 | 0.24 | – (to 2.66) | 0.39 (at 2.28) | 0.01 (at 2.66) | – |
+| s8_nadir_p2_k4_obo3 | D3 - D2 | symbol rate | 0.03 | 1.88 | 1.14 | 0.22 | 0.02 | 1.14 (at 0.03) | 0.00 (at 1.47) | 0.02 (at 1.88) |
 | s8_nadir_p2_k4_obo3 | D4 - D3 | symbol rate | 0.04 | 1.88 | 0.90 | 1.43 | 2.89 | 2.89 (at 1.88) | 0.90 (at 0.04) | at least 2.89 (at 1.88) |
-| s8_nadir_p2_k4_obo3 | D1g - D2 | symbol rate | 0.76 | 1.88 | 0.68 | 0.30 | 0.83 | 0.83 (at 1.88) | 0.27 (at 1.27) | 0.83 (at 1.88) |
+| s8_nadir_p2_k4_obo3 | D1g - D2 | symbol rate | 0.03 | 1.88 | 1.30 | 0.49 | 0.83 | 1.30 (at 0.03) | 0.27 (at 1.27) | 0.83 (at 1.88) |
 | s8_nadir_p2_k4_obo3 | D1g - D3 | symbol rate | 0.03 | 1.88 | 0.16 | 0.28 | 0.81 | 0.81 (at 1.88) | 0.16 (at 0.03) | 0.81 (at 1.88) |
 | s8_nadir_p2_k4_obo3 | D1c - D3 | symbol rate | 0.03 | 1.88 | 2.40 | 2.92 | 5.03 | 5.03 (at 1.88) | 2.40 (at 0.03) | 5.03 (at 1.88) |
 | s8_nadir_p2_k4_obo3 | D1c - D4 | symbol rate | 0.04 | 2.03 | 1.50 | 1.50 | 2.48 | 2.48 (at 2.03) | 1.41 (at 0.49) | at most 3.14 (at 2.13) |
 | s8_nadir_p2_k4_obo3 | D4 - D3 | shaped | 0.03 | 1.88 | 0.53 | 0.93 | 1.98 | 1.98 (at 1.88) | 0.53 (at 0.03) | at least 1.98 (at 1.88) |
-| s8_nadir_p2_k4_obo3 | D2c - D3 | shaped | 0.28 | 1.88 | -1.73 | -0.21 | 1.20 | 1.20 (at 1.88) | -1.73 (at 0.28) | at least 1.20 (at 1.88) |
-| s8_nadir_p2_k4_obo3 | D4 - D2c | shaped | 0.28 | 2.03 | 2.54 | 1.13 | 0.48 | 2.54 (at 0.28) | 0.48 (at 2.03) | at most 0.48 (at 2.03) |
+| s8_nadir_p2_k4_obo3 | D2c - D3 | shaped | 0.03 | 1.88 | -1.07 | -0.20 | 1.20 | 1.20 (at 1.88) | -1.07 (at 0.03) | at least 1.20 (at 1.88) |
+| s8_nadir_p2_k4_obo3 | D4 - D2c | shaped | 0.03 | 2.03 | 1.60 | 1.08 | 0.48 | 1.60 (at 0.03) | 0.48 (at 2.03) | at most 0.48 (at 2.03) |
 | s8_nadir_p2_k4_obo3 | D1 - D4 | shaped | 0.03 | 2.03 | 2.87 | 3.10 | 5.47 | 5.47 (at 2.03) | 2.82 (at 0.24) | at least 5.51 (at 2.03) |
 | s8_nadir_p2_k4_obo3 | D4 - D3 per unit DC power | shaped | 0.03 | 1.88 | -0.65 | -0.20 | 0.84 | 0.84 (at 1.88) | -0.65 (at 0.03) | at least 0.84 (at 1.88) |
 | s8_nadir_p2_k4_obo3 | D4 - D3 resized, noise-limited | shaped | 0.03 | 1.88 | -0.65 | -0.49 | – (to 1.76) | -0.32 (at 0.57) | -1.35 (at 1.76) | – |
-| s8_nadir_p2_k4_obo3 | D4 - D2c per unit DC power | shaped | 0.28 | 2.03 | 0.30 | -0.08 | -0.20 | 0.30 (at 0.28) | -0.20 (at 2.03) | at most -0.20 (at 2.03) |
-| s8_nadir_p2_k4_obo3 | D4 - D2c resized, noise-limited | shaped | 0.28 | 2.03 | 0.24 | -0.53 | – (to 1.85) | 0.24 (at 0.28) | -1.52 (at 1.85) | – |
-| s8_nadir_p2_k4_obo7 | D3 - D2 | symbol rate | 0.85 | 2.92 | 0.57 | 0.05 | 0.10 | 0.57 (at 0.85) | 0.00 (at 2.01) | at least 0.10 (at 2.92) |
-| s8_nadir_p2_k4_obo7 | D4 - D3 | symbol rate | 0.08 | 2.93 | 0.89 | 1.45 | 3.54 | 3.54 (at 2.93) | 0.89 (at 0.08) | at least 3.54 (at 2.93) |
-| s8_nadir_p2_k4_obo7 | D1g - D2 | symbol rate | 0.85 | 2.92 | 0.91 | 0.41 | 1.70 | 1.70 (at 2.92) | 0.36 (at 2.01) | at least 1.70 (at 2.92) |
+| s8_nadir_p2_k4_obo3 | D4 - D2c per unit DC power | shaped | 0.03 | 2.03 | 0.19 | -0.16 | -0.20 | 0.19 (at 0.03) | -0.20 (at 2.03) | at most -0.20 (at 2.03) |
+| s8_nadir_p2_k4_obo3 | D4 - D2c resized, noise-limited | shaped | 0.03 | 2.03 | 0.19 | -0.52 | – (to 1.85) | 0.19 (at 0.03) | -1.52 (at 1.85) | – |
+| s8_nadir_p2_k4_obo7 | D3 - D2 | symbol rate | 0.07 | 2.92 | 1.00 | 0.27 | 0.10 | 1.00 (at 0.07) | 0.00 (at 2.01) | at least 0.10 (at 2.92) |
+| s8_nadir_p2_k4_obo7 | D4 - D3 | symbol rate | 0.07 | 2.93 | 0.88 | 1.45 | 3.54 | 3.54 (at 2.93) | 0.88 (at 0.07) | at least 3.54 (at 2.93) |
+| s8_nadir_p2_k4_obo7 | D1g - D2 | symbol rate | 0.07 | 2.92 | 1.15 | 0.61 | 1.70 | 1.70 (at 2.92) | 0.36 (at 2.01) | at least 1.70 (at 2.92) |
 | s8_nadir_p2_k4_obo7 | D1g - D3 | symbol rate | 0.07 | 2.93 | 0.15 | 0.34 | 1.61 | 1.61 (at 2.93) | 0.15 (at 0.07) | at least 1.61 (at 2.93) |
 | s8_nadir_p2_k4_obo7 | D1c - D3 | symbol rate | 0.07 | 2.93 | 2.39 | 2.88 | 5.80 | 5.80 (at 2.93) | 2.39 (at 0.07) | at least 5.80 (at 2.93) |
-| s8_nadir_p2_k4_obo7 | D1c - D4 | symbol rate | 0.08 | 2.96 | 1.51 | 1.44 | 2.34 | 2.34 (at 2.96) | 1.40 (at 0.92) | at most 2.90 (at 3.08) |
+| s8_nadir_p2_k4_obo7 | D1c - D4 | symbol rate | 0.07 | 2.96 | 1.51 | 1.44 | 2.34 | 2.34 (at 2.96) | 1.40 (at 0.92) | at most 2.90 (at 3.08) |
 | s8_nadir_p2_k4_obo7 | D4 - D3 | shaped | 0.07 | 2.96 | 0.54 | 0.96 | 2.04 | 2.04 (at 2.96) | 0.54 (at 0.07) | at least 2.04 (at 2.96) |
-| s8_nadir_p2_k4_obo7 | D2c - D3 | shaped | 0.58 | 2.96 | -0.92 | -0.21 | 1.14 | 1.14 (at 2.96) | -0.92 (at 0.58) | at least 1.14 (at 2.96) |
-| s8_nadir_p2_k4_obo7 | D4 - D2c | shaped | 0.58 | 2.96 | 1.71 | 1.19 | 0.90 | 1.71 (at 0.58) | 0.90 (at 2.96) | 0.90 (at 2.96) |
+| s8_nadir_p2_k4_obo7 | D2c - D3 | shaped | 0.07 | 2.96 | -0.92 | -0.24 | 1.14 | 1.14 (at 2.96) | -0.92 (at 0.07) | at least 1.14 (at 2.96) |
+| s8_nadir_p2_k4_obo7 | D4 - D2c | shaped | 0.07 | 2.96 | 1.46 | 1.20 | 0.90 | 1.46 (at 0.07) | 0.90 (at 2.96) | 0.90 (at 2.96) |
 | s8_nadir_p2_k4_obo7 | D1 - D4 | shaped | 0.07 | 2.96 | 2.87 | 2.97 | 5.12 | 5.12 (at 2.96) | 2.81 (at 0.84) | at least 5.15 (at 2.97) |
 | s8_nadir_p2_k4_obo7 | D4 - D3 per unit DC power | shaped | 0.07 | 2.96 | -0.66 | -0.18 | 0.91 | 0.91 (at 2.96) | -0.66 (at 0.07) | at least 0.91 (at 2.96) |
 | s8_nadir_p2_k4_obo7 | D4 - D3 resized, noise-limited | shaped | 0.07 | 2.96 | -0.66 | -0.40 | – (to 2.65) | -0.31 (at 1.05) | -1.15 (at 2.65) | – |
-| s8_nadir_p2_k4_obo7 | D4 - D2c per unit DC power | shaped | 0.58 | 2.96 | -0.10 | -0.09 | 0.22 | 0.29 (at 2.80) | -0.11 (at 0.91) | 0.22 (at 2.96) |
-| s8_nadir_p2_k4_obo7 | D4 - D2c resized, noise-limited | shaped | 0.58 | 2.96 | -0.14 | -0.45 | – (to 2.73) | -0.13 (at 0.59) | -1.11 (at 2.73) | – |
-| s8_nadir_p2_k7 | D3 - D2 | symbol rate | 0.75 | 1.73 | 0.28 | 0.08 | 0.33 | 0.33 (at 1.73) | 0.04 (at 1.34) | 0.33 (at 1.73) |
-| s8_nadir_p2_k7 | D4 - D3 | symbol rate | 0.10 | 1.73 | 0.62 | 1.17 | 3.21 | 3.21 (at 1.73) | 0.62 (at 0.10) | at least 3.21 (at 1.73) |
-| s8_nadir_p2_k7 | D1g - D2 | symbol rate | 0.75 | 1.73 | 0.68 | 0.50 | 1.65 | 1.65 (at 1.73) | 0.48 (at 1.34) | 1.65 (at 1.73) |
+| s8_nadir_p2_k4_obo7 | D4 - D2c per unit DC power | shaped | 0.07 | 2.96 | -0.13 | -0.15 | 0.22 | 0.29 (at 2.80) | -0.18 (at 0.85) | 0.22 (at 2.96) |
+| s8_nadir_p2_k4_obo7 | D4 - D2c resized, noise-limited | shaped | 0.07 | 2.96 | -0.13 | -0.42 | – (to 2.73) | -0.13 (at 0.07) | -1.11 (at 2.73) | – |
+| s8_nadir_p2_k7 | D3 - D2 | symbol rate | 0.09 | 1.73 | 1.04 | 0.25 | 0.33 | 1.04 (at 0.09) | 0.04 (at 1.34) | 0.33 (at 1.73) |
+| s8_nadir_p2_k7 | D4 - D3 | symbol rate | 0.09 | 1.73 | 0.61 | 1.16 | 3.21 | 3.21 (at 1.73) | 0.61 (at 0.09) | at least 3.21 (at 1.73) |
+| s8_nadir_p2_k7 | D1g - D2 | symbol rate | 0.09 | 1.73 | 1.46 | 0.61 | 1.65 | 1.65 (at 1.73) | 0.48 (at 1.34) | 1.65 (at 1.73) |
 | s8_nadir_p2_k7 | D1g - D3 | symbol rate | 0.09 | 1.73 | 0.43 | 0.37 | 1.32 | 1.32 (at 1.73) | 0.37 (at 0.90) | 1.32 (at 1.73) |
 | s8_nadir_p2_k7 | D1c - D3 | symbol rate | 0.09 | 1.73 | 2.68 | 3.09 | 6.34 | 6.34 (at 1.73) | 2.68 (at 0.09) | 6.34 (at 1.73) |
-| s8_nadir_p2_k7 | D1c - D4 | symbol rate | 0.10 | 1.73 | 2.06 | 1.93 | 3.14 | 3.14 (at 1.73) | 1.89 (at 0.99) | at least 3.35 (at 1.86) |
+| s8_nadir_p2_k7 | D1c - D4 | symbol rate | 0.09 | 1.73 | 2.07 | 1.93 | 3.14 | 3.14 (at 1.73) | 1.89 (at 0.99) | at least 3.35 (at 1.86) |
 | s8_nadir_p2_k7 | D4 - D3 | shaped | 0.09 | 1.72 | 0.21 | 0.68 | 2.21 | 2.21 (at 1.72) | 0.21 (at 0.09) | at least 2.21 (at 1.72) |
 | s8_nadir_p2_k7 | D1 - D4 | shaped | 0.09 | 1.73 | 3.42 | 3.49 | 5.62 | 5.62 (at 1.73) | 3.32 (at 0.39) | at least 5.65 (at 1.74) |
 | s8_nadir_p2_k7 | D4 - D3 per unit DC power | shaped | 0.09 | 1.72 | -1.00 | -0.46 | 1.07 | 1.07 (at 1.72) | -1.00 (at 0.09) | at least 1.07 (at 1.72) |
 | s8_nadir_p2_k7 | D4 - D3 resized, noise-limited | shaped | 0.09 | 1.72 | -1.00 | -0.93 | – (to 1.49) | -0.70 (at 0.74) | -1.51 (at 1.32) | – |
-| s8_nadir_p3_k4 | D3 - D2 | symbol rate | 0.82 | 2.41 | 0.37 | 0.09 | 0.03 | 0.37 (at 0.83) | 0.00 (at 1.94) | 0.03 (at 2.41) |
-| s8_nadir_p3_k4 | D4 - D3 | symbol rate | 0.18 | 2.41 | 1.00 | 1.51 | 2.94 | 2.94 (at 2.41) | 1.00 (at 0.18) | at least 2.94 (at 2.41) |
-| s8_nadir_p3_k4 | D1g - D2 | symbol rate | 0.82 | 2.41 | 0.70 | 0.45 | 1.00 | 1.00 (at 2.41) | 0.44 (at 1.37) | 1.00 (at 2.41) |
+| s8_nadir_p3_k4 | D3 - D2 | symbol rate | 0.16 | 2.41 | 0.87 | 0.18 | 0.03 | 0.87 (at 0.16) | 0.00 (at 1.94) | 0.03 (at 2.41) |
+| s8_nadir_p3_k4 | D4 - D3 | symbol rate | 0.16 | 2.41 | 0.99 | 1.51 | 2.94 | 2.94 (at 2.41) | 0.99 (at 0.16) | at least 2.94 (at 2.41) |
+| s8_nadir_p3_k4 | D1g - D2 | symbol rate | 0.15 | 2.41 | 1.08 | 0.48 | 1.00 | 1.08 (at 0.15) | 0.44 (at 1.37) | 1.00 (at 2.41) |
 | s8_nadir_p3_k4 | D1g - D3 | symbol rate | 0.16 | 2.41 | 0.21 | 0.30 | 0.97 | 0.97 (at 2.41) | 0.21 (at 0.16) | 0.97 (at 2.41) |
 | s8_nadir_p3_k4 | D1c - D3 | symbol rate | 0.16 | 2.41 | 2.56 | 3.01 | 5.14 | 5.14 (at 2.41) | 2.56 (at 0.16) | 5.14 (at 2.41) |
-| s8_nadir_p3_k4 | D1c - D4 | symbol rate | 0.18 | 2.41 | 1.57 | 1.51 | 2.21 | 2.21 (at 2.41) | 1.41 (at 0.73) | at least 2.34 (at 2.58) |
+| s8_nadir_p3_k4 | D1c - D4 | symbol rate | 0.15 | 2.41 | 1.57 | 1.50 | 2.21 | 2.21 (at 2.41) | 1.41 (at 0.73) | at least 2.34 (at 2.58) |
 | s8_nadir_p3_k4 | D4 - D3 | shaped | 0.16 | 2.42 | 0.56 | 0.96 | 1.96 | 1.96 (at 2.42) | 0.56 (at 0.16) | 1.96 (at 2.42) |
-| s8_nadir_p3_k4 | D2c - D3 | shaped | 0.51 | 2.41 | -0.76 | -0.14 | 1.03 | 1.03 (at 2.41) | -0.76 (at 0.51) | at most 1.03 (at 2.41) |
-| s8_nadir_p3_k4 | D4 - D2c | shaped | 0.51 | 2.41 | 1.57 | 1.15 | 0.91 | 1.57 (at 0.51) | 0.91 (at 2.41) | at least 0.91 (at 2.41) |
+| s8_nadir_p3_k4 | D2c - D3 | shaped | 0.16 | 2.41 | -0.80 | -0.17 | 1.03 | 1.03 (at 2.41) | -0.80 (at 0.16) | at most 1.03 (at 2.41) |
+| s8_nadir_p3_k4 | D4 - D2c | shaped | 0.16 | 2.41 | 1.35 | 1.13 | 0.91 | 1.36 (at 0.65) | 0.91 (at 2.41) | at least 0.91 (at 2.41) |
 | s8_nadir_p3_k4 | D1 - D4 | shaped | 0.16 | 2.41 | 2.62 | 2.69 | 3.95 | 3.95 (at 2.41) | 2.52 (at 0.65) | at least 3.96 (at 2.42) |
 | s8_nadir_p3_k4 | D4 - D3 per unit DC power | shaped | 0.16 | 2.42 | -0.65 | -0.21 | 0.79 | 0.79 (at 2.42) | -0.65 (at 0.16) | 0.79 (at 2.42) |
 | s8_nadir_p3_k4 | D4 - D3 resized, noise-limited | shaped | 0.16 | 2.42 | -0.65 | -0.49 | – (to 2.11) | -0.37 (at 0.52) | -0.81 (at 1.96) | – |
-| s8_nadir_p3_k4 | D4 - D2c per unit DC power | shaped | 0.51 | 2.41 | -0.19 | -0.14 | 0.16 | 0.16 (at 2.41) | -0.20 (at 0.72) | at least 0.16 (at 2.41) |
-| s8_nadir_p3_k4 | D4 - D2c resized, noise-limited | shaped | 0.51 | 2.41 | -0.23 | -0.57 | – (to 2.17) | -0.23 (at 0.51) | -0.81 (at 1.95) | – |
-| s8_nadir_soft_k4 | D3 - D2 | symbol rate | 0.79 | 2.52 | 0.31 | -0.01 | 0.07 | 0.31 (at 0.79) | -0.01 (at 1.47) | 0.07 (at 2.52) |
-| s8_nadir_soft_k4 | D4 - D3 | symbol rate | 0.21 | 2.52 | 1.38 | 1.89 | 3.92 | 3.92 (at 2.52) | 1.38 (at 0.21) | at least 3.92 (at 2.52) |
-| s8_nadir_soft_k4 | D1g - D2 | symbol rate | 0.79 | 2.52 | 0.59 | 0.30 | 1.26 | 1.26 (at 2.52) | 0.22 (at 1.47) | 1.26 (at 2.52) |
+| s8_nadir_p3_k4 | D4 - D2c per unit DC power | shaped | 0.16 | 2.41 | -0.15 | -0.19 | 0.16 | 0.16 (at 2.41) | -0.20 (at 0.72) | at least 0.16 (at 2.41) |
+| s8_nadir_p3_k4 | D4 - D2c resized, noise-limited | shaped | 0.16 | 2.41 | -0.15 | -0.51 | – (to 2.17) | -0.15 (at 0.16) | -0.81 (at 1.95) | – |
+| s8_nadir_soft_k4 | D3 - D2 | symbol rate | 0.17 | 2.52 | 0.72 | 0.06 | 0.07 | 0.72 (at 0.17) | -0.01 (at 1.47) | 0.07 (at 2.52) |
+| s8_nadir_soft_k4 | D4 - D3 | symbol rate | 0.17 | 2.52 | 1.35 | 1.89 | 3.92 | 3.92 (at 2.52) | 1.35 (at 0.17) | at least 3.92 (at 2.52) |
+| s8_nadir_soft_k4 | D1g - D2 | symbol rate | 0.17 | 2.52 | 0.91 | 0.28 | 1.26 | 1.26 (at 2.52) | 0.22 (at 1.47) | 1.26 (at 2.52) |
 | s8_nadir_soft_k4 | D1g - D3 | symbol rate | 0.17 | 2.52 | 0.19 | 0.23 | 1.19 | 1.19 (at 2.52) | 0.19 (at 0.17) | 1.19 (at 2.52) |
 | s8_nadir_soft_k4 | D1c - D3 | symbol rate | 0.17 | 2.52 | 2.90 | 3.37 | 6.18 | 6.18 (at 2.52) | 2.90 (at 0.17) | 6.18 (at 2.52) |
-| s8_nadir_soft_k4 | D1c - D4 | symbol rate | 0.21 | 2.53 | 1.55 | 1.49 | 2.26 | 2.26 (at 2.53) | 1.37 (at 0.85) | 2.67 (at 2.80) |
+| s8_nadir_soft_k4 | D1c - D4 | symbol rate | 0.17 | 2.53 | 1.55 | 1.49 | 2.26 | 2.26 (at 2.53) | 1.37 (at 0.85) | 2.67 (at 2.80) |
 | s8_nadir_soft_k4 | D4 - D3 | shaped | 0.17 | 2.53 | 0.50 | 0.85 | 2.05 | 2.05 (at 2.53) | 0.50 (at 0.17) | 2.05 (at 2.53) |
-| s8_nadir_soft_k4 | D2c - D3 | shaped | 0.49 | 2.53 | -0.68 | -0.09 | 1.41 | 1.41 (at 2.53) | -0.68 (at 0.49) | at least 1.41 (at 2.53) |
-| s8_nadir_soft_k4 | D4 - D2c | shaped | 0.49 | 2.54 | 1.39 | 0.97 | 0.65 | 1.39 (at 0.49) | 0.65 (at 2.54) | at most 0.65 (at 2.54) |
+| s8_nadir_soft_k4 | D2c - D3 | shaped | 0.17 | 2.53 | -0.66 | -0.05 | 1.41 | 1.41 (at 2.53) | -0.66 (at 0.17) | at least 1.41 (at 2.53) |
+| s8_nadir_soft_k4 | D4 - D2c | shaped | 0.17 | 2.54 | 1.16 | 0.89 | 0.65 | 1.16 (at 0.71) | 0.65 (at 2.54) | at most 0.65 (at 2.54) |
 | s8_nadir_soft_k4 | D1 - D4 | shaped | 0.17 | 2.53 | 2.52 | 2.59 | 4.17 | 4.17 (at 2.53) | 2.40 (at 0.71) | at least 4.18 (at 2.54) |
 | s8_nadir_soft_k4 | D4 - D3 per unit DC power | shaped | 0.17 | 2.53 | -0.69 | -0.30 | 0.91 | 0.91 (at 2.53) | -0.69 (at 0.17) | 0.91 (at 2.53) |
 | s8_nadir_soft_k4 | D4 - D3 resized, noise-limited | shaped | 0.17 | 2.53 | -0.69 | -0.58 | – (to 2.23) | -0.40 (at 0.57) | -1.00 (at 2.06) | – |
-| s8_nadir_soft_k4 | D4 - D2c per unit DC power | shaped | 0.49 | 2.54 | -0.29 | -0.22 | -0.02 | -0.02 (at 2.54) | -0.29 (at 0.49) | at most -0.02 (at 2.54) |
-| s8_nadir_soft_k4 | D4 - D2c resized, noise-limited | shaped | 0.49 | 2.54 | -0.29 | -0.66 | – (to 2.32) | -0.28 (at 0.52) | -1.02 (at 2.11) | – |
+| s8_nadir_soft_k4 | D4 - D2c per unit DC power | shaped | 0.17 | 2.54 | -0.28 | -0.30 | -0.02 | -0.02 (at 2.54) | -0.33 (at 0.79) | at most -0.02 (at 2.54) |
+| s8_nadir_soft_k4 | D4 - D2c resized, noise-limited | shaped | 0.17 | 2.54 | -0.28 | -0.61 | – (to 2.32) | -0.28 (at 0.54) | -1.02 (at 2.11) | – |
 
 Resolution of the D2c rows: between the block a D2c point was chosen on and the block it is reported from, its in-band illumination changes by 0.00 to 0.05 dB (Ku band); 0.00 to 0.06 dB (emission limit); 0.00 to 0.06 dB (no emission limit); 0.00 to 0.06 dB (reference back-off 3 dB); 0.00 to 0.05 dB (reference back-off 7 dB). Part of this is the selection. Differences to D2c smaller than the upper value of the group are not resolved by these data.
 
@@ -951,21 +1047,21 @@ The saturation power is not sourced: it follows from the assumption that the 3GP
 
 | case | reference back-off [dB] | saturation power [W] | full-beam SNR [dB] | permitted back-off, Gaussian [dB] | reference EIRP out of reach by [dB] | D3 - D2, low [dB] | middle [dB] | D4 - D3, shaped, low [dB] | middle [dB] | D4 - D2c, shaped, low [dB] | middle [dB] |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| s8_nadir_p2_k4_obo3 | 3 | 1.96 | 14.5 | 3.13 | 0.13 | 0.36 | 0.00 | 0.53 | 0.93 | 2.54 | 1.13 |
-| s8_nadir_p2_k4 | 5 | 3.10 | 16.5 | 3.13 | 0.00 | 0.41 | 0.01 | 0.53 | 0.94 | 2.05 | 1.17 |
-| s8_nadir_p2_k4_obo7 | 7 | 4.91 | 18.5 | 3.13 | 0.00 | 0.57 | 0.05 | 0.54 | 0.96 | 1.71 | 1.19 |
+| s8_nadir_p2_k4_obo3 | 3 | 1.96 | 14.5 | 3.13 | 0.13 | 1.14 | 0.22 | 0.53 | 0.93 | 1.60 | 1.08 |
+| s8_nadir_p2_k4 | 5 | 3.10 | 16.5 | 3.13 | 0.00 | 1.06 | 0.22 | 0.53 | 0.94 | 1.52 | 1.14 |
+| s8_nadir_p2_k4_obo7 | 7 | 4.91 | 18.5 | 3.13 | 0.00 | 1.00 | 0.27 | 0.54 | 0.96 | 1.46 | 1.20 |
 
 - `s8_nadir_p2_k4_obo3`: Internally inconsistent by 0.13 dB: the 3GPP EIRP is assumed at 3.00 dB output back-off, while the emission rules (ACLR >= 24 dB, mask (3 dB)) ask a Gaussian signal for 3.13 dB.
 
 Resolution: the calibration of D2, D3 and D4 ends with a measured SINDR at most 0.1 dB above the target and, where the rule binds, an error-vector magnitude at most 3 % (0.26 dB of error power) below it, unless its budget of designs ends first or the SINDR aim no longer acts on the design. Along the stored fronts this is worth up to 0.12 dB of illumination for the window of the error-vector magnitude. At equal rate the position inside the SINDR window moves a point along its own front and not off it. In the `shaped` rows the rate is that of the reported block, whose SINDR differs from the calibration measurement by up to 0.07 dB. Differences of this size between D2, D3 and D4, or between a design with and without a DC cap, are not resolved. Where D4 is below its full amplitude, the next larger amplitude tried is up to 0.23 dB of output power away; D4 is resolved to that step only.
 
-In-band illumination after pulse shaping at a minimum rate of 1.39 bit/s/Hz, the middle of the range that all these fronts cover. Before the stroke relative to one coherent beam at the saturation power of the case itself, after it relative to that of the main case, which compares the cases in watts:
+In-band illumination after pulse shaping at a minimum rate of 0.98 bit/s/Hz, the middle of the range that all these fronts cover. Before the stroke relative to one coherent beam at the saturation power of the case itself, after it relative to that of the main case, which compares the cases in watts:
 
 | case | saturation power [dB] | D2 [dB] | D3 [dB] | D2c [dB] | D4 [dB] |
 |---|---|---|---|---|---|
-| s8_nadir_p2_k4_obo3 | -2.00 | -5.28 / -7.28 | -5.28 / -7.28 | -5.21 / -7.21 | -4.16 / -6.16 |
-| s8_nadir_p2_k4 | 0.00 | -4.61 / -4.61 | -4.49 / -4.49 | -4.73 / -4.73 | -3.53 / -3.53 |
-| s8_nadir_p2_k4_obo7 | 2.00 | -4.44 / -2.44 | -4.15 / -2.15 | -4.56 / -2.56 | -3.18 / -1.18 |
+| s8_nadir_p2_k4_obo3 | -2.00 | -4.57 / -6.57 | -4.38 / -6.38 | -4.57 / -6.57 | -3.45 / -5.45 |
+| s8_nadir_p2_k4 | 0.00 | -4.43 / -4.43 | -4.10 / -4.10 | -4.45 / -4.45 | -3.13 / -3.13 |
+| s8_nadir_p2_k4_obo7 | 2.00 | -4.35 / -2.35 | -3.89 / -1.89 | -4.35 / -2.35 | -2.98 / -0.98 |
 
 ### Seeds and block sizes
 

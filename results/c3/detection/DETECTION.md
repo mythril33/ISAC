@@ -108,6 +108,7 @@ The percentages describe the area of the map as drawn (gains in decibels), not a
 
 - D2 ‡: measures -0.63 dB, 14.16 dB above the target of -14.79 dB (tolerance 0.15 dB). It is shown and not ranked.
 - D2c ‡: measures -4.67 dB, 10.12 dB above the target of -14.79 dB (tolerance 0.15 dB). It is shown and not ranked.
+- D2c, target -14.79 dB: the front of D2c in the results report takes at this target the design made for -9.79 dB, which illuminates 0.54 dB more and gives the users -0.63 dB; the comparison here is at equal user SINDR and keeps the design made for this target.
 - D3 †, target -14.79 dB: the stored point has leakage ratio 0.04 dB short (removing it: 0.02 dB of output power). That is less than the 0.5 dB two designs must differ by; it stays ranked.
 - D4, target -14.79 dB: D4 is at 0.95 times the amplitude its cap allows; the front of D4 in the results report takes at this target the design made for -5.79 dB, which illuminates 0.74 dB more and gives the users -5.75 dB; the comparison here is at equal user SINDR and keeps the design made for this target.
 
@@ -122,6 +123,7 @@ The percentages describe the area of the map as drawn (gains in decibels), not a
 
 - D2 ‡: measures 1.93 dB, 0.22 dB above the target of 1.71 dB (tolerance 0.15 dB). It is shown and not ranked.
 - D2c ‡: measures 1.93 dB, 0.22 dB above the target of 1.71 dB (tolerance 0.15 dB). It is shown and not ranked.
+- D2c, target 1.71 dB: the front of D2c in the results report takes at this target the design made for 1.71 dB, which illuminates 0.14 dB more and gives the users 1.93 dB; the comparison here is at equal user SINDR and keeps the design made for this target.
 - D4 †, target 1.71 dB: the stored point has leakage ratio 0.04 dB short (removing it: 0.01 dB of output power). That is less than the 0.5 dB two designs must differ by; it stays ranked.
 
 **Stored points at the user SINDR target 6.61 dB**
@@ -282,6 +284,7 @@ The percentages describe the area of the map as drawn (gains in decibels), not a
 
 - D2 ‡: measures 0.32 dB, 9.89 dB above the target of -9.56 dB (tolerance 0.15 dB). It is shown and not ranked.
 - D2c ‡: measures -5.95 dB, 3.61 dB above the target of -9.56 dB (tolerance 0.15 dB). It is shown and not ranked.
+- D2c, target -9.56 dB: the front of D2c in the results report takes at this target the design made for -0.56 dB, which illuminates 0.21 dB more and gives the users 0.25 dB; the comparison here is at equal user SINDR and keeps the design made for this target.
 - D4, target -9.56 dB: D4 is at 0.9 times the amplitude its cap allows; the front of D4 in the results report takes at this target the design made for 2.44 dB, which illuminates 0.99 dB more and gives the users 2.48 dB; the comparison here is at equal user SINDR and keeps the design made for this target.
 
 **Stored points at the user SINDR target 5.94 dB**
@@ -305,6 +308,7 @@ The percentages describe the area of the map as drawn (gains in decibels), not a
 | D3 | 10.26 | calibration | -6.31 | 97.5 | 97.5 | 97.5 |
 | D4 † | 10.28 | calibration | -4.30 | 82.9 | 82.9 | 99.4 |
 
+- D2c, target 10.24 dB: the front of D2c in the results report takes at this target the design made for 10.24 dB, which illuminates 0.13 dB more and gives the users 10.25 dB; the comparison here is at equal user SINDR and keeps the design made for this target.
 - D4 †, target 10.24 dB: the stored point has emission mask 0.20 dB short (removing it: 0.03 dB of output power). That is less than the 0.5 dB two designs must differ by; it stays ranked.
 
 ![Detection ratio over the direct-path level](fig_det_ratio_k8_vsat_p2_k4.png)
@@ -458,16 +462,20 @@ Order of the detection ratio with the lead of the first design and the margin it
 - 8 × 8, nadir cell, Rapp s = 2, K = 4, no emission limit (`s8_nadir_p2_k4_free`): D3, target 2.46 dB: D3 is the D2 design of the same target.
 - 8 × 8, nadir cell, Rapp s = 2, K = 4, reference back-off 3 dB (`s8_nadir_p2_k4_obo3`): D2 ‡: measures 0.14 dB, 0.15 dB above the target of -0.01 dB (tolerance 0.15 dB). It is shown and not ranked.
 - 8 × 8, nadir cell, Rapp s = 2, K = 4, reference back-off 3 dB (`s8_nadir_p2_k4_obo3`): D2c ‡: measures 0.24 dB, 0.25 dB above the target of -0.01 dB (tolerance 0.15 dB). It is shown and not ranked.
+- 8 × 8, nadir cell, Rapp s = 2, K = 4, reference back-off 3 dB (`s8_nadir_p2_k4_obo3`): D2c, target -0.01 dB: the front of D2c in the results report takes at this target the design made for -0.01 dB, which illuminates 0.14 dB more and gives the users 0.14 dB; the comparison here is at equal user SINDR and keeps the design made for this target.
 - 8 × 8, nadir cell, Rapp s = 2, K = 4, reference back-off 3 dB (`s8_nadir_p2_k4_obo3`): D4 †, target -0.01 dB: the stored point has leakage ratio 0.04 dB short (removing it: 0.01 dB of output power). That is less than the 0.5 dB two designs must differ by; it stays ranked.
 - 8 × 8, nadir cell, Rapp s = 2, K = 4, reference back-off 7 dB (`s8_nadir_p2_k4_obo7`): D2 ‡: measures 3.71 dB, 0.29 dB above the target of 3.42 dB (tolerance 0.15 dB). It is shown and not ranked.
 - 8 × 8, nadir cell, Rapp s = 2, K = 4, reference back-off 7 dB (`s8_nadir_p2_k4_obo7`): D2c ‡: measures 3.67 dB, 0.25 dB above the target of 3.42 dB (tolerance 0.15 dB). It is shown and not ranked.
+- 8 × 8, nadir cell, Rapp s = 2, K = 4, reference back-off 7 dB (`s8_nadir_p2_k4_obo7`): D2c, target 3.42 dB: the front of D2c in the results report takes at this target the design made for 3.42 dB, which illuminates 0.10 dB more and gives the users 3.71 dB; the comparison here is at equal user SINDR and keeps the design made for this target.
 - 8 × 8, nadir cell, Rapp s = 2, K = 4, reference back-off 7 dB (`s8_nadir_p2_k4_obo7`): D3 †, target 3.42 dB: the stored point has leakage ratio 0.02 dB short (removing it: 0.01 dB of output power). That is less than the 0.5 dB two designs must differ by; it stays ranked.
 - 8 × 8, nadir cell, Rapp s = 2, K = 4, reference back-off 7 dB (`s8_nadir_p2_k4_obo7`): D4 †, target 3.42 dB: the stored point has leakage ratio 0.05 dB short (removing it: 0.01 dB of output power). That is less than the 0.5 dB two designs must differ by; it stays ranked.
 - 8 × 8, nadir cell, Rapp s = 2, K = 7 (`s8_nadir_p2_k7`): D2 ‡: measures -0.37 dB, 0.26 dB above the target of -0.63 dB (tolerance 0.15 dB). It is shown and not ranked.
 - 8 × 8, nadir cell, Rapp s = 2, K = 7 (`s8_nadir_p2_k7`): D4 †, target -0.63 dB: the stored point has leakage ratio 0.05 dB short (removing it: 0.01 dB of output power). That is less than the 0.5 dB two designs must differ by; it stays ranked.
 - 8 × 8, nadir cell, Rapp s = 3, K = 4 (`s8_nadir_p3_k4`): D2c ‡: measures 2.35 dB, 0.31 dB above the target of 2.04 dB (tolerance 0.15 dB). It is shown and not ranked.
+- 8 × 8, nadir cell, Rapp s = 3, K = 4 (`s8_nadir_p3_k4`): D2c, target 2.04 dB: the front of D2c in the results report takes at this target the design made for 2.04 dB, which illuminates 0.14 dB more and gives the users 2.06 dB; the comparison here is at equal user SINDR and keeps the design made for this target.
 - 8 × 8, nadir cell, Rapp s = 3, K = 4 (`s8_nadir_p3_k4`): D4 †, target 2.04 dB: the stored point has leakage ratio 0.03 dB short (removing it: 0.01 dB of output power). That is less than the 0.5 dB two designs must differ by; it stays ranked.
 - 8 × 8, nadir cell, soft limiter, K = 4 (`s8_nadir_soft_k4`): D2c ‡: measures 2.87 dB, 0.40 dB above the target of 2.48 dB (tolerance 0.15 dB). It is shown and not ranked.
+- 8 × 8, nadir cell, soft limiter, K = 4 (`s8_nadir_soft_k4`): D2c, target 2.48 dB: the front of D2c in the results report takes at this target the design made for 2.48 dB, which illuminates 0.21 dB more and gives the users 2.56 dB; the comparison here is at equal user SINDR and keeps the design made for this target.
 
 ### Saturation power of the main case
 
@@ -485,9 +493,11 @@ Smallest cross section [dBsm], 0 dBi towards the satellite. The cases store no c
 - 3 dB: D4 †, target 1.49 dB: the stored point has leakage ratio 0.02 dB short (removing it: 0.01 dB of output power). That is less than the 0.5 dB two designs must differ by; it stays ranked.
 - 5 dB: D2 ‡: measures 1.93 dB, 0.22 dB above the target of 1.71 dB (tolerance 0.15 dB). It is shown and not ranked.
 - 5 dB: D2c ‡: measures 1.93 dB, 0.22 dB above the target of 1.71 dB (tolerance 0.15 dB). It is shown and not ranked.
+- 5 dB: D2c, target 1.71 dB: the front of D2c in the results report takes at this target the design made for 1.71 dB, which illuminates 0.14 dB more and gives the users 1.93 dB; the comparison here is at equal user SINDR and keeps the design made for this target.
 - 5 dB: D4 †, target 1.71 dB: the stored point has leakage ratio 0.04 dB short (removing it: 0.01 dB of output power). That is less than the 0.5 dB two designs must differ by; it stays ranked.
 - 7 dB: D2 ‡: measures 1.96 dB, 0.54 dB above the target of 1.42 dB (tolerance 0.15 dB). It is shown and not ranked.
 - 7 dB: D2c ‡: measures 1.93 dB, 0.51 dB above the target of 1.42 dB (tolerance 0.15 dB). It is shown and not ranked.
+- 7 dB: D2c, target 1.42 dB: the front of D2c in the results report takes at this target the design made for 1.42 dB, which illuminates 0.13 dB more and gives the users 1.96 dB; the comparison here is at equal user SINDR and keeps the design made for this target.
 - 7 dB: D4 †, target 1.42 dB: the stored point has leakage ratio 0.05 dB short (removing it: 0.01 dB of output power). That is less than the 0.5 dB two designs must differ by; it stays ranked.
 
 ### Sweep of the leakage limit, 0 dBi towards the satellite
@@ -505,27 +515,27 @@ Detection ratio [dB] of the stored points. Rows are compared at the same target 
 | none | 3.00 | D3 | 3.03 | 15.6 | 11.9 | 12.5 | 12.5 | 11.9 | D3 is the D2 design of the same target |
 | none | 3.00 | D4 | 3.04 | 16.1 | 7.0 | 13.0 | 13.0 | 15.4 | – |
 | 16 | 3.00 | D2 | 3.04 | 13.0 | 12.3 | 12.3 | 9.8 | 12.3 | – |
-| 16 | 3.00 | D2c | 3.11 | 13.0 | 12.3 | 12.3 | 9.7 | 12.3 | – |
+| 16 | 3.00 | D2c | 3.11 | 13.0 | 12.3 | 12.3 | 9.7 | 12.3 | the front of D2c in the results report takes at this target the design made for 3.00 dB, which illuminates 0.08 dB more and gives the users 3.04 dB; the comparison here is at equal user SINDR and keeps the design made for this target |
 | 16 | 3.00 | D3 | 3.03 | 13.9 | 12.0 | 12.0 | 10.6 | 12.0 | – |
 | 16 | 3.00 | D4 | 3.04 † | 14.9 | 8.9 | 11.7 | 11.7 | 14.5 | emission mask 0.15 dB short (removing it: 0.02 dB of output power) |
 | 16 | -3.00 | D2 | -0.89 ‡ | 13.3 | 12.6 | 12.6 | 10.1 | 12.6 | – |
-| 16 | -3.00 | D2c | -2.45 ‡ | 13.3 | 12.6 | 12.6 | 10.0 | 12.6 | – |
+| 16 | -3.00 | D2c | -2.45 ‡ | 13.3 | 12.6 | 12.6 | 10.0 | 12.6 | the front of D2c in the results report takes at this target the design made for -3.00 dB, which illuminates 0.07 dB more and gives the users -0.89 dB; the comparison here is at equal user SINDR and keeps the design made for this target |
 | 16 | -3.00 | D3 | -2.97 | 14.6 | 12.2 | 12.2 | 11.4 | 12.2 | – |
 | 16 | -3.00 | D4 | -2.96 | 15.1 | 9.0 | 11.9 | 11.9 | 14.6 | D4 is at 0.95 times the amplitude its cap allows |
 | 18 | -3.00 | D2 | -0.93 ‡ | 13.3 | 12.6 | 12.6 | 10.1 | 12.6 | – |
-| 18 | -3.00 | D2c | -2.45 ‡ | 13.3 | 12.6 | 12.6 | 10.0 | 12.6 | – |
+| 18 | -3.00 | D2c | -2.45 ‡ | 13.3 | 12.6 | 12.6 | 10.0 | 12.6 | the front of D2c in the results report takes at this target the design made for -3.00 dB, which illuminates 0.07 dB more and gives the users -0.93 dB; the comparison here is at equal user SINDR and keeps the design made for this target |
 | 18 | -3.00 | D3 | -2.97 | 14.6 | 12.5 | 12.5 | 11.4 | 12.5 | – |
 | 18 | -3.00 | D4 | -2.96 | 15.1 | 9.0 | 11.9 | 11.9 | 14.6 | D4 is at 0.95 times the amplitude its cap allows |
 | 18 | 3.00 | D2 | 3.04 | 13.0 | 12.3 | 12.3 | 9.8 | 12.3 | – |
-| 18 | 3.00 | D2c | 3.19 ‡ | 13.0 | 12.3 | 12.3 | 9.7 | 12.3 | – |
+| 18 | 3.00 | D2c | 3.19 ‡ | 13.0 | 12.3 | 12.3 | 9.7 | 12.3 | the front of D2c in the results report takes at this target the design made for 3.00 dB, which illuminates 0.07 dB more and gives the users 3.04 dB; the comparison here is at equal user SINDR and keeps the design made for this target |
 | 18 | 3.00 | D3 | 3.03 | 13.8 | 12.1 | 12.1 | 10.6 | 12.1 | – |
 | 18 | 3.00 | D4 | 3.04 † | 14.9 | 8.9 | 11.7 | 11.7 | 14.5 | leakage ratio 0.13 dB short and emission mask 0.07 dB short (removing it: 0.02 dB of output power) |
 | 21 | -3.00 | D2 | -1.19 ‡ | 13.3 | 12.6 | 12.6 | 10.1 | 12.6 | – |
-| 21 | -3.00 | D2c | -2.06 ‡ | 13.2 | 12.5 | 12.5 | 10.0 | 12.5 | – |
+| 21 | -3.00 | D2c | -2.06 ‡ | 13.2 | 12.5 | 12.5 | 10.0 | 12.5 | the front of D2c in the results report takes at this target the design made for -3.00 dB, which illuminates 0.06 dB more and gives the users -1.19 dB; the comparison here is at equal user SINDR and keeps the design made for this target |
 | 21 | -3.00 | D3 | -2.97 | 14.5 | 12.6 | 12.6 | 11.3 | 12.6 | – |
 | 21 | -3.00 | D4 | -2.96 † | 15.1 | 9.1 | 11.9 | 11.9 | 14.6 | leakage ratio 0.08 dB short (removing it: 0.02 dB of output power) |
 | 21 | 3.00 | D2 | 3.04 | 13.1 | 12.3 | 12.3 | 9.8 | 12.3 | – |
-| 21 | 3.00 | D2c | 3.25 ‡ | 12.9 | 12.2 | 12.2 | 9.7 | 12.2 | – |
+| 21 | 3.00 | D2c | 3.25 ‡ | 12.9 | 12.2 | 12.2 | 9.7 | 12.2 | the front of D2c in the results report takes at this target the design made for 3.00 dB, which illuminates 0.15 dB more and gives the users 3.04 dB; the comparison here is at equal user SINDR and keeps the design made for this target |
 | 21 | 3.00 | D3 | 3.04 | 13.6 | 12.2 | 12.2 | 10.3 | 12.2 | – |
 | 21 | 3.00 | D4 | 3.06 † | 14.6 | 8.8 | 11.4 | 11.4 | 14.3 | leakage ratio 0.06 dB short (removing it: 0.01 dB of output power) |
 | 24 | 3.00 | D2 | 3.09 † | 12.9 | 12.3 | 12.3 | 9.7 | 12.3 | leakage ratio 0.02 dB short (removing it: 0.01 dB of output power) |
@@ -533,11 +543,11 @@ Detection ratio [dB] of the stored points. Rows are compared at the same target 
 | 24 | 3.00 | D3 | 3.08 † | 13.0 | 12.3 | 12.3 | 9.7 | 12.3 | leakage ratio 0.02 dB short (removing it: 0.01 dB of output power) |
 | 24 | 3.00 | D4 | 3.04 † | 13.9 | 8.6 | 10.7 | 10.7 | 13.8 | leakage ratio 0.03 dB short (removing it: 0.01 dB of output power) |
 | 24 | -3.00 | D2 | -0.59 ‡ | 13.3 | 12.6 | 12.6 | 10.1 | 12.6 | – |
-| 24 | -3.00 | D2c | -2.53 ‡ | 13.2 | 12.5 | 12.5 | 9.9 | 12.5 | – |
+| 24 | -3.00 | D2c | -2.53 ‡ | 13.2 | 12.5 | 12.5 | 9.9 | 12.5 | the front of D2c in the results report takes at this target the design made for -3.00 dB, which illuminates 0.13 dB more and gives the users -0.59 dB; the comparison here is at equal user SINDR and keeps the design made for this target |
 | 24 | -3.00 | D3 | -2.98 † | 13.9 | 12.7 | 12.7 | 10.7 | 12.7 | leakage ratio 0.03 dB short (removing it: 0.01 dB of output power) |
 | 24 | -3.00 | D4 | -2.96 † | 14.8 | 8.8 | 11.6 | 11.6 | 14.5 | leakage ratio 0.05 dB short (removing it: 0.01 dB of output power) |
 | 27 | -3.00 | D2 | -2.98 | 13.0 | 12.4 | 12.4 | 9.7 | 12.4 | – |
-| 27 | -3.00 | D2c | -2.24 ‡ | 12.9 | 12.2 | 12.2 | 9.7 | 12.6 | – |
+| 27 | -3.00 | D2c | -2.24 ‡ | 12.9 | 12.2 | 12.2 | 9.7 | 12.6 | the front of D2c in the results report takes at this target the design made for -3.00 dB, which illuminates 0.07 dB more and gives the users -2.98 dB; the comparison here is at equal user SINDR and keeps the design made for this target |
 | 27 | -3.00 | D3 | -3.01 | 13.0 | 12.4 | 12.4 | 9.7 | 12.4 | – |
 | 27 | -3.00 | D4 | -2.96 † | 14.2 | 8.5 | 11.0 | 11.0 | 14.0 | leakage ratio 0.04 dB short (removing it: 0.01 dB of output power) |
 | 27 | 3.00 | D2 | 3.02 | 11.3 | 11.1 | 11.1 | 8.0 | 11.1 | – |
