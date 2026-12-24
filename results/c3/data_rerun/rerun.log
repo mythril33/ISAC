@@ -67,3 +67,6 @@ done in 608 s; files in results/c3/data_rerun
 2026-12-24T01:31:23Z end robustness, exit 0
 2026-12-24T01:31:26Z start front s8_nadir_p2_k4_obo3 (code f429731)
   [max-min] 1/1 done, 30 s
+  [fronts] 1/12 done, 323 s
+  [fronts] 2/12 done, 591 s
+  [fronts] 3/12 done, 653 s
