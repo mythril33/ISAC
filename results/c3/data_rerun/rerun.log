@@ -62,3 +62,6 @@ done in 1038 s; files in results/c3/data_rerun
   [pattern] 5/8 done, 239 s
   [pattern] 6/8 done, 258 s
   [pattern] 7/8 done, 278 s
+  [pattern] 8/8 done, 580 s
+done in 581 s; files in results/c3/data_rerun
+2026-12-24T04:25:26Z end pattern, exit 0
