@@ -246,3 +246,7 @@ done in 412 s; files in results/c3/data_rerun
   [fronts] 8/12 done, 1132 s
   [fronts] 9/12 done, 1251 s
   [fronts] 10/12 done, 1256 s
+  [fronts] 11/12 done, 1522 s
+  [fronts] 12/12 done, 1581 s
+done in 1618 s; files in results/c3/data_rerun
+2026-12-24T07:17:17Z end front s8_fixed_p2_k4, exit 0
