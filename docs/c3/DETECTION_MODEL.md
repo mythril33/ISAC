@@ -1,7 +1,7 @@
 # C3 detection model: specification
 
 Version 0.5, 24 December 2026. Decision records: DEC-32 (K2: a detection model is added to the
-simulation), DEC-35, DEC-37 to DEC-40 and DEC-42 to DEC-48. DEC-43 fixes the comparison: designs
+simulation), DEC-35, DEC-37 to DEC-40 and DEC-42 to DEC-50. DEC-43 fixes the comparison: designs
 made for the same user SINDR target are compared. This file is the specification of the code:
 `src/satisac/detect.py`, `src/satisac/post/detection.py` and `scripts/c3_detection.py`.
 
@@ -11,7 +11,8 @@ model was specified. The detection results of the study exist: they are in the g
 `results/c3/detection/DETECTION.md` and are not repeated here.
 
 Changes from version 0.4 (DEC-48): Sections 4, 9 and 11 state that the comparison holds for Gaussian
-user symbols, and what a check with QPSK symbols gave. The formulas and the code are unchanged.
+user symbols, and what a check with QPSK symbols gave. Section 9 states what is different with two users
+(DEC-50). The formulas and the code are unchanged.
 
 Changes from version 0.3: the status above; Section 6 gives the interval limits as computed by the
 code; Section 9 describes the report as it is generated (what a front takes instead of a compared
@@ -315,11 +316,19 @@ their middle target.
   (DEC-45) is quoted, and an order known to hold for the stored seed only is marked so.
 
 Not claimed: that low-envelope designs "sense worse" or that "the ranking reverses". The ranking
-by illumination need not hold for a receiver that knows the data: the user data explain less of a
-constant-envelope waveform, and the unexplained part of the direct path stays in the floor. How
-much gain of a reference antenna restores the ranking depends on the case, the SINDR target and
-the direct-path level; the report gives it per target and `G_d` in the table under each map, and
-no single gain is stated as sufficient. The statement is the map.
+by illumination need not hold for a receiver that knows the data: the part of the direct path that
+its reference does not explain stays in the floor. In the stored cases with four or seven users the
+user data explain less of the constant-envelope waveform than of the linear ones. With two users
+(`s8_nadir_p2_k2`) this holds at the two lowest targets only. At 3.70 to 8.00 dB much of what D2 and
+D3 send in the sensing direction comes from their sensing streams, which the user data do not
+explain: all streams explain 0.98 of it, the user data 0.26 to 0.39 of D2 and 0.15 to 0.44 of D3,
+against 0.45 to 0.71 of D4. Without a reference antenna D4 then leads D3 by more than with a
+perfect reference (at 0 dBi towards the satellite 4.8 instead of 2.1 dB at 3.70 dB, 7.0 instead of
+3.3 dB at 8.00 dB). A receiver that knows all streams and has no reference antenna sees D3 ahead of
+D4 there (by 6.5 and 8.4 dB, Gaussian user symbols, not checked with QPSK). How much gain of a
+reference antenna restores the ranking depends on the case, the SINDR target and the direct-path
+level; the report gives it per target and `G_d` in the table under each map, and no single gain is
+stated as sufficient. The statement is the map.
 
 The map holds for Gaussian user symbols, which all stored designs use. Their order for a receiver
 with the user data only (R1u) depends on that (DEC-48; `results/c3/alphabet/ALPHABET.md`). D3 minus

@@ -166,7 +166,9 @@ ifadeleri geçicidir. Hafta değerleri haftada 10 saat içindir.
 - *İddia (değerlendirildiği hâliyle):* S bandında D4, en düşük hedefler dışında daha çok aydınlatır, ama yalnızca
   kullanıcı verisini bilen ve referans anteni olmayan alıcı D3 ile daha iyi tespit eder.
 - *Tutan (Gauss simgelerle):* Ana S durumunda, uyduya doğru 0 dBi'de D4 on bir hedefte 1,5–4,0 dB geride. Yayın
-  sınırlı on S durumunda (hepsinde aynı göreli kullanıcı yerleşimi) 75 hedefin 71'inde en az 0,5 dB geride. Ana S durumunda, −9,79 dB ve
+  sınırlı on S durumunda (hepsinde aynı göreli kullanıcı yerleşimi) 75 hedefin 71'inde en az 0,5 dB geride. İki kullanıcılı
+  durumda (`s8_nadir_p2_k2`) 3,70 ve 8,00 dB hedeflerinde sıra terstir: D4 4,8 ve 7,0 dB önde, çünkü doğrusal
+  tasarımların algılama akışlarını kullanıcı verisi açıklamaz (`DETECTION_MODEL.md`, Bölüm 9). Ana S durumunda, −9,79 dB ve
   üstündeki hedeflerde 1,5–4 dBi'lik referans anteni ya da yükselteç girişlerinin bilinmesi D4'ü yeniden öne
   geçirir; en düşük hedefte (−14,79 dB) anten bunu sağlamaz.
 - *Tutmayan:* **İddianın merkezi QPSK ile tutmuyor (DEC-48, B.3).** Ana S durumunda, uyduya doğru 0 dBi'de, kontrol
@@ -227,8 +229,10 @@ ifadeleri geçicidir. Hafta değerleri haftada 10 saat içindir.
 - *Tutan:* İzinli oran S'de 1,84, Ku'da 0,26 dB; darbe biçimlendirmeden sonraki fark ise düşük ve orta hızda S'de
   +0,53 / +0,94, Ku'da +0,40 / +0,73 dB. Bu, çalışmanın kendi eski iddiasını (D) düzeltir.
 - *Tutmayan:* İki terime ayırma tanım gereği doğrudur, tek başına bulgu değildir (üç değerlendirme de belirtiyor);
-  içerik, terimlerin nasıl değiştiğindedir. "İki bantta aynı üstünlük" de sonuç değil; aradaki 0,13–0,21 dB, D4'ün
-  tohum yayılımının içinde. Dizi kazancı kaybının nedeni gösterilmedi.
+  içerik, terimlerin nasıl değiştiğindedir. "İki bantta aynı üstünlük" de sonuç değil: aradaki fark düşük hızda
+  0,13 dB, orta hızda 0,22 dB. Düşük hızdaki, D4'ün düşük hedeflerdeki tohum yayılımının (0,22–0,39 dB) içinde. Orta
+  hıza yakın kontrol edilen hedeflerde (S 1,71 dB, Ku 5,94 dB) yayılım her bantta 0,16 dB; 0,22 dB bundan büyük, ama
+  orta hızın kendisinde tohum değiştirilmedi. Dizi kazancı kaybının nedeni gösterilmedi.
 - *QPSK ile (B.3):* Sayılar değişiyor. Aynı SINDR hedefinde D4 − D3, D3'ün QPSK için denenen en parlak çeşidine
   karşı, Ku bandında 5,94 dB'de +1,0 … +1,1 yerine +0,5 dB, 10,24 dB'de +1,9 … +2,0 yerine +0,7 dB. QPSK'li doğrusal
   sinyallerin izinli güç oranı hesaplanmadı; iddia QPSK için sınanmış değil.

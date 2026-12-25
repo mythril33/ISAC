@@ -15,8 +15,8 @@ kısmen doğrulandı, 1'i çürütüldü, ikinci kontroller 51 madde daha buldu.
 Cephelerin düşük hız ucundaki okuma değişti (DEC-44). Bulgular raporlara ve belgelere uygulandı; bu sırada hiçbir
 raporlanan fark değişmedi, karar kaydının birkaç cümlesi düzeltildi (DEC-46). Üretilen makale metni ile
 `RESULTS_NOTES.md` da düzeltildi (DEC-47). Ayrı bir kontrol, tespitte D3 ile D4'ün sırasının kullanıcı simgelerinin
-alfabesine bağlı olduğunu gösterdi (DEC-48; A12). **Sayılar yine de geçicidir:** hiçbirini siz ya da danışman henüz
-kontrol etmedi.
+alfabesine bağlı olduğunu gösterdi (DEC-48, DEC-49; A12). Yeniden üretilen metinlerin son tutarlılık okuması bitti ve
+bulguları işlendi (DEC-50). **Sayılar yine de geçicidir:** hiçbirini siz ya da danışman henüz kontrol etmedi.
 
 ## 1. Yanıtlanan sorular (K1–K10)
 
@@ -167,7 +167,7 @@ A2–A12 sizden yanıt, karar ya da okuma bekliyor; A1 bilgi içindir. Önce kar
 | Tespit raporunun 0,5 dB kuralı, D4'ün tohum yayılımı karşısında | A9 |
 | Kurum, kullanılan araçlar için beyan istiyor mu | A11 |
 
-### A1. DEC-41 … DEC-48: ne kapandı, ne açık (bilgi)
+### A1. DEC-41 … DEC-50: ne kapandı, ne açık (bilgi)
 
 **Kapananlar:**
 
@@ -178,12 +178,13 @@ A2–A12 sizden yanıt, karar ya da okuma bekliyor; A1 bilgi içindir. Önce kar
 | D2 ve D2c ile karşılaştırmaların düşük hız ucu | Değişti: cepheler sorulan en düşük hızdan başlıyor; D2c de öbürleri gibi okunuyor ve sızıntı oranı ile maskeyi tutan D2 tasarımlarını da alıyor | DEC-44, DEC-46 |
 | D2c hiçbir yerde D2'nin altında değil mi | Hayır: beş hedefte 0,02–0,15 dB altında okunuyor (ana durumda 3,21 dB hedefinde 0,13 dB), çünkü oradaki D2 tasarımı sızıntı oranında 24 dB'nin 0,04 dB'ye varan farkla altında okunduğu için alınmıyor. Hedefler arasında eşit hızda en çok 0,08 dB. Liste `RESULTS.md`, "Fronts" | DEC-46 |
 | Ku bandında D4'ün maske okumalarının hep kısa olması (izinli genlikteki noktaların hepsinde: s = 2'de 11 noktanın 7'si, s = 3'te 5'in 3'ü) | Okumanın etkisi, fazla yayın değil: 200 pencerenin en küçüğü alınıyor, elemanların sinyalleri ilişkili, bütün hedefler aynı simge dizisini kullanıyor. On iki simge dizisinin ortalaması −0,04 dB (%95 aralık −0,22 … +0,16 dB). Tek dizide bedeli çıkış gücünde en çok 0,28 dB; iki tasarımı ayırmak için aranan 0,5 dB'nin altında | DEC-45 |
-| D4'ün tohumdan tohuma yayılımı | Ölçüldü: cephelerin düşük uçta aldığı tasarımlarda 0,22 dB (dört tohum); en düşük hedeflerin kendisinde S bandında 0,34 dB, Ku bandında 0,39 dB (üç tohum). D3'ün tasarımı 0,02 dB oynuyor. D4 − D3'ün en düşük ortak hızdaki işareti ve kaba büyüklüğü korunuyor (S en az +0,53 dB, Ku en az +0,40 dB), ikinci ondalık korunmuyor | DEC-45 |
+| D4'ün tohumdan tohuma yayılımı | Ölçüldü: cephelerin düşük uçta aldığı tasarımlarda 0,22 dB (dört tohum); en düşük hedeflerin kendisinde S bandında 0,34 dB, Ku bandında 0,39 dB (üç tohum); her ana durumun iki yüksek hedefinde 0,05–0,16 dB (üç tohum). D3'ün tasarımı 0,02 dB oynuyor. D4 − D3'ün en düşük ortak hızdaki işareti ve kaba büyüklüğü korunuyor (S en az +0,53 dB, Ku en az +0,40 dB), ikinci ondalık korunmuyor | DEC-45, DEC-49 |
 | Okumanın dayanağı (DEC-44'ün "Open" maddesi, ikinci kontrol) | Kapandı. Cephe okuması ayrı hesaplarla yinelendi; kuraldan bulunan tek sapma yukarıdaki beş hedef. D2 ya da D2c içeren her farkın düşük hız ucu bu okumaya bağlı kalıyor | DEC-46, DEC-47 |
 | Metin bulguları | Raporlara, model belgelerine, üretilen makale metnine ve `RESULTS_NOTES.md`'ye uygulandı; hiçbir raporlanan fark değişmedi | DEC-46, DEC-47 |
-| Tespit sırası kullanıcı simgelerinin alfabesine bağlı mı | Evet. Yalnızca veriyi bilen alıcıda D3'ün üstünlüğü ana S durumunda, 0 dBi'de QPSK ile kontrol edilen üç hedefin hiçbirinde kalmıyor; 10 dBi'de üç hedefin ikisinde, daha küçük kalıyor. Bundan çıkan karar: A12 | DEC-48 |
-| Kasıtlı hata denemesi bugünkü kodla | Bütün liste koşuldu (24 Aralık): 154 hatanın 154'ünü testler yakaladı. Bu bir örneklemdir, kanıt değildir; rapor ve deney betiklerini kapsamaz | `VALIDATION.md`, Bölüm 5 |
-| 16QAM duyarlılık koşusu ve kuru provanın tam koşusu | İkisi de yapıldı; 16QAM sonuç raporunda bir bölüm (A8, K7) | DEC-45, DEC-46 (16QAM); `results/c3/bench_dryrun.md` (kuru prova) |
+| Tespit sırası kullanıcı simgelerinin alfabesine bağlı mı | Evet. Yalnızca veriyi bilen alıcıda D3'ün üstünlüğü ana S durumunda, 0 dBi'de QPSK ile kontrol edilen üç hedefin hiçbirinde kalmıyor; 10 dBi'de üç hedefin ikisinde, daha küçük kalıyor. Bundan çıkan karar: A12 | DEC-48, DEC-49 |
+| Kasıtlı hata denemesi bugünkü kodla | Bütün liste koşuldu (24 Aralık): 154 hatanın 154'ünü testler yakaladı. Bu bir örneklemdir, kanıt değildir; rapor ve deney betiklerini kapsamaz | DEC-49; `VALIDATION.md`, Bölüm 5 |
+| 16QAM duyarlılık koşusu ve kuru provanın tam koşusu | İkisi de yapıldı; 16QAM sonuç raporunda ve makalede birer bölüm (A8, K7) | DEC-45, DEC-46 (16QAM); `results/c3/bench_dryrun.md` (kuru prova) |
+| Yeniden üretilen metinlerin son tutarlılık okuması, slaytlar ve makalenin derlemesi | Yapıldı. Doğrulanan bulgular betiklere ve belgelere işlendi; slayt destesi ve `paper.pdf` 24 Aralık'ta bugünkü sonuçlarla yenilendi. Makale ya da notlarda sayısı yazılı ama hangi durum için olduğu yazılı olmayan bir cümle görürseniz iletin | DEC-50 |
 
 **Açık kalanlar** ve sizin bakabileceğiniz yer:
 
@@ -193,20 +194,22 @@ A2–A12 sizden yanıt, karar ya da okuma bekliyor; A1 bilgi içindir. Önce kar
 | D4 aramasının sınırları | Daha düşük genlikler yalnızca izinli genlikte uygun tasarım bulunamayınca deneniyor; izinli genlikteki kayıt en parlak tasarım olmayabilir (Ku 4,44 dB hedefinde görüldü). Ku −4,56 dB hedefinde saklanan genlik denenenlerin en küçüğü ve aydınlatma hâlâ artıyordu; denenen bir sonraki büyük genlik 0,47 dB yukarıda (çıkış genliklerinin farkı; aydınlatma farkı değil) | D4 hakkındaki sonuçlar "en az bu kadar" diye mi okunuyor? |
 | Cephe sonunda D4 | En yüksek hedeflere yakın bir D4 tasarımı doğrudan bir tasarımın 0,1–0,15 dB altında kalabilir (tek nokta denendi); 0,5 dB'nin altında | — |
 | D2'nin düşük hedeflerdeki hızı | Cephelerin sorulan en düşük hızdan başlaması (DEC-44), D2'nin düşük hedef tasarımlarının daha düşük hızlar için de sayılmasına dayanıyor | `RESULTS.md`, "Tables of every case" → `s8_nadir_p2_k4`: ana durumda D2'nin en düşük dört hedefi aynı hızı (yaklaşık 0,89 bit/s/Hz) veriyor. Bu tasarımın daha düşük hızlar için de sayılması size doğru geliyor mu? |
-| Slaytlar ve makalenin derlemesi | Slayt destesi ve `paper.pdf` 24 Aralık'ta bugünkü sonuçlarla yenilendi | Makale ya da notlarda sayısı yazılı ama hangi durum için olduğu yazılı olmayan bir cümle görürseniz iletin |
 
 ### A2. Yeni sonuçlar K1 kararını değiştiriyor mu? (danışmanla)
 
 - **Neden soruluyor.** K1 yanıtlandığında bulgu şuydu: D3, D2'ye göre düşük ve orta hızda ölçülebilir bir şey
   kazandırmıyor; D2c ana durumda D4'e yetişiyor. Yeni kurallar, düzeltilmiş aramalar ve ayarlamayla bu iki
   cümle değişti. Farklar eşit en küçük kullanıcı hızında, ortak hız aralığının en düşük / orta / son noktasındadır:
-  - **D3 − D2** (simge hızında). Ana durumda +1,06 / +0,22 / +0,20 dB. 24 dB sınırlı ve 5 dB referans geri
-    çekmeli sekiz S bandı durumunda düşük hızda 0,72 ile 1,42 dB, orta hızda 0,05 ile 0,50 dB arasında; aralığın
-    tamamında en çok 1,54 dB. Ku bandında (s = 2) +1,40 / +1,17 / +0,16 dB. Düşük uçtaki kazanç, EVM kuralı
-    altında D2'nin düşük SINDR'lara inememesiyle uyumlu: iki ana durumda D2 en düşük hedefi 14 dB (S) ve 10 dB (Ku)
-    aşıyor. Bütün yayın kurallarının kaldırıldığı koşu yalnızca iki S bandı durumunda var (nadir ve sabit terminal,
-    K = 4); orada en düşük hızda D3 − D2 0,00 dB. Öbür durumlarda ve Ku bandında neden ayrıca sınanmadı. EVM
-    kuralının bağladığı noktalarda D1g'ye uzaklık kuralın bedelini de içerir, "kazancın tavanı" gibi okunamaz.
+  - **D3 − D2** (simge hızında). Ana durumda +1,06 / +0,22 / +0,20 dB. 24 dB sınırlı ve 5 dB referans geri çekmeli
+    sekiz S bandı durumunda düşük hızda 0,72 ile 1,42 dB, orta hızda 0,05 ile 0,50 dB arasında; aralığın tamamında en
+    çok 1,54 dB (iki kullanıcılı durum, aralığın sonu). Düşük hızdaki en büyük değer (1,41 dB) tek bir durumundur:
+    `s8_mid_p2_k4`, 0,006 bit/s/Hz. Bu, 50° yükseliş açısıyla görülen ve bağlantı bütçesinde 5,27 dB pay bulunan
+    hücredir (bütün hüzmeyle SNR 8,2 dB); öbür yedi durum 85° açıyla ve paysızdır, düşük hızdaki değerleri en çok 1,07
+    dB. Ku bandında (s = 2) +1,40 / +1,17 / +0,16 dB. Düşük uçtaki kazanç, EVM kuralı altında D2'nin düşük SINDR'lara
+    inememesiyle uyumlu: iki ana durumda D2 en düşük hedefi 14 dB (S) ve 10 dB (Ku) aşıyor. Bütün yayın kurallarının
+    kaldırıldığı koşu yalnızca iki S bandı durumunda var (nadir ve sabit terminal, K = 4); orada en düşük hızda D3 −
+    D2 0,00 dB. Öbür durumlarda ve Ku bandında neden ayrıca sınanmadı. EVM kuralının bağladığı noktalarda D1g'ye
+    uzaklık kuralın bedelini de içerir, "kazancın tavanı" gibi okunamaz.
   - **D4 − D3** (darbe biçimlendirmeden sonra). Ana durumda +0,53 / +0,94 / +2,66 dB; izinli güçlerin oranı 1,84 dB.
     Ku bandında +0,40 / +0,73 / +2,02 dB.
   - **D4 − D2c** (darbe biçimlendirmeden sonra). Ana durumda +1,52 / +1,14 / +0,52 dB, Ku bandında +1,70 / +1,79 /
@@ -325,7 +328,8 @@ Her adayın en yakın çalışmaları ve okuma düzeyleri aynı dosyanın B.1 b�
 - **Durum.** İki ana cephe, EVM sınırı %17,5 (QPSK) yerine %12,5 (16QAM) alınarak ayrıca koşuldu (DEC-36, DEC-45;
   aynı tohum ve kod; D2, D3, D4 ve sınırlar, D2c yok). Kayıtlar `results/c3/data_evm16qam/` içinde. Sonuç
   raporunda bir bölümü ve şekli var (`RESULTS.md`, "Sensitivity to the modulation-quality limit (16QAM, 12.5 %)";
-  DEC-46). Makalede yalnızca sınırlılıklar bölümünde birkaç cümleyle anılıyor.
+  DEC-46). Makalede kendi bölümü ve tablosu var ("Sensitivity to the error-vector magnitude limit"; DEC-47);
+  sınırlılıklarda da birkaç cümleyle anılıyor.
 - **Sonuç.** Farklar en düşük / orta / son ortak hızda, dB:
 
   | Durum | Fark | %17,5 (QPSK) | %12,5 (16QAM) |
@@ -342,17 +346,18 @@ Her adayın en yakın çalışmaları ve okuma düzeyleri aynı dosyanın B.1 b�
   durumun iki yüksek hedefinde, yalnızca %17,5 sınırıyla ölçüldü. Bu değişiklikler başka bir sıra göstermiyor (DEC-46).
   S bandında D4'ün bir hedefi eksik, bu yüzden "son" sütunu iki kural arasında karşılaştırılamaz.
 - **Ne kontrol edilmeli.** (i) Hangi kiplenimin sınırı bu senaryoda gerçekçi: hedefler çoğu yerde QPSK'nin SINDR
-  aralığında mı kalıyor? (ii) Makalede bugünkü birkaç cümle yeter mi, yoksa bir tablo mu girsin? Tablo girecekse ana
-  durum için D2c'nin de aynı sınırla koşulması gerekir; şu an sabit zarfın kırpmalı baseline'a göre durumu %12,5 için
-  bilinmiyor.
-- **Şimdilik varsayılan.** Bugünkü hâli: raporda bölüm, makalede sınırlılık olarak birkaç cümle.
+  aralığında mı kalıyor? (ii) Makaledeki bölüm ve tablo kalsın mı, yoksa sınırlılıklarda birkaç cümleye mi insin? Tabloda
+  D2c yok, çünkü bu sınırla koşulmadı; sabit zarfın kırpmalı baseline'a göre durumu %12,5 için bilinmiyor. Bu
+  karşılaştırma istenirse ana durum için D2c'nin de aynı sınırla koşulması gerekir.
+- **Şimdilik varsayılan.** Bugünkü hâli: raporda bölüm, makalede tablolu bir bölüm ve sınırlılıklarda birkaç cümle.
 
 ### A9. Tespit raporunda "farklı" demek için 0,5 dB yeterli mi? (danışmanla)
 
 - **Durum.** `results/c3/detection/DETECTION.md` iki tasarımı, aralarındaki fark gereken farka ulaşıyorsa ayrı
   sayıyor. Gereken fark şu ikisinin büyüğü: 0,5 dB; ölçülen iki SINDR'ın farkı × tespit oranının ölçülen SINDR'a göre
   yerel eğimi (DEC-39 madde 6; karşılaştırmanın kendisi DEC-35). Bağımsız kontrol D4'ün düşük hedeflerde yalnızca
-  tohumla 0,22–0,39 dB oynadığını gösterdi (A1): 0,5 dB'nin altında, ama aynı büyüklükte. Kural değiştirilmedi;
+  tohumla 0,22–0,39 dB oynadığını gösterdi (A1): 0,5 dB'nin altında, ama aynı büyüklükte. Kontrol edilen iki yüksek
+  hedefte 0,05–0,16 dB oynuyor (DEC-49). Kural değiştirilmedi;
   değiştirmek DEC-35'i değiştiren yeni bir karar ister ve açık bırakıldı (DEC-45). Rapor şimdi 0,5 dB'nin ölçülmüş bir
   belirsizlik değil bir kural olduğunu yazıyor ve yanına ölçülen yayılımı koyuyor.
 - **Ne kontrol edilmeli.** İki ayrı tür satır var:
@@ -452,8 +457,8 @@ Her adayın en yakın çalışmaları ve okuma düzeyleri aynı dosyanın B.1 b�
 | [ ] | Sızıntı sınırının taranması | "Sweep of the emission limit" | B6 | Sınır sıkılaştıkça D4 − D3'ün büyümesi hangi hedefte gösterildi? |
 | [ ] | Ku bandı | "Second case: Ku band" | B7 | D4 birkaç hedefte izinli genliğin altında; bu yazılı mı? 8 × 8 dizi 3GPP uydusu değil, onun yerine konan bir modeldir |
 | [ ] | Doyum gücü | "Sensitivity to the saturation power" | B8 | 3 / 5 / 7 dB arasında hangi cümleler değişiyor? |
-| [ ] | 16QAM duyarlılığı | "Sensitivity to the modulation-quality limit (16QAM, 12.5 %)" | — | %12,5 sınırıyla hangi hedefler kayboluyor, hangi cümle değişiyor? D2c bu sınırla koşulmadı (A8) |
-| [ ] | Tohum ve blok boyu | "Seeds and block sizes" | 4 | Saklanan sonuç tek tohumdur; D4'ün tohum yayılımı düşük hedeflerde 0,22–0,39 dB (A1). Bundan küçük bir farka yüklenen bir cümle var mı? |
+| [ ] | 16QAM duyarlılığı | "Sensitivity to the modulation-quality limit (16QAM, 12.5 %)" | B9 | %12,5 sınırıyla hangi hedefler kayboluyor, hangi cümle değişiyor? D2c bu sınırla koşulmadı (A8) |
+| [ ] | Tohum ve blok boyu | "Seeds and block sizes" | 4 | Saklanan sonuç tek tohumdur; D4'ün tohum yayılımı düşük hedeflerde 0,22–0,39 dB, iki ana durumun ikişer yüksek hedefinde 0,05–0,16 dB (A1). Bundan küçük bir farka yüklenen bir cümle var mı? |
 | [ ] | Bozulmanın yönü ve model varsayımları | "Where the distortion goes"; "Checks of the modelling assumptions" | 4 | Analitik model ile zaman bölgesi örtüşüyor mu? |
 | [ ] | Gösterilmeyenler | — | 5, 7 | Eksik bulduğunuz bir sınırlılık var mı? |
 
@@ -526,7 +531,7 @@ olması beklenir, çünkü tasarım darbe biçimlendirmeden sonraki değere gör
 - **Tek tohum, durum başına tek yerleşim.** Saklanan sonuçlar tek tohumdan. Yayılım iki ana durumun düşük hedeflerinde
   ölçüldü: D4'te 0,22–0,39 dB, D3'ün tasarımında 0,02 dB (DEC-45); saklanan tohum orada D4 için denenenlerin en düşüğü.
   D4 ayrıca her ana durumun iki yüksek hedefinde üç tohumla yapıldı: 0,05–0,16 dB (darbe biçimlendirmeden sonra;
-  DEC-48). Öbür hedeflerde ve öbür 12 cephede ölçülmedi. Kullanıcı yerleşiminin etkisi ölçülmedi.
+  DEC-49). Öbür hedeflerde ve öbür 12 cephede ölçülmedi. Kullanıcı yerleşiminin etkisi ölçülmedi.
 - **Simge alfabesi.** Kullanıcı simgeleri Gauss, EVM sınırı QPSK'nin. Yalnızca veriyi bilen alıcıda D3'ün D4'e
   üstünlüğü QPSK ile ana S durumunda 0 dBi'de kayboluyor (DEC-48, A12). QPSK iki ana durumun üçer hedefinde denendi;
   öbür yerleşimler, 16QAM ve çok taşıyıcılı sinyal o kontrolde yok.
@@ -539,7 +544,8 @@ olması beklenir, çünkü tasarım darbe biçimlendirmeden sonraki değere gör
 - **Hiçbir şey ölçülmedi.** Yükselteç eğrisi ve DC yasası modeldir; bir uydu yükseltecinden alınmadı.
 - **Bağımsız kontrol nereye kadar geçerli.** 24 Aralık koşusu ve ondan üretilen raporlar bağımsız kontrol edildi
   (DEC-45). Ardından yapılan düzeltmeler yedi parçada yazıldı, her biri ikinci bir okumayla denetlenip düzeltildi
-  (DEC-46); üretilen makale metni ve notlar sonraki adımda aynı yolla düzeltildi (DEC-47). Kasıtlı
+  (DEC-46); üretilen makale metni ve notlar sonraki adımda aynı yolla düzeltildi (DEC-47), son bir
+  tutarlılık okumasının bulguları da işlendi (DEC-50). Kasıtlı
   hata denemesinde testler 154 hatanın 154'ünü yakaladı; deneme rapor ve deney betiklerini kapsamıyor. Aday ve danışman
   hiçbirini kontrol etmedi.
 - **Özgünlük geçici.** Tarama birkaç açık arama arayüzüne dayanıyor; birçok çalışma kısmen ya da özet

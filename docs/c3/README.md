@@ -24,7 +24,9 @@ are in `results/c3/data`, and `RESULTS.md`, `RESULTS_NOTES.md` and `detection/DE
   comparisons with D2 and D2c was changed (DEC-44). The findings are applied to the results report, the detection
   report, the model documents, the plan of the measurement and the hand-written paper sections; this changed no
   reported difference and corrected several statements of the decision log (DEC-46). The generated paper and
-  `RESULTS_NOTES.md` were corrected in the same way in the next step (DEC-47).
+  `RESULTS_NOTES.md` were corrected in the same way in the next step (DEC-47). DEC-49 corrects two statements of
+  DEC-45 and DEC-48. The last consistency reading of the regenerated texts is finished and its findings are applied
+  (DEC-50).
 - *Symbol alphabet (DEC-48).* All stored designs and detection results use Gaussian user symbols, while the limit of
   17.5 % is the value for QPSK. A separate check with QPSK symbols (`results/c3/alphabet/ALPHABET.md`; the two main cases,
   three targets and three seeds each) shows that the detection order of D3 and D4 depends on this for a ground receiver
@@ -36,10 +38,11 @@ are in `results/c3/data`, and `RESULTS.md`, `RESULTS_NOTES.md` and `detection/DE
   errors (`VALIDATION.md`, Section 5, also for what the trial does not cover).
 - *Closed by the check (DEC-45).* The one-sided mask readings of D4 in Ku band (7 of 11 targets of the main Ku case,
   0.11 to 0.35 dB short) are an effect of the reading, not excess emission. Over three or four seeds the
-  illumination of D4 at low targets of the two main cases ranges over 0.22 to 0.39 dB.
+  illumination of D4 at low targets of the two main cases ranges over 0.22 to 0.39 dB, at two higher targets of each
+  over 0.05 to 0.16 dB (three seeds, DEC-49).
 - *16QAM sensitivity.* The two main fronts were also run with the error-vector magnitude limit of 16QAM (12.5 %),
   without D2c. They are stored in `results/c3/data_evm16qam` and reported in `RESULTS.md`, "Sensitivity to the
-  modulation-quality limit (16QAM, 12.5 %)".
+  modulation-quality limit (16QAM, 12.5 %)", and in a section of the paper draft.
 - *Still open.*
   - Whether the study stays with Gaussian user symbols, moves to QPSK or adds QPSK for the two main cases
     (`QUESTIONS.md`, A12).
@@ -50,7 +53,7 @@ are in `results/c3/data`, and `RESULTS.md`, `RESULTS_NOTES.md` and `detection/DE
   - Nothing has been measured on hardware, and neither the candidate nor the advisor has checked the study.
 
 Where a text written by hand and a generated report disagree, the report and the decision log
-(`../thesis-audit/DECISION_LOG.md`, DEC-25 to DEC-49) hold; where two entries of the log disagree, the later one holds.
+(`../thesis-audit/DECISION_LOG.md`, DEC-25 to DEC-50) hold; where two entries of the log disagree, the later one holds.
 
 Every novelty statement is provisional (`OZGUNLUK.md`); the works a statement rests on carry their read
 level, and the items to check are in `QUESTIONS.md`.
@@ -65,7 +68,7 @@ level, and the items to check are in `QUESTIONS.md`.
 | 3 | `../../results/c3/RESULTS.md` | Generated tables and figures; `RESULTS_NOTES.md` next to it interprets them (Turkish) |
 | 3a | `../../results/c3/detection/DETECTION.md` | Generated detection results for a ground receiver, compared at equal user SINDR; all of it with Gaussian user symbols |
 | 3b | `../../results/c3/alphabet/ALPHABET.md` | Check of that comparison with QPSK user symbols (DEC-48): two main cases, three targets each |
-| 4 | `QUESTIONS.md` | Questions K1–K10 with their answers, what DEC-41 to DEC-48 closed, the open questions A1–A12, and the list of things to check (Turkish) |
+| 4 | `QUESTIONS.md` | Questions K1–K10 with their answers, what DEC-41 to DEC-50 closed, the open questions A1–A12, and the list of things to check (Turkish) |
 | 5 | `PARAMETERS.md` | Every number, its source and its status (standard, technical report, derived, assumption) |
 | 6 | `LITERATURE.md` | State of the art, nearest works with read levels, what was not found, reading list |
 | 6a | `OZGUNLUK.md` | Turkish assessment of the novelty of each claim, and candidate directions (basis of DEC-32). Its numbers are those of 22 Dec 2026, before the rerun, and its schedule is superseded by `TAKVIM_VE_YAYIN.md` |
