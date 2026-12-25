@@ -254,12 +254,29 @@ def test_the_stored_verdict_follows_from_the_stored_designs(stored):
             gain = [d["readings"]["total"] for d in pair]
             gain = [g["illumination"] - g["power"] for g in gain]
             losses.setdefault(p["target_db"], []).append(gain[0] - gain[1])
-        assert [len(v) for v in losses.values()] == [5, 5, 5]
+        assert [len(v) for v in losses.values()] == [len(gate.LAYOUTS)] * 3
         medians[name] = [float(np.median(v)) for v in losses.values()]
         rows = stored["readings"]["total"]["definitions"][name]["targets"].values()
         assert [r["median_db"] for r in rows] == pytest.approx(medians[name])
     holds = all(m >= 0.5 for v in medians.values() for m in v)
     assert stored["verdict"] == ("holds" if holds else "fails")
+
+
+def test_the_stored_qpsk_designs_are_those_of_the_alphabet_check(stored):
+    """At every target that ``results/c3/alphabet`` holds, by then or later."""
+    mine = [p for p in stored["points"] if p["part"] == "qpsk"]
+    found = gate.qpsk_control(mine)
+    assert len(found) >= 3 and stored["qpsk_control"]
+    for _, _, here, there in found:
+        assert here == pytest.approx(there, abs=0.05)
+
+
+def test_no_text_claims_a_loss_that_the_layouts_do_not_share(stored):
+    losses = [p["compared"]["B"]["total"]["loss"] for p in stored["points"] if p["part"] == "gate"]
+    assert len(losses) == 15 and min(losses) < 0 < max(losses)
+    text = (STORED / "G2.md").read_text()
+    assert "The sign changes with the layout" in text
+    assert "departed from DEC-51" in text and "**Outstanding:**" in text
 
 
 def test_every_design_keeps_the_rule_in_its_own_definition(stored):

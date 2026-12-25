@@ -70,7 +70,11 @@ illumination at the same limit. All jobs were run again with this solver.
 
 *QPSK.* D2 and D3 are made for Gaussian signals, as the solver knows no other, and calibrated and
 measured on QPSK streams; D4 is designed for QPSK symbols. The streams are not made orthogonal, which
-would change the alphabet. Seeds and rules are those of ``c3_alphabet_check.py``.
+would change the alphabet. Seeds and rules are those of ``c3_alphabet_check.py``. The version of this
+part that was committed before the run read D2 and D3 on a Gaussian reported block by mistake, and had
+no second calibration where the one of the study finds no D3 (:func:`qpsk_linear_job`); the linear
+jobs with QPSK were run again. With QPSK the D3 made under ``own`` can be the brighter one under
+``streams`` too, so the brighter of the two is compared there. No Gaussian value is touched by this.
 """
 
 import argparse
@@ -128,6 +132,7 @@ COMPARED = {  # designs that are compared, by name; the first two decide
     "A, D4 of the study": ("D3/own", "D4/own"),
     "A, joint": ("D3/own", "D4 joint/own"),
     "B, own search": ("D3/streams", "D4/streams"),
+    "B, brighter D3": ("D3/streams, best", "D4/streams, best"),
 }
 READINGS = ("total", "in_band", "symbol")
 
@@ -481,6 +486,24 @@ def d4_joint_job(spec: dict, gamma_db: float, accounting: str, seed: int) -> dic
         return {"D4 joint": d4_job(spec, gamma_db, accounting, seed)["D4"]}
 
 
+def qpsk_linear_job(spec: dict, gamma_db: float, accounting: str, seed: int) -> dict:
+    """:func:`linear_job` within :func:`qpsk_streams`, with a reported block of QPSK streams too.
+
+    Where the calibration of the study finds no admissible D3 of its own, which leaves the D2 in its
+    place, D3 is made once more with a calibration that does not raise the limit of a design far
+    below the rule, as in ``c3_alphabet_check.py`` (``limit_kept_job``).
+    """
+    drawn = types.SimpleNamespace(draw=lambda _, *args: symbols.draw(QPSK, *args))
+    with replaced((study, "symbols", drawn)):
+        out = linear_job(spec, gamma_db, accounting, seed)
+        if not any(t["admissible"] for t in out["D3"]["record"]["calibration"]["trials"]):
+            with replaced((study, "EVM_CLOSE", 1.0)):
+                again = linear_job(spec, gamma_db, accounting, seed)["D3"]
+            again["record"]["limit_kept"] = True
+            out["D3"] = again
+    return out
+
+
 WORKERS = {"linear": linear_job, "d4": d4_job, "d4 joint": d4_joint_job}
 KINDS = (  # what a comparison needs: worker and definition
     ("linear", STREAMS),
@@ -548,6 +571,7 @@ def computation(
         values += str((DRAWN, LAYOUT_SEED, RADIUS_BW, MIN_SPACING_BW, LAYOUTS))
     if alphabet != GAUSSIAN:
         parts += [_qpsk_block, _qpsk_blocks_of_study, _joint_blocks_of_qpsk, qpsk_streams]
+        parts += [qpsk_linear_job] if what == "linear" else []
     text = "".join(inspect.getsource(f) for f in parts) + values
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
@@ -557,9 +581,12 @@ def make(point: Point, what: str, accounting: str, front: dict) -> dict:
     target = next(
         p["gamma_db"] for p in front["points"] if abs(p["gamma_db"] - point.target) < 1e-3
     )
-    streams = qpsk_streams() if point.alphabet == QPSK else contextlib.nullcontext()
+    streams, worker = contextlib.nullcontext(), WORKERS[what]
+    if point.alphabet == QPSK:
+        streams = qpsk_streams()
+        worker = qpsk_linear_job if what == "linear" else worker
     with users_at(point.layout), streams:
-        return WORKERS[what](front["spec"], target, accounting, point.seed)
+        return worker(front["spec"], target, accounting, point.seed)
 
 
 def run(work: Path, fronts: dict, budget: float | None) -> dict:
@@ -632,21 +659,26 @@ def summary(got: dict) -> dict:
 
 
 def designs_at(results: dict, point: Point) -> dict:
-    """Designs of one point by name and definition, e.g. ``D3/own``, and the brightest D4."""
+    """Designs of one point by name and definition, e.g. ``D3/own``, and the brightest."""
     out = {}
     for what, accounting in KINDS:
         for name, got in results.get(point.job(what, accounting), {}).items():
             if name != "seconds":
                 out[f"{name}/{accounting}"] = summary(got)
     both = ("D4/own", "D4 joint/own")
-    for accounting, names in ((OWN, both), (STREAMS, ("D4/streams", *both))):
+    choices = {
+        "D4/own, best": both,
+        "D4/streams, best": ("D4/streams", *both),
+        "D3/streams, best": ("D3/streams", "D3/own"),
+    }
+    for best, names in choices.items():
         made = {n: out[n] for n in names if n in out}
         ok = {n: d for n, d in made.items() if d["feasible"]}
         if point.part != "other case" and len(made) < len(names):
             continue  # not all of them are made yet
         if ok:
             name = max(ok, key=lambda n: ok[n]["readings"]["symbol"]["illumination"])
-            out[f"D4/{accounting}, best"] = ok[name] | {"taken": name}
+            out[best] = ok[name] | {"chosen": name}
     return out
 
 
@@ -747,6 +779,31 @@ def losses_of(rows: list, name: str, reading: str) -> dict:
     return out
 
 
+def qpsk_control(rows: list) -> list:
+    """D2, D3 and D4 with QPSK against ``results/c3/alphabet``, at the targets that both hold.
+
+    Total illumination after pulse shaping (dB) of the designs under the definitions of the study.
+    """
+    check = json.loads((ROOT / "results/c3/alphabet/alphabet.json").read_text())
+    out = []
+    for p in rows:
+        for q in check["points"]:
+            here = q["case"] == p["case"] and abs(q["target_db"] - p["target_db"]) < 1e-3
+            if p["alphabet"] != QPSK or not here:
+                continue
+            theirs = {
+                name: got["qpsk, calibrated again"]["seeds"][0]["unchanged"]
+                for name, got in q["linear"].items()
+            }
+            theirs["D4"] = next(
+                d["numbers"] for d in q["d4"] if (d["symbols"], d["seed"]) == (QPSK, p["seed"])
+            )
+            for name, key in (("D2", "D2/streams"), ("D3", "D3/streams"), ("D4", "D4/own")):
+                mine = p["designs"][key]["readings"]["total"]["illumination"]
+                out.append([p["target_db"], name, mine, theirs[name]["gs_shaped_db"]])
+    return out
+
+
 def collect(results: dict, fronts: dict) -> dict:
     rows = []
     for point in points():
@@ -777,6 +834,7 @@ def collect(results: dict, fronts: dict) -> dict:
         "deciding_reading": "total",
         "readings": verdicts,
         "control": check,
+        "qpsk_control": qpsk_control(rows) if len(results) == len(plan()) else [],
         "permitted_ratio_db": {c: permitted_ratio(f) for c, f in fronts.items()},
         "jobs": {"planned": len(plan()), "done": len(results)},
         "seconds": sum(r["seconds"] for r in results.values()),
@@ -819,7 +877,7 @@ def _s(x, nd=2) -> str:
 
 
 def _p(x, nd=2) -> str:
-    return "–" if x is None else f"{x:.{nd}f}"
+    return "–" if x is None else f"{round(x, nd) + 0.0:.{nd}f}"  # no "-0.00"
 
 
 def _table(head, rows) -> str:
@@ -888,9 +946,12 @@ def _consequence(data: dict) -> str:
         return "What DEC-51 attaches to a failure of G2 does not apply."
     if data["verdict"] == "undecided":
         return "Nothing may be built on the loss of array gain before the gate is decided."
+    power = [v for name in DEFINITIONS for v in _all(data, name, "power")]
     return (
         "By DEC-51 candidate (e) is then reduced to its term of radiated power. No text on it may "
-        "claim that D4 loses array gain against D3."
+        "claim that D4 loses array gain against D3. The term that is left is not fixed either: "
+        f"{_spread(power)} dB over targets, layouts and definitions with Gaussian symbols, "
+        f"{_spread(_qpsk_values(data, 'power'))} dB with QPSK on the stored layout."
     )
 
 
@@ -1046,6 +1107,17 @@ def _cause_text(data: dict) -> str:
     joint, rest = change("A, D4 of the study", "A, joint"), change("A", "B")
     if not (joint.size and rest.size):
         return "Not computed."
+    # the point at which the joint design changes most, and the amplitudes of the two D4 there
+    rows_there = [p for p in _rows(data, "gate") if p["compared"]["A, joint"]]
+    most = max(rows_there, key=lambda p: abs(joint[rows_there.index(p)]))
+    factors = [most["designs"][k]["amplitude_factor"] for k in ("D4 joint/own", "D4/own")]
+    every = [
+        r["median_db"]
+        for reading in data["readings"].values()
+        for d in (reading["definitions"] | reading["not deciding"]).values()
+        for r in d["targets"].values()
+        if r["median_db"] is not None
+    ]
     here = _symbols(data)
     kept = [f"{_median(_values(_symbols(data, t), 'A', 'loss')):.3f}" for t in _targets(here)]
     head = ["target [dB]", *(f"{NAMES.get(n, n)}, median" for n in names)]
@@ -1053,35 +1125,80 @@ def _cause_text(data: dict) -> str:
 
 {_table(head, rows)}
 
-Point by point the joint design alone changes the loss by {_spread(joint)} dB (mean {_s(joint.mean())}), the step from A to B by {_spread(rest)} dB (mean {_s(rest.mean())}). On the stored layout, the only one of the version before, the medians of A over the three seeds are {", ".join(kept)} dB once the brighter of the two D4 is taken; with the D4 of the study alone they were {", ".join(f"{x:.3f}" for x in data["earlier_version"]["A"])} dB."""
+Point by point the joint design alone changes the loss by {_spread(joint)} dB (mean {_s(joint.mean())}), the step from A to B by {_spread(rest)} dB (mean {_s(rest.mean())}). The largest change by the joint design is at one point ({_layout(most["layout"])}, {most["target_db"]:.3f} dB), where the two D4 are admissible at different amplitudes ({factors[0]:g} and {factors[1]:g} of the drive cap): the array gain of a D4 depends on which of them its search ends with. The verdict does not. Over all comparisons and all three readings of the array gain the largest median is {_p(max(every))} dB.
+
+On the stored layout, the only one of the version before, the medians of A over the three seeds are {", ".join(kept)} dB once the brighter of the two D4 is taken; with the D4 of the study alone they were {", ".join(f"{x:.3f}" for x in data["earlier_version"]["A"])} dB."""
+
+
+QPSK_PAIRS = {"A": "A", "B": "B, brighter D3"}
+
+
+def _qpsk_values(data: dict, key: str) -> list:
+    got = [_values(_rows(data, "qpsk"), name, key) for name in QPSK_PAIRS.values()]
+    return [v for values in got for v in values if v is not None]
 
 
 def _qpsk_text(data: dict) -> str:
-    rows = []
-    for p in _rows(data, "qpsk"):
-        plain = next(
-            q
-            for q in _rows(data, "gate", target=p["target_db"])
-            if q["layout"] == p["layout"] and q["seed"] == p["seed"]
-        )
-        for name in DEFINITIONS:
+    rows, made = [], _rows(data, "qpsk")
+    for name, key in QPSK_PAIRS.items():
+        for p in made:
+            plain = next(
+                q
+                for q in _rows(data, "gate", target=p["target_db"])
+                if q["layout"] == p["layout"] and q["seed"] == p["seed"]
+            )
             for alphabet, q in (("Gaussian", plain), ("QPSK", p)):
-                c = q["compared"][name]
-                keys = ("illumination", "power", "array_gain", "loss")
-                cells = ["–"] * 4 if c is None else [_s(c["total"][k]) for k in keys]
+                c = q["compared"][key]
+                cells = ["–"] * 4
+                if c is not None:
+                    cells = [_s(c["total"][k]) for k in ("illumination", "power", "array_gain")]
+                    cells += [_p(c["total"]["loss"])]
                 rows.append([name, f"{p['target_db']:.3f}", alphabet, *cells])
-    missing = [
-        f"{key} at {p['target_db']:.3f} dB ({d['reason']})"
-        for p in _rows(data, "qpsk")
-        for key, d in p["designs"].items()
-        if not d["feasible"]
-    ]
     head = ["definition", "target [dB]", "symbols", "illumination", "radiated power", "array gain"]
-    text = _table([*head, "loss of array gain"], rows)
-    found = ", ".join(missing) if missing else "none"
-    return f"""{text}
+    loss, power, light = (_qpsk_values(data, k) for k in ("loss", "power", "illumination"))
+    if not loss:
+        return "Not computed."
+    other = [
+        p["target_db"]
+        for p in made
+        if p["designs"].get("D3/streams, best", {}).get("chosen") == "D3/own"
+    ]
+    high = [
+        f"{key} at {p['target_db']:.3f} dB measures {_p(p['designs'][key]['sindr_measured_db'])} dB"
+        for p in made
+        for key in ("D3/own", "D3/streams")
+        if p["designs"][key]["feasible"]
+        and p["designs"][key]["sindr_measured_db"] > p["target_db"] + 0.15
+    ]
+    control = [abs(a - b) for *_, a, b in data["qpsk_control"]]
+    text = f"""{_table([*head, "loss of array gain"], rows)}
 
-Without an admissible design: {found}."""
+With QPSK D4 has more array gain than D3 at {sum(v < 0 for v in loss)} of {len(loss)} points (loss {_spread(loss)} dB), and the difference in radiated power is {_spread(power)} dB, that in illumination {_spread(light)} dB. With QPSK D3 radiates more within the same rules than with Gaussian symbols. The power term of the Gaussian case is therefore tied to the alphabet as well as to the layout."""
+    if other:
+        text += (
+            f" Under B the D3 made under A is the brighter one at {', '.join(f'{t:.3f}' for t in other)} "
+            "dB and is the one compared; it keeps the rule of B as well. At the Gaussian points of the "
+            f"gate this happens at {_other_d3(data)}."
+        )
+    if high:
+        text += (
+            " Above its target by more than 0.15 dB: "
+            + "; ".join(high)
+            + ". Such a D3 does not use the "
+            "whole room that its target leaves, and a better one may exist."
+        )
+    if control:
+        text += (
+            " Control: under the definitions of the study D2, D3 and D4 agree with `results/c3/alphabet` "
+            f"{'exactly' if max(control) == 0 else f'within {max(control):.1e} dB'} in illumination, at "
+            f"the targets that both hold ({len(control)} values)."
+        )
+    return text
+
+
+def _other_d3(data: dict) -> str:
+    chosen = [p["designs"]["D3/streams, best"]["chosen"] for p in _rows(data, "gate")]
+    return f"{chosen.count('D3/own')} of {len(chosen)}"
 
 
 def _design_table(data: dict, part: str) -> str:
@@ -1160,7 +1277,7 @@ def render(data: dict) -> str:
     ]
     taken = {
         a: [
-            p["designs"][f"D4/{a}, best"]["taken"]
+            p["designs"][f"D4/{a}, best"]["chosen"]
             for p in _rows(data, "gate")
             if f"D4/{a}, best" in p["designs"]
         ]
@@ -1238,7 +1355,7 @@ D4 minus D3 in radiated power after pulse shaping, dB, by layout. The emission r
 
 {_power_table(data)}
 
-Over targets and layouts the term is {_spread(_all(data, "A", "power"))} dB under A and {_spread(_all(data, "B", "power"))} dB under B; on the stored layout alone, over targets and seeds of the symbols, {stored_power["A"]} dB and {stored_power["B"]} dB. A range from the stored layout alone overstates it. It lies above the permitted-power ratio by {_spread([None if x is None else x - ku_ratio["shaped"] for x in _all(data, "B", "power")])} dB under B, so that the ratio is close to it on some layouts and far from it on others: under the error rule D3 stays below the power its drive cap permits, by an amount that depends on the layout. In S band (stored layout) the term is {other_power["A"]} dB (A) and {other_power["B"]} dB (B) against a ratio of {_s(s_ratio["shaped"])} dB.
+Over targets and layouts the term is {_spread(_all(data, "A", "power"))} dB under A and {_spread(_all(data, "B", "power"))} dB under B; on the stored layout alone, over targets and seeds of the symbols, {stored_power["A"]} dB and {stored_power["B"]} dB. A range from the stored layout alone overstates it. It lies above the permitted-power ratio by {_spread([None if x is None else x - ku_ratio["shaped"] for x in _all(data, "B", "power")])} dB under B, so that the ratio is close to it on some layouts and far from it on others: under the error rule D3 stays below the power its drive cap permits, by an amount that depends on the layout. With QPSK on the stored layout it is {_spread(_qpsk_values(data, "power"))} dB, see below. In S band (stored layout, Gaussian) the term is {other_power["A"]} dB (A) and {other_power["B"]} dB (B) against a ratio of {_s(s_ratio["shaped"])} dB.
 
 ## The difference and its two parts
 
@@ -1248,7 +1365,7 @@ D4 minus D3 in dB. Ku band: medians over the layouts; S band: over three seeds o
 
 **What is an identity.** The illumination is the radiated power times the array gain, because the array gain is defined as their quotient. That the difference splits into two terms holds for any two designs, any definition of the error and any data (largest residue here {max(residual):.0e} dB). It is no result. The same is true of the statement that a permitted-power ratio cannot be the whole difference if the array gains differ.
 
-**What is a finding**, of this scenario and these layouts: D4 radiates more than D3 at every point ({_spread([*_all(data, "A", "power"), *_all(data, "B", "power")])} dB) and illuminates more at every point ({_spread([*_all(data, "A", "illumination"), *_all(data, "B", "illumination")])} dB). The difference in array gain ({_spread(_all(data, "A", "array_gain"))} dB under A, {_spread(_all(data, "B", "array_gain"))} dB under B) has no fixed sign.
+**What is a finding**, of this scenario, these layouts and Gaussian symbols: D4 radiates more than D3 at every point ({_spread([*_all(data, "A", "power"), *_all(data, "B", "power")])} dB) and illuminates more at every point ({_spread([*_all(data, "A", "illumination"), *_all(data, "B", "illumination")])} dB). The difference in array gain ({_spread(_all(data, "A", "array_gain"))} dB under A, {_spread(_all(data, "B", "array_gain"))} dB under B) has no fixed sign.
 
 Effect of the accounting in Ku band, by point: counting interference for D3 changes its array gain by {_spread(_change(data, "D3/own", "D3/streams", "array_gain"))} dB and its radiated power by {_spread(_change(data, "D3/own", "D3/streams", "power"))} dB. Not counting it for D4 changes the array gain of D4 by {_spread(_change(data, "D4/streams, best", "D4/own, best", "array_gain"))} dB.
 
@@ -1295,7 +1412,7 @@ With the definitions of the study the same route gives the stored D2, D3 and D4 
 ## Limits
 
 - {layouts} user layouts, one of them the stored one; one position of the sensing direction, one amplifier model (Rapp, s = 2), one seed of the symbols per layout. Five layouts show that the sign is not fixed. They do not give a distribution of the difference.
-- QPSK only on the stored layout; what DEC-51 asks for is not complete there.
+- QPSK was computed on the stored layout only, so this part of DEC-51 is not complete.
 - Under B the users' interference is no error, but it stays in the SINDR. A receiver that knows only its own stream measures more than {rule:g} % for the D3 and the D4 of B; the table of the designs gives that error as well.
 - D3 and D4 are stationary points of non-convex searches. The loss compares the designs that these searches find, each chosen for its illumination, not for its array gain.
 - The D4 of the study lets its first block choose the scaling; the search under B designs its blocks together (one linear map for all). The solver of B was changed after one design had been seen. With the solver committed at the beginning, in which the first block chose the linear map, that design (stored layout, {early["target_db"]} dB, seed {data["seeds"][0]}) had an illumination of {_s(early["illumination_db"])} dB and a loss of {_p(early["loss_db"])} dB, but its later blocks missed their limits and it measured an error of {100 * early["evm"]:.1f} % where {rule:g} % is allowed. The present solver finds a design at the same point that is admissible under the same rule and brighter ({_s(now)} dB). The other points were not run with that solver. The change makes the gate harder to pass, not easier.
