@@ -35,8 +35,11 @@ içinde (bu nottakiler: DEC-36 … DEC-53). Adayın bakacağı sorular ve kontro
   `scripts/c3_alphabet_check.py`, sonuç `results/c3/alphabet/ALPHABET.md`: üçer tohum, kullanıcı simgeleri Gauss yerine
   QPSK. S bandında 11, Ku bandında 10 hedef karşılaştırıldı. S 7,01 dB ile Ku 10,94 ve 11,44 dB'de karşılaştırma yok,
   çünkü saklanan cephede orada D3 yok.
-  - Tespit, yalnızca kullanıcı verisini bilen alıcı, ana S durumu: D3'ün D4'e üstünlüğü uyduya doğru 0 dBi'de 11 hedefin
-    hiçbirinde kalmıyor. 10 dBi'de 1,71 dB ve üstündeki altı hedefte daha küçük kalıyor, alttaki beş hedefte kalmıyor.
+  - Tespit satırları, yalnızca kullanıcı verisini bilen ve referans anteni olmayan alıcı içindir. QPSK için, denenen D3
+    seçeneklerinden hedefi ve kuralı tutanların en iyisi alındı. Önde: en az 0,5 dB.
+  - Ana S durumu: D3'ün D4'e üstünlüğü uyduya doğru 0 dBi'de 11 hedefin hiçbirinde kalmıyor. 3,21 ve 4,21 dB'de D4
+    yalnızca 0,2–0,3 dB önde; ikisi ayırt edilemiyor. 10 dBi'de D3'ün üstünlüğü 1,71 dB ve üstündeki altı hedefte daha
+    küçük kalıyor, alttaki beş hedefte kalmıyor.
   - Ku bandı: Gauss simgelerle tek üstünlük −9,56 dB hedefindeydi; QPSK ile 0,5 dB'nin altına iniyor.
   - Aydınlatma, D4 − D3, QPSK ve D3'ün en çok aydınlatan seçeneği: S +0,8 ile +2,1 dB, Ku −0,5 ile +0,7 dB.
   - Ku 7,44 dB'de D3'ün araması sonuca ilk bakıştan sonra genişletildi. Bu D3'ün lehinedir; başka hedef değişmedi.
@@ -49,15 +52,17 @@ içinde (bu nottakiler: DEC-36 … DEC-53). Adayın bakacağı sorular ve kontro
   kararın iki cümlesini düzeltti: D2c beş hedefte D2'nin 0,02–0,15 dB altında okunuyor (oradaki D2 tasarımı sızıntı
   oranında kısa okunduğu için alınmıyor); başlangıç hızı yaklaşık 0,01 bit/s/Hz'e kadar tutuyor.
 - **Kapanan açık maddeler (DEC-45).** D4'ün Ku bandındaki tek yönlü maske okumaları okumanın etkisi, fazla yayın
-  değil. D4'ün tohum yayılımı iki ana durumun düşük hedeflerinde 0,22–0,39 dB. 0 dB'nin
-  üstündeki hedeflerde cephenin aldığı tasarımda 0,05–0,21 dB; Ku 4,44 dB'nin kendi tasarımlarında 0,37 dB (üç tohum;
-  DEC-53 verisi). İkisi de raporlarda yazılı.
+  değil. D4'ün tohum yayılımı iki ana durumun düşük hedeflerinde 0,22–0,39 dB.
+  Karşılaştırılan ve 0 dB'nin üstündeki hedeflerde cephenin aldığı tasarımda 0,05–0,21 dB; Ku 4,44 dB'nin kendi
+  tasarımlarında 0,37 dB. S bandında −2,79 ve −0,29 dB'de 0,19 ve 0,17 dB (üç tohum; DEC-53 verisi). İkisi de raporlarda
+  yazılı.
 - **16QAM duyarlılığı koşuldu ve raporlandı.** İki ana cephe, %12,5 sınırıyla: `results/c3/data_evm16qam/` (D2c yok);
   `RESULTS.md`, "Sensitivity to the modulation-quality limit (16QAM, 12.5 %)" ve `results/c3/fig_evm16qam.png`.
 - **Ölçümün kuru provası yenilendi** (`results/c3/bench_dryrun.md`, 102 denetimin 102'si geçti).
-- **Slayt destesi ve `paper/paper.pdf` yenilendi** (24 Aralık, bugünkü sonuçlarla). Deste betikle üretilmez; bir sayı
-  değişirse elle güncellenir. `paper/paper.html` derlemede oluşur, depoda tutulmaz.
-  `OZGUNLUK.md` 22 Aralık'ın değerlendirmesidir; başındaki not hangi sayıların eskidiğini söyler.
+- **Slayt destesi 24 Aralık'ta bugünkü sonuçlarla yenilendi; DEC-53'e göre kontrol edilmedi.** Betikle üretilmez; bir
+  sayı değişirse elle güncellenir. **`paper/paper.pdf` 25 Aralık'ta DEC-53'ün metinleriyle yeniden derlendi.**
+  `paper/paper.html` derlemede oluşur, depoda tutulmaz. `OZGUNLUK.md` 22 Aralık'ın değerlendirmesidir; başındaki not
+  hangi sayıların eskidiğini söyler.
 
 ### Saklanan kayıtlardan sayımlar
 

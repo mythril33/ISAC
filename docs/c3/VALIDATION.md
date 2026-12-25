@@ -166,10 +166,11 @@ seeds each. D3 and D4 are compared at 11 targets in S band and 10 in Ku band; at
 - *Control.* The same route with Gaussian symbols reproduces the stored records within 2e-5 dB.
 - *Repeated apart from the script* (for the three targets per case of DEC-48). The leads were recounted from the
   readings of each design; one D4 design and the search of D3 in Ku band were made again with other scripts.
-- *Outcome.* For a ground receiver that knows the user data only, the lead of D3 over D4 in the main S-band case with
-  0 dBi towards the satellite holds with Gaussian symbols (33 of 33 combinations of target and seed) and not with QPSK
-  (0 of 33, also with the best variant of D3 that was tried). At five of the 11 targets the lead of D4 with QPSK is
-  close to the 0.5 dB from which designs are told apart, so the firm statement is that D3 does not lead.
+- *Outcome.* For a ground receiver that knows the user data only and has no reference antenna, the lead of D3 over D4 in
+  the main S-band case with 0 dBi towards the satellite holds with Gaussian symbols (33 of 33 combinations of target and
+  seed) and not with QPSK (0 of 33, also with the best variant of D3 that was tried). At five of the 11 targets the lead
+  of D4 with QPSK is close to the 0.5 dB from which designs are told apart. At 3.21 and 4.21 dB D4 is ahead by only 0.2
+  to 0.3 dB, so the two are not told apart. The firm statement at these seven targets is that D3 does not lead.
 - *One extension after a first look at the result.* At 7.44 dB in Ku band the search of D3 for QPSK was extended
   (DEC-53). It favours D3 and changed no other target.
 - *Not covered.* The other 12 fronts, other user layouts, 16QAM, multi-carrier signals, D2c, a D3 designed for QPSK from
@@ -198,12 +199,13 @@ numbers.
 
 - **The hand-over of the front reading to D2 and D2c.** The reading of DEC-44 was recomputed (Section 3), but it is a
   choice: every stated difference that involves D2 or D2c depends on it at low rates.
-- **Seed spread beyond a few points.** D4 was redesigned with other seeds at low targets of the two main cases and, in the
-  alphabet check (Section 3, three seeds), at every compared target of these cases. Above 0 dB the illumination after
-  pulse shaping of the design that a front takes ranges over 0.05 to 0.21 dB; the designs made for 4.44 dB in Ku band
-  range over 0.37 dB. The capped variants and the other 12 fronts were not redesigned. The stored results hold one seed for every design:
-  the seed of D3 was varied only in the check of Section 3 and not in the stored results. The numbers of the seed and
-  mask studies come from the check; one of the seed runs was repeated.
+- **Seed spread beyond a few points.** D4 was redesigned with other seeds at low targets of the two main cases and, in
+  the alphabet check (Section 3, three seeds), at every compared target of these cases. At those above 0 dB the
+  illumination after pulse shaping of the design that a front takes ranges over 0.05 to 0.21 dB; the designs made for
+  4.44 dB in Ku band range over 0.37 dB. At −2.79 and −0.29 dB in S band the range is 0.19 and 0.17 dB. The capped
+  variants and the other 12 fronts were not redesigned. The stored results hold one seed for every design: the seed of
+  D3 was varied only in the check of Section 3 and not in the stored results. The numbers of the seed and mask studies
+  come from the check; one of the seed runs was repeated.
 - **Global optimality of D3 and D4.** They are stationary points from a few starts. For D3 the distance to `D1g` bounds
   what a better optimiser could gain (main case, symbol rate: 0.16 / 0.30 / 1.95 dB at the lowest common rate, in the
   middle and at the end). For D4 only the distance to `D1c` is known (1.51 / 1.48 / 2.42 dB). Six stored D4 points did
@@ -217,13 +219,14 @@ numbers.
   on a single-carrier signal, not conformance measurements (DEC-35, DEC-36).
 - **Amplifier parameters.** The Rapp smoothness is not sourced for a satellite amplifier; the DC law is a textbook model;
   the amplifiers have no memory and no phase shift.
-- **Detection.** The detection ratio is checked against a simulated receiver, not against measured data. At the lowest Ku
-  target the lead of D3 over D4 with a perfect reference, and on the whole map, holds for the stored seed only (DEC-45).
-  For a receiver with the user data only, at 0 and 10 dBi towards the satellite, it held there for the three seeds tried
-  with Gaussian symbols (+0.6 to +1.0 dB) and falls below 0.5 dB with QPSK (DEC-48, DEC-53). All stored detection results are for
-  Gaussian user symbols; with QPSK the order of D3 and D4 for a receiver with the user data only changes (Section 3,
-  DEC-53). No detection result was computed for a multi-carrier signal, whose time samples are close to Gaussian; one
-  single, unrepeated design trial with an OFDM-like waveform is noted in `TAKVIM_VE_YAYIN.md`, B.3.
+- **Detection.** The detection ratio is checked against a simulated receiver, not against measured data. At the lowest
+  Ku target the lead of D3 over D4 with a perfect reference, and on the whole map, holds for the stored seed only
+  (DEC-45). For a receiver with the user data only and no reference antenna, at 0 and 10 dBi towards the satellite, it
+  held there for the three seeds tried with Gaussian symbols (+0.6 to +1.0 dB) and falls below 0.5 dB with QPSK (DEC-48,
+  DEC-53). All stored detection results are for Gaussian user symbols; with QPSK the order of D3 and D4 for a receiver
+  with the user data only changes (Section 3, DEC-53). No detection result was computed for a multi-carrier signal,
+  whose time samples are close to Gaussian; one single, unrepeated design trial with an OFDM-like waveform is noted in
+  `TAKVIM_VE_YAYIN.md`, B.3.
 - **Literature.** The candidate has read none of the nearest works. Three of the eight literature clusters were not
   checked a second time. Novelty statements are provisional.
 - **Hardware.** Nothing was measured. A conducted bench measurement is planned (`EXPERIMENT_PLAN.md`, DEC-28); its

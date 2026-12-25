@@ -365,13 +365,14 @@ The waveform is single-carrier; the 3GPP downlink is CP-OFDM, which is not model
     stored values (+0.53 dB in the main S-band case, +0.40 dB in the main Ku-band case) held for the three seeds
     with which both designs were made (at least +0.53 to +0.65 dB and +0.40 to +0.53 dB), the second decimal does
     not.
-  - *Limits.* Few seeds and the two main cases only. Above the low end only D4 was made again, with three seeds, in
-    the alphabet check of DEC-48 and DEC-53. At the targets above 0 dB the illumination after pulse shaping of the
-    design that a front takes ranged over 0.07 to 0.16 dB (S band) and 0.05 to 0.21 dB (Ku band). At 4.44 dB in Ku
-    band the designs made for that target ranged over 0.37 dB; for two of the three seeds a front takes a design made
-    for a higher target there. For the other cases, the DC-capped designs and D2c no spread was determined. The runs
-    of DEC-45 are not stored in the repository; those of the alphabet check are (`results/c3/alphabet/alphabet.json`). The 0.5 dB rule of the detection report is of the
-    size of the seed spread of D4 at low targets.
+  - *Limits.* Few seeds and the two main cases only. Above the low end only D4 was made again, with three seeds, in the
+    alphabet check of DEC-48 and DEC-53. At the compared targets above 0 dB the illumination after pulse shaping of the
+    design that a front takes ranged over 0.07 to 0.16 dB (S band) and 0.05 to 0.21 dB (Ku band). At 4.44 dB in Ku band
+    the designs made for that target ranged over 0.37 dB; for two of the three seeds a front takes a design made for a
+    higher target there. At −2.79 and −0.29 dB in S band the range was 0.19 and 0.17 dB. For the other cases, the
+    DC-capped designs and D2c no spread was determined. The runs of DEC-45 are not stored in the repository; those of
+    the alphabet check are (`results/c3/alphabet/alphabet.json`). The 0.5 dB rule of the detection report is of the size
+    of the seed spread of D4 at low targets.
 - **Equal DC power has two meanings**, reported side by side, neither as the main one (DEC-32, K3).
   1. *Given amplifiers.* The same array under a cap on the DC load of Section 3.2. The caps (0.60 and 0.45) are
      constraints of D2 and D3 on the symbol-rate DC load and of D2c on the measured one; for D4 the cap is the
@@ -538,12 +539,16 @@ parameters to an array is ours and is labelled as an assumption.
 - The user symbols are Gaussian, the error-vector limit of 17.5 % is that of QPSK. Finite alphabets were checked at two
   operating points of the main S-band case (E5) and, for QPSK, in the two main cases, at 11 targets in S band and 10 in
   Ku band (DEC-48, DEC-53). There the order of D3 and D4 in detection by a ground receiver that knows the user data only
-  depends on the alphabet: with 0 dBi towards the satellite D3 leads in the S-band case at all 11 targets with Gaussian
-  symbols and at none with QPSK; with 10 dBi it leads with QPSK at the six targets from 1.71 dB up and at none of the
-  five below. In Ku band it leads at the lowest target with Gaussian symbols and at none with QPSK. The illumination of D4 over D3 at equal SINDR target changes too (S band −0.2 to +2.5 dB with Gaussian symbols,
-  +0.8 to +2.1 dB with QPSK and the variant of D3 that illuminates most; Ku band −0.6 to +2.0 dB and −0.5 to +0.7 dB).
-  The other 12 fronts, D2c, 16QAM symbols and a D3 designed for QPSK from the start are not covered. The rate `log2(1 + SINDR)` is not the rate QPSK carries, which is at most 2
-  bit per symbol. A multi-carrier signal has nearly Gaussian time samples, so the QPSK values do not carry over to it.
+  and has no reference antenna depends on the alphabet. For QPSK the best variant of D3 tried that meets the SINDR
+  target and the rule is taken, and a lead counts from 0.5 dB. With 0 dBi towards the satellite D3 leads in the S-band
+  case at all 11 targets with Gaussian symbols and at none with QPSK (at 3.21 and 4.21 dB D4 is ahead by only 0.2 to 0.3
+  dB, so the two are not told apart); with 10 dBi it leads with QPSK at the six targets from 1.71 dB up and at none of
+  the five below. In Ku band it leads at the lowest target with Gaussian symbols and at none with QPSK. The illumination
+  of D4 over D3 at equal SINDR target changes too (S band −0.2 to +2.5 dB with Gaussian symbols, +0.8 to +2.1 dB with
+  QPSK and the variant of D3 that illuminates most; Ku band −0.6 to +2.0 dB and −0.5 to +0.7 dB). The other 12 fronts,
+  D2c, 16QAM symbols and a D3 designed for QPSK from the start are not covered. The rate `log2(1 + SINDR)` is not the
+  rate QPSK carries, which is at most 2 bit per symbol. A multi-carrier signal has nearly Gaussian time samples, so the
+  QPSK values do not carry over to it.
 - No time sharing or beam hopping as a competing scheme (the hull check of Section 4 is the only statement).
 - DC caps are applied under the envelope law only. The comparison at equal DC power has the two forms of Section 4,
   which can differ in sign; both are reported and neither models a real amplifier line-up. The resized form

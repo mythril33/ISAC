@@ -30,20 +30,23 @@ are in `results/c3/data`, and `RESULTS.md`, `RESULTS_NOTES.md` and `detection/DE
 - *Symbol alphabet (DEC-48, DEC-53).* All stored designs and detection results use Gaussian user symbols, while the limit of
   17.5 % is the value for QPSK. A separate check with QPSK symbols (`results/c3/alphabet/ALPHABET.md`; the two main cases
   with three seeds, compared at 11 targets in S band and 10 in Ku band) shows that the detection order of D3 and D4
-  depends on this for a ground receiver that knows the user data only. In the main S-band case with 0 dBi towards the
-  satellite, D3 leads D4 with Gaussian symbols at all 11 targets (+1.4 to +4.0 dB) and with QPSK at none (−1.3 to
-  −0.2 dB). With 10 dBi it stays ahead at the six targets from 1.71 dB up, by +1.5 to +3.3 dB in place of +7.5 to
-  +8.9 dB, and at none of the five below. In the main Ku case it leads with Gaussian symbols at the lowest target only,
-  and with QPSK at none. At 7.01 dB (S) and at 10.94 and 11.44 dB (Ku) the stored fronts have no D3, so there is no
+  depends on this for a ground receiver that knows the user data only and has no reference antenna. For QPSK the best
+  variant of D3 tried that meets the SINDR target and the rule is taken; a lead counts from 0.5 dB. In the main S-band
+  case with 0 dBi towards the satellite, D3 leads D4 with Gaussian symbols at all 11 targets (+1.4 to +4.0 dB) and with
+  QPSK at none (−1.3 to −0.2 dB; at 3.21 and 4.21 dB D4 is ahead by only 0.2 to 0.3 dB, so the two are not told apart).
+  With 10 dBi it stays ahead at the six targets from 1.71 dB up, by +1.5 to +3.3 dB in place of +7.5 to +8.9 dB, and at
+  none of the five below. In the main Ku case it leads with Gaussian symbols at the lowest target only, and with QPSK at
+  none. At 7.01 dB (S) and at 10.94 and 11.44 dB (Ku) the stored fronts have no D3, so there is no
   comparison. The other 12 fronts, D2c and 16QAM symbols are not covered. The time samples of a multi-carrier signal
   are near Gaussian, so the QPSK values do not carry over to one. The stored results are unchanged.
 - *Deliberate-error trial.* The complete list was run on the present code on 24 Dec 2026: the tests caught 154 of 154
   errors (`VALIDATION.md`, Section 5, also for what the trial does not cover).
 - *Closed by the check (DEC-45).* The one-sided mask readings of D4 in Ku band (7 of 11 targets of the main Ku case,
   0.11 to 0.35 dB short) are an effect of the reading, not excess emission. Over three or four seeds the
-  illumination of D4 at low targets of the two main cases ranges over 0.22 to 0.39 dB. At their targets above 0 dB
-  the design that a front takes ranges over 0.05 to 0.21 dB; at 4.44 dB in Ku band the designs made for that target
-  range over 0.37 dB (three seeds, from the check of DEC-53).
+  illumination of D4 at low targets of the two main cases ranges over 0.22 to 0.39 dB. At their compared targets above
+  0 dB the design that a front takes ranges over 0.05 to 0.21 dB; at 4.44 dB in Ku band the designs made for that target
+  range over 0.37 dB. At −2.79 and −0.29 dB in S band the range is 0.19 and 0.17 dB (three seeds, from the check of
+  DEC-53).
 - *16QAM sensitivity.* The two main fronts were also run with the error-vector magnitude limit of 16QAM (12.5 %),
   without D2c. They are stored in `results/c3/data_evm16qam` and reported in `RESULTS.md`, "Sensitivity to the
   modulation-quality limit (16QAM, 12.5 %)", and in a section of the paper draft.
@@ -95,8 +98,8 @@ level, and the items to check are in `QUESTIONS.md`.
 | 8a | `EXPERIMENT_PLAN.md` | Turkish plan of the conducted bench measurement (DEC-28): questions E1–E6, acceptance criteria fixed before measuring, equipment, safety, steps. Nothing has been measured; expected values come from `../../results/c3/bench_dryrun.md`. Version 0.5 (25 Dec 2026) marks the reduced scope of DEC-51 and adds the echo part E6, whose criteria are a proposal until the candidate and the advisor approve them; the criteria of E1–E4 are those of version 0.3. Version 0.6 takes the numbers of E6 from its dry run in the repository, `../../results/c3/echo/ECHO_DRYRUN.md`, and changes no threshold |
 | 8b | `PARTS_LIST.md` | Turkish proposal of the parts for the bench measurement (DEC-29): staged purchase, level plan of each amplifier candidate, radio limits with their read level, checklist before ordering. Part values and prices come from search summaries, not from opened data sheets. |
 | 8c | `SIPARIS_OZETI.md` | Turkish two-page summary for the reduced scope of DEC-51: what to ask in the laboratory, what to order by mid January 2027, which data-sheet values would change the choice, and three safety points. Nothing has been ordered; its dates are proposals |
-| 9 | `paper/paper.md` | Paper draft, assembled from the section files. The numbers in its results are inserted from `results/c3/summary.json` and the result files next to it. `paper.pdf` is a build of 24 Dec 2026 with the present results; rebuild it with `paper/build.sh` after every change of `paper.md` |
-| 10 | Slides | Turkish deck, kept as an artifact outside the repository: https://claude.ai/artifact/ED2fa3WfN1MpmsS6QQnqBH (private to the candidate). Renewed on 24 Dec 2026 with the results of the complete rerun; 19 slides. Its figures come from `results/c3/slides/`, `results/c3/detection/` and `results/c3/fig_evm16qam.png`; it is not regenerated by a script |
+| 9 | `paper/paper.md` | Paper draft, assembled from the section files. The numbers in its results are inserted from `results/c3/summary.json` and the result files next to it. `paper.pdf` is a build of 25 Dec 2026 with the present results and the texts of DEC-53; rebuild it with `paper/build.sh` after every change of `paper.md` |
+| 10 | Slides | Turkish deck, kept as an artifact outside the repository: https://claude.ai/artifact/ED2fa3WfN1MpmsS6QQnqBH (private to the candidate). Renewed on 24 Dec 2026 with the results of the complete rerun, and not checked after DEC-53; 19 slides. Its figures come from `results/c3/slides/`, `results/c3/detection/` and `results/c3/fig_evm16qam.png`; it is not regenerated by a script |
 | 11 | `DEVAM_NOTU.md` | Turkish continuation note: state of the work, how to repeat the runs, remaining steps |
 
 Background material: `literature/` (eight cluster notes with bibliography files, five of them re-checked and three not,

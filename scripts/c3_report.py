@@ -3258,6 +3258,9 @@ D4_SEED_SPREAD_AT_DB = {
 D4_SEED_SPREAD_HIGHER_DB = tuple(
     pick(v for e in D4_SEED_SPREAD_AT_DB.values() for v in e.values()) for pick in (min, max)
 )
+# The same just below 0 dB in the main S-band case, where it is neither that of the low targets
+# (D4_SEED_SPREAD_DB) nor counted among those above 0 dB (DEC-53).
+D4_SEED_SPREAD_BELOW_DB = {-2.79: 0.19, -0.29: 0.17}
 # The designs made for the target itself differ from this at one target above 0 dB: case, target, spread.
 D4_OWN_SPREAD = ("k8_vsat_p2_k4", 4.44, 0.37)
 MIDDLE_SEED_TARGET_DB = 1.71  # the checked target next to the middle rate of the main S-band case
@@ -3274,6 +3277,12 @@ def resolved_by_seeds(where: str, case: str) -> float:
         return D4_SEED_SPREAD_DB[0]
     own = D4_SEED_SPREAD_AT_DB.get(case)
     return max(own.values()) if own else D4_SEED_SPREAD_HIGHER_DB[1]
+
+
+def seed_spread_below() -> str:
+    """The spread of D4 just below 0 dB in the main S-band case, in words."""
+    at, v = D4_SEED_SPREAD_BELOW_DB, sorted(D4_SEED_SPREAD_BELOW_DB.values())
+    return f"and at {' and '.join(f'{t:.2f}' for t in at)} dB in S band over {v[0]:.2f} to {v[-1]:.2f} dB"
 
 
 def _spread_range(case: str) -> str:
@@ -3302,7 +3311,9 @@ SEED_SPREAD = (  # DEC-45, DEC-49, DEC-53
     "target there. At 1.71 dB, the target next to the middle rate of the S-band "
     f"case, it is {D4_SEED_SPREAD_AT_DB['s8_nadir_p2_k4'][MIDDLE_SEED_TARGET_DB]:.2f} dB and the stored seed gives "
     "the lowest value; at 6.61 dB the stored seed is not the lowest, and at 6.01 and 6.61 dB in the S band and "
-    "4.44 and 10.24 dB in the Ku band the order of the seeds differs from that at the low targets. In the other "
+    "4.44 and 10.24 dB in the Ku band the order of the seeds differs from that at the low targets. Just below 0 dB in "
+    f"the S band, at {' and '.join(f'{t:.2f}' for t in D4_SEED_SPREAD_BELOW_DB)} dB, the spread is "
+    f"{' and '.join(f'{v:.2f}' for v in D4_SEED_SPREAD_BELOW_DB.values())} dB. In the other "
     "cases the spread of D4 is not known, and for D2 and D2c no spread was measured."
 )
 
@@ -4620,8 +4631,8 @@ def _evm16_order_text(facts: dict) -> str:
             (lo, hi), (a, b) = D4_SEED_SPREAD_DB, D4_SEED_SPREAD_HIGHER_DB
             text += (
                 f", or for D4 its spread over design seeds, {lo:g} to {hi:g} dB at low targets of these two "
-                f"cases (DEC-45) and {a:g} to {b:g} dB at their targets above 0 dB (DEC-53), measured with "
-                "the QPSK limit only"
+                f"cases (DEC-45) and, for the design that a front takes, {a:g} to {b:g} dB at their compared targets above "
+                "0 dB (from `alphabet/alphabet.json`), measured with the QPSK limit only"
             )
         text += ". These changes do not show a different order of the designs."
     return text

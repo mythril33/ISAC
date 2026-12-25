@@ -59,9 +59,11 @@ bu, saklanan hiçbir sayıyı değiştirmedi. **Sayılar yine de geçicidir:** h
 - **Sıralama hakkında.** Aydınlatmadaki sıra tespitte her zaman korunmuyor: alıcının referansına ve
   doğrudan yolun düzeyine bağlı. Savunulabilir ifade bu iki eksen üzerindeki haritadır; "sabit zarf daha kötü
   algılar" ya da "sıralama tersine döner" denmez (`DETECTION_MODEL.md`, Bölüm 9).
-- **Harita Gauss dağılımlı kullanıcı simgeleri içindir (DEC-48, DEC-53).** Yalnızca kullanıcı verisini bilen alıcıda
-  "D3 D4'ten iyi" sonucu QPSK simgelerle genel olarak tutmuyor: ana S durumunda, uyduya doğru 0 dBi'de, karşılaştırılan
-  11 hedefin hiçbirinde D3 önde değil; 10 dBi'de yalnızca 1,71 dB ve üstündeki altı hedefte önde. Bu alıcı hakkındaki her cümle simge koşulunu ve QPSK sonucunu taşımalı (A12).
+- **Harita Gauss dağılımlı kullanıcı simgeleri içindir (DEC-48, DEC-53).** Yalnızca kullanıcı verisini bilen ve referans
+  anteni olmayan alıcıda "D3 D4'ten iyi" sonucu QPSK simgelerle genel olarak tutmuyor. Ana S durumunda, uyduya doğru 0
+  dBi'de, karşılaştırılan 11 hedefin hiçbirinde D3 önde değil. 10 dBi'de yalnızca 1,71 dB ve üstündeki altı hedefte önde
+  (önde: en az 0,5 dB; QPSK'de D3'ün denenen, hedefi ve kuralı tutan en iyi çeşidiyle). Bu alıcı hakkındaki her cümle
+  simge ve anten koşulunu ve QPSK sonucunu taşımalı (A12).
 - Tek konumlu (monostatik) yankı hiçbir yerde varsayılmıyor.
 
 ### K3. "Eşit DC güç" hangi anlamda? (yanıtlandı, DEC-32)
@@ -190,13 +192,13 @@ gerekenler:
 | D2 ve D2c ile karşılaştırmaların düşük hız ucu | Değişti: cepheler sorulan en düşük hızdan başlıyor; D2c de öbürleri gibi okunuyor ve sızıntı oranı ile maskeyi tutan D2 tasarımlarını da alıyor | DEC-44, DEC-46 |
 | D2c hiçbir yerde D2'nin altında değil mi | Hayır: beş hedefte 0,02–0,15 dB altında okunuyor (ana durumda 3,21 dB hedefinde 0,13 dB), çünkü oradaki D2 tasarımı sızıntı oranında 24 dB'nin 0,04 dB'ye varan farkla altında okunduğu için alınmıyor. Hedefler arasında eşit hızda en çok 0,08 dB. Liste `RESULTS.md`, "Fronts" | DEC-46 |
 | Ku bandında D4'ün maske okumalarının hep kısa olması (izinli genlikteki noktaların hepsinde: s = 2'de 11 noktanın 7'si, s = 3'te 5'in 3'ü) | Okumanın etkisi, fazla yayın değil: 200 pencerenin en küçüğü alınıyor, elemanların sinyalleri ilişkili, bütün hedefler aynı simge dizisini kullanıyor. On iki simge dizisinin ortalaması −0,04 dB (%95 aralık −0,22 … +0,16 dB). Tek dizide bedeli çıkış gücünde en çok 0,28 dB; iki tasarımı ayırmak için aranan 0,5 dB'nin altında | DEC-45 |
-| D4'ün tohumdan tohuma yayılımı | Ölçüldü: cephelerin düşük uçta aldığı tasarımlarda 0,22 dB (dört tohum); en düşük hedeflerin kendisinde S bandında 0,34 dB, Ku bandında 0,39 dB (üç tohum); 0 dB'nin üstündeki hedeflerde cephenin aldığı tasarımda 0,05–0,21 dB, Ku 4,44 dB'nin kendi tasarımlarında 0,37 dB (üç tohum, DEC-53 verisi). D3'ün tasarımı 0,02 dB oynuyor. D4 − D3'ün en düşük ortak hızdaki işareti ve kaba büyüklüğü korunuyor (S en az +0,53 dB, Ku en az +0,40 dB), ikinci ondalık korunmuyor | DEC-45, DEC-49, DEC-53 |
+| D4'ün tohumdan tohuma yayılımı | Ölçüldü: cephelerin düşük uçta aldığı tasarımlarda 0,22 dB (dört tohum); en düşük hedeflerin kendisinde S bandında 0,34 dB, Ku bandında 0,39 dB (üç tohum); karşılaştırılan ve 0 dB'nin üstündeki hedeflerde cephenin aldığı tasarımda 0,05–0,21 dB, Ku 4,44 dB'nin kendi tasarımlarında 0,37 dB, S −2,79 ve −0,29 dB'de 0,19 ve 0,17 dB (üç tohum, DEC-53 verisi). D3'ün tasarımı 0,02 dB oynuyor. D4 − D3'ün en düşük ortak hızdaki işareti ve kaba büyüklüğü korunuyor (S en az +0,53 dB, Ku en az +0,40 dB), ikinci ondalık korunmuyor | DEC-45, DEC-49, DEC-53 |
 | Okumanın dayanağı (DEC-44'ün "Open" maddesi, ikinci kontrol) | Kapandı. Cephe okuması ayrı hesaplarla yinelendi; kuraldan bulunan tek sapma yukarıdaki beş hedef. D2 ya da D2c içeren her farkın düşük hız ucu bu okumaya bağlı kalıyor | DEC-46, DEC-47 |
 | Metin bulguları | Raporlara, model belgelerine, üretilen makale metnine ve `RESULTS_NOTES.md`'ye uygulandı; hiçbir raporlanan fark değişmedi | DEC-46, DEC-47 |
-| Tespit sırası kullanıcı simgelerinin alfabesine bağlı mı | Evet. Yalnızca veriyi bilen alıcıda D3'ün üstünlüğü ana S durumunda, 0 dBi'de QPSK ile karşılaştırılan 11 hedefin hiçbirinde kalmıyor; 10 dBi'de 1,71 dB ve üstündeki altı hedefte, daha küçük kalıyor. Bundan çıkan karar verildi: A12 | DEC-48, DEC-49, DEC-51, DEC-53 |
+| Tespit sırası kullanıcı simgelerinin alfabesine bağlı mı | Evet. Yalnızca veriyi bilen ve referans anteni olmayan alıcıda D3'ün üstünlüğü ana S durumunda, 0 dBi'de QPSK ile karşılaştırılan 11 hedefin hiçbirinde kalmıyor; 10 dBi'de 1,71 dB ve üstündeki altı hedefte, daha küçük kalıyor. Bundan çıkan karar verildi: A12 | DEC-48, DEC-49, DEC-51, DEC-53 |
 | Kasıtlı hata denemesi bugünkü kodla | Bütün liste koşuldu (24 Aralık): 154 hatanın 154'ünü testler yakaladı. Bu bir örneklemdir, kanıt değildir; rapor ve deney betiklerini kapsamaz | DEC-49; `VALIDATION.md`, Bölüm 5 |
 | 16QAM duyarlılık koşusu ve kuru provanın tam koşusu | İkisi de yapıldı; 16QAM sonuç raporunda ve makalede birer bölüm (A8, K7) | DEC-45, DEC-46 (16QAM); `results/c3/bench_dryrun.md` (kuru prova) |
-| Yeniden üretilen metinlerin son tutarlılık okuması, slaytlar ve makalenin derlemesi | Yapıldı. Doğrulanan bulgular betiklere ve belgelere işlendi; slayt destesi ve `paper.pdf` 24 Aralık'ta bugünkü sonuçlarla yenilendi. Makale ya da notlarda sayısı yazılı ama hangi durum için olduğu yazılı olmayan bir cümle görürseniz iletin | DEC-50 |
+| Yeniden üretilen metinlerin son tutarlılık okuması, slaytlar ve makalenin derlemesi | Yapıldı. Doğrulanan bulgular betiklere ve belgelere işlendi; slayt destesi 24 Aralık'ta bugünkü sonuçlarla yenilendi, DEC-53'e göre kontrol edilmedi; `paper.pdf` 25 Aralık'ta DEC-53'ün metinleriyle yeniden derlendi. Makale ya da notlarda sayısı yazılı ama hangi durum için olduğu yazılı olmayan bir cümle görürseniz iletin | DEC-50 |
 
 **Açık kalanlar** ve sizin bakabileceğiniz yer:
 
@@ -388,22 +390,22 @@ Sorunun 24 Aralık'taki metni ve değişmeyen maddeler:
 
 ### A9. Tespit raporunda "farklı" demek için 0,5 dB yeterli mi? (danışmanla)
 
-- **Durum.** `results/c3/detection/DETECTION.md` iki tasarımı, aralarındaki fark gereken farka ulaşıyorsa ayrı
-  sayıyor. Gereken fark şu ikisinin büyüğü: 0,5 dB; ölçülen iki SINDR'ın farkı × tespit oranının ölçülen SINDR'a göre
-  yerel eğimi (DEC-39 madde 6; karşılaştırmanın kendisi DEC-35). Bağımsız kontrol D4'ün düşük hedeflerde yalnızca
-  tohumla 0,22–0,39 dB oynadığını gösterdi (A1): 0,5 dB'nin altında, ama aynı büyüklükte. 0 dB'nin
-  üstündeki hedeflerde 0,05–0,21 dB, Ku 4,44 dB'nin kendi tasarımlarında 0,37 dB oynuyor (DEC-53 verisi). Kural
-  değiştirilmedi; değiştirmek DEC-35'i değiştiren yeni bir karar ister ve açık bırakıldı (DEC-45). Rapor şimdi 0,5 dB'nin ölçülmüş bir
-  belirsizlik değil bir kural olduğunu yazıyor ve yanına ölçülen yayılımı koyuyor.
+- **Durum.** `results/c3/detection/DETECTION.md` iki tasarımı, aralarındaki fark gereken farka ulaşıyorsa ayrı sayıyor.
+  Gereken fark şu ikisinin büyüğü: 0,5 dB; ölçülen iki SINDR'ın farkı × tespit oranının ölçülen SINDR'a göre yerel eğimi
+  (DEC-39 madde 6; karşılaştırmanın kendisi DEC-35). Bağımsız kontrol D4'ün düşük hedeflerde yalnızca tohumla 0,22–0,39
+  dB oynadığını gösterdi (A1): 0,5 dB'nin altında, ama aynı büyüklükte. Karşılaştırılan ve 0 dB'nin üstündeki hedeflerde
+  cephenin aldığı tasarım 0,05–0,21 dB, Ku 4,44 dB'nin kendi tasarımları 0,37 dB oynuyor (DEC-53 verisi). Kural
+  değiştirilmedi; değiştirmek DEC-35'i değiştiren yeni bir karar ister ve açık bırakıldı (DEC-45). Rapor şimdi 0,5
+  dB'nin ölçülmüş bir belirsizlik değil bir kural olduğunu yazıyor ve yanına ölçülen yayılımı koyuyor.
 - **Ne kontrol edilmeli.** İki ayrı tür satır var:
-  - **Tohuma duyarlı satır:** Ku bandı ana durumu, −9,56 dB hedefi. Farkı sınıra yakın değil: uyduya doğru 0 dBi'de
-    D3, D4'ün 0,60 dB (kusursuz referans), 0,99 dB (kullanıcı verisi ve 0 dBi referans anteni) ve 1,20 dB (yalnızca
-    o antenin kaydı) önünde. Rapor D3'ü kullanıcı verisini bilen ve yalnızca kaydı olan alıcı için haritanın
-    %100'ünde önde gösteriyor; bu yalnızca saklanan tohum için geçerli (rapor bunu orada yazıyor). D3 ve D4 iki yeni
-    tohumla yeniden tasarlanınca D3'ün önde olduğu pay, yalnızca kaydı olan alıcıda %93 ve %55, kullanıcı verisini
-    bilen alıcıda %98 ve %95; kusursuz referansla ikisi ayrılmıyor. D4 hiçbirinde öne geçmiyor.
-    Bu değerler Gauss kullanıcı simgeleriyledir. QPSK ile, 0 dBi'de kullanıcı verisini bilen alıcıda D3 − D4, üç
-    tohumda +0,6 … +1,0 dB'den +0,3 … +0,5 dB'ye iniyor ve ayırt edilmiyor (D3'ün denenen en iyi çeşidiyle; DEC-48,
+  - **Tohuma duyarlı satır:** Ku bandı ana durumu, −9,56 dB hedefi. Farkı sınıra yakın değil: uyduya doğru 0 dBi'de D3,
+    D4'ün 0,60 dB (kusursuz referans), 0,99 dB (kullanıcı verisi ve 0 dBi referans anteni) ve 1,20 dB (yalnızca o
+    antenin kaydı) önünde. Rapor D3'ü kullanıcı verisini bilen ve yalnızca kaydı olan alıcı için haritanın %100'ünde
+    önde gösteriyor; bu yalnızca saklanan tohum için geçerli (rapor bunu orada yazıyor). D3 ve D4 iki yeni tohumla
+    yeniden tasarlanınca D3'ün önde olduğu pay, yalnızca kaydı olan alıcıda %93 ve %55, kullanıcı verisini bilen alıcıda
+    %98 ve %95; kusursuz referansla ikisi ayrılmıyor. D4 hiçbirinde öne geçmiyor. Bu değerler Gauss kullanıcı
+    simgeleriyledir. QPSK ile, 0 dBi'de, yalnızca kullanıcı verisini bilen ve referans anteni olmayan alıcıda D3 − D4,
+    üç tohumda +0,6 … +1,0 dB'den +0,3 … +0,5 dB'ye iniyor ve ayırt edilmiyor (D3'ün denenen en iyi çeşidiyle; DEC-48,
     DEC-53, A12). Harita QPSK ile hesaplanmadı.
   - **Sınırın 0,05 dB yakınındaki satırlar** (uyduya doğru 0 dBi, Gauss kullanıcı simgeleriyle): liste raporun "Margins
     of the orders" bölümünde. Ana durumlardan ikisi orada: S bandında 6,61 dB hedefi (D4, D2c'nin 0,50 ve 0,55 dB, D2
@@ -439,12 +441,12 @@ Sorunun 24 Aralık'taki metni ve değişmeyen maddeler:
 - **Yanıt.** Aşağıdaki (c) seçeneği: Gauss simgeler ana durum olarak kalıyor, QPSK iki ana durumun **12 hedefinin
   hepsine** ekleniyor. Saklanan cepheler geçerli kalıyor; öbür 12 cephe QPSK sonucu almıyor.
 - **Sonuç (DEC-53).** Koşu 25 Aralık'ta bitti (`results/c3/alphabet/ALPHABET.md`; aynı üç tohum, toplam 10,3 CPU saati).
-  S bandında 11, Ku bandında 10 hedef karşılaştırıldı. Yalnızca kullanıcı verisini bilen alıcı, tespit oranında D3 − D4,
-  QPSK'de D3'ün denenen en iyi çeşidiyle ("önde": en az 0,5 dB):
+  S bandında 11, Ku bandında 10 hedef karşılaştırıldı. Yalnızca kullanıcı verisini bilen ve referans anteni olmayan
+  alıcı, tespit oranında D3 − D4, QPSK'de D3'ün denenen, hedefi ve kuralı tutan en iyi çeşidiyle ("önde": en az 0,5 dB):
 
   | Durum | Gauss simgeler | QPSK |
   |---|---|---|
-  | S bandı, 0 dBi | +1,4 … +4,0 dB; D3 11 hedefin hepsinde önde | −1,3 … −0,2 dB; D3 hiçbirinde önde değil |
+  | S bandı, 0 dBi | +1,4 … +4,0 dB; D3 11 hedefin hepsinde önde | −1,3 … −0,2 dB; D3 hiçbirinde önde değil. 3,21 ve 4,21 dB'de D4 yalnızca 0,2–0,3 dB önde, ikisi ayırt edilemiyor |
   | S bandı, 10 dBi, 1,71 dB ve üstü (6 hedef) | +7,5 … +8,9 dB | +1,5 … +3,3 dB; D3 hepsinde önde |
   | S bandı, 10 dBi, −0,29 dB ve altı (5 hedef) | +6,2 … +8,2 dB | −1,0 … +0,4 dB; D3 hiçbirinde önde değil |
   | Ku bandı, 0 ve 10 dBi (10 hedef) | D3 yalnızca −9,56 dB'de önde (+0,6 … +1,0 dB) | −0,7 … +0,5 dB; D3 hiçbirinde önde değil |
@@ -520,7 +522,7 @@ Aşağıdaki metin sorunun sorulduğu hâlidir (24 Aralık); oradaki sayılar ü
 | [ ] | Ku bandı | "Second case: Ku band" | B7 | D4 birkaç hedefte izinli genliğin altında; bu yazılı mı? 8 × 8 dizi 3GPP uydusu değil, onun yerine konan bir modeldir |
 | [ ] | Doyum gücü | "Sensitivity to the saturation power" | B8 | 3 / 5 / 7 dB arasında hangi cümleler değişiyor? |
 | [ ] | 16QAM duyarlılığı | "Sensitivity to the modulation-quality limit (16QAM, 12.5 %)" | B9 | %12,5 sınırıyla hangi hedefler kayboluyor, hangi cümle değişiyor? D2c bu sınırla koşulmadı (A8) |
-| [ ] | Tohum ve blok boyu | "Seeds and block sizes" | 4 | Saklanan sonuç tek tohumdur; D4'ün tohum yayılımı düşük hedeflerde 0,22–0,39 dB, iki ana durumun 0 dB üstündeki hedeflerinde 0,05–0,21 dB (A1). Bundan küçük bir farka yüklenen bir cümle var mı? |
+| [ ] | Tohum ve blok boyu | "Seeds and block sizes" | 4 | Saklanan sonuç tek tohumdur; D4'ün tohum yayılımı düşük hedeflerde 0,22–0,39 dB, iki ana durumun karşılaştırılan ve 0 dB'nin üstündeki hedeflerinde, cephenin aldığı tasarımda, 0,05–0,21 dB (A1). Bundan küçük bir farka yüklenen bir cümle var mı? |
 | [ ] | Bozulmanın yönü ve model varsayımları | "Where the distortion goes"; "Checks of the modelling assumptions" | 4 | Analitik model ile zaman bölgesi örtüşüyor mu? |
 | [ ] | Gösterilmeyenler | — | 5, 7 | Eksik bulduğunuz bir sınırlılık var mı? |
 
@@ -592,12 +594,13 @@ olması beklenir, çünkü tasarım darbe biçimlendirmeden sonraki değere gör
   Daha iyi bir D4 bulunabilir; aramasının bilinen sınırları A1'de.
 - **Tek tohum, durum başına tek yerleşim.** Saklanan sonuçlar tek tohumdan. Yayılım iki ana durumun düşük hedeflerinde
   ölçüldü: D4'te 0,22–0,39 dB, D3'ün tasarımında 0,02 dB (DEC-45); saklanan tohum orada D4 için denenenlerin en düşüğü.
-  D4 ayrıca iki ana durumun karşılaştırılan bütün hedeflerinde üç tohumla yapıldı. 0 dB'nin üstünde, cephenin aldığı
-  tasarımda 0,05–0,21 dB; Ku 4,44 dB'nin kendi tasarımlarında 0,37 dB (darbe biçimlendirmeden sonra; DEC-53 verisi).
+  D4 ayrıca iki ana durumun karşılaştırılan bütün hedeflerinde üç tohumla yapıldı. Bunların 0 dB'nin üstündekilerinde,
+  cephenin aldığı tasarımda 0,05–0,21 dB; Ku 4,44 dB'nin kendi tasarımlarında 0,37 dB; S −2,79 ve −0,29 dB'de 0,19 ve
+  0,17 dB (darbe biçimlendirmeden sonra; DEC-53 verisi).
   Öbür 12 cephede ölçülmedi. Kullanıcı yerleşiminin etkisi ölçülmedi.
-- **Simge alfabesi.** Kullanıcı simgeleri Gauss, EVM sınırı QPSK'nin. Yalnızca veriyi bilen alıcıda D3'ün D4'e
-  üstünlüğü QPSK ile ana S durumunda 0 dBi'de 11 hedefin hepsinde kayboluyor (DEC-53, A12). QPSK iki ana durumda
-  denendi; öbür 12 cephe, öbür yerleşimler, D2c, 16QAM ve çok taşıyıcılı sinyal o kontrolde yok.
+- **Simge alfabesi.** Kullanıcı simgeleri Gauss, EVM sınırı QPSK'nin. Yalnızca veriyi bilen ve referans anteni olmayan
+  alıcıda D3'ün D4'e üstünlüğü QPSK ile ana S durumunda 0 dBi'de 11 hedefin hepsinde kayboluyor (DEC-53, A12). QPSK iki
+  ana durumda denendi; öbür 12 cephe, öbür yerleşimler, D2c, 16QAM ve çok taşıyıcılı sinyal o kontrolde yok.
 - **Tek taşıyıcı.** 3GPP aşağı bağlantısı CP-OFDM kullanır; sabit zarf OFDM ile bağdaşmaz. Bu, D4'ün pratikteki
   yerini sınırlar.
 - **Kullanıcı sayısı az, kanal görüş hattı.** Dört kullanıcı (iki ve yedi ile birer deneme). Çok kullanıcılı

@@ -2654,7 +2654,10 @@ def test_a_sign_change_within_what_the_searches_leave_open_is_called_so():
     text = rep._evm16_order_text(facts("D4 - D3 per unit DC power, shaped", -0.19, 0.08, {}))
     (lo, hi), (a, b) = rep.D4_SEED_SPREAD_DB, rep.D4_SEED_SPREAD_HIGHER_DB
     assert f"spread over design seeds, {lo:g} to {hi:g} dB at low targets" in text
-    assert f"{a:g} to {b:g} dB at their targets above 0 dB" in text
+    assert (
+        f"for the design that a front takes, {a:g} to {b:g} dB at their compared targets above "
+        "0 dB (from `alphabet/alphabet.json`)" in text
+    )
     assert "measured with the QPSK limit only" in text and "not measured at higher" not in text
     text = rep._evm16_order_text(facts("D4 - D3, shaped", -0.19, 0.08, {}))
     assert "all keep their sign" not in text
@@ -2694,8 +2697,14 @@ def test_the_spread_of_d4_over_its_seeds_is_that_of_the_stored_check():
         }
         assert len(own) == 3
         values[p["case"], round(p["target_db"], 2)] = own
-    differs = []
+    differs, below = [], {}
     for (case, target), own in values.items():
+        if case == "s8_nadir_p2_k4" and target in rep.D4_SEED_SPREAD_BELOW_DB:
+            taken = [
+                max(v[s] for (c, g), v in values.items() if c == case and g >= target) for s in own
+            ]
+            assert sorted(taken) == sorted(own.values())  # a front takes the design made for it
+            below[target] = round(max(taken) - min(taken), 2)
         if target > 0:
             # what a front takes for one seed: the brightest design for this target or a higher one
             taken = {
@@ -2710,6 +2719,8 @@ def test_the_spread_of_d4_over_its_seeds_is_that_of_the_stored_check():
     assert found == rep.D4_SEED_SPREAD_AT_DB and differs == [rep.D4_OWN_SPREAD]
     every = [v for e in found.values() for v in e.values()]
     assert rep.D4_SEED_SPREAD_HIGHER_DB == (min(every), max(every))
+    assert below == rep.D4_SEED_SPREAD_BELOW_DB
+    assert "at -2.79 and -0.29 dB, the spread is 0.19 and 0.17 dB" in rep.SEED_SPREAD
     # the statements of the text on the stored seed and on the order of the seeds
     stored_seed = data["plan"]["seeds"][0]
     assert stored_seed == 20261222

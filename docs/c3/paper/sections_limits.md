@@ -29,21 +29,21 @@ The findings hold inside the following model, and each item could change them.
   margin of +0.007 dB and reads short in 52 % of them. An excess of up to 0.16 dB is thus not excluded for D4.
   Removing a shortfall would cost at most 0.09 dB of output power for the stored readings (Section 5.8) and 0.28
   dB for the worst of the other draws.
-- *Random symbols.* The stored fronts come from one set of random symbols. The blocks of D4 are the design, and D4
-  was designed again with other sets at low targets of the two main cases (additional runs, not among the stored
-  results). Its in-band illumination after pulse shaping ranges over 0.22 dB at the designs that the fronts take at
-  their low end (S band −5.79 dB, Ku band 2.44 dB; four sets each), and over 0.34 dB (S band) and 0.39 dB (Ku band)
-  at the lowest targets themselves (three sets). At these low targets the sets keep their order from target to
-  target, and the stored set gives the lowest value of those tried. The design of D3 hardly moves (0.02 dB at symbol
-  rate), but its value after pulse shaping depends on the one block it is read on: at the lowest target of each main
-  case the standard deviation over 40 blocks is 0.05 dB (S band) and 0.04 dB (Ku band), and the stored block lies on
-  the low side. With D3 and D4 both designed again, D4 − D3 after pulse shaping at the lowest common rate is at least
-  +0.53, +0.54 and +0.65 dB in the main S-band case and +0.40, +0.42 and +0.53 dB in the main Ku-band case, the
-  stored set first. Sign and rough size hold there, the second decimal does not. At the targets above 0 dB of
-  the two main cases the design of D4 that a front takes ranges over 0.07 to 0.16 dB (S band) and 0.05 to 0.21 dB (Ku
-  band; three sets). At 4.44 dB in Ku band the designs made for that target range over 0.37 dB. The spread in the other
-  cases was not measured; a difference as small as +0.21 dB
-  (seven users, lowest common rate) is smaller than the 0.22 to 0.39 dB found at low targets.
+- *Random symbols.* The stored fronts come from one set of random symbols. The blocks of D4 are the design, and D4 was
+  designed again with other sets at low targets of the two main cases (additional runs, not among the stored results).
+  Its in-band illumination after pulse shaping ranges over 0.22 dB at the designs that the fronts take at their low end
+  (S band −5.79 dB, Ku band 2.44 dB; four sets each), and over 0.34 dB (S band) and 0.39 dB (Ku band) at the lowest
+  targets themselves (three sets). At these low targets the sets keep their order from target to target, and the stored
+  set gives the lowest value of those tried. The design of D3 hardly moves (0.02 dB at symbol rate), but its value after
+  pulse shaping depends on the one block it is read on: at the lowest target of each main case the standard deviation
+  over 40 blocks is 0.05 dB (S band) and 0.04 dB (Ku band), and the stored block lies on the low side. With D3 and D4
+  both designed again, D4 − D3 after pulse shaping at the lowest common rate is at least +0.53, +0.54 and +0.65 dB in
+  the main S-band case and +0.40, +0.42 and +0.53 dB in the main Ku-band case, the stored set first. Sign and rough size
+  hold there, the second decimal does not. At the compared targets above 0 dB of the two main cases the design of D4
+  that a front takes ranges over 0.07 to 0.16 dB (S band) and 0.05 to 0.21 dB (Ku band; three sets). At 4.44 dB in Ku
+  band the designs made for that target range over 0.37 dB. At −2.79 and −0.29 dB in S band the range is 0.19 and 0.17
+  dB. The spread in the other cases was not measured; a difference as small as +0.21 dB (seven users, lowest common
+  rate) is smaller than the 0.22 to 0.39 dB found at low targets.
 - *Amplitude search of D4.* Lower amplitudes are tried only where the full amplitude has no admissible design, so a
   design at full amplitude need not be the one that illuminates most. One such case was seen: at the Ku-band target of
   4.44 dB ($s = 2$) a separate run at 0.95 of the full amplitude gave 0.15 dB more at symbol rate than the stored
@@ -94,19 +94,21 @@ The findings hold inside the following model, and each item could change them.
   SINDR", as the fronts do. At the lowest target of the main cases it ranks the D4 design made for that target, while
   the front takes one made for a higher target that illuminates 0.74 dB (S band) and 0.99 dB (Ku band) more; its value
   of D4 there is not the best that D4 can do.
-- *Symbol alphabet.* The designs compared in this paper use Gaussian user symbols, while 17.5 % is the limit for QPSK.
-  A separate check with QPSK symbols covers 11 SINDR targets of the main case in S band and 10 of the main case in Ku
+- *Symbol alphabet.* The designs compared in this paper use Gaussian user symbols, while 17.5 % is the limit for QPSK. A
+  separate check with QPSK symbols covers 11 SINDR targets of the main case in S band and 10 of the main case in Ku
   band, with three sets of symbols and one arrangement of users per case, in which one user lies close to the sensing
-  direction. The stored fronts have no D3 at the other target in S band and the other two in Ku band. At equal SINDR target
-  the in-band illumination of D4 minus that of D3 goes from −0.2 to +2.5 dB with Gaussian symbols to +0.8 to +2.1 dB
-  with QPSK in S band, and from −0.6 to +2.0 dB to −0.5 to +0.7 dB in Ku band, taking for QPSK the variant of D3 that
+  direction. The stored fronts have no D3 at the other target in S band and the other two in Ku band. At equal SINDR
+  target the in-band illumination of D4 minus that of D3 goes from −0.2 to +2.5 dB with Gaussian symbols to +0.8 to +2.1
+  dB with QPSK in S band, and from −0.6 to +2.0 dB to −0.5 to +0.7 dB in Ku band, taking for QPSK the variant of D3 that
   illuminates most among those tried. The order of the two in the separate detection model depends on the alphabet as
-  well: for a ground receiver that knows only the user data and receives the satellite with 0 dBi, D3 leads D4 at all
-  11 S-band targets with Gaussian symbols and at none with QPSK. With 10 dBi it leads with QPSK at the six targets from
-  1.71 dB up and at none of the five below. In Ku band it leads at the lowest target with Gaussian symbols and at none
-  with QPSK. The other cases, 16QAM symbols, D2c, a D3 designed for QPSK from the start and other arrangements of users
-  were not part of the check. QPSK carries at most 2 bits per symbol, less
-  than $\log_2(1 + \mathrm{SINDR})$ at the higher targets.
+  well, for a ground receiver that knows only the user data and has no reference antenna. For QPSK we take the best
+  variant of D3 tried that meets the SINDR target and the error-vector magnitude rule; a lead counts from 0.5 dB. If the
+  receiver sees the satellite with 0 dBi, D3 leads D4 at all 11 S-band targets with Gaussian symbols and at none with
+  QPSK; at 3.21 and 4.21 dB D4 is ahead by only 0.2 to 0.3 dB, so the two are not told apart. With 10 dBi D3 leads with
+  QPSK at the six targets from 1.71 dB up and at none of the five below. In Ku band, with either gain, it leads at the
+  lowest target with Gaussian symbols and has no lead of 0.5 dB or more with QPSK. The other cases, 16QAM symbols, D2c,
+  a D3 designed for QPSK from the start and other arrangements of users were not part of the check. QPSK carries at most
+  2 bits per symbol, less than $\log_2(1 + \mathrm{SINDR})$ at the higher targets.
 - *Signals.* Gaussian codebooks and a receiver that treats distortion as noise. Single-carrier pulse shaping, whereas
   the 3GPP downlink uses CP-OFDM, with which a constant envelope is not compatible. The time samples of a multi-carrier
   signal are close to Gaussian, so that the values found with QPSK do not carry over to it; no result of this paper was

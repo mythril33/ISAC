@@ -732,10 +732,22 @@ class SymbolCheck:
                 out["gone" if max(b) < 0.0 else "tie"].append(t)
         return out
 
-    def unranked(self, case: str, pair: str, keys=("data_0", "data_10")) -> list[float]:
+    def not_apart(self, case: str, key: str, targets) -> tuple[list[float], list[float]]:
+        """The targets at which D4 is ahead of the best variant by less than the margin: for every
+        seed, and for some seeds only. ``targets``: those at which D3 is behind for every seed."""
+        below = {
+            t: [-v < self.tie_db for v in self.lead_db(case, t, QPSK_BEST, key)] for t in targets
+        }
+        return (
+            [t for t, v in below.items() if all(v)],
+            [t for t, v in below.items() if any(v) and not all(v)],
+        )
+
+    def unranked(self, case: str, pair: str, keys) -> list[float]:
         """Targets at which this report would not rank the two designs of a pair.
 
-        ``keys``: receivers, or "gs_matched_db" for the variant that illuminates most.
+        ``keys``: receivers, or "gs_matched_db" for the variant that illuminates most. The best
+        variant is chosen for each receiver, so for it the answer belongs to one receiver.
         """
         return [
             t
@@ -750,7 +762,7 @@ class SymbolCheck:
         error-vector magnitude, in words. It is no candidate for the best variant there."""
         out = []
         for case in self.cases:
-            short, rule = {}, []
+            short, rule = {}, []  # shortfall by target (dB); targets where only the rule is missed
             for t in self.targets(case):
                 p = self.points[case, t]
                 if "linear" not in p:
@@ -760,14 +772,13 @@ class SymbolCheck:
                 if x["admissible"]:
                     continue
                 if t > x["sindr_db"]:
-                    short[t] = _up(t - x["sindr_db"])
+                    short[t] = t - x["sindr_db"]
                 else:
                     rule.append(t)
             if short:
-                lo, hi = min(short.values(), key=float), max(short.values(), key=float)
-                by = lo if lo == hi else f"{lo} to {hi}"
                 out.append(
-                    f"at {self.at(case, short)} dB of `{case}` it misses the SINDR target by {by} dB"
+                    f"at {self.at(case, short)} dB of `{case}` it misses the SINDR target by up to "
+                    f"{_up(max(short.values()))} dB"
                 )
             if rule:
                 out.append(f"at {self.at(case, rule)} dB of `{case}` it misses the rule")
@@ -980,7 +991,17 @@ def _outcome_lines(check: SymbolCheck) -> list[str]:
                     f"symbols ({of(found['none'], GAUSSIAN)} dB; {of(found['none'], QPSK_BEST)} dB with "
                     "QPSK)"
                 )
-            lines.append(text + ".\n")
+            text += "."
+            every, some = check.not_apart(case, key, found["gone"])
+            if every:
+                v = [-x for t in every for x in check.lead_db(case, t, QPSK_BEST, key)]
+                text += (
+                    f" At {check.at(case, every)} dB D4 is ahead by only {min(v):.2f} to {max(v):.2f} dB, so "
+                    "the two are not told apart there."
+                )
+            if some:
+                text += f" At {check.at(case, some)} dB D4 is ahead by less than {check.tie_db:g} dB for some seeds."
+            lines.append(text + "\n")
     return lines
 
 
@@ -1059,18 +1080,32 @@ def _symbol_text(check: SymbolCheck | None, cases: dict) -> list[str]:
     lines += [x + "\n" for x in (check.left_out(), check.later_search()) if x]
     if out := check.stored_misses():
         lines.append(
-            f"The stored D3 is not always admissible with QPSK: {_listed(out)}. Unchanged it is then not "
-            "one of the variants, so its value in the table can be larger than that of the best variant.\n"
+            f"The stored D3 is not always admissible with QPSK: {_listed(out)}, read on the block of the first "
+            "seed, by which the check judges a design. Unchanged it is then not one of the variants, so its value "
+            "in the table can be larger than that of the best variant.\n"
         )
     for pair, words in ((QPSK, "D3 as stored"), (QPSK_BEST, "the best variant of D3")):
+        where = {}  # targets not ranked, in words: gains towards the satellite
+        for key, g in CHECK_GAINS:
+            off = [(c, at) for c in check.cases if (at := check.unranked(c, pair, (key,)))]
+            text = " and ".join(f"{check.at(c, at)} dB of `{c}`" for c, at in off)
+            where.setdefault(text, []).append(f"{g:g}")
         off = [
-            f"{check.at(c, at)} dB of `{c}`" for c in check.cases if (at := check.unranked(c, pair))
+            f"with {_listed(gains)} dBi towards the satellite, {text}"
+            for text, gains in where.items()
+            if text
         ]
         if off:
             lines.append(
-                f"With QPSK and {words}, this report would not rank the pair at {_listed(off)}: a design "
-                f"measures more than {SINDR_TOL_DB:g} dB from the target there, or misses the target or a "
-                "rule.\n"
+                f"With QPSK and {words}, this report would not rank the pair at the targets named here, because a "
+                f"design measures more than {SINDR_TOL_DB:g} dB from the target or misses the target or a rule: "
+                f"{'; '.join(off)}."
+                + (
+                    " The best variant is chosen for each gain and can be another design."
+                    if len(off) > 1
+                    else ""
+                )
+                + "\n"
             )
     lines.append("With QPSK and this best variant of D3, instead of Gaussian symbols:\n")
     lines.append("".join(_outcome_lines(check)))
@@ -2042,10 +2077,11 @@ SEED_SPREAD_TEXT = (
     "seeds) and over 0.34 dB (S band) and 0.39 dB (Ku band) at the lowest targets (three seeds); the stored seed gave "
     "the lowest values of those run. The design of D3 hardly moves with the seed (0.02 dB at symbol rate); its value after pulse shaping has a "
     "standard deviation of 0.04 to 0.05 dB over 40 blocks of symbols. These numbers are from separate runs "
-    "at low targets of the two main cases (DEC-45). At their targets above 0 dB the designs of D4 made for one target "
+    "at low targets of the two main cases (DEC-45). At their compared targets above 0 dB the designs of D4 made for one target "
     f"range over {rep.D4_SEED_SPREAD_HIGHER_DB[0]:.2f} to {rep.D4_OWN_SPREAD[2]:.2f} dB (three seeds, "
     f"`../alphabet/ALPHABET.md`; the largest value at {rep.D4_OWN_SPREAD[1]:.2f} dB in Ku band, elsewhere at most "
-    f"{rep.D4_SEED_SPREAD_HIGHER_DB[1]:.2f} dB); for the other cases the spread is not known. "
+    f"{rep.D4_SEED_SPREAD_HIGHER_DB[1]:.2f} dB), {rep.seed_spread_below()}; for the other cases the spread is not "
+    "known. "
 )
 SEED_SPREAD_CASES = ("s8_nadir_p2_k4", "k8_vsat_p2_k4")
 

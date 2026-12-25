@@ -3097,7 +3097,7 @@ def scatter_text(r: Results) -> str:
     text = (
         " All fronts use one set of random symbols. In separate runs at low targets of the two main cases the "
         f"illumination of D4 after pulse shaping spread over {f(lo)} to {f(hi)} dB for a few sets of symbols, and that of "
-        f"one D3 design moved with the reported block by {d3_block_scatter()}. At the targets above 0 dB of both cases "
+        f"one D3 design moved with the reported block by {d3_block_scatter()}. At the compared targets above 0 dB of both cases "
         f"the D4 design that a front takes spread over {values(rep.D4_SEED_SPREAD_HIGHER_DB)} dB (three sets); for the "
         "other cases no such spread is available (Limitations, “Random symbols”)."
     )
@@ -3164,7 +3164,9 @@ def _evm16_text(r: Results) -> list[str]:
     ]
     if fewer:
         text += f" The number of targets with a design changes for {'; '.join(fewer)}."
-    order = re.sub(r" \(DEC-\d+\)", "", rep._evm16_order_text(facts))
+    order = re.sub(
+        r" \((?:DEC-\d+|from `alphabet/alphabet\.json`)\)", "", rep._evm16_order_text(facts)
+    )
     order = order.replace("named in the next paragraph", "named below")
     note = " ".join(x for x in (order, rep._evm16_search_text(facts)) if x)
     rows = [

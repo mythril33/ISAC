@@ -333,8 +333,8 @@ stated as sufficient. The statement is the map.
 
 The map holds for Gaussian user symbols, which all stored designs use. Their order for a receiver
 with the user data only (R1u) depends on that (DEC-48, DEC-53; `results/c3/alphabet/ALPHABET.md`). D3 minus
-D4 in detection ratio, with the best variant of D3 that was tried for QPSK, over three seeds; a lead
-counts from 0.5 dB:
+D4 in detection ratio without a reference antenna, over three seeds; for QPSK with the best variant of D3
+tried that meets the SINDR target and the rule on the error-vector magnitude; a lead counts from 0.5 dB:
 
 | Case, `G_d` | Target [dB] | Gaussian symbols [dB] | QPSK symbols [dB] |
 |---|---|---|---|
@@ -348,8 +348,9 @@ The stored fronts have no D3 at 7.01 dB (S band) and at 10.94 and 11.44 dB (Ku b
 compared there. At 7.44 dB in Ku band the search of D3 for QPSK was extended after a first look at the
 result; this favours D3 and changed no other target (DEC-53). At 0 dBi the lead of D4 with QPSK is
 close to 0.5 dB at five of the 11 targets in S band and at the five from 5.94 dB up in Ku band: the
-firm statement there is that D3 does not lead. Every sentence that ranks D3
-above D4 for R1u carries the condition "with Gaussian user symbols" and the QPSK result.
+firm statement there is that D3 does not lead. At 3.21 and 4.21 dB in S band D4 is ahead by only
+0.2 to 0.3 dB, so the two are not told apart. Every sentence that ranks D3 above D4 for R1u
+carries the conditions "with Gaussian user symbols" and "no reference antenna" and the QPSK result.
 
 ## 10. Parameters and their status
 

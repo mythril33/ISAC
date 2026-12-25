@@ -810,6 +810,8 @@ def test_blocks_of_one_design_name_their_case_and_a_missed_target():
     high = sorted(high)
     span = f"D4 made for one target range over {high[0]:.2f} to {high[-1]:.2f} dB (three seeds"
     assert span in text and f"elsewhere at most {high[-2]:.2f} dB)" in text
+    assert "At their compared targets above 0 dB" in text
+    assert "and at -2.79 and -0.29 dB in S band over 0.17 to 0.19 dB; for the other cases" in text
 
 
 def test_tied_leaders_and_the_share_on_which_a_design_is_behind(tmp_path):
@@ -1670,9 +1672,10 @@ def test_the_sentences_on_the_user_symbols_agree_with_the_check(stored_check):
     check, data = stored_check
     lines = [x for x in "".join(det._symbol_text(check, {})).splitlines() if x.startswith("- `")]
     assert len(lines) == 4
+    apart = []
     for line in lines:
         name, gain = re.match(r"- `(\w+)`, (\d+ dBi) towards the satellite: ", line).groups()
-        seen = []
+        seen, gone = [], []
         for words, targets, qpsk, gauss in re.findall(
             r"(stays at 0\.5 dB or more|falls below the margin of 0\.5 dB|is gone \([^)]*\)) at "
             r"([^(]*) dB \((\S+ to \S+) instead of (\S+ to \S+) dB\)",
@@ -1693,6 +1696,24 @@ def test_the_sentences_on_the_user_symbols_agree_with_the_check(stored_check):
                 assert max(b) < 0.5
             else:
                 assert max(b) < 0.0
+                gone = targets
+        # where D4 is ahead by less than the margin, for every seed or for some, the line says so
+        behind = {t: of_json(data, name, t, "qpsk, best", GAIN_KEYS[gain]) for t in gone}
+        every = [t for t, v in behind.items() if min(v) > -0.5]
+        some = [t for t, v in behind.items() if min(v) <= -0.5 < max(v)]
+        said = re.search(
+            r" At ([^()]*) dB D4 is ahead by only (\S+) to (\S+) dB, so the two are not told apart",
+            line,
+        )
+        assert (named_targets(data, name, said[1]) if said else []) == every
+        if said:
+            v = [-x for t in every for x in behind[t]]
+            assert [float(said[2]), float(said[3])] == pytest.approx([min(v), max(v)], abs=0.0051)
+            apart.append((name, gain, every))
+        said = re.search(
+            r" At ((?:(?! dB )[^()])*) dB D4 is ahead by less than 0\.5 dB for some seeds", line
+        )
+        assert (named_targets(data, name, said[1]) if said else []) == some
         if "has no lead with Gaussian" in line:
             tail = line.partition("; at ")[2] or line.partition(": at ")[2]
             targets = named_targets(data, name, tail.partition(" dB D3 has")[0])
@@ -1703,6 +1724,7 @@ def test_the_sentences_on_the_user_symbols_agree_with_the_check(stored_check):
         assert seen and sorted(map(float, seen)) == [
             float(f"{p['target_db']:.2f}") for p in data["points"] if p["case"] == name
         ]
+    assert ("s8_nadir_p2_k4", "0 dBi", ["3.21", "4.21"]) in apart
 
 
 def rows_of(data, kind):
@@ -1737,18 +1759,26 @@ def test_shares_and_pairs_that_would_not_rank_are_those_of_the_check(stored_chec
             for x in text.splitlines()
             if x.startswith(f"With QPSK and {words}, this report would")
         ]
-        at = line.partition("the pair at ")[2].partition(": a design")[0]
-        found = {
-            (name, t)
-            for part, name in re.findall(r"([^`]*) dB of `(\w+)`", at)
-            for t in named_targets(data, name, part)
-        }
+        at = line.partition("or a rule: ")[2].partition("`. The best")[0]
+        found = {}
+        for group in at.split("; "):
+            gains, places = re.match(
+                r"with (\S+(?: and \S+)?) dBi towards the satellite, (.*)", group
+            ).groups()
+            for gain in gains.split(" and "):
+                found[f"data_{gain}"] = {
+                    (name, t)
+                    for part, name in re.findall(r"([^`]*) dB of `(\w+)", places)
+                    for t in named_targets(data, name, part)
+                }
         off = {
-            (c, t)
-            for c, t, r in rows_of(data, kind)
-            if not (r["ranked"]["data_0"] and r["ranked"]["data_10"])
+            key: {(c, t) for c, t, r in rows_of(data, kind) if not r["ranked"][key]}
+            for key in ("data_0", "data_10")
         }
-        assert found == off and off
+        assert found == off and all(off.values())
+        # the best variant is another design at the other gain, the stored one is not
+        assert ("can be another design" in line) == (kind == "qpsk, best")
+        assert (off["data_0"] != off["data_10"]) == (kind == "qpsk, best")
 
 
 def test_the_best_variant_is_the_best_of_the_admissible_ones(stored_check):
@@ -1758,7 +1788,7 @@ def test_the_best_variant_is_the_best_of_the_admissible_ones(stored_check):
     assert "largest detection ratio among the admissible ones tried" in text
     (line,) = [x for x in text.splitlines() if x.startswith("The stored D3 is not always")]
     said = re.findall(
-        r"at ([^`]*) dB of `(\w+)` it misses the SINDR target by (?:(\S+) to )?(\S+) dB", line
+        r"at ([^`]*) dB of `(\w+)` it misses the SINDR target by up to (\S+) dB", line
     )
     want = {}
     for p in data["points"]:
@@ -1766,12 +1796,12 @@ def test_the_best_variant_is_the_best_of_the_admissible_ones(stored_check):
         if not x["admissible"]:
             at = p["case"], f"{p['target_db']:.2f}"
             want[at] = p["target_db"] - x["sindr_db"]
-    places = {(name, t) for words, name, *_ in said for t in named_targets(data, name, words)}
+    places = {(name, t) for words, name, _ in said for t in named_targets(data, name, words)}
     assert places == set(want) and want
-    for _, name, low, high in said:
+    assert "on the block of the first seed" in line
+    for _, name, high in said:
         v = [x for (c, _), x in want.items() if c == name]
         assert 0 < max(v) <= float(high) < max(v) + 0.0101
-        assert min(v) <= float(low or high) < min(v) + 0.0101
     larger = set()
     for key in ("data_0", "data_10"):
         for p in data["points"]:
@@ -1856,6 +1886,8 @@ def test_the_outcome_of_a_lead_follows_from_its_values_for_every_seed():
     # at 4 and 5 dB D4 leads by more than margin and scatter, at 7 dB by less than the margin; at
     # 6 dB D3 has no lead with Gaussian symbols, and the lead of D4 is as close to the margin
     assert check.close("a") == [3.0, 6.0]
+    assert check.not_apart("a", "data_0", want["gone"]) == ([], [3.0])
+    assert check.not_apart("a", "data_0", [3.0, 5.0, 7.0]) == ([7.0], [3.0])
     text = "\n".join(det._symbol_text(check, {}))
     line = "At 3.00 and 6.00 dB of `a` D4 leads the best variant at 0 dBi by 0.10 to 0.70 dB"
     assert line in text
