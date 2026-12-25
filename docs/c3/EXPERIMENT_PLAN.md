@@ -16,15 +16,21 @@ onayı da yok. Donanım bilgilerinin
 **Sürüm 0.6'da değişenler.** Bu sürüm de hiçbir ölçüm yapılmadan önce yazıldı.
 
 - E6'nın işlevleri ve betikleri yazıldı ve sınandı (Bölüm 9, Ek C).
-- **E6'nın bütün sayıları artık depodaki kuru provadan gelir** (`scripts/c3_echo_dryrun.py`,
-  `results/c3/echo/ECHO_DRYRUN.md`). Sürüm 0.5'in sayıları depoda olmayan bir denemedendi. Beklenen Γ tablosu
+- **E6'nın beklenen değerleri ve tabloları artık depodaki kuru provadan gelir** (`scripts/c3_echo_dryrun.py`,
+  `results/c3/echo/ECHO_DRYRUN.md`). Orada olmayan üç hesap metinde "ayrıca hesaplandı" diye işaretlidir: taşıyıcı
+  sızıntısının sayısal yankı denetimine etkisi, yükselteçsiz bağlantıda alıcının taştığı seviyeler ve 5 dB fazla
+  zayıflatmanın radyonun payına etkisi. Sürüm 0.5'in sayıları depoda olmayan bir denemedendi. Beklenen Γ tablosu
   yuvarlama içinde aynı çıktı. Küçük değişiklikler: tipik radyonun tek başına payı −40 yerine −39,7 dB (artık E6
   gibi yalnızca 3–5. çerçevelerden okunuyor); sayısal yankı denetiminde en büyük fark 0,08 yerine 0,10 dB (daha çok
   yankı düzeyi deneniyor); hata tablosunda η'nın iki değeri 0,01 dB oynadı.
 - **Hiçbir eşik değişmedi.** Kuru provada hiçbir hüküm planın yazdığından farklı çıkmadı.
 - İki kural, kodda tek anlama gelsin diye açıldı: E6c'de radyonun payı en büyük farkın çıktığı ailenin payıyla
   karşılaştırılır; "bu aile daha iyi" cümlesi için hangi hükmün gerektiği yazıldı (Bölüm 2, E6).
-- Sayısal yankı denetiminin 0,2 dB'lik eşiğine bir uyarı eklendi: taşıyıcı sızıntısının kayması gerekçede yoktu.
+- **Sayısal yankı denetimi için bir karar gerekiyor (Bölüm 13, madde 6).** Taşıyıcı sızıntısı gerekçede yoktu. Onun
+  yüzünden denetim, tipik radyoda yazılım doğru olsa bile yaklaşık onda bir olasılıkla kalıyor; o zaman E6 için hiç
+  hüküm verilmez. Eşik değiştirilmedi.
+- Uygulamada boş kalan üç nokta yazıldı: yinelenen süpürmenin sinyalleri de öngörü dosyasındadır; radyonun payı iki
+  tablo kazancının arasında da ara değerle okunur; 24 dB sınırının iki yanındaki kayıtlar komşu adımlar olmalıdır.
 
 **Sürüm 0.5'te değişenler.** O sürüm de hiçbir ölçüm yapılmadan önce yazıldı.
 
@@ -395,20 +401,33 @@ hücrelerde formülden sekiz kayıt ortalamasında en çok 0,2 dB ayrılmalıdı
 (0,05 dB) dört katıdır. Tutmazsa E6 için hüküm verilmez. Kuru provada (kayıt başına 400 çekim, beş yankı düzeyi)
 bu koşulu sağlayan 130 hücredeki en büyük fark 0,10 dB çıktı.
 
-*Çekim sayısıyla azalmayan bir pay.* 0,05 dB yalnızca gürültünün saçılmasıdır. Radyonun taşıyıcı sızıntısı, doğrudan
-yolun artığında sıfır frekansta bir çizgi bırakır; bu çizgi yankı çıkışına her gecikmede aynı değeri ekler. En çok etkilenen
-yerde (22 dB'lik yol, 7 dB'lik yankı, kırpılmış aile, M) tek bir kaydı −0,4 ile +0,25 dB arasında kaydırıyor; işareti
-kayıttan kayda değişiyor. Sekiz kaydın ortalamasında geriye yaklaşık 0,07 dB'lik bir saçılma kalması beklenir (bu, depoda
-olmayan ek bir hesaptır). Yani 0,2 dB'lik pay bu hücrede dört kattan azdır ve sızıntısı daha büyük bir radyoda denetim,
-yazılımda hata olmadan da kalabilir. Eşik değişmedi; kalırsa önce bu çizgiye bakılır.
+*Çekim sayısıyla azalmayan bir pay.* 0,05 dB yalnızca gürültünün saçılmasıdır. Radyonun taşıyıcı sızıntısı (alıcıdaki
+sabit ofset), doğrudan yolun artığında sıfır frekansta bir çizgi bırakır; bu çizgi yankı çıkışına her gecikmede aynı
+değeri ekler. Etki 22 dB'lik yolda, 7 dB'lik yankıda ve M referansıyla en büyüktür; üç ailede de benzerdir. Aile başına
+64 yeni benzetilmiş kayıtta (ayrıca hesaplandı) çizgi tek bir kaydı −0,80 ile +0,61 dB arasında kaydırıyor. Standart sapması
+0,22–0,28 dB; işareti kayıttan kayda değişiyor. Sekiz kaydın ortalamasında geriye 0,08–0,10 dB'lik bir saçılma kalır.
+
+**Bu yüzden denetim, yazılımda hata olmadan da kalabilir.** Aynı kayıtlarda denetimin tamamı yapıldı (400 çekim, bütün
+hücreler) ve sekizer kayıtlık kümeler rastgele çekildi (ayrıca hesaplandı; doğru yazılım):
+
+| Ofset, doyum çıkışına göre | Denetimin kalma olasılığı | En büyük farkın ortancası |
+|---|---|---|
+| −45 dB (tipik radyo varsayımı) | yaklaşık 0,09 | 0,12 dB |
+| −40 dB | yaklaşık 0,5 | 0,19 dB |
+| −45 dB, sıfır frekans çizgisi denetimin dışında | 0,00 | 0,09 dB |
+
+Olasılıklar kabadır: kayıt sayısı azdır ve başka bir yaklaşık hesap −45 dB için 0,16, −40 dB için 0,58 verdi. Kuru
+provanın 0,10 dB'si bu dağılımdan tek bir çekiliştir. Denetim kalırsa E6'nın hiçbir hükmü verilmez. Eşik değiştirilmedi;
+ne yapılacağı ilk kayıttan önce kararlaştırılmalıdır (Bölüm 13, madde 6).
 
 **Öngörü kuralı (ölçümden önce yazılır).**
 
 1. Adım 3'ün eğrisi `table_chain` ile modele çevrilir. Rapp uyumu M referansı için dondurulur.
 2. Adım 4'te çalınacak sinyallerin aynıları (aynı tohumlar) üretilir. Her biri için `predict` 24 dB'deki sürüşü verir.
+   E1a'nın isteyebileceği tek tekrarın sinyalleri de (aile başına 8 sinyal daha) şimdiden üretilir ve dosyaya girer.
 3. O sürüşte eğrinin çıkışı ile İ, İ-v ve M referanslarından P, η ve ξ hesaplanır. K referansı için η = 1 alınır.
-4. A_e ve A_d, Gauss ailesinin öngörülen gücünden bir kez hesaplanır ve sabitlenir. Ölçülen değerlerle yeniden
-   ayarlanmaz.
+4. A_e ve A_d, Gauss ailesinin ilk sekiz sinyalinin öngörülen gücünden bir kez hesaplanır ve sabitlenir. Ölçülen
+   değerlerle ya da tekrar gerekirse yeniden ayarlanmaz.
 5. Bütün Γ öngörüleri, tohumlar, eğri, A_e, A_d, radyonun tek başına payı (aşağıda, ön koşul) ve kodun sürümü tek bir
    dosyaya yazılır. Dosya **Adım 4'ün ilk kaydından önce** depoya işlenir; tarihi oradan okunur. Sonradan değiştirilmez.
    Dosyayı `scripts/c3_echo.py predict` yazar ve var olan bir dosyanın üstüne yazmaz.
@@ -444,7 +463,9 @@ Okunuşu:
 
 **Kabul, 24 dB sınırında.** Her fark önce sekiz kayıtta ortalanır; istatistik, ortalamaların mutlak değerce en
 büyüğüdür. Süpürme E1a gereği yinelenirse E6 da birleşik kayıtlarla bir kez yeniden hesaplanır; E6 için ayrı ölçüm
-yapılmaz.
+yapılmaz. Yinelenen süpürmede öngörü dosyasındaki ikinci sekiz sinyal (kayıt 8–15) çalınır. Değerlendirme betiği ya ilk
+sekiz kaydı ya da on altısını birlikte kabul eder; arasını kabul etmez. İkinci sonuç ayrı bir klasöre yazılır; ikisi de
+saklanır, geçerli olan birleşik sonuçtur.
 
 | Hüküm | Koşul | Eşiğin dayanağı |
 |---|---|---|
@@ -463,15 +484,19 @@ yapılmaz.
   - Adım 1'in sonunda sabit zarflı bir süpürme sinyaliyle küçük bir tablo ölçülür (42 kayıt). Verici
     kazancı üst sınırdan (Bölüm 5, kural 9) aşağı 2 dB adımla 6 değer alır; sayısal seviye tam ölçeğin 17 ile 11 dB
     altı arasında 1 dB adımla gider. Doyum tam ölçeğin 16 dB altına ayarlanır (Bölüm 4.4). Rapp s = 1–10 için sabit zarfın 24 dB'deki öngörülen sürüşü doyumun 0,9–2,1 dB üstündedir; tablo bunu kapsar.
-    Yükselteç olmayınca çıkış doymaz: kuru provada alıcı, yükselteçli kayıtların ayarıyla en üst dört seviyede
-    (−14 … −11 dB) taştı.
-    Bu tablo için **alıcı kazancı** yaklaşık 5 dB düşürülür. Onun yerine zayıflatma 5 dB artırılırsa kayıt gürültüye
-    yaklaşır ve benzetilen tipik radyonun payı −39,7'den −38,0 dB'ye çıkar.
+    Yükselteç olmayınca çıkış doymaz: benzetimde alıcı, yükselteçli kayıtların ayarıyla en üst üç seviyede
+    (−13 … −11 dB) her zaman, −14 dB'de ise 20 kaydın 4'ünde taştı (ayrıca hesaplandı).
+    Bu tablo için **alıcı kazancı** yaklaşık 5 dB düşürülür. Onun yerine zayıflatma 5 dB artırılırsa
+    alıcının sabit ofseti sinyale göre büyür ve benzetilen tipik radyonun payı −39,7'den yaklaşık −38,0 dB'ye çıkar
+    (ayrıca hesaplandı).
   - Ön koşulda ve E6c'de tek bir değer kullanılır: Adım 2'de sabitlenen verici kazancında ve sabit zarfın 24 dB için
-    öngörülen sayısal seviyesinde, tablodan dB olarak doğrusal ara değerle okunan pay. Adım 3'ten sonra okunur ve
-    öngörü dosyasına yazılır.
+    öngörülen sayısal seviyesinde, tablodan dB olarak doğrusal ara değerle okunan pay. Ara değer önce seviyede, sonra
+    kazançta alınır; Adım 2 kazancı ince ayarladığı için değer çoğu zaman iki tablo kazancının arasına düşer. Adım 3'ten
+    sonra okunur ve öngörü dosyasına yazılır.
   - Bu nokta tablonun dışında kalırsa kayıt o ayarla, yükselteçsiz bağlantıda bir kez yinelenir (Bölüm 5, kural 3, 6
-    ve 8 geçerlidir). Yinelenmezse ön koşul tutmamış sayılır.
+    ve 8 geçerlidir). Yinelenen kaydın kazancı ve seviyesi bu noktaya 0,1 dB içinde olmalıdır. Öngörü betiği böyle bir
+    eksikte gereken kazancı ve seviyeyi yazar, dosya yazmadan durur. Yinelenmezse ön koşul tutmamış sayılır; dosya o
+    zaman `--accept-missing-radio` ile yazılır.
 - **E6c kalırsa** bu bir bulgu olabilir: belleksiz model o yükselteci alıcıya yeterince anlatmıyor. Neden radyo da
   olabilir. Yükselteç hakkında yazmak için iki koşul gerekir: zincir denetimi geçmeli ve radyonun tek başına payı,
   M'nin ölçülen payından (en büyük farkın çıktığı ailede) en az 10 dB düşük olmalı. Yoksa sonuç "belirsiz"dir. E6c geçerse ek koşul aranmaz; radyonun
@@ -485,7 +510,7 @@ yapılmaz.
   | sızıntısı 34 dB | −33,3 dB | −23,3 dB | yaklaşık 3,2 dB |
 
   0,5 dB ile bu kayıp arasındaki her sonuç "belirsiz"dir. Ayrıca E6b'nin ön koşulunu ucu ucuna sağlayan bir radyo
-  (−32 dB) tek başına yaklaşık 0,65 dB kaybettirebilir; o zaman E6c belleksiz bir yükselteçte bile kalır ve sonuç yine "belirsiz"
+  (−31,6 dB) tek başına yaklaşık 0,65 dB kaybettirebilir; o zaman E6c belleksiz bir yükselteçte bile kalır ve sonuç yine "belirsiz"
   olur. Bu, payın gürültüden ya da yankıdan geldiği durumdur. Pay radyonun belleksiz sıkışmasından geliyorsa Adım 3'ün
   eğrisi onu da içerir: 34 dB'lik radyoyla yapılan kuru provada M'nin ölçülen payı −40 dB, kayıp yalnızca 0,1 dB
   çıktı. Eşikler değiştirilmedi; E6c'ye ayrı bir ön koşul eklemek ilk ölçümden önce verilecek bir karardır
@@ -981,7 +1006,11 @@ hesaplandı (kural 9), toplam zayıflatma seviye planına uyuyor mu
 - E6 için: Gauss, sabit zarf ve −6 dB kırpma sinyallerinde 24 dB sınırının hemen altındaki ve hemen üstündeki iki
   seviyenin beş çerçevelik ham kayıtları saklanır (en az 3 × 8 × 2 = 48 kayıt). Bu sinyaller öngörü dosyasındaki
   tohumlardan üretilir (`c3_echo.signal`). Her `.npz` dosyasında şunlar bulunur: kayıt, verici kapalı kayıt, çalınan
-  tampon, aile, sinyal numarası, tohum, seviye ve alıcının tam ölçeği (alan adları betiğin başında yazılı).
+  tampon, aile, sinyal numarası, tohum, seviye ve alıcının tam ölçeği (alan adları betiğin başında yazılı). Tampon
+  yuvarlanmadan ya da 12 bitlik dönüştürücüye yuvarlanmış olarak saklanabilir. İki seviye, süpürmenin komşu iki adımı
+  olmalıdır (0,5 dB); daha aralıklı kayıtlarla değerlendirme durur.
+- E1a "tekrar" derse yeni süpürmenin Gauss, sabit zarf ve −6 dB kırpma sinyalleri öngörü dosyasındaki ikinci sekiz
+  sinyaldir (Bölüm 2, E6).
 - **Sonuç:** E1 ve E2'nin kabul ölçütleri (Bölüm 2).
 
 ### Adım 5. Öngörü ve bant genişliği taraması (E3)
@@ -1012,7 +1041,8 @@ hesaplandı (kural 9), toplam zayıflatma seviye planına uyuyor mu
 - Girdi: Adım 4'ün saklanan ham kayıtları, Adım 3'ün eğrisi ve öngörü dosyası. Radyo ve yükselteç açılmaz.
 - Aşağıdakileri `scripts/c3_echo.py judge` tek seferde yapar. Tohumlar ya da çalınan sinyaller öngörü
   dosyasındakilerle uyuşmazsa durur ve hüküm vermez.
-- Önce yazılım denetimi: sayısal yankıyla bulunan tespit oranı, formülünkinden en çok 0,2 dB ayrılır.
+- Önce yazılım denetimi: sayısal yankıyla bulunan tespit oranı, formülünkinden en çok 0,2 dB ayrılır. Kayıt başına
+  400'den az çekimle yapılan bir değerlendirme rapora "geçici" diye yazılır; hükümleri kullanılmaz.
 - Sonra öngörü ile ölçüm yan yana konur ve E6'nın ölçütleri uygulanır.
 - **Sonuç:** E6a, E6b ve E6c hükümleri ve kayıt referansının denetimi.
 
@@ -1229,6 +1259,14 @@ Parça tedarik süresi bilinmiyor; takvim parçalar geldiğinde başlar. Adım 0
      yapılıp yapılmayacağı ayrıca kararlaştırılmalı.
    - E6c için radyoya ayrı bir ön koşul konsun mu? Şimdiki kuralla 34 dB'lik bir radyoda yaklaşık 3 dB'ye kadar olan
      kayıplar "belirsiz" kalır (Bölüm 2, E6).
+6. **Sayısal yankı denetimi radyonun ofseti yüzünden kalırsa ne olsun?** Bugünkü kuralla tipik radyoda bunun olasılığı,
+   yazılım doğru olsa bile, yaklaşık onda birdir; ofset 5 dB daha büyükse yaklaşık 0,5. O zaman E6 için hiç hüküm
+   verilmez (Bölüm 2, E6, "Çekim sayısıyla azalmayan bir pay"). İlk kayıttan önce danışmanla seçin:
+   - **(a)** Kural olduğu gibi kalır ve bu olasılık kabul edilir. Seçim yapılmazsa geçerli olan budur.
+   - **(b)** Sıfır frekans çizgisi yalnızca bu denetimin dışında bırakılır; 0,2 dB aynı kalır. Gerekçe: çizgi radyonun
+     özelliğidir, yazılımın değil. Γ'nın öngörüsü, ölçümü ve öteki eşikler değişmez. Kod bunu henüz yapmıyor.
+     **Öneri budur.**
+   - **(c)** Kural kalır, ama kalmanın nedeni bu çizgiyse ne yapılacağı şimdiden yazılır.
 
 **Kontroller.**
 
@@ -1334,9 +1372,11 @@ başındaki `E6…` sabitleri; değerlerini bir sınama bu belgedeki tabloyla ka
 **Betikler.**
 
 - `scripts/c3_echo.py predict --curve … --radio … --out …`: öngörü dosyasını yazar (öngörüler, tohumlar, eğri, düzeyler,
-  radyonun payı, kodun sürümü). Var olan dosyanın üstüne yazmaz.
+  radyonun payı, kodun sürümü; olası tekrarın sinyalleriyle birlikte aile başına 16 sinyal). Var olan dosyanın üstüne
+  yazmaz. Radyonun payı tablodan okunamıyorsa gereken kazancı ve seviyeyi yazar, dosya yazmadan durur.
 - `scripts/c3_echo.py judge --prediction … --captures … --out …`: kayıtları okur, Bölüm 2'nin hükümlerini verir. Tohumlar
-  ya da sinyaller öngörü dosyasıyla uyuşmazsa, bir kayıt bozuksa ya da 24 dB kayıtların arasında kalmıyorsa durur.
+  ya da sinyaller öngörü dosyasıyla uyuşmazsa, bir kayıt bozuksa, bir alanı eksikse ya da 24 dB komşu iki seviyenin
+  arasında kalmıyorsa durur. Kayıtlar ilk koşunun hepsi ya da iki koşunun hepsi olmalıdır.
 - `scripts/c3_echo_dryrun.py`: E6'nın kuru provası, `results/c3/echo/ECHO_DRYRUN.md`. `c3_bench_dryrun.py`'den ayrıdır; biri
   değişince öteki yeniden koşulmaz.
 
@@ -1353,7 +1393,9 @@ başındaki `E6…` sabitleri; değerlerini bir sınama bu belgedeki tabloyla ka
 6. `split_capture`: aynı çerçeveler iki parçaya birden girmez; dört çerçeveden kısa kayıt reddedilir.
 7. `echo_verdict`: Bölüm 2'deki eşiklerin iki yanında elle hazırlanmış tablolar; ön koşul tutmayınca "hüküm yok";
    E6c kalıp koşullar tutmayınca "belirsiz"; aynı farklar radyo payı −40 dB iken "kaldı" verir; ters işaretli güç ve η
-   hatalarında E6a'nın η koşulu yine kalır.
+   hatalarında E6a'nın η koşulu yine kalır. Her hükmün hangi hücreleri ve hangi ailenin payını okuduğu, "bu aile daha
+   iyi" cümlesinin hangi hükme bağlı olduğu tek tek sınanır.
 8. Uçtan uca (kısa kayıtlarla): belleksiz benzetilmiş zincir geçer; yükselteçten önce 0,2 genlikli yankı olan zincirde
    E6a kalır, E6b "hüküm yok", E6c "belirsiz" verir; radyonun payı yankısız ölçülmüşse üçü de kalır. Depodaki raporun
-   bütün hükümleri de Bölüm 2, E6'daki tabloyla karşılaştırılır.
+   bütün hükümleri de Bölüm 2, E6'daki tabloyla karşılaştırılır. Dosyadan okunan kayıtlarda ara değer elle yeniden
+   hesaplanır; yuvarlanmış tampon, yinelenen süpürme, taşan alıcı, eksik alan ve aralıklı seviyeler ayrıca sınanır.

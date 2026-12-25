@@ -9,21 +9,22 @@ Aile başına 8 sinyal, sinyal başına 4096 sembol, kayıt başına 5 çerçeve
 
 ## 1. Beklenen değerler (Rapp s = 2, tipik radyo)
 
-Γ [dB]: eğriden öngörülen / benzetilmiş kayıttan ölçülen. Sızıntı oranı 24 dB; sütunlar doğrudan
-yolun sembol başına düzeyidir. Tire: referans çıkışın tamamını açıklıyor.
+Γ [dB]: eğriden öngörülen / benzetilmiş kayıttan ölçülen ± kayıtlar üzerinden standart hata. Sızıntı
+oranı 24 dB; sütunlar doğrudan yolun sembol başına düzeyidir. Tire: referans çıkışın tamamını
+açıklıyor.
 
 | Aile | Referans | Yol yok | 12 dB | 22 dB | Açıklanamayan pay [dB] | Artığın gürültüye eşit olduğu yol [dB] |
 |---|---|---|---|---|---|---|
-| Gauss | İ | 12,87 / 12,85 | 11,40 / 11,39 | 5,87 / 5,85 | −15,29 / −15,27 | 15,97 / 15,95 |
-| Gauss | M | 13,00 / 12,98 | 13,00 / 12,98 | 13,00 / 12,90 | −75,95 / −39,10 | 76,85 / 39,16 |
-| Gauss | K | 13,00 / 12,98 | 13,00 / 12,98 | 13,00 / 12,94 | – / −41,78 | – / 42,10 |
-| Sabit zarf | İ | 14,83 / 14,82 | 14,31 / 14,29 | 11,26 / 11,21 | −21,63 / −21,57 | 22,81 / 22,73 |
-| Sabit zarf | M | 14,86 / 14,85 | 14,86 / 14,84 | 14,86 / 14,75 | −80,32 / −40,01 | 81,33 / 40,20 |
-| Sabit zarf | K | 14,86 / 14,85 | 14,86 / 14,84 | 14,86 / 14,79 | – / −42,17 | – / 42,48 |
-| Kırpma −6 dB | İ | 15,07 / 15,06 | 14,58 / 14,56 | 11,65 / 11,59 | −22,42 / −22,35 | 23,30 / 23,21 |
-| Kırpma −6 dB | İ-v | 14,30 / 14,29 | 7,65 / 7,65 | −1,41 / −1,41 | −7,79 / −7,79 | 8,50 / 8,50 |
-| Kırpma −6 dB | M | 15,10 / 15,09 | 15,10 / 15,08 | 15,10 / 14,98 | −79,97 / −39,98 | 80,95 / 39,97 |
-| Kırpma −6 dB | K | 15,10 / 15,09 | 15,10 / 15,08 | 15,10 / 15,02 | – / −41,95 | – / 42,25 |
+| Gauss | İ | 12,87 / 12,85 ± 0,04 | 11,40 / 11,39 ± 0,03 | 5,87 / 5,85 ± 0,04 | −15,29 / −15,27 | 15,97 / 15,95 |
+| Gauss | M | 13,00 / 12,98 ± 0,04 | 13,00 / 12,98 ± 0,04 | 13,00 / 12,90 ± 0,04 | −75,95 / −39,10 | 76,85 / 39,16 |
+| Gauss | K | 13,00 / 12,98 ± 0,04 | 13,00 / 12,98 ± 0,04 | 13,00 / 12,94 ± 0,04 | – / −41,78 | – / 42,10 |
+| Sabit zarf | İ | 14,83 / 14,82 ± 0,01 | 14,31 / 14,29 ± 0,01 | 11,26 / 11,21 ± 0,01 | −21,63 / −21,57 | 22,81 / 22,73 |
+| Sabit zarf | M | 14,86 / 14,85 ± 0,01 | 14,86 / 14,84 ± 0,01 | 14,86 / 14,75 ± 0,01 | −80,32 / −40,01 | 81,33 / 40,20 |
+| Sabit zarf | K | 14,86 / 14,85 ± 0,01 | 14,86 / 14,84 ± 0,01 | 14,86 / 14,79 ± 0,01 | – / −42,17 | – / 42,48 |
+| Kırpma −6 dB | İ | 15,07 / 15,06 ± 0,01 | 14,58 / 14,56 ± 0,01 | 11,65 / 11,59 ± 0,02 | −22,42 / −22,35 | 23,30 / 23,21 |
+| Kırpma −6 dB | İ-v | 14,30 / 14,29 ± 0,01 | 7,65 / 7,65 ± 0,05 | −1,41 / −1,41 ± 0,06 | −7,79 / −7,79 | 8,50 / 8,50 |
+| Kırpma −6 dB | M | 15,10 / 15,09 ± 0,01 | 15,10 / 15,08 ± 0,01 | 15,10 / 14,98 ± 0,01 | −79,97 / −39,98 | 80,95 / 39,97 |
+| Kırpma −6 dB | K | 15,10 / 15,09 ± 0,01 | 15,10 / 15,08 ± 0,01 | 15,10 / 15,02 ± 0,01 | – / −41,95 | – / 42,25 |
 
 Aynı kayıtlarda aileler arasındaki farklar (ölçülen, ortalama ± standart hata) [dB]:
 
@@ -41,7 +42,8 @@ Aynı kayıtlarda aileler arasındaki farklar (ölçülen, ortalama ± standart 
 | Kırpma −6 dB − Sabit zarf | M | +0,24 ± 0,02 | +0,24 ± 0,02 | +0,23 ± 0,02 |
 | Kırpma −6 dB − Sabit zarf | K | +0,24 ± 0,02 | +0,24 ± 0,02 | +0,23 ± 0,02 |
 
-**Yazılım denetimi (sayısal yankı).** Kayıt başına 400 gürültü çekimi, yankı düzeyi 7, 10, 13, 16 ve 19 dB. Γ ≥ 7 dB olan 130 hücrede formülden en büyük fark +0,10 dB (Kırpma −6 dB, M, 22 dB, yankı 7 dB; eşik 0,2 dB).
+**Yazılım denetimi (sayısal yankı).** Kayıt başına 400 gürültü çekimi, yankı düzeyi 7, 10, 13, 16 ve 19 dB. Γ ≥ 7 dB olan 130 hücrede formülden en büyük fark +0,10 dB (Kırpma −6 dB, M, 22 dB, yankı 7 dB; eşik 0,2 dB). Bu, tek bir kayıt kümesinin sonucudur. Radyonun taşıyıcı sızıntısı farkı
+kümeden kümeye değiştirir; denetim yazılım doğruyken de kalabilir (plan, Bölüm 2, E6).
 
 ## 2. Radyonun tek başına payı
 

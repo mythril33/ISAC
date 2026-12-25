@@ -8,11 +8,15 @@ Questions, rules and criteria: ``docs/c3/EXPERIMENT_PLAN.md``, Section 2, E6; th
 Step 4 into one file and never overwrites one. ``judge`` reads the stored captures, stops if their
 seeds or signals are not those of the prediction, and writes ``echo.json`` and ``ECHO.md``.
 
+The prediction also holds the signals of the one repetition of the sweeps that criterion E1a may ask
+for; the levels of the echo and of the direct path come from the first run alone. ``judge`` takes the
+captures of the first run or those of both runs together, and nothing in between.
+
 Files. ``curve.npz``: ``r``, ``gain``, ``count`` of ``bench.frame_curve`` (Step 3). ``radio.json``: the table
 of Step 1, ``{"tx_gain_db": chosen gain, "rows": [{"tx_gain_db", "level_dbfs", "unexplained_db"}, ...]}``.
 A capture is an ``.npz`` with ``capture`` (five frames), ``noise`` (transmitter off, at least two frames),
-``buffer`` (the frame as played, full scale 1), ``family``, ``record``, ``seed``, ``level_dbfs`` and
-``full_scale``.
+``buffer`` (the frame as played, full scale 1, before or after rounding to the converter), ``family``,
+``record``, ``seed``, ``level_dbfs`` and ``full_scale``.
 """
 
 import argparse
@@ -33,11 +37,18 @@ SETTINGS = {
     "occupancy": scenarios.S8.occupancy,
     "n_symbols": 4096,
     "n_records": 8,
+    "n_repeat": 8,  # further signals per family, played only if E1a asks for a repetition
     "seed": 20261222,
     "pilot_dbfs": -35.92,  # 20 dB below a saturation 16 dB below full scale (plan, Section 4.4)
 }
 TRIAL_DRAWS = 400  # noise draws per record of the numerical echo (plan, Section 2, E6)
-SAME_SIGNAL = 1e-3  # relative difference that rounding to the converter leaves in a played frame
+# Largest relative difference (rms) between a played frame and the one of the prediction. Rounding to
+# a 12-bit converter leaves 0.0011 to 0.0017 at the levels of the sweeps; a level that is wrong by
+# 0.1 dB gives 0.012.
+SAME_SIGNAL = 4e-3
+MAX_STEP_DB = 0.55  # between the two captures around the limit: one step of the sweep, 0.5 dB
+SAME_SETTING_DB = 0.1  # a repeated capture of the radio alone counts for a point this close
+FIELDS = ("capture", "noise", "buffer", "family", "record", "seed", "level_dbfs", "full_scale")
 FAMILY_TEXT = {"gaussian": "Gauss", "ce": "Sabit zarf", "clip-6": "Kırpma −6 dB"}
 REFERENCE_TEXT = {"ideal": "İ", "data": "İ-v", "model": "M", "recorded": "K"}
 VERDICT_TEXT = {
@@ -117,15 +128,29 @@ def permitted_drive(curve, wave: bench.ProbeWave, limit_db: float) -> dict:
 def radio_share(table: dict, level_dbfs: float) -> float | None:
     """Unexplained share of the radio alone at ``level_dbfs`` and the chosen transmit gain.
 
-    Linear interpolation in dB. ``None`` if the point lies outside the table: then the capture is
-    repeated at that setting and added as a row, or the condition of E6b counts as not met.
+    Linear interpolation in dB, first over the level, then over the gain: the fine adjustment of
+    Step 2 leaves the gain between two rows. Outside the table a capture repeated at that setting and
+    added as a row counts if it is within ``SAME_SETTING_DB``. ``None`` if there is none: then the
+    condition of E6b counts as not met.
     """
-    rows = [r for r in table["rows"] if abs(r["tx_gain_db"] - table["tx_gain_db"]) < 1e-6]
-    rows.sort(key=lambda r: r["level_dbfs"])
-    level = [r["level_dbfs"] for r in rows]
-    if not level or not level[0] - 1e-6 <= level_dbfs <= level[-1] + 1e-6:
+    gain, rows = table["tx_gain_db"], {}
+    for r in table["rows"]:
+        rows.setdefault(r["tx_gain_db"], []).append((r["level_dbfs"], r["unexplained_db"]))
+    at_level = []
+    for g in sorted(rows):
+        level, share = zip(*sorted(rows[g]), strict=True)
+        if level[0] - 1e-6 <= level_dbfs <= level[-1] + 1e-6:
+            at_level.append((g, float(np.interp(level_dbfs, level, share))))
+    if at_level and at_level[0][0] - 1e-6 <= gain <= at_level[-1][0] + 1e-6:
+        return float(np.interp(gain, *zip(*at_level, strict=True)))
+
+    def distance(r):
+        return max(abs(r["tx_gain_db"] - gain), abs(r["level_dbfs"] - level_dbfs))
+
+    nearest = min(table["rows"], key=distance, default=None)
+    if nearest is None or distance(nearest) > SAME_SETTING_DB + 1e-9:
         return None
-    return float(np.interp(level_dbfs, level, [r["unexplained_db"] for r in rows]))
+    return float(nearest["unexplained_db"])
 
 
 def code_version() -> dict:
@@ -157,6 +182,14 @@ def stack(rows: list[dict]) -> dict:
     return {k: {q: [r[k][q] for r in rows] for q in rows[0][k]} for k in rows[0]}
 
 
+def first_records(cells: dict, n: int) -> dict:
+    """The tables of :func:`stack` per family, cut to the first ``n`` records."""
+    return {
+        family: {k: {q: v[:n] for q, v in ref.items()} for k, ref in refs.items()}
+        for family, refs in cells.items()
+    }
+
+
 def references(settings, model, curve, family, seed, wave, level_dbfs) -> dict:
     """The references that the receiver can compute: ideal, data and model."""
     x = 10.0 ** (level_dbfs / 20.0) * wave.x
@@ -165,13 +198,18 @@ def references(settings, model, curve, family, seed, wave, level_dbfs) -> dict:
 
 
 def make_prediction(curve, radio: dict, settings: dict | None = None) -> dict:
-    """Everything that is fixed before the sweeps, from the measured curve and the radio alone."""
+    """Everything that is fixed before the sweeps, from the measured curve and the radio alone.
+
+    The signals after the first ``n_records`` of a family are those of a repetition. They get their
+    own cells, but the levels and the setting of the radio alone do not depend on them.
+    """
     settings = SETTINGS | (settings or {})
+    n = settings["n_records"]
     curve = tuple(np.asarray(c) for c in curve)
     chain, model = bench.table_chain(*curve), model_of_curve(curve)
     signals, outputs = {f: [] for f in FAMILIES}, {f: [] for f in FAMILIES}
     for family, (kind, _) in FAMILIES.items():
-        for record in range(settings["n_records"]):
+        for record in range(n + settings["n_repeat"]):
             seed = signal_seed(settings, kind, record)
             wave = signal(settings, family, seed)
             got = permitted_drive(curve, wave, settings["limit_db"])
@@ -187,9 +225,9 @@ def make_prediction(curve, radio: dict, settings: dict | None = None) -> dict:
                     "fingerprint": fingerprint(wave.x),
                 }
             )
-    power = np.mean([r["directions"][0]["i_ch"] for r in outputs["gaussian"]])
+    power = np.mean([r["directions"][0]["i_ch"] for r in outputs["gaussian"][:n]])
     levels = echo.Levels.anchored(float(power), settings["n_symbols"])
-    level = float(np.mean([s["level_dbfs"] for s in signals[echo.CONSTANT_ENVELOPE]]))
+    level = float(np.mean([s["level_dbfs"] for s in signals[echo.CONSTANT_ENVELOPE][:n]]))
     return {
         "what": "prediction for E6, docs/c3/EXPERIMENT_PLAN.md, Section 2; not to be changed",
         "code": code_version(),
@@ -205,6 +243,7 @@ def make_prediction(curve, radio: dict, settings: dict | None = None) -> dict:
         "cells": {f: stack([echo.cell_values(r, levels) for r in v]) for f, v in outputs.items()},
         "radio_alone": {
             "table": radio,
+            "tx_gain_db": radio["tx_gain_db"],
             "level_dbfs": level,
             "unexplained_db": radio_share(radio, level),
         },
@@ -251,6 +290,11 @@ def measure_signal(prediction: dict, family: str, record: int, captures: list, d
     above = int(np.searchsorted(at, got["level_db"], side="left"))
     above = min(max(above, 1), len(at) - 1)
     near, cells, kept = at[above - 1 : above + 1], [], []
+    if near[1] - near[0] > MAX_STEP_DB:
+        raise ValueError(
+            f"{label}: the captures around the limit are {near[1] - near[0]:.2f} dB apart; the two "
+            "neighbouring levels of the sweep are needed"
+        )
     for i in (above - 1, above):
         recorded, q = echo.split_capture(captures[i]["capture"], frames[i])
         refs = references(settings, model, curve, family, expected["seed"], wave, at[i])
@@ -281,27 +325,32 @@ def curve_of(prediction: dict):
 
 def judge(prediction: dict, captures: dict, draws: int = TRIAL_DRAWS) -> dict:
     """Measurement against prediction. ``captures`` maps (family, record) to the captures of a signal
-    (the fields named at the top of this file); every signal of the prediction must be there."""
-    wanted = {(f, i) for f, rows in prediction["signals"].items() for i in range(len(rows))}
+    (the fields named at the top of this file). Every signal of the first run must be there, or every
+    signal of both runs. With fewer than ``TRIAL_DRAWS`` draws the result is marked as provisional: the
+    plan makes the software check a condition of every verdict."""
+    n, repeat = (prediction["settings"][k] for k in ("n_records", "n_repeat"))
+    if any(record >= n for _, record in captures):
+        n += repeat
+    wanted = {(f, i) for f in prediction["signals"] for i in range(n)}
     if captures.keys() != wanted:
         odd = sorted(captures.keys() ^ wanted)
         raise Mismatch(f"signals without a capture, or not in the prediction: {odd[:5]}")
+    predicted = first_records(prediction["cells"], n)
     cells, sweeps, trials = {}, {}, {}
-    for family, rows in prediction["signals"].items():
-        got = [
-            measure_signal(prediction, family, i, captures[family, i], draws)
-            for i in range(len(rows))
-        ]
+    for family in prediction["signals"]:
+        got = [measure_signal(prediction, family, i, captures[family, i], draws) for i in range(n)]
         cells[family] = stack([g["cells"] for g in got])
         sweeps[family] = [g["sweep"] for g in got]
         trials[family] = [g["trial"] for g in got]
     trial = echo.trial_check(trials) | {"draws": draws} if draws else None
     verdict = echo.echo_verdict(
-        prediction["cells"], cells, prediction["radio_alone"]["unexplained_db"], trial
+        predicted, cells, prediction["radio_alone"]["unexplained_db"], trial
     )
     return {
         "code": code_version(),
         "predicted_with": prediction["code"],
+        "records": n,
+        "provisional": draws < TRIAL_DRAWS,
         "cells": cells,
         "sweeps": sweeps,
         "verdict": verdict,
@@ -314,6 +363,9 @@ def load_captures(folder: Path) -> dict:
     out = {}
     for path in sorted(folder.glob("*.npz")):
         c = np.load(path, allow_pickle=False)
+        missing = [k for k in FIELDS if k not in c]
+        if missing:
+            raise Mismatch(f"{path.name}: no field {', '.join(missing)}")
         if str(c["family"]) in FAMILIES:
             out.setdefault((str(c["family"]), int(c["record"])), []).append(c)
     return out
@@ -353,17 +405,23 @@ def where_text(part: dict) -> str:
 
 def cells_table(predicted: dict, measured: dict | None = None) -> str:
     """Gamma per family, reference and direct path, the unexplained share and the critical level;
-    the measurement next to the prediction. A dash: the reference explains everything."""
+    the measurement next to the prediction, for Gamma with its standard error over the records. A
+    dash: the reference explains everything."""
 
-    def mean(cells, *path):
-        return np.mean(cells[path[0]][path[1]][path[2]], axis=0)
+    def values(cells, *path):  # one row per record
+        v = np.asarray(cells[path[0]][path[1]][path[2]], dtype=float)
+        return v.reshape(len(v), -1)
 
     def cell(*path):
-        two = [np.atleast_1d(mean(t, *path)) for t in (predicted, measured) if t is not None]
-        return [
-            " / ".join(number(v[c] if abs(v[c]) < 119.0 else None) for v in two)
-            for c in range(two[0].size)
-        ]
+        two = [values(t, *path) for t in (predicted, measured) if t is not None]
+        out = []
+        for c in range(two[0].shape[1]):
+            means = [v[:, c].mean() for v in two]
+            text = " / ".join(number(m if abs(m) < 119.0 else None) for m in means)
+            if measured is not None and path[2] == "gamma_db":
+                text += f" ± {number(bench.mean_and_error(two[1][:, c])[1])}"
+            out.append(text)
+        return out
 
     rows = []
     for family in predicted:
@@ -409,9 +467,25 @@ def report(prediction: dict, result: dict) -> str:
         f"Kod: öngörü `{prediction['code']['commit']}`, değerlendirme `{result['code']['commit']}`; "
         + ("kaynaklar aynı." if same else "**kaynaklar farklı; fark açıklanmalıdır.**"),
         "",
-        "## Tespit oranı Γ [dB]: öngörü / ölçüm",
+        *(
+            [
+                f"**Geçici sonuç.** Sayısal yankı denetimi kayıt başına {TRIAL_DRAWS} çekimle yapılmadı. "
+                "Plan bu denetim olmadan E6 için hüküm vermez; aşağıdaki hükümler kullanılmaz.",
+                "",
+            ]
+            if result["provisional"]
+            else []
+        ),
+        f"Aile başına {result['records']} kayıt"
+        + (
+            "."
+            if result["records"] == prediction["settings"]["n_records"]
+            else ": ilk süpürme ile E1a gereği yinelenen süpürme birlikte."
+        ),
         "",
-        cells_table(prediction["cells"], result["cells"]),
+        "## Tespit oranı Γ [dB]: öngörü / ölçüm ± standart hata",
+        "",
+        cells_table(first_records(prediction["cells"], result["records"]), result["cells"]),
         "",
         "## Hükümler",
         "",
@@ -426,7 +500,7 @@ def report(prediction: dict, result: dict) -> str:
         + (
             "yapılmadı."
             if trial is None
-            else f"{trial['cells']} hücrede en büyük fark {number(trial['difference_db'], sign=True)} dB "
+            else f"kayıt başına {trial['draws']} çekim, {trial['cells']} hücrede en büyük fark {number(trial['difference_db'], sign=True)} dB "
             f"(eşik 0,2 dB): {VERDICT_TEXT[echo.PASSED if trial['passed'] else echo.FAILED]}."
         ),
         "",
@@ -465,9 +539,16 @@ def main(argv=None) -> int:
     p.add_argument("--radio", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--records", type=int, default=SETTINGS["n_records"])
+    p.add_argument("--repeat", type=int, default=SETTINGS["n_repeat"])
     p.add_argument("--symbols", type=int, default=SETTINGS["n_symbols"])
     p.add_argument("--seed", type=int, default=SETTINGS["seed"])
     p.add_argument("--pilot-dbfs", type=float, default=SETTINGS["pilot_dbfs"])
+    p.add_argument(
+        "--accept-missing-radio",
+        action="store_true",
+        help="write the prediction although the radio alone was not measured at its level; E6b then "
+        "has no verdict",
+    )
     p = sub.add_parser("judge", help="compare the captures with the prediction")
     p.add_argument("--prediction", type=Path, required=True)
     p.add_argument("--captures", type=Path, required=True)
@@ -484,19 +565,29 @@ def main(argv=None) -> int:
             curve = c["r"], c["gain"], c["count"]
         settings = {
             "n_records": args.records,
+            "n_repeat": args.repeat,
             "n_symbols": args.symbols,
             "seed": args.seed,
             "pilot_dbfs": args.pilot_dbfs,
         }
         prediction = make_prediction(curve, json.loads(args.radio.read_text()), settings)
+        radio = prediction["radio_alone"]
+        if radio["unexplained_db"] is None:
+            print(
+                "the radio alone is needed at a transmit gain of "
+                f"{radio['tx_gain_db']:.2f} dB and a level of {radio['level_dbfs']:.2f} dB full scale, "
+                "which its table does not hold"
+            )
+            if not args.accept_missing_radio:
+                print("wrote nothing: repeat the capture at this setting and add it as a row")
+                return 2
         text = _json(prediction)
         args.out.parent.mkdir(parents=True, exist_ok=True)
         with args.out.open("x", encoding="utf-8") as f:  # never replaces a file
             f.write(text)
-        share = prediction["radio_alone"]["unexplained_db"]
         print(f"wrote {args.out}; commit it before the first capture of Step 4")
-        if share is None:
-            print("the radio alone was not measured at this level: E6b will have no verdict")
+        if radio["unexplained_db"] is None:
+            print("E6b will have no verdict")
         if prediction["code"]["modified"] is not False:
             print("the code differs from the last commit: commit it first and predict again")
         return 0
@@ -512,6 +603,8 @@ def main(argv=None) -> int:
     (args.out / "ECHO.md").write_text(report(prediction, result), encoding="utf-8")
     for key in ("E6a", "E6b", "E6c", "chain"):
         print(f"{key}: {result['verdict'][key]['verdict']}")
+    if result["provisional"]:
+        print(f"provisional: the software check needs {TRIAL_DRAWS} draws per record")
     print(f"wrote {args.out / 'ECHO.md'}")
     return 0
 

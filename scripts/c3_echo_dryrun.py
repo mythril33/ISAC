@@ -94,6 +94,7 @@ def settings_of(quick: bool) -> dict:
         "pilot_dbfs": dry.PILOT_DBFS,
         "n_symbols": 1024 if quick else 4096,
         "n_records": 3 if quick else 8,
+        "n_repeat": 0,
     }
 
 
@@ -249,8 +250,9 @@ def report(data: dict) -> tuple[str, list[str]]:
         lines += [
             "## 1. Beklenen değerler (Rapp s = 2, tipik radyo)",
             "",
-            "Γ [dB]: eğriden öngörülen / benzetilmiş kayıttan ölçülen. Sızıntı oranı 24 dB; sütunlar doğrudan",
-            "yolun sembol başına düzeyidir. Tire: referans çıkışın tamamını açıklıyor.",
+            "Γ [dB]: eğriden öngörülen / benzetilmiş kayıttan ölçülen ± kayıtlar üzerinden standart hata. Sızıntı",
+            "oranı 24 dB; sütunlar doğrudan yolun sembol başına düzeyidir. Tire: referans çıkışın tamamını",
+            "açıklıyor.",
             "",
             tool.cells_table(base["predicted"], base["measured"]),
             "",
@@ -270,7 +272,8 @@ def report(data: dict) -> tuple[str, list[str]]:
                 "10, 13, 16 ve 19 dB. Γ ≥ 7 dB olan "
                 f"{trial['cells']} hücrede formülden en büyük fark {n(trial['difference_db'], sign=True)} dB "
                 f"({tool.FAMILY_TEXT[family]}, {tool.REFERENCE_TEXT[name]}, {tool.direct_text(direct)}, yankı "
-                f"{level:.0f} dB; eşik 0,2 dB).",
+                f"{level:.0f} dB; eşik 0,2 dB). Bu, tek bir kayıt kümesinin sonucudur. Radyonun taşıyıcı sızıntısı farkı",
+                "kümeden kümeye değiştirir; denetim yazılım doğruyken de kalabilir (plan, Bölüm 2, E6).",
                 "",
             ]
     if radios:

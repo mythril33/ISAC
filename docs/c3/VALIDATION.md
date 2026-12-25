@@ -10,7 +10,7 @@ the supervisor has checked it. Results of the study are not repeated here; they 
 
 The tests are in `tests/test_satisac_*.py` (model, designs, search, waveform, detection, bench) and
 `tests/test_c3_*.py` (reports and texts). The CI runs the whole suite on Python 3.12 and 3.13 (`uv run pytest`).
-Number of test cases as collected by `pytest --collect-only -q`, 816 in all; a parametrised test function counts
+Number of test cases as collected by `pytest --collect-only -q`, 834 in all; a parametrised test function counts
 once per parameter set:
 
 | File | Cases | File | Cases |
@@ -24,7 +24,7 @@ once per parameter set:
 | `test_satisac_link.py` | 5 | `test_c3_detection.py` | 86 |
 | `test_satisac_pa.py` | 17 | `test_c3_report.py` | 180 |
 | `test_c3_alphabet_check.py` | 7 | `test_c3_texts.py` | 130 |
-| `test_satisac_echo.py` | 46 | | |
+| `test_satisac_echo.py` | 64 | | |
 
 The table names the test functions behind the main claims; it is not a complete list of the tests.
 
@@ -282,12 +282,15 @@ No hardware was used, and there is no measured capture.
   symbol-level ratio of permitted powers as the value a bench would show; the shaped waveform gives less. (2) The first
   transmitter model was a cubic that folds back and could not show a leakage ratio worse than 36 dB; the model now
   saturates, and the calibration refuses a target it cannot reach.
-- **Echo part E6** (`src/satisac/post/echo.py`, `scripts/c3_echo.py`): `tests/test_satisac_echo.py` (46 cases) and a dry
+- **Echo part E6** (`src/satisac/post/echo.py`, `scripts/c3_echo.py`): `tests/test_satisac_echo.py` (64 cases) and a dry
   run of its own on simulated captures (`scripts/c3_echo_dryrun.py` → `results/c3/echo/ECHO_DRYRUN.md`, 25 Dec 2026).
   Five chains without memory pass every criterion; three chains with an echo of 0.1 or 0.2 one symbol later get the
   verdicts written in the plan. The numerical echo agrees with the detection formula within 0.10 dB in the 130 cells
-  that count (limit 0.2 dB); a carrier leak shifts it from record to record (plan, Section 2, E6). The
-  echo chains are self-consistency: prediction and judgement share the detection code. No mutation trial was made for this part.
+  that count (limit 0.2 dB). That is one draw: the receiver offset of the assumed radio shifts the difference from record
+  to record, and correct software fails the check in roughly one set of eight records out of ten (scratch calculation, 64
+  new simulated records per family; plan, Section 2, E6, and Section 13, item 6). The echo chains are self-consistency:
+  prediction and judgement share the detection code. A trial with 36 single errors placed by hand in a private copy of
+  `echo.py` and `c3_echo.py` (25 Dec 2026): the tests caught all 36. It is not part of `scripts/c3_mutation_trial.py`.
 - **Not verified:** everything that needs hardware. The imperfection values of the "typical radio" are assumptions, not
   measurements of a B210 or a Pluto. The capture scripts do not exist yet. Part of the hardware limits quoted in the plan
   comes from search summaries, not from data sheets read in full (read levels in the plan, Section 4.1).
