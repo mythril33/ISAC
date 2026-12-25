@@ -50,7 +50,7 @@ sensing direction stay; no layout is replaced because of its result.
   misses the stored records by more than 0.05 dB.
 - Gaussian symbols decide. Reported next to them and without a vote: the in-band illumination (matched
   filter) over the total radiated power; the symbol-rate values; two more seeds of the symbols on the
-  stored layout; QPSK on the stored layout; the main S case.
+  stored layout; QPSK on the five layouts; the main S case.
 
 *This rule is not the one of the earlier version, and it is not blind.* The version of this script that
 was committed before the run used the stored layout only, with three seeds of the symbols in the
@@ -75,6 +75,8 @@ part that was committed before the run read D2 and D3 on a Gaussian reported blo
 no second calibration where the one of the study finds no D3 (:func:`qpsk_linear_job`); the linear
 jobs with QPSK were run again. With QPSK the D3 made under ``own`` can be the brighter one under
 ``streams`` too, so the brighter of the two is compared there. No Gaussian value is touched by this.
+QPSK on the four drawn layouts was added after the gate had been decided, with the functions, seed and
+rules of the stored layout; it completes what DEC-51 asks to be reported and has no vote.
 """
 
 import argparse
@@ -536,7 +538,7 @@ def points() -> list:
     middle = DECIDING[KU]
     out = [Point(KU, t, layout=layout) for layout in LAYOUTS for t in middle]
     out += [Point(KU, t, seed=seed, part="symbols") for seed in SEEDS[1:] for t in middle]
-    out += [Point(KU, t, alphabet=QPSK, part="qpsk") for t in middle]
+    out += [Point(KU, t, layout=x, alphabet=QPSK, part="qpsk") for x in LAYOUTS for t in middle]
     out += [Point(S, t, seed=seed, part="other case") for seed in SEEDS for t in REPORTED[S]]
     return out
 
@@ -589,12 +591,16 @@ def make(point: Point, what: str, accounting: str, front: dict) -> dict:
         return worker(front["spec"], target, accounting, point.seed)
 
 
-def run(work: Path, fronts: dict, budget: float | None) -> dict:
-    """Results of the jobs by name; stored ones are read, new ones are made one after the other."""
+def run(work: Path, fronts: dict, budget: float | None, share: tuple = (0, 1)) -> dict:
+    """Results of the jobs by name; stored ones are read, new ones are made one after the other.
+
+    With ``share`` = (i, n) only every n-th job is looked at, beginning with the i-th, so that n
+    processes can fill the same directory.
+    """
     package = exp._code_hash()
     begin, done = time.perf_counter(), {}
     work.mkdir(parents=True, exist_ok=True)
-    for name, (point, what, accounting) in plan().items():
+    for name, (point, what, accounting) in list(plan().items())[share[0] :: share[1]]:
         path = work / f"{name}.json"
         made_with = computation(what, accounting, point.layout, point.alphabet)
         key = {"package": package, "computation": made_with}
@@ -789,7 +795,7 @@ def qpsk_control(rows: list) -> list:
     for p in rows:
         for q in check["points"]:
             here = q["case"] == p["case"] and abs(q["target_db"] - p["target_db"]) < 1e-3
-            if p["alphabet"] != QPSK or not here:
+            if p["alphabet"] != QPSK or p["layout"] != "stored" or not here:
                 continue
             theirs = {
                 name: got["qpsk, calibrated again"]["seeds"][0]["unchanged"]
@@ -1429,6 +1435,7 @@ def main(argv=None) -> int:
     ap.add_argument("--work", type=Path, default=None, help="the result of every job is kept here")
     ap.add_argument("--render", action="store_true", help="only write the text from g2.json")
     ap.add_argument("--budget", type=float, default=None, help="start no job after these seconds")
+    ap.add_argument("--share", default=None, help="i/n: only make every n-th job, no report")
     args = ap.parse_args(argv)
     if args.render:
         data = json.loads((args.out / "g2.json").read_text())
@@ -1438,6 +1445,10 @@ def main(argv=None) -> int:
         ap.error("--work is needed to compute")
     cases = (*DECIDING, *REPORTED)
     fronts = {c: json.loads((args.data / f"front_{c}.json").read_text()) for c in cases}
+    if args.share is not None:
+        i, n = map(int, args.share.split("/"))
+        run(args.work, fronts, args.budget, (i, n))
+        return 0
     results = run(args.work, fronts, args.budget)
     data = collect(results, fronts)
     args.out.mkdir(parents=True, exist_ok=True)

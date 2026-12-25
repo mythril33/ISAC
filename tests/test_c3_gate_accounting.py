@@ -212,9 +212,10 @@ def test_the_plan_covers_the_gate():
     for p in rows:
         if p.part == "gate":
             assert (p.case, p.alphabet, p.seed) == ("k8_vsat_p2_k4", "gaussian", 20261222)
-    assert {p.target for p in rows if p.alphabet == "qpsk"} == set(middle)
+    qpsk = [(p.layout, p.target) for p in rows if p.alphabet == "qpsk"]
+    assert sorted(qpsk) == sorted(deciding)
     # five kinds of job; the other case has no D4 with joint blocks
-    assert len(gate.plan()) == 5 * (15 + 6 + 3) + 4 * 6
+    assert len(gate.plan()) == 5 * (15 + 6 + 15) + 4 * 6
     for case, target in {(p.case, p.target) for p in rows}:
         front = json.loads((ROOT / f"results/c3/data/front_{case}.json").read_text())
         assert any(abs(p["gamma_db"] - target) < 1e-3 for p in front["points"])
