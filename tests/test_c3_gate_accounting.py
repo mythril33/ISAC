@@ -98,23 +98,27 @@ def test_error_of_streams_is_zero_for_a_linear_map_and_counts_the_rest():
 
 def test_blocks_without_a_limit_are_those_of_the_study(scn):
     kwargs = {"gamma": 0.5, "n_blocks": 2, "n_symbols": 16, "a_out": 0.9}
-    mine = gate.solve_blocks_of_streams(scn, rng=np.random.default_rng(2), **kwargs)
     study_blocks = ce.solve_blocks(scn, rng=np.random.default_rng(2), **kwargs)
+    with gate.d4_error_of_streams():
+        mine = gate.solve_blocks_of_streams(scn, rng=np.random.default_rng(2), **kwargs)
     assert np.array_equal(mine.blocks[1].y, study_blocks.blocks[1].y)
     assert np.all(mine.evm <= study_blocks.evm + 1e-12)
 
 
-def test_blocks_keep_the_limit_on_what_the_streams_do_not_explain(scn):
-    metrics = ce._block_metrics
+def test_blocks_keep_the_limit_on_what_the_streams_do_not_explain(scn, precoder):
+    before = ce._block_metrics, ce.symbol_streams
     kwargs = {"gamma": 0.5, "n_blocks": 2, "n_symbols": 24, "a_out": 0.9, "evm_max": 0.15}
-    mine = gate.solve_blocks_of_streams(scn, rng=np.random.default_rng(2), **kwargs)
+    kwargs["w_init"] = precoder
     theirs = ce.solve_blocks(scn, rng=np.random.default_rng(2), **kwargs)
-    assert ce._block_metrics is metrics
+    with gate.d4_error_of_streams():
+        mine = gate.solve_blocks_of_streams(scn, rng=np.random.default_rng(2), **kwargs)
+    assert before == (ce._block_metrics, ce.symbol_streams)
+    symbols = np.concatenate([b.symbols for b in theirs.blocks], axis=1)
+    assert mine.blocks[0].symbols == pytest.approx(symbols)
     assert mine.feasible and theirs.feasible
-    assert mine.evm.max() <= 0.15 * 1.01  # the blocks share the map, their signals differ a little
-    assert max(b.evm.max() for b in mine.blocks) <= 0.15 * (1 + 1e-3)
-    own = ce.pool(scn, mine.blocks).evm
-    assert own.max() > 0.15  # interference is no error here
+    assert mine.evm.max() == pytest.approx(0.15, rel=1e-3)
+    assert mine.sindr.min() >= 0.5 * (1 - 1e-3)
+    assert ce.pool(scn, mine.blocks).evm.max() > 0.15  # interference is no error here
     assert mine.sensing_gain > theirs.sensing_gain
 
 

@@ -44,6 +44,12 @@ of the package are replaced for the time of a call; nothing under ``src/satisac`
   total radiated power, and the symbol-rate values. When this rule was written, the stored records
   (one seed, unequal definitions) were known: losses of 0.73, 0.93 and 0.46 dB in the deciding
   reading and 0.74, 1.03 and 0.58 dB in the in-band one. The deciding reading is the stricter one.
+
+*Changed after the run had started.* The rule is unchanged. The solver of definition B at first let the
+first block of a D4 design choose the linear map for the others. After one design of the deciding case
+(2.437 dB, seed of the fronts, loss 0.69 dB) later blocks were found not to reach their limits, which
+left D4 weaker than necessary and so favoured the gate. The blocks are now designed together, which
+gives D4 more illumination at the same limit. All jobs were run again with this solver.
 """
 
 import argparse
@@ -57,6 +63,7 @@ import os
 import subprocess
 import sys
 import time
+import types
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -173,24 +180,20 @@ def evm_of_streams(r, symbols, fit):
     return np.sqrt(left / signal)
 
 
-def _block_metrics_of_streams(original, fit=None):
-    """``_block_metrics`` whose error is what the user streams of the block do not explain.
+def _block_metrics_of_streams(original):
+    """``_block_metrics`` whose error is what no linear map of the user streams of the block explains.
 
-    ``fit`` holds the coefficients of an earlier block (K, K); None: the best ones of this block.
     Returned is the ``mse0`` for which ``(1 / mse0 - 1)**-0.5`` is the error-vector magnitude.
     """
 
     def metrics(theta, hh, a_t, symbols, a_out, scaling, evm_scaling, fixed):
         rate, illum, _ = original(theta, hh, a_t, symbols, a_out, scaling, evm_scaling, fixed)
         r = hh @ (a_out * jnp.exp(1j * theta))
-        if fit is None:
-            gram = symbols @ jnp.conj(symbols).T
-            c = jnp.linalg.solve(gram.T, (r @ jnp.conj(symbols).T).T).T
-        else:
-            c = jnp.asarray(fit)
-        rest = r - c @ symbols
+        gram = symbols @ jnp.conj(symbols).T
+        fit = jnp.linalg.solve(gram.T, (r @ jnp.conj(symbols).T).T).T
+        rest = r - fit @ symbols
         left = jnp.sum(jnp.real(rest) ** 2 + jnp.imag(rest) ** 2, axis=1)
-        own = jnp.diagonal(c)
+        own = jnp.diagonal(fit)
         power = jnp.sum(jnp.real(symbols) ** 2 + jnp.imag(symbols) ** 2, axis=1)
         signal = (jnp.real(own) ** 2 + jnp.imag(own) ** 2) * power
         return rate, illum, left / (left + signal)
@@ -201,35 +204,37 @@ def _block_metrics_of_streams(original, fit=None):
 def solve_blocks_of_streams(
     scn, gamma=None, n_blocks=3, n_symbols=256, rng=None, start=None, **kwargs
 ):
-    """``solve_blocks`` with a limit on the error that no combination of the user streams explains.
+    """``solve_blocks`` with the error-vector magnitude of definition B; needs the context below.
 
-    As there, the first block chooses what the blocks share: the receiver scalings and here also the
-    linear map from the user streams to the users. The later blocks are held to that map, so that
-    one map explains all blocks. The solver itself is that of the package.
+    Without a limit on the error the blocks are those of the study. With a limit the blocks, with the
+    same symbols as there, are designed together as one, so that one linear map from the user streams
+    to the users, and one scaling per user, are chosen for all of them. In the study the first block
+    chooses the scaling for the others; a map chosen that way left later blocks that no longer
+    reached their limit.
     """
-    limited = kwargs.get("evm_max") is not None
-    metrics = ce._block_metrics
-    starts = [None] * n_blocks if start is None else start.blocks
-    blocks, fit, shared = [], None, {}
-    for begin in starts:
-        changed = (ce, "_block_metrics", _block_metrics_of_streams(metrics, fit))
-        with replaced(changed) if limited else contextlib.nullcontext():
+    if kwargs.get("evm_max") is None:
+        pooled = ce.solve_blocks(scn, gamma, n_blocks, n_symbols, rng, start, **kwargs)
+    else:
+        streams = kwargs["w_init"].shape[1]
+        drawn = [
+            ce.symbol_streams.draw("gaussian", (streams, n_symbols), rng) for _ in range(n_blocks)
+        ]
+        rows = [np.linalg.qr(s.conj().T)[0].conj().T for s in drawn]  # as in the solver
+        sym = np.sqrt(n_symbols) * np.concatenate(rows, axis=1)
+        prepared = types.SimpleNamespace(draw=lambda *_: sym)
+        begin = None if start is None else start.blocks[0]
+        kept, ce.symbol_streams = ce.symbol_streams, prepared
+        try:
             block = ce.solve_constant_envelope(
-                scn, gamma, n_symbols, rng, start=begin, **shared, **kwargs
+                scn, gamma, sym.shape[1], rng, start=begin, orthogonal=False, **kwargs
             )
-        if not blocks:
-            fit = stream_fit(scn.hh, block.y, block.symbols)
-            shared = {"gain": block.gain}
-            if limited:  # asked for by the solver; the metrics above do not use it
-                shared["evm_gain"] = block.evm_gain
-        evm = evm_of_streams(scn.hh @ block.y, block.symbols, fit)
-        blocks.append(dataclasses.replace(block, evm=evm))
-    pooled = ce.pool(scn, blocks)
-    y = np.concatenate([b.y for b in blocks], axis=1)
-    sym = np.concatenate([b.symbols for b in blocks], axis=1)
-    return dataclasses.replace(
-        pooled, evm=evm_of_streams(scn.hh @ y, sym, stream_fit(scn.hh, y, sym))
-    )
+        finally:
+            ce.symbol_streams = kept
+        pooled = ce.pool(scn, [block])
+    y = np.concatenate([b.y for b in pooled.blocks], axis=1)
+    sym = np.concatenate([b.symbols for b in pooled.blocks], axis=1)
+    evm = evm_of_streams(scn.hh @ y, sym, stream_fit(scn.hh, y, sym))
+    return dataclasses.replace(pooled, evm=evm)
 
 
 def d4_error_of_streams():
@@ -241,6 +246,7 @@ def d4_error_of_streams():
         return measure(scn, x_block, symbols, *args, streams=streams, **kwargs)
 
     return replaced(
+        (ce, "_block_metrics", _block_metrics_of_streams(ce._block_metrics)),
         (study, "solve_blocks", solve_blocks_of_streams),
         (waveform, "evaluate_block", evaluate_block),
     )
@@ -352,23 +358,28 @@ def plan() -> dict:
     return jobs
 
 
-def computation() -> str:
-    """Hash of what a job depends on in this script; the texts below do not change it."""
-    parts = (replaced, _own_error_model, _own_calibration_values, _calibration_block)
-    parts += (linear_error_of_own_symbols, stream_fit, evm_of_streams, _block_metrics_of_streams)
-    parts += (solve_blocks_of_streams, d4_error_of_streams, _trimmed, _both, _point)
-    parts += (linear_job, d4_job)
+def computation(what: str, accounting: str) -> str:
+    """Hash of what a kind of job depends on in this script; the texts below do not change it."""
+    parts = [replaced, _trimmed, _both, _point, WORKERS[what]]
+    if what == "linear":
+        parts += [_calibration_block]
+        if accounting == OWN:
+            parts += [_own_error_model, _own_calibration_values, linear_error_of_own_symbols]
+    elif accounting == STREAMS:
+        parts += [stream_fit, evm_of_streams, _block_metrics_of_streams]
+        parts += [solve_blocks_of_streams, d4_error_of_streams]
     text = "".join(inspect.getsource(f) for f in parts)
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
 def run(work: Path, fronts: dict, budget: float | None) -> dict:
     """Results of the jobs by name; stored ones are read, new ones are made one after the other."""
-    key = {"package": exp._code_hash(), "computation": computation()}
+    package = exp._code_hash()
     begin, done = time.perf_counter(), {}
     work.mkdir(parents=True, exist_ok=True)
     for name, (what, case, target, accounting, seed) in plan().items():
         path = work / f"{name}.json"
+        key = {"package": package, "computation": computation(what, accounting)}
         if path.exists():
             old = json.loads(path.read_text())
             if old["key"] == key:
@@ -566,7 +577,7 @@ def collect(results: dict, fronts: dict) -> dict:
         "seconds": sum(r["seconds"] for r in results.values()),
         "code": {
             "package": exp._code_hash(),
-            "computation": computation(),
+            "computation": {f"{w}/{a}": computation(w, a) for w in WORKERS for a in (OWN, STREAMS)},
             "commit": git.stdout.strip() or None,
         },
         "seeds": list(SEEDS),
