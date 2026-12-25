@@ -267,6 +267,18 @@ def test_stored_result_is_complete_and_consistent(stored):
     assert stored["verdict"] == gate.verdict(stored["medians"]["illumination"])
 
 
+def test_stored_further_search_is_that_of_the_kept_designs(stored):
+    rows = stored["further"]["points"]
+    assert len(rows) == 15
+    for r, p in zip(rows, stored["points"], strict=True):
+        assert (r["layout"], r["target_db"]) == (p["layout"], p["target_db"])
+        assert r["kept_db"] == pytest.approx(p["designs"]["both"]["gs_db"], abs=1e-6)
+        assert ("unpaired" in r) == (r["d3_uneven_db"] > gate.UNEVEN_DB)
+        assert set(r["paired"]) == set(gate.PAIRED_STARTS)
+        assert set(r.get("unpaired", gate.UNPAIRED_STARTS)) == set(gate.UNPAIRED_STARTS)
+        assert "qpsk" in p
+
+
 def test_stored_designs_are_admissible_and_the_baseline_is_not_below_d2(stored):
     rule, floor = stored["rule"], 10.0 * np.log10(1.0 - study.SINDR_SLACK)
     for p in stored["points"]:

@@ -1407,7 +1407,7 @@ def _text_qpsk(points) -> list[str]:
     if not pairs:
         return []
     lines = ["## The precoders with QPSK streams", ""]
-    rows, gaps = [], {}
+    rows, gaps, moved = [], {}, []
     for p, means, best in pairs:
         for name in ("D2", *([] if best == "D2" else [best]), "D3"):
             row = [_layout_text(p["layout"]), f"{p['target_db']:g}", _name(name)]
@@ -1419,6 +1419,7 @@ def _text_qpsk(points) -> list[str]:
         for kind in ("gaussian", "qpsk"):
             gap = means["D3"][kind]["gs_db"] - means[best][kind]["gs_db"]
             gaps.setdefault((p["target_db"], kind), []).append(gap)
+        moved.append((gaps[p["target_db"], "qpsk"][-1], gaps[p["target_db"], "gaussian"][-1], p))
     head = ["Layout", "Target [dB]", "Design"]
     for kind in ("Gaussian", "QPSK"):
         head += [f"{kind}: illumination [dB]", "SINDR excess [dB]", "EVM [%]"]
@@ -1436,6 +1437,15 @@ def _text_qpsk(points) -> list[str]:
     lines += ["D3 minus the best baseline made without a DC cap [dB]:", ""]
     head = ["Target [dB]", "Layouts", "Gaussian: median", "QPSK: median", "QPSK: range"]
     lines += _table(head, shown)
+    fallen = [m for m in moved if m[0] < m[1]]
+    if fallen:
+        after, before, p = min(fallen, key=lambda m: m[0] - m[1])
+        lines += [
+            f"With QPSK the difference is smaller than with Gaussian streams at {len(fallen)} of "
+            f"{len(moved)} points, most at {_layout_text(p['layout'])}, {p['target_db']:g} dB "
+            f"({_signed(before)} to {_signed(after)} dB).",
+            "",
+        ]
     lines += [
         f"Means over {len(pairs[0][0]['qpsk']['D3/qpsk'])} seeds of the same precoders, made for "
         "Gaussian streams and not calibrated again. QPSK does not decide the gate, and its values "
@@ -1599,8 +1609,8 @@ def _text_qpsk_limits(data) -> list[str]:
         f"- QPSK: {len(layouts)} of {len(data['layouts'])} layouts, precoders made for Gaussian "
         f"streams and not designed again. All of them stay inside the error-vector rule of "
         f"{100 * data['rule']['evm_rule']:.1f} % with room they do not use (EVM {evm[0]} % for the "
-        f"best baseline, {evm[1]} % for D3) and exceed the target by different amounts "
-        f"({excess[0]} dB and {excess[1]} dB). The differences with QPSK therefore do not compare "
+        f"best baseline, {evm[1]} % for D3), and their SINDR excess differs ({excess[0]} dB for the "
+        f"best baseline, {excess[1]} dB for D3). The differences with QPSK therefore do not compare "
         "designs at equal requirements; they are an indication only."
     ]
 
