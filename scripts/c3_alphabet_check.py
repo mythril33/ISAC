@@ -422,6 +422,12 @@ def full_plan(fronts: dict) -> dict:
     }
 
 
+def all_targets_plan(fronts: dict) -> dict:
+    """:func:`full_plan` at every stored target of every case (DEC-51)."""
+    targets = {c: [p["gamma_db"] for p in f["points"]] for c, f in fronts.items()}
+    return full_plan(fronts) | {"targets_db": targets}
+
+
 def quick_plan(fronts: dict) -> dict:
     """One case, one target and one seed with short blocks, and D2 as the only linear design."""
     case, target = QUICK_POINT
@@ -491,12 +497,13 @@ def third_jobs(jobs: dict, results: dict) -> dict:
         cal = runs[-1]["made"]["D3"]["calibration"]
         if kept is None and cal["sindr_measured_db"] - target <= det.SINDR_TOL_DB:
             continue
-        good = max(
-            (t for t in trials if t["admissible"] and t["evm_limit"]), key=lambda t: t["evm_limit"]
-        )
+        admissible = [t["evm_limit"] for t in trials if t["admissible"] and t["evm_limit"]]
         rule = exp._limits(spec).emission.evm_max
         over = [t["evm_limit"] for t in trials if t["evm_limit"] and t["evm_measured"] > rule]
-        limits = [good["evm_limit"], min(x for x in over if x > good["evm_limit"])]
+        above = [x for x in over if admissible and x > max(admissible)]
+        if not above:  # nothing to search between
+            continue
+        limits = [max(admissible), min(above)]
         args = [spec, target, ["D3"], seeds, limits, cal["sindr_aim_db"]]
         out[name.replace("recalibrated", "on target")] = {"what": "on target", "args": args}
     return out
@@ -1667,6 +1674,7 @@ def main(argv=None) -> int:
     ap.add_argument("--work", type=Path, default=None, help="keep the result of every job here")
     ap.add_argument("--workers", type=int, default=2)
     ap.add_argument("--quick", action="store_true", help="one case, target and seed, short blocks")
+    ap.add_argument("--all-targets", action="store_true", help="every stored target, not three")
     ap.add_argument("--render", action="store_true", help="only write the text from alphabet.json")
     args = ap.parse_args(argv)
     if args.render:
@@ -1675,7 +1683,8 @@ def main(argv=None) -> int:
         return 0
     state = code_state()
     fronts = {c: json.loads((args.data / f"front_{c}.json").read_text()) for c in CASES}
-    plan = quick_plan(fronts) if args.quick else full_plan(fronts)
+    make = quick_plan if args.quick else all_targets_plan if args.all_targets else full_plan
+    plan = make(fronts)
     jobs = plan_jobs(plan, fronts)
     results = _run_all(jobs, args.workers, args.work, state)
     for more in (second_jobs, third_jobs):
