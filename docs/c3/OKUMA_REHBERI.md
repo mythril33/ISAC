@@ -6,7 +6,7 @@ söyler. Sayıların kendisi burada tekrarlanmaz; `results/c3/RESULTS.md` (üret
 
 **Durum (25 Aralık 2026).** Deneyler bugünkü senaryoyla baştan koşturuldu ve 24 Aralık 2026'da bitti: iki bantta
 14 cephe. Sonuç raporu, tespit raporu, yorum ve makale taslağının metni (`paper.md`) bu verilerden yeniden üretildi.
-Kararlar DEC-51'e kadar geliyor. Bu sonuçlar ve raporlar bağımsız olarak kontrol edildi (DEC-45): saklanan
+Kararlar DEC-53'e kadar geliyor. Bu sonuçlar ve raporlar bağımsız olarak kontrol edildi (DEC-45): saklanan
 kayıtlarda hata bulunmadı, cephelerin düşük hız ucundaki okuma değişti (DEC-44). Bulgular raporlara, model
 belgelerine, ölçüm planına ve makalenin elle yazılan bölümlerine (DEC-46), ardından üretilen makale metnine ve yoruma
 (DEC-47) işlendi. Yeniden üretilen metinlerin son tutarlılık okuması da bitti (DEC-50). Slaytlar ve `paper/paper.pdf`
@@ -14,7 +14,7 @@ belgelerine, ölçüm planına ve makalenin elle yazılan bölümlerine (DEC-46)
 
 - Kullanıcı simgeleri: bütün sonuçlar Gauss dağılımlı simgelerledir. QPSK ile yapılan kontrol, tespitte D3 ile D4'ün
   sırasının buna bağlı olduğunu gösterdi (DEC-48; Bölüm 4'ün sonu). Karar: Gauss ana durum olarak kalıyor, QPSK iki ana
-  durumun bütün hedeflerine ekleniyor. O koşu sürüyor (`QUESTIONS.md`, A12).
+  durumun bütün hedeflerine ekleniyor. O koşu bitti (DEC-53; `QUESTIONS.md`, A12).
 - Kapsam daraltıldı ve dört hafta saat tutulacak (`SAAT_KAYDI.md`). C1'e ilk yükselteç süpürmesine kadar ara verildi.
 - Yalnızca benzetime dayanan bir makale teslimden önce denenecek. Önce bir kapı hesaplanıyor; adayı ve gönderileceği yer
   danışmanla seçilecek (`TAKVIM_VE_YAYIN.md`, B.4).
@@ -121,9 +121,11 @@ Cephesi daha yukarıda ve sağda olan tasarım daha iyidir. Sonuçlar iki düzey
   karşılaştırılır. Bazı hedeflerde, en belirgin olarak en düşüklerinde, iki rapor D4 ve D2c için farklı tasarımlar
   gösterebilir; rapor bunu notla söyler.
 
-**Tespit sonucunun koşulu (DEC-48).** Tespit raporunda, yalnızca kullanıcı verisini bilen bir yer alıcısı ana S
+**Tespit sonucunun koşulu (DEC-48, DEC-53).** Tespit raporunda, yalnızca kullanıcı verisini bilen bir yer alıcısı ana S
 durumunda D3 ile D4'ten daha iyi tespit ediyor. Bu, Gauss dağılımlı kullanıcı simgeleri içindir. QPSK ile, uyduya doğru
-0 dBi'de kontrol edilen üç hedefin hiçbirinde D3 önde değil; 10 dBi'de üç hedefin ikisinde önde, ama daha az. Neden:
+0 dBi'de karşılaştırılan 11 hedefin hiçbirinde D3 önde değil. 10 dBi'de 1,71 dB ve üstündeki altı hedefte önde, ama daha
+az; alttaki beş hedefte önde değil. Ana Ku durumunda D3 Gauss simgelerle yalnızca en düşük hedefte önde, QPSK ile 10
+hedefin hiçbirinde önde değil. Neden:
 kullanıcı verisi, D4'ün dalga biçimini QPSK ile neredeyse bütünüyle açıklıyor (algılama yönünde 0,98–0,99; Gauss
 simgelerle 0,82–0,89). Çok taşıyıcılı sinyalin zaman örnekleri Gauss dağılımına yakındır; QPSK değerleri ona taşınamaz.
 Tablolar: `results/c3/alphabet/ALPHABET.md`.
@@ -149,7 +151,7 @@ içindeki şekilleri okuyun; tespit için `DETECTION.md` dosyasına geçin.
 | 9 | `paper/paper.md` | Makale taslağı (derlemesi `paper.pdf`, 24 Aralık) | 1 saat |
 
 Slaytların şekilleri `results/c3/slides/` altında; destenin bağlantısı `docs/c3/README.md` içinde.
-Kararların kendisi `docs/thesis-audit/DECISION_LOG.md` dosyasında (C3 için DEC-25 … DEC-51); kalan işler
+Kararların kendisi `docs/thesis-audit/DECISION_LOG.md` dosyasında (C3 için DEC-25 … DEC-53); kalan işler
 `DEVAM_NOTU.md` dosyasında.
 
 `REVIEW_RESPONSE.md` ve `review/` klasörü, çalışma tanımının 22 Aralık'taki üç incelemesini ve bulgulara verilen

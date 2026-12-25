@@ -1,9 +1,9 @@
 # C3: devam notu
 
 Çalışma yarıda kesilirse buradan sürdürülür. Kararların tam metni `docs/thesis-audit/DECISION_LOG.md`
-içinde (bu nottakiler: DEC-36 … DEC-51). Adayın bakacağı sorular ve kontrol listesi `QUESTIONS.md` içinde.
+içinde (bu nottakiler: DEC-36 … DEC-53). Adayın bakacağı sorular ve kontrol listesi `QUESTIONS.md` içinde.
 
-## Durum (25 Aralık 2026, DEC-51 sonrası)
+## Durum (25 Aralık 2026, DEC-53 sonrası)
 
 - **Dört karar verildi (DEC-51, 25 Aralık).**
   - *Kapsam:* daraltılmış birleşik tez; danışmanla kesinleşecek. Aday dört hafta saat tutacak, plan ölçülen değere göre
@@ -11,8 +11,8 @@ içinde (bu nottakiler: DEC-36 … DEC-51). Adayın bakacağı sorular ve kontro
   - *C1* (terminal konumlama; önceki yön): C3'ün ilk yükselteç süpürmesine kadar ara verildi.
   - *Yayın:* yalnızca benzetime dayanan makale teslimden önce denenecek; aday ve yer danışmanla seçilecek.
   - *Simge alfabesi:* Gauss ana durum, QPSK iki ana durumun 12 hedefinin hepsinde.
-- **Süren hesaplar (25 Aralık).** QPSK'nin kalan dokuzar hedefi ve yayın kapısının G1 ve G2 koşulları
-  (`TAKVIM_VE_YAYIN.md`, B.4). Sonuçları bu notta yok.
+- **Süren hesaplar (25 Aralık).** Yayın kapısının G1 ve G2 koşulları (`TAKVIM_VE_YAYIN.md`, B.4). Sonuçları bu notta
+  yok.
 - **G3 tutmadı.** Saklanan cephelerde, ana Ku bandı durumunun üç orta hedefinde D3 − D2, DC yükü en çok 0,60 iken 0,01 /
   0,00 / 0,00 dB; sınır yokken 1,25 / 1,16 / 1,00 dB. Ku bandında eşit DC güçte kazanç iddiası yazılmaz.
 - **Deneyler bitti.** Yeniden koşu (tohum 20261222, DEC-41 madde 1 sonrası kod) 24 Aralık 08:48 UTC'de
@@ -31,20 +31,27 @@ içinde (bu nottakiler: DEC-36 … DEC-51). Adayın bakacağı sorular ve kontro
   ayrıca sayısal yankı denetimi için ilk kayıttan önce bir karar gerekiyor (plan, Bölüm 13, madde 6).
 - **Yeniden üretilen metinlerin son tutarlılık okuması bitti (DEC-50).** Makale, sonuç metinleri, tespit raporu ve
   belgeler saklanan verilerle yeniden karşılaştırıldı; doğrulanan bulgular betiklere ve belgelere işlendi.
-- **Simge alfabesi kontrolü bitti (DEC-48), sonucu metinlere işlendi (DEC-49).** Betik `scripts/c3_alphabet_check.py`, sonuç
-  `results/c3/alphabet/ALPHABET.md`: iki ana durum, üçer hedef, üçer tohum, kullanıcı simgeleri Gauss yerine QPSK.
-  Yalnızca kullanıcı verisini bilen alıcıda D3'ün D4'e üstünlüğü ana S durumunda, uyduya doğru 0 dBi'de kontrol edilen
-  üç hedefin hiçbirinde kalmıyor; 10 dBi'de 1,71 ve 6,61 dB hedeflerinde daha küçük kalıyor. Ku bandındaki tek üstünlük
-  (−9,56 dB) 0,5 dB'nin altına iniyor. Saklanan cepheler ve senaryo değişmedi. Tespitte D3 ile D4'ü karşılaştıran her
-  cümle "Gauss kullanıcı simgeleriyle" koşulunu ve QPSK sonucunu taşımalı.
+- **Simge alfabesi kontrolü iki ana durumun bütün hedeflerinde bitti (DEC-48, DEC-53) ve metinlere işlendi.** Betik
+  `scripts/c3_alphabet_check.py`, sonuç `results/c3/alphabet/ALPHABET.md`: üçer tohum, kullanıcı simgeleri Gauss yerine
+  QPSK. S bandında 11, Ku bandında 10 hedef karşılaştırıldı. S 7,01 dB ile Ku 10,94 ve 11,44 dB'de karşılaştırma yok,
+  çünkü saklanan cephede orada D3 yok.
+  - Tespit, yalnızca kullanıcı verisini bilen alıcı, ana S durumu: D3'ün D4'e üstünlüğü uyduya doğru 0 dBi'de 11 hedefin
+    hiçbirinde kalmıyor. 10 dBi'de 1,71 dB ve üstündeki altı hedefte daha küçük kalıyor, alttaki beş hedefte kalmıyor.
+  - Ku bandı: Gauss simgelerle tek üstünlük −9,56 dB hedefindeydi; QPSK ile 0,5 dB'nin altına iniyor.
+  - Aydınlatma, D4 − D3, QPSK ve D3'ün en çok aydınlatan seçeneği: S +0,8 ile +2,1 dB, Ku −0,5 ile +0,7 dB.
+  - Ku 7,44 dB'de D3'ün araması sonuca ilk bakıştan sonra genişletildi. Bu D3'ün lehinedir; başka hedef değişmedi.
+  - Kapsam dışı: öbür 12 cephe, D2c, 16QAM, baştan QPSK için tasarlanmış D3, OFDM.
+  - Saklanan cepheler ve senaryo değişmedi. Tespitte D3 ile D4'ü karşılaştıran her cümle "Gauss kullanıcı simgeleriyle"
+    koşulunu ve QPSK sonucunu taşımalı.
 - **Cephelerin okunması değişti (DEC-44).** Cepheler sorulan en düşük hızdan başlıyor; D2c de D2, D3 ve D4 gibi
   okunuyor ve uygun D2 tasarımlarını da alabiliyor. D2 ya da D2c içeren farkların düşük hız ucu değişti: ana durumda
   D3 − D2 (simge hızında) +0,41 → +1,06 dB, D4 − D2c (darbe biçimlendirmeden sonra) +2,05 → +1,52 dB. DEC-46 bu
   kararın iki cümlesini düzeltti: D2c beş hedefte D2'nin 0,02–0,15 dB altında okunuyor (oradaki D2 tasarımı sızıntı
   oranında kısa okunduğu için alınmıyor); başlangıç hızı yaklaşık 0,01 bit/s/Hz'e kadar tutuyor.
 - **Kapanan açık maddeler (DEC-45).** D4'ün Ku bandındaki tek yönlü maske okumaları okumanın etkisi, fazla yayın
-  değil. D4'ün tohum yayılımı iki ana durumun düşük hedeflerinde 0,22–0,39 dB, ikişer yüksek hedefinde 0,05–0,16 dB
-  (üç tohum; DEC-49). İkisi de raporlarda yazılı.
+  değil. D4'ün tohum yayılımı iki ana durumun düşük hedeflerinde 0,22–0,39 dB. 0 dB'nin
+  üstündeki hedeflerde cephenin aldığı tasarımda 0,05–0,21 dB; Ku 4,44 dB'nin kendi tasarımlarında 0,37 dB (üç tohum;
+  DEC-53 verisi). İkisi de raporlarda yazılı.
 - **16QAM duyarlılığı koşuldu ve raporlandı.** İki ana cephe, %12,5 sınırıyla: `results/c3/data_evm16qam/` (D2c yok);
   `RESULTS.md`, "Sensitivity to the modulation-quality limit (16QAM, 12.5 %)" ve `results/c3/fig_evm16qam.png`.
 - **Ölçümün kuru provası yenilendi** (`results/c3/bench_dryrun.md`, 102 denetimin 102'si geçti).
@@ -64,16 +71,12 @@ içinde (bu nottakiler: DEC-36 … DEC-51). Adayın bakacağı sorular ve kontro
 
 ## Kalan adımlar, sırasıyla
 
-1. **QPSK koşusunu bitirmek** (`scripts/c3_alphabet_check.py --all-targets`). Gauss kontrolü saklanan kayıtları 0,05 dB
-   içinde vermeli; tutmayan nokta için tohum ya da sınır değiştirilmez. Sonra rapor bölümü ve metinler: üretilen iki
-   metin alfabeyi hâlâ açık soru diye yazıyor (`RESULTS_NOTES.md` ve `detection/DETECTION.md`; cümleler
-   `scripts/c3_notes.py` ve `scripts/c3_detection.py` içinde).
-2. **Yayın kapısı:** G1 ve G2'nin sonucu olduğu gibi yazılır, tutmasa da. Koşullar değiştirilmez.
-3. **Saat kaydı:** dört hafta (`SAAT_KAYDI.md`), sonra planın yeniden ölçeklenmesi.
-4. **Danışmanla:** kapsam, teslim tarihi, deneyin iki kapısının tarihleri, makalenin adayı ve gönderileceği yer
+1. **Yayın kapısı:** G1 ve G2'nin sonucu olduğu gibi yazılır, tutmasa da. Koşullar değiştirilmez.
+2. **Saat kaydı:** dört hafta (`SAAT_KAYDI.md`), sonra planın yeniden ölçeklenmesi.
+3. **Danışmanla:** kapsam, teslim tarihi, deneyin iki kapısının tarihleri, makalenin adayı ve gönderileceği yer
    (`QUESTIONS.md`, A6 ve A7).
-5. **Diğer kararlar ve kontrol listesi:** aşağıda "Adayın kararını bekleyenler" ve `QUESTIONS.md`, Bölüm 3 ve 4.
-6. **Sonuç değiştirmeyen iki küçük madde:**
+4. **Diğer kararlar ve kontrol listesi:** aşağıda "Adayın kararını bekleyenler" ve `QUESTIONS.md`, Bölüm 3 ve 4.
+5. **Sonuç değiştirmeyen iki küçük madde:**
    - Sınır taramasındaki kısa okumalar tespit raporunda ve `RESULTS.md`'de var (sızıntı sınırı ya da maske
      altındaki 54 tasarımın 15'i ikisinden birinde kısa okunuyor); makale ve notlar yalnızca cepheleri sayıyor.
    - D3 − D2 farkının ortak simgelerle blok saçılması ikinci bir okumada ölçüldü (S bandında 0,04 dB, Ku bandında
@@ -84,7 +87,7 @@ Bir metin değişecekse düzeltme üretilen dosyada değil betikte yapılır (`s
 derlenir (aşağıdaki sıra); bir sayı değişirse slayt da düzeltilir.
 
 Kapananlar: DEC-44'ün "Open" maddesi (okumanın ikinci kontrolü; DEC-47), metin bulguları (DEC-46, DEC-47), yeniden
-üretilen metinlerin son tutarlılık okuması (DEC-50), simge alfabesi kontrolü (DEC-48, DEC-49), kasıtlı hata denemesi
+üretilen metinlerin son tutarlılık okuması (DEC-50), simge alfabesi kontrolü (DEC-48, DEC-49, DEC-53), kasıtlı hata denemesi
 (`scripts/c3_mutation_trial.py`; 24 Aralık'ta bugünkü kodla bütün liste, 154 hatanın 154'ü yakalandı; DEC-49,
 `VALIDATION.md`, Bölüm 5). `src/satisac` ya da testleri değişirse deneme yinelenir; birkaç saat sürer.
 

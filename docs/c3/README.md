@@ -27,19 +27,23 @@ are in `results/c3/data`, and `RESULTS.md`, `RESULTS_NOTES.md` and `detection/DE
   `RESULTS_NOTES.md` were corrected in the same way in the next step (DEC-47). DEC-49 corrects two statements of
   DEC-45 and DEC-48. The last consistency reading of the regenerated texts is finished and its findings are applied
   (DEC-50).
-- *Symbol alphabet (DEC-48).* All stored designs and detection results use Gaussian user symbols, while the limit of
-  17.5 % is the value for QPSK. A separate check with QPSK symbols (`results/c3/alphabet/ALPHABET.md`; the two main cases,
-  three targets and three seeds each) shows that the detection order of D3 and D4 depends on this for a ground receiver
-  that knows the user data only. In the main S-band case with 0 dBi towards the satellite, D3 leads D4 with Gaussian
-  symbols at all three targets (+1.4 to +3.9 dB) and with QPSK at none (−1.3 to −0.5 dB). With 10 dBi it stays ahead at
-  1.71 and 6.61 dB, by +1.5 to +2.4 dB in place of +7.5 to +8.4 dB. The time samples of a multi-carrier signal are near
-  Gaussian, so the QPSK values do not carry over to one. The stored results are unchanged.
+- *Symbol alphabet (DEC-48, DEC-53).* All stored designs and detection results use Gaussian user symbols, while the limit of
+  17.5 % is the value for QPSK. A separate check with QPSK symbols (`results/c3/alphabet/ALPHABET.md`; the two main cases
+  with three seeds, compared at 11 targets in S band and 10 in Ku band) shows that the detection order of D3 and D4
+  depends on this for a ground receiver that knows the user data only. In the main S-band case with 0 dBi towards the
+  satellite, D3 leads D4 with Gaussian symbols at all 11 targets (+1.4 to +4.0 dB) and with QPSK at none (−1.3 to
+  −0.2 dB). With 10 dBi it stays ahead at the six targets from 1.71 dB up, by +1.5 to +3.3 dB in place of +7.5 to
+  +8.9 dB, and at none of the five below. In the main Ku case it leads with Gaussian symbols at the lowest target only,
+  and with QPSK at none. At 7.01 dB (S) and at 10.94 and 11.44 dB (Ku) the stored fronts have no D3, so there is no
+  comparison. The other 12 fronts, D2c and 16QAM symbols are not covered. The time samples of a multi-carrier signal
+  are near Gaussian, so the QPSK values do not carry over to one. The stored results are unchanged.
 - *Deliberate-error trial.* The complete list was run on the present code on 24 Dec 2026: the tests caught 154 of 154
   errors (`VALIDATION.md`, Section 5, also for what the trial does not cover).
 - *Closed by the check (DEC-45).* The one-sided mask readings of D4 in Ku band (7 of 11 targets of the main Ku case,
   0.11 to 0.35 dB short) are an effect of the reading, not excess emission. Over three or four seeds the
-  illumination of D4 at low targets of the two main cases ranges over 0.22 to 0.39 dB, at two higher targets of each
-  over 0.05 to 0.16 dB (three seeds, DEC-49).
+  illumination of D4 at low targets of the two main cases ranges over 0.22 to 0.39 dB. At their targets above 0 dB
+  the design that a front takes ranges over 0.05 to 0.21 dB; at 4.44 dB in Ku band the designs made for that target
+  range over 0.37 dB (three seeds, from the check of DEC-53).
 - *16QAM sensitivity.* The two main fronts were also run with the error-vector magnitude limit of 16QAM (12.5 %),
   without D2c. They are stored in `results/c3/data_evm16qam` and reported in `RESULTS.md`, "Sensitivity to the
   modulation-quality limit (16QAM, 12.5 %)", and in a section of the paper draft.
@@ -49,8 +53,8 @@ are in `results/c3/data`, and `RESULTS.md`, `RESULTS_NOTES.md` and `detection/DE
   - The earlier direction C1 is paused until the first amplifier sweep.
   - A simulation-only paper is attempted before the thesis is submitted. Reduced scope and paper together: about 82 to
     84 weeks at 10 h a week, a plain sum and not a new simulation (`TAKVIM_VE_YAYIN.md`, A.7).
-  - Symbols: Gaussian stays the main case; QPSK is added for the two main cases at all 12 targets. The run for the
-    remaining nine targets of each case was in progress on 25 Dec; its results are not in the repository yet.
+  - Symbols: Gaussian stays the main case; QPSK is added for the two main cases at all 12 targets. The run is
+    finished (DEC-53).
 - *Gate for the paper (DEC-51; `TAKVIM_VE_YAYIN.md`, B.4).* Three conditions, fixed before they are computed. G3 (equal DC
   power) is known to fail from the stored fronts: with a DC load of at most 0.60, D3 − D2 is 0.01, 0.00 and 0.00 dB at the
   three middle targets of the main Ku case, against 1.25, 1.16 and 1.00 dB without the cap. No text may claim a gain of
@@ -64,7 +68,7 @@ are in `results/c3/data`, and `RESULTS.md`, `RESULTS_NOTES.md` and `detection/DE
   - Nothing has been measured on hardware, and neither the candidate nor the advisor has checked the study.
 
 Where a text written by hand and a generated report disagree, the report and the decision log
-(`../thesis-audit/DECISION_LOG.md`, DEC-25 to DEC-51) hold; where two entries of the log disagree, the later one holds.
+(`../thesis-audit/DECISION_LOG.md`, DEC-25 to DEC-53) hold; where two entries of the log disagree, the later one holds.
 
 Every novelty statement is provisional (`OZGUNLUK.md`); the works a statement rests on carry their read
 level, and the items to check are in `QUESTIONS.md`.
@@ -78,7 +82,7 @@ level, and the items to check are in `QUESTIONS.md`.
 | 2a | `DETECTION_MODEL.md` | Specification of the detection model (DEC-35): cooperative ground receiver, references, detection signal-to-noise ratio, checks. Implemented in `satisac.detect` and `satisac.post.detection` |
 | 3 | `../../results/c3/RESULTS.md` | Generated tables and figures; `RESULTS_NOTES.md` next to it interprets them (Turkish) |
 | 3a | `../../results/c3/detection/DETECTION.md` | Generated detection results for a ground receiver, compared at equal user SINDR; all of it with Gaussian user symbols |
-| 3b | `../../results/c3/alphabet/ALPHABET.md` | Check of that comparison with QPSK user symbols (DEC-48): two main cases, three targets each |
+| 3b | `../../results/c3/alphabet/ALPHABET.md` | Check of that comparison with QPSK user symbols (DEC-48, DEC-53): the two main cases, 11 targets compared in S band and 10 in Ku band |
 | 4 | `QUESTIONS.md` | Questions K1–K10 with their answers, what DEC-41 to DEC-50 closed, the questions A1–A12 (A6, A7, A10 and A12 answered by DEC-51, with what is left open), and the list of things to check (Turkish) |
 | 5 | `PARAMETERS.md` | Every number, its source and its status (standard, technical report, derived, assumption) |
 | 6 | `LITERATURE.md` | State of the art, nearest works with read levels, what was not found, reading list |
@@ -200,8 +204,8 @@ Other scripts:
 
 ```bash
 uv run python scripts/c3_mutation_trial.py              # all deliberate errors: some hours; or name some: pa-05,wf-01
-uv run python scripts/c3_alphabet_check.py              # QPSK check: about four hours of processor time (measured: 3.8)
-uv run python scripts/c3_alphabet_check.py --all-targets   # the same check at all 12 targets of both cases (DEC-51); time not measured yet
+uv run python scripts/c3_alphabet_check.py              # QPSK check at three targets of each main case: 3.8 h of processor time
+uv run python scripts/c3_alphabet_check.py --all-targets   # the stored check, all 12 targets of both cases (DEC-53): 10.3 h of processor time in all
 uv run python scripts/c3_alphabet_check.py --render     # ALPHABET.md again from alphabet.json
 uv run python scripts/c3_bench_dryrun.py --quick        # dry run of the bench measurement, short records
 uv run python scripts/c3_bench_dryrun.py                # full dry run, tens of minutes; writes results/c3/bench_dryrun.md

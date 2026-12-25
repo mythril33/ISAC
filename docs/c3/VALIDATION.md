@@ -4,13 +4,13 @@ Status: 24 Dec 2026, for the results of the complete rerun (seed 20261222; scena
 case S band, 2 GHz, 20 MHz; second case Ku band, 11 GHz, 100 MHz). "Verified" here means: a test or a generated
 report line checks it on every run; Section 3 lists what was checked once. It does not mean that the candidate or
 the supervisor has checked it. Results of the study are not repeated here; they are in `results/c3/RESULTS.md`
-(generated). The counts of checks and tests below were read on 24 Dec 2026.
+(generated). The counts of checks below were read on 24 Dec 2026, those of the tests on 25 Dec 2026.
 
 ## 1. Verification ladder: claim → test
 
 The tests are in `tests/test_satisac_*.py` (model, designs, search, waveform, detection, bench) and
 `tests/test_c3_*.py` (reports and texts). The CI runs the whole suite on Python 3.12 and 3.13 (`uv run pytest`).
-Number of test cases as collected by `pytest --collect-only -q`, 834 in all; a parametrised test function counts
+Number of test cases as collected by `pytest --collect-only -q`, 786 in all; a parametrised test function counts
 once per parameter set:
 
 | File | Cases | File | Cases |
@@ -21,9 +21,9 @@ once per parameter set:
 | `test_satisac_designs.py` | 28 | `test_satisac_study.py` | 92 |
 | `test_satisac_detect.py` | 26 | `test_satisac_waveform.py` | 26 |
 | `test_satisac_evaluate.py` | 12 | `test_c3_bench_levels.py` | 12 |
-| `test_satisac_link.py` | 5 | `test_c3_detection.py` | 86 |
-| `test_satisac_pa.py` | 17 | `test_c3_report.py` | 180 |
-| `test_c3_alphabet_check.py` | 7 | `test_c3_texts.py` | 130 |
+| `test_satisac_link.py` | 5 | `test_c3_detection.py` | 94 |
+| `test_satisac_pa.py` | 17 | `test_c3_report.py` | 186 |
+| `test_c3_alphabet_check.py` | 9 | `test_c3_texts.py` | 130 |
 | `test_satisac_echo.py` | 64 | | |
 
 The table names the test functions behind the main claims; it is not a complete list of the tests.
@@ -71,7 +71,7 @@ The table names the test functions behind the main claims; it is not a complete 
 | 10 | Reading of the fronts (DEC-44): start at the lowest rate asked for; D2c read like the other designs and holding the D2 designs; no point at a rate its design does not reach | `c3_report: test_a_front_starts_at_the_rate_asked_for_at_the_lowest_target`, `test_the_front_of_the_clipping_baseline_also_takes_the_designs_without_clipping`, `test_a_point_taken_from_another_design_sits_at_a_rate_that_design_reaches` | behaviour |
 | 11 | What a sensing receiver can explain of the waveform; the detection ratio against closed forms and against a simulated receiver | `detect: test_one_element_coherence_is_the_bussgang_value`, `test_hard_limiter_coherence_is_a_quarter_of_pi`, `test_record_against_the_time_domain_definitions`; `post_detection: test_full_receiver_against_the_formula`, `test_probability_against_simulated_threshold_crossings` | closed forms, Monte Carlo |
 | 12 | Generated texts state a cause, a sign or a scope only where the stored data support it | `c3_texts:` and the text tests of `c3_report:` | behaviour |
-| 13 | Alphabet check (DEC-48): the route with Gaussian symbols gives back a stored D4 record; the solver of the package is put back after the exchange of the symbols; leads are counted per target; the stored result is complete and its text follows from it | `c3_alphabet_check: test_quick_control_agrees_with_the_stored_record`, `test_block_solver_changes_the_symbols_and_is_put_back`, `test_verdict_goes_target_by_target`, `test_stored_result_is_complete_and_the_text_follows_from_it` | comparison with stored data, behaviour |
+| 13 | Alphabet check (DEC-48, DEC-53): the route with Gaussian symbols gives back a stored D4 record; the solver of the package is put back after the exchange of the symbols; leads are counted per target; the stored result is complete and its text follows from it | `c3_alphabet_check: test_quick_control_agrees_with_the_stored_record`, `test_block_solver_changes_the_symbols_and_is_put_back`, `test_verdict_goes_target_by_target`, `test_stored_result_is_complete_and_the_text_follows_from_it` | comparison with stored data, behaviour |
 | — | Geometry and link budget | `link: test_nadir_geometry`, `test_slant_range_matches_the_elevation_formula`, `test_ground_distance_round_trip_and_direction`, `test_link_budget_against_a_hand_calculation`, `test_echo_snr_scales_as_the_radar_equation` | hand calculation |
 | — | Array | `array:` seven tests (steering, derivatives, beamwidth, element gain) | identities |
 | — | 3GPP anchoring | `scenarios: test_payload_powers_follow_from_the_3gpp_eirp`, `test_handheld_noise_temperature`, `test_3gpp_beam_centre_cnr_is_reproduced` | reproduction of a published budget |
@@ -158,18 +158,22 @@ each followed by a second check that tried to refute the findings: 59 findings, 
   +0.53, +0.54 and +0.65 dB (S band) and +0.40, +0.42 and +0.53 dB (Ku band); the smallest is the stored one. For the
   higher targets checked later see Section 4.
 
-**Symbol alphabet of the users (DEC-48).** `scripts/c3_alphabet_check.py`, result in `results/c3/alphabet/ALPHABET.md`: QPSK
-in place of Gaussian user symbols in the two main cases, three targets and three seeds each.
+**Symbol alphabet of the users (DEC-48, DEC-53).** `scripts/c3_alphabet_check.py`, result in
+`results/c3/alphabet/ALPHABET.md`: QPSK in place of Gaussian user symbols at the 12 targets of the two main cases, three
+seeds each. D3 and D4 are compared at 11 targets in S band and 10 in Ku band; at 7.01 dB (S) and at 10.94 and 11.44 dB
+(Ku) the stored fronts have no D3.
 
-- *Control.* The same route with Gaussian symbols reproduces the stored records within 1.3e-5 dB.
-- *Repeated apart from the script.* The leads were recounted from the readings of each design; one D4 design and the
-  search of D3 in Ku band were made again with other scripts.
+- *Control.* The same route with Gaussian symbols reproduces the stored records within 2e-5 dB.
+- *Repeated apart from the script* (for the three targets per case of DEC-48). The leads were recounted from the
+  readings of each design; one D4 design and the search of D3 in Ku band were made again with other scripts.
 - *Outcome.* For a ground receiver that knows the user data only, the lead of D3 over D4 in the main S-band case with
-  0 dBi towards the satellite holds with Gaussian symbols (9 of 9 combinations of target and seed) and not with QPSK
-  (0 of 9, also with the best variant of D3 that was tried). At two of the three targets the lead of D4 with QPSK is
+  0 dBi towards the satellite holds with Gaussian symbols (33 of 33 combinations of target and seed) and not with QPSK
+  (0 of 33, also with the best variant of D3 that was tried). At five of the 11 targets the lead of D4 with QPSK is
   close to the 0.5 dB from which designs are told apart, so the firm statement is that D3 does not lead.
-- *Not covered.* Other user layouts, 16QAM, multi-carrier signals, D2c, a D3 designed for QPSK from the start, the other
-  targets and cases.
+- *One extension after a first look at the result.* At 7.44 dB in Ku band the search of D3 for QPSK was extended
+  (DEC-53). It favours D3 and changed no other target.
+- *Not covered.* The other 12 fronts, other user layouts, 16QAM, multi-carrier signals, D2c, a D3 designed for QPSK from
+  the start.
 
 **Sensitivity to the 16QAM limit (12.5 %).** The two main fronts were run with it (`results/c3/data_evm16qam/`, no D2c).
 For the differences at equal rate, without a DC cap and with amplifiers of fixed size, the order of the designs does not
@@ -195,9 +199,9 @@ numbers.
 - **The hand-over of the front reading to D2 and D2c.** The reading of DEC-44 was recomputed (Section 3), but it is a
   choice: every stated difference that involves D2 or D2c depends on it at low rates.
 - **Seed spread beyond a few points.** D4 was redesigned with other seeds at low targets of the two main cases and, in the
-  alphabet check (Section 3, three seeds), at 1.71 and 6.61 dB in S band and at 5.94 and 10.24 dB in Ku band, where its
-  illumination after pulse shaping ranges over 0.05 to 0.16 dB. The other targets, the capped variants and the other 12
-  fronts were not redesigned. The stored results hold one seed for every design:
+  alphabet check (Section 3, three seeds), at every compared target of these cases. Above 0 dB the illumination after
+  pulse shaping of the design that a front takes ranges over 0.05 to 0.21 dB; the designs made for 4.44 dB in Ku band
+  range over 0.37 dB. The capped variants and the other 12 fronts were not redesigned. The stored results hold one seed for every design:
   the seed of D3 was varied only in the check of Section 3 and not in the stored results. The numbers of the seed and
   mask studies come from the check; one of the seed runs was repeated.
 - **Global optimality of D3 and D4.** They are stationary points from a few starts. For D3 the distance to `D1g` bounds
@@ -216,9 +220,9 @@ numbers.
 - **Detection.** The detection ratio is checked against a simulated receiver, not against measured data. At the lowest Ku
   target the lead of D3 over D4 with a perfect reference, and on the whole map, holds for the stored seed only (DEC-45).
   For a receiver with the user data only, at 0 and 10 dBi towards the satellite, it held there for the three seeds tried
-  with Gaussian symbols (+0.6 to +1.0 dB) and falls below 0.5 dB with QPSK (DEC-48). All stored detection results are for
+  with Gaussian symbols (+0.6 to +1.0 dB) and falls below 0.5 dB with QPSK (DEC-48, DEC-53). All stored detection results are for
   Gaussian user symbols; with QPSK the order of D3 and D4 for a receiver with the user data only changes (Section 3,
-  DEC-48). No detection result was computed for a multi-carrier signal, whose time samples are close to Gaussian; one
+  DEC-53). No detection result was computed for a multi-carrier signal, whose time samples are close to Gaussian; one
   single, unrepeated design trial with an OFDM-like waveform is noted in `TAKVIM_VE_YAYIN.md`, B.3.
 - **Literature.** The candidate has read none of the nearest works. Three of the eight literature clusters were not
   checked a second time. Novelty statements are provisional.

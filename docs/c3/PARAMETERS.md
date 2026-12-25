@@ -178,8 +178,9 @@ the sensing direction. `s16_mid` is in the code and in tests; the experiments do
   and 9.6.2.2a (above) apply it over the air. A design D2, D2c, D3 or D4 that exceeds it at a user after pulse
   shaping is not admissible; the rule does not cap the drive of an element, and the bounds do not know it
   (DEC-36, DEC-37). It is a model of the requirement, not a conformance value: the standard measures CP-OFDM
-  after its own equaliser (DEC-36). The user symbols of all stored fronts are Gaussian, not QPSK; three targets of
-  each main case were checked with QPSK symbols (DEC-48, `results/c3/alphabet/ALPHABET.md`). The 16QAM sensitivity (`--evm-rule 16qam`) was run for `s8_nadir_p2_k4` and
+  after its own equaliser (DEC-36). The user symbols of all stored fronts are Gaussian, not QPSK; the
+  two main cases were also checked with QPSK symbols, with D3 and D4 compared at 11 targets in S band and 10 in Ku
+  band (DEC-48, DEC-53, `results/c3/alphabet/ALPHABET.md`). The 16QAM sensitivity (`--evm-rule 16qam`) was run for `s8_nadir_p2_k4` and
   `k8_vsat_p2_k4` only and is stored in `results/c3/data_evm16qam/`: D2, D3, D4 with their DC-capped variants and
   the bounds, no D2c (DEC-45). Its drive limits, SINDR targets, DC caps and seed are those of the main run (S).
 

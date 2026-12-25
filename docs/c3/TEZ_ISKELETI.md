@@ -88,7 +88,7 @@ Sayfa sayıları yargıya dayalı tahmindir; enstitünün sınırları bilinmiyo
 | 2 | Kuramsal temel ve önceki çalışmalar | 14 | Okuma kayıtları var; aday okumadı |
 | 3 | Sistem modeli | 11 | Var |
 | 4 | Tasarımlar ve üst sınırlar | 9 | Var |
-| 5 | Benzetim sonuçları | 16 | Var; QPSK ve G1, G2 hesapları bitmedi |
+| 5 | Benzetim sonuçları | 16 | Var; G1 ve G2 hesapları bitmedi |
 | 6 | Ölçüm düzeneği ve yöntem | 9 | Plan ve kuru prova var; düzenek yok |
 | 7 | Ölçüm sonuçları | 9 | Yok |
 | 8 | Yankı bölümü | 5 | Plan, önerilen kabul kuralı, kod ve kuru prova var (E6); onay ve kayıt yok |
@@ -148,7 +148,7 @@ Her tablo ve cümle simge türünü yazar. Aksi yazılmadıkça simgeler Gauss d
 | 5.2 Yükselteci hesaba katmanın kazancı (3) | D3 ile D2'nin farkı, iki bantta | `results/c3/RESULTS.md`; `results/c3/fig_fronts_shaped.png`; `results/c3/fig_ku.png` | G1 sonucu | Aday sonucu inceler |
 | 5.3 Sabit zarf, geri çekme ve kırpma (3) | D4, D3 ve D2c'nin farkları, iki bantta | `results/c3/RESULTS_NOTES.md` B3, B4, B7; `results/c3/fig_variants.png` | G2 sonucu | Aday sonucu inceler |
 | 5.4 Eşit DC güç (2) | Sıralama değişir; iki tanım yan yana verilir | `results/c3/fig_dc.png`; `results/c3/fig_ku_dc.png`; `results/c3/RESULTS_NOTES.md` B5 | – | Aday iki tanımın farkını kendi cümlesiyle yazar |
-| 5.5 Duyarlılık (2) | Sızıntı sınırı, doyum gücü, 16QAM sınırı ve QPSK | `results/c3/fig_limits_shaped.png`; `results/c3/fig_evm16qam.png`; `results/c3/RESULTS_NOTES.md` B6, B8, B9 | QPSK için 12 hedefin tamamı | Hesap sürüyor |
+| 5.5 Duyarlılık (2) | Sızıntı sınırı, doyum gücü, 16QAM sınırı ve QPSK | `results/c3/fig_limits_shaped.png`; `results/c3/fig_evm16qam.png`; `results/c3/RESULTS_NOTES.md` B6, B8, B9; `results/c3/alphabet/ALPHABET.md` | – | Aday sonucu inceler |
 | 5.6 Yerdeki alıcıda tespit (3) | Aydınlatma farkı tespite aynen geçmez; sonuç simgeye, kullanıcı sayısına, alıcının uyduya doğru kazancına ve referans antenine bağlıdır | `DETECTION_MODEL.md`; `results/c3/detection/DETECTION.md`; `results/c3/alphabet/ALPHABET.md` | OFDM hesaplanmadı | Aday kaynak 5 ve 10'u okur |
 | 5.7 Özet tablo (1) | Hangi cümle hangi koşulda geçerli? | Bu dosyanın 3. bölümü | – | Aday yazar |
 
@@ -217,19 +217,20 @@ eşit hızda değil, aynı kullanıcı SINDR hedefi için yapılmış tasarımla
 | Kırpma ve süzme S'de farkın bir bölümünü yüksek hızda kapatıyor | D4 − D2c: S'de +1,52 / +1,14 / +0,52 dB; Ku'da +1,70 / +1,79 / +2,12 dB. Yalnızca S'deki son değer kırpılmış bir sinyalle karşılaştırır; öbürlerinde D2c kırpmasızdır. Kırpma Ku'da hiçbir hızda kazandırmıyor | `results/c3/RESULTS.md`; `results/c3/RESULTS_NOTES.md` B4, B7 |
 | Eşit DC güçte sıra değişiyor: ana S durumunda düşük ve orta hızda D4, D3'ün gerisinde. İki tanım yan yana verilir; hiçbiri ana tanım değildir (DEC-32, K3) | D4 − D3, darbe biçimlendirmeden sonra, düşük / orta hız. Yükselteçler aynı, DC yükü en çok 0,60: −1,77 / −2,26 dB. Yükselteçler dalga biçimine göre boyutlanırsa iki kestirim var: birim DC güç başına −0,65 / −0,19 dB, gürültüyle sınırlı bağlantıda −0,65 / −0,47 dB. −0,19 dB'nin işareti kesin değil. Yüksek hızda ikinci tanım için ne değer ne işaret yazılır | `results/c3/RESULTS.md`; `results/c3/RESULTS_NOTES.md` B5; DC yasası varsayımdır |
 | Yerdeki alıcıda tespit sırası aydınlatma sırasından ayrılabiliyor. Sıra simgeye, kullanıcı sayısına, alıcının uyduya doğru kazancına ve referans antenine bağlı | Aşağıdaki dört satır. Sayılar tespit oranının farkıdır, aynı SINDR hedefinde. Alıcı yalnızca kullanıcı verisini bilir, referans anteni yoktur. 0,5 dB'den küçük fark ayırt edilmez | `DETECTION_MODEL.md` Bölüm 9, 10; `results/c3/alphabet/ALPHABET.md` |
-| – S bandı, uyduya doğru 0 dBi, kontrol edilen üç hedef (−14,79 / 1,71 / 6,61 dB) | Gauss ile D3 üçünde de önde (1,4–3,9 dB); QPSK ile D3 hiçbirinde önde değil (D3 − D4: −1,3 … −0,5 dB) | DEC-48 |
-| – S bandı, uyduya doğru 10 dBi, aynı üç hedef | Gauss ile D3 üçünde de önde (6,2–8,4 dB). QPSK ile D3 1,71 ve 6,61 dB'de önde (1,5–2,4 dB); −14,79 dB'de ayırt edilmiyor | DEC-48, DEC-49 |
-| – Ku bandı, 0 ve 10 dBi, üç hedef (−9,56 / 5,94 / 10,24 dB) | Sıra neredeyse hiç dönmüyor: D3 yalnızca Gauss ile ve en düşük hedefte önde (0,6–1,0 dB); QPSK ile hiçbirinde önde değil | DEC-48 |
+| – S bandı, uyduya doğru 0 dBi, karşılaştırılan 11 hedef (−14,79 … 6,61 dB) | Gauss ile D3 hepsinde önde (1,4–4,0 dB); QPSK ile D3 hiçbirinde önde değil (D3 − D4: −1,3 … −0,2 dB) | DEC-53 |
+| – S bandı, uyduya doğru 10 dBi, aynı 11 hedef | Gauss ile D3 hepsinde önde (6,2–8,9 dB). QPSK ile D3 1,71 dB ve üstündeki altı hedefte önde (1,5–3,3 dB); alttaki beş hedefte önde değil (−1,0 … +0,4 dB) | DEC-53 |
+| – Ku bandı, 0 ve 10 dBi, karşılaştırılan 10 hedef (−9,56 … 10,24 dB) | Sıra neredeyse hiç dönmüyor: D3 yalnızca Gauss ile ve en düşük hedefte önde (0,6–1,0 dB); QPSK ile hiçbirinde önde değil (−0,7 … +0,5 dB) | DEC-53 |
 | – İki kullanıcılı S durumu, 0 dBi (3,70 ve 8,00 dB hedefleri) | Gauss ile de D4 önde: 4,8 ve 7,0 dB; QPSK ile bakılmadı | `DETECTION_MODEL.md` Bölüm 9 |
 
 Referans anteni eklenince sıra yeniden değişebilir. Bunun için yeterli tek bir kazanç değeri yazılmaz; rapor onu her
 hedef için ayrı verir (`results/c3/detection/DETECTION.md`).
 
-**Tohum etkisi** de yazılır (DEC-45, DEC-49). Aksi yazılmadıkça değerler darbe biçimlendirmeden sonraki
-aydınlatma içindir. Yalnızca birkaç hedefte bakıldı:
+**Tohum etkisi** de yazılır (DEC-45, DEC-49, DEC-53). Aksi yazılmadıkça değerler darbe biçimlendirmeden sonraki
+aydınlatma içindir. Yalnızca iki ana durumda ve birkaç tohumla bakıldı:
 
 - **D4, düşük hedefler:** değer tohumdan tohuma 0,22–0,39 dB oynuyor.
-- **D4, daha yüksek ikişer hedef** (S'de 1,71 ve 6,61 dB, Ku'da 5,94 ve 10,24 dB): 0,05–0,16 dB.
+- **D4, 0 dB'nin üstündeki hedefler:** cephenin aldığı tasarımda S'de 0,07–0,16 dB, Ku'da 0,05–0,21 dB. Ku 4,44 dB'nin
+  kendi tasarımlarında 0,37 dB.
 - **D3:** tasarım tohumla neredeyse değişmiyor (simge hızında 0,02 dB). Ölçülen değeri bloktan bloğa 0,04–0,05 dB
   oynuyor (standart sapma).
 
@@ -318,7 +319,7 @@ Bu yüzden Bölüm 3, 4 ve 5 her iki yolda da gereklidir. Ölçüm beklenirken y
 1. Bölüm 3 ve 4: malzemesi hazır, ölçüme bağlı değil.
 2. Bölüm 6: ölçümden önce yazılır; planda sabitlenmiş kabul kurallarını aktarır. Yankı bölümünün kuralı (E6)
    önerildi, henüz onaylanmadı.
-3. Bölüm 5: G1, G2 ve QPSK hesapları bitince.
+3. Bölüm 5: G1 ve G2 hesapları bitince. QPSK sonucu hazır (DEC-53).
 4. Bölüm 2: okuma notları biriktikçe, 1. bloktan başlayarak.
 5. Bölüm 7 ve 8: ölçümden sonra.
 6. Bölüm 9, 1 ve 10: en son.
