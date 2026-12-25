@@ -176,7 +176,7 @@ gerekenler:
 | Karar | Bölüm |
 |---|---|
 | Danışmanla: daraltılmış kapsam, teslim tarihi, deneyin iki kapısının yeni tarihleri | A7 |
-| Danışmanla: makalenin adayı ve gönderileceği yer (kapının sonucundan sonra) | A6 |
+| Danışmanla: makalenin adayı ve gönderileceği yer (kapının sonucu belli: DEC-56) | A6 |
 | Laboratuvar donanımı ve deney planının 13. bölümü | A4 |
 | Tespit raporunun 0,5 dB kuralı, D4'ün tohum yayılımı karşısında | A9 |
 | Kurum, kullanılan araçlar için beyan istiyor mu | A11 |
@@ -198,7 +198,7 @@ gerekenler:
 | Tespit sırası kullanıcı simgelerinin alfabesine bağlı mı | Evet. Yalnızca veriyi bilen ve referans anteni olmayan alıcıda D3'ün üstünlüğü ana S durumunda, 0 dBi'de QPSK ile karşılaştırılan 11 hedefin hiçbirinde kalmıyor; 10 dBi'de 1,71 dB ve üstündeki altı hedefte, daha küçük kalıyor. Bundan çıkan karar verildi: A12 | DEC-48, DEC-49, DEC-51, DEC-53 |
 | Kasıtlı hata denemesi bugünkü kodla | Bütün liste koşuldu (24 Aralık): 154 hatanın 154'ünü testler yakaladı. Bu bir örneklemdir, kanıt değildir; rapor ve deney betiklerini kapsamaz | DEC-49; `VALIDATION.md`, Bölüm 5 |
 | 16QAM duyarlılık koşusu ve kuru provanın tam koşusu | İkisi de yapıldı; 16QAM sonuç raporunda ve makalede birer bölüm (A8, K7) | DEC-45, DEC-46 (16QAM); `results/c3/bench_dryrun.md` (kuru prova) |
-| Yeniden üretilen metinlerin son tutarlılık okuması, slaytlar ve makalenin derlemesi | Yapıldı. Doğrulanan bulgular betiklere ve belgelere işlendi; slayt destesi 24 Aralık'ta bugünkü sonuçlarla yenilendi, DEC-53'e göre kontrol edilmedi; `paper.pdf` 25 Aralık'ta DEC-53'ün metinleriyle yeniden derlendi. Makale ya da notlarda sayısı yazılı ama hangi durum için olduğu yazılı olmayan bir cümle görürseniz iletin | DEC-50 |
+| Yeniden üretilen metinlerin son tutarlılık okuması, slaytlar ve makalenin derlemesi | Yapıldı. Doğrulanan bulgular betiklere ve belgelere işlendi; slayt destesi 25 Aralık'ta DEC-53 ve DEC-56'ya göre yenilendi; `paper.pdf` 25 Aralık'ta DEC-56'nın metinleriyle yeniden derlendi. Makale ya da notlarda sayısı yazılı ama hangi durum için olduğu yazılı olmayan bir cümle görürseniz iletin | DEC-50 |
 
 **Açık kalanlar** ve sizin bakabileceğiniz yer:
 
@@ -601,8 +601,8 @@ olması beklenir, çünkü tasarım darbe biçimlendirmeden sonraki değere gör
   cephenin aldığı tasarımda 0,05–0,21 dB; Ku 4,44 dB'nin kendi tasarımlarında 0,37 dB; S −2,79 ve −0,29 dB'de 0,19 ve
   0,17 dB (darbe biçimlendirmeden sonra; DEC-53 verisi).
   Öbür 12 cephede ölçülmedi. Kullanıcı yerleşiminin etkisine yalnızca ana Ku durumunun üç orta hedefinde, beş
-  yerleşimle bakıldı (DEC-56): D3 − D2 ve D4 − D3 aydınlatma farklarının işareti hiçbirinde değişmedi, büyüklükleri
-  değişti; dizi kazancı farkının işareti değişti. S bandında yerleşimin etkisi ölçülmedi.
+  yerleşimle ve Gauss simgelerle bakıldı (DEC-56): D3 − D2 ve D4 − D3 aydınlatma farklarının işareti hiçbirinde
+  değişmedi, büyüklükleri değişti; D4 ile D3 arasındaki dizi kazancı farkının ise işareti de değişti. S bandında yerleşimin etkisi ölçülmedi.
 - **Simge alfabesi.** Kullanıcı simgeleri Gauss, EVM sınırı QPSK'nin. Yalnızca veriyi bilen ve referans anteni olmayan
   alıcıda D3'ün D4'e üstünlüğü QPSK ile ana S durumunda 0 dBi'de 11 hedefin hepsinde kayboluyor (DEC-53, A12). QPSK iki
   ana durumda denendi; öbür 12 cephe, öbür yerleşimler, D2c, 16QAM ve çok taşıyıcılı sinyal o kontrolde yok.

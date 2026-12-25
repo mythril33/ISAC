@@ -12,7 +12,8 @@ Terimler: `OKUMA_REHBERI.md`.
 - Kapsam daraltıldı; danışmanla kesinleşecek. Aday dört hafta saat tutacak, plan ölçülen değere göre ölçeklenecek
   (`SAAT_KAYDI.md`).
 - C1, C3'ün ilk yükselteç süpürmesine kadar ara verdi.
-- Yalnızca benzetime dayanan bir makale, tezin tesliminden önce denenecek. Önce bir kapı hesaplanıyor (B.4).
+- Yalnızca benzetime dayanan bir makale, tezin tesliminden önce denenecek. Kapı hesaplandı: G1 tuttu, G2 ve
+  G3 tutmadı (DEC-56, B.4).
 - QPSK, iki ana durumun bütün hedeflerine ekleniyor; ana durum Gauss simgelerle kalıyor. Koşu bitti (DEC-53; B.3).
 - Daraltılmış kapsam ile makalenin süresi düz toplamla yaklaşık 82–84 hafta (haftada 10 saat; A.7). Bu yeni bir
   benzetim değildir.
@@ -163,7 +164,7 @@ Son iki sütun DEC-51'e göredir (25 Aralık 2026). İkinci sütun ve öneri 24 
 | **1. Haftada gerçekten kaç saat?** (siz) | Daraltılmış kapsam 10 / 15 / 20 saatte 73 / 52 / 42 hafta (ikinci tahmin, T0'dan). Tam kapsam 10 saatte 89 hafta; 15 ve 20 saat için ikinci tahmin değer vermiyor | Dört hafta saat tutup planı yeniden ölçeklemek | **Öyle yapılacak:** `SAAT_KAYDI.md` | Ölçülen değer; o zamana kadar haftada 10 saat varsayılıyor |
 | **2. Tam mı, daraltılmış kapsam mı?** (danışmanla) | Tam: 89 hafta. Daraltılmış: 73 hafta. Fark 16 hafta (ikinci tahmin, 10 saat). Birinci tahminde yakın kesintiler en çok yaklaşık 27 saat (8–12 + en çok 15; burada toplandı, yankı bölümünün kısalması hariç) | Daraltılmış kapsamı şimdi seçmek | **Daraltılmış kapsam:** bir küçük yükselteç, iki ana deney, kısa bir yankı bölümü, yaklaşık 25 kaynak | Danışmanla kesinleşir |
 | **3. C1 dursun mu?** (siz; DEC-32'yi değiştirir) | Sürerse: 60–65 saat, 6–7 hafta gecikme. Durursa: C1 kapısının sonucu bekler | İlk yükselteç süpürmesine kadar durdurmak | **Durdu**, ilk yükselteç süpürmesine kadar. Kod, raporlar ve okuma listesi depoda kalıyor | Süpürmeden sonra sürüp sürmeyeceği |
-| **4. Yayın ne zaman?** (danışmanla; K8 yanıtınıza dokunur) | Önce: 87 saat (birinci) ya da 110 saat (ikinci), yani 10 saatle 9–11 çalışma haftası. Sonra: teslime kadar 0 saat, ama K8'deki isteğiniz ertelenir | Teslimden sonraya bırakmak ya da benzetim bölümünün yan ürünü saymak | **Teslimden önce denenecek** (öneriden farklı) | Aday ve gönderileceği yer, danışmanla; kapının sonucu (B.4) |
+| **4. Yayın ne zaman?** (danışmanla; K8 yanıtınıza dokunur) | Önce: 87 saat (birinci) ya da 110 saat (ikinci), yani 10 saatle 9–11 çalışma haftası. Sonra: teslime kadar 0 saat, ama K8'deki isteğiniz ertelenir | Teslimden sonraya bırakmak ya da benzetim bölümünün yan ürünü saymak | **Teslimden önce denenecek** (öneriden farklı) | Aday ve gönderileceği yer, danışmanla. Kapının sonucu belli (DEC-56, B.4) |
 | **5. Yeni kapı tarihleri?** (danışmanla) | 15 Mart / 15 Mayıs: ikinci tahmine göre çoğunlukla zaman yetmediği için kapanır. 15 Nisan / 30 Haziran: yaklaşık 4 ve 6–7 hafta geç uyarır | İkinci tarihler; sipariş Ocak ortasına kadar | Karar yok | Hepsi; o zamana kadar eski tarihler geçerli (A.4) |
 
 **Daraltılmış kapsam ve makale birlikte: yaklaşık 82–84 hafta (düz toplam, haftada 10 saat).** Yeni bir benzetim
@@ -222,8 +223,8 @@ ifadeleri geçicidir. Hafta değerleri haftada 10 saat içindir.
 - *Tutmayan:* "S'de sızıntı, Ku'da EVM" ayrımı yanlış; EVM, S'de de D2'yi 11 hedefin 6'sında durduruyor. Ku'da 1 dB
   kazanç yalnızca 5,94 dB hedefine kadar var. İki kullanıcılı S durumunun bir hedefinde kural bağlamadan da 1,73 dB
   var.
-- *En zayıf nokta:* Kazanç, D2'nin zayıflığını ve D3'ün daha çok yükselteç gücü kullanmasını ölçüyor olabilir. DC
-  yükü 0,60'ta sınırlanınca Ku'da en çok 0,43 dB kalıyor.
+- *En zayıf nokta:* Kazanç, D2'nin zayıflığını ve D3'ün daha çok yükselteç gücü kullanmasını ölçüyor olabilir
+  (G1: denenen güçlendirmeler D2'yi en çok 0,09 dB iyileştirdi). DC yükü 0,60'ta sınırlanınca Ku'da en çok 0,43 dB kalıyor.
 - *En yakın çalışma:* Mollén vd. 2016, Kant vd. 2022, Qureshi vd. 2026 (ön baskıların tam metni); Aghdam vd. 2020
   (tam metin). Bir değerlendirme atlanmış bir çalışma ekledi: Lund öğrenci tezi, 2026 (yalnızca özet).
 - *QPSK ile (B.3):* Ku'da düşük ve orta hedeflerde kazanç kalıyor: kapının üç hedefinde (2,44 / 4,44 / 5,94 dB) en az
@@ -428,11 +429,12 @@ Bu sonuç %17,5'lik EVM sınırı içindir. %12,5'lik sınırla (16QAM) aynı DC
 farkı en çok yaklaşık 0,2 dB veriyor; kesin sayı için D3'ün D2'nin yüküyle yeniden koşulması gerekir.
 
 **G1 ve G2'nin sonucu (DEC-56).** Betikler `scripts/c3_gate_baselines.py` ve `scripts/c3_gate_accounting.py`; raporlar
-`results/c3/gate/G1.md` ve `G2.md`. Aşağıdaki sayılar üç hedefte (2,437 / 4,437 / 5,937 dB) beş yerleşimin ortancasıdır.
+`results/c3/gate/G1.md` ve `G2.md`. Aralık olarak verilmeyen sayılar, üç hedefte (2,437 / 4,437 / 5,937 dB) beş
+yerleşimin ortancasıdır; G1 simge hızında, G2 darbe biçimlendirmeden sonradır.
 
 - *G1 tuttu.* D3, denenen D2 çeşitlerinin en iyisinden +1,50 / +1,32 / +1,14 dB daha çok aydınlatıyor. 15 noktanın
-  hepsinde fark +0,97 ile +2,17 dB arasında. Eklenen serbestlikler D2'yi en çok 0,09 dB iyileştirdi. Bu cümlenin iki
-  koşulu var: yükselteçler verilmiş, DC gücüne sınır yok. D3 %23–46 daha çok DC gücü çekiyor; birim DC gücü başına
+  hepsinde fark +0,97 ile +2,17 dB arasında. Eklenen serbestlikler D2'yi en çok 0,09 dB iyileştirdi. Koşulları:
+  yükselteçler verilmiş, DC gücüne sınır yok, Gauss simgeler, %17,5 EVM sınırı, ana Ku durumunun üç orta hedefi. D3 %23–46 daha çok DC gücü çekiyor; birim DC gücü başına
   kazanç +0,17 / +0,10 / +0,09 dB. QPSK ile, tasarımlar QPSK'ye göre yenilenmeden: +1,64 / +1,29 / +1,04 dB.
 - *G2 tutmadı.* D4'ün dizi kazancı kaybı, girişim iki tasarımda da hata sayılınca 0,06 / −0,15 / −0,11 dB, ikisinde de
   sayılmayınca −0,16 / −0,05 / −0,27 dB. İşaret yerleşimle değişiyor: 15 noktanın 8'inde (öbür tanımla 9'unda) dizi

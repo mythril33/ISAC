@@ -12,7 +12,7 @@ içinde (bu nottakiler: DEC-36 … DEC-56). Adayın bakacağı sorular ve kontro
   - *Yayın:* yalnızca benzetime dayanan makale teslimden önce denenecek; aday ve yer danışmanla seçilecek.
   - *Simge alfabesi:* Gauss ana durum, QPSK iki ana durumun 12 hedefinin hepsinde.
 - **Yayın kapısı hesaplandı (DEC-56).** Beş kullanıcı yerleşimi, ana Ku durumunun üç orta hedefi, Gauss simgeleri.
-  - *G1 tuttu.* D3, kendisine en yakın rakibi (D2'nin güçlendirilmiş çeşitlerinin en iyisi) ortanca +1,50 / +1,32 /
+  - *G1 tuttu.* D3, kendisine en yakın rakibi (denenen rakiplerin en iyisi) ortanca +1,50 / +1,32 /
     +1,14 dB geçiyor; 15 noktanın hepsinde +0,97 ile +2,17 dB arasında. Ek serbestlik D2'yi en çok 0,09 dB iyileştiriyor.
   - *G2 tutmadı.* D4'ün dizi kazancı kaybının işareti yerleşimle değişiyor. "Sabit zarf dizi kazancı kaybettirir"
     yazılmaz. (e) adayı yayılan güç terimine indi; o terim de yerleşime ve simgeye bağlı.
@@ -64,7 +64,7 @@ içinde (bu nottakiler: DEC-36 … DEC-56). Adayın bakacağı sorular ve kontro
   `RESULTS.md`, "Sensitivity to the modulation-quality limit (16QAM, 12.5 %)" ve `results/c3/fig_evm16qam.png`.
 - **Ölçümün kuru provası yenilendi** (`results/c3/bench_dryrun.md`, 102 denetimin 102'si geçti).
 - **Slayt destesi 25 Aralık'ta DEC-53 ve DEC-56'ya göre yenilendi.** Betikle üretilmez; bir
-  sayı değişirse elle güncellenir. **`paper/paper.pdf` 25 Aralık'ta DEC-53'ün metinleriyle yeniden derlendi.**
+  sayı değişirse elle güncellenir. **`paper/paper.pdf` 25 Aralık'ta DEC-56'nın metinleriyle yeniden derlendi.**
   `paper/paper.html` derlemede oluşur, depoda tutulmaz. `OZGUNLUK.md` 22 Aralık'ın değerlendirmesidir; başındaki not
   hangi sayıların eskidiğini söyler.
 
@@ -80,8 +80,8 @@ içinde (bu nottakiler: DEC-36 … DEC-56). Adayın bakacağı sorular ve kontro
 
 ## Kalan adımlar, sırasıyla
 
-1. **Makale:** konu ve yer danışmanla seçilir (`docs/danisman/MAKALE_SECIM_NOTU.md`). Önce aday, en yakın dört çalışmayı
-   tam metin okur.
+1. **Makale:** konu ve yer danışmanla seçilir (`docs/danisman/MAKALE_SECIM_NOTU.md`). Önce aday iki
+   çalışmayı tam metninden okur: Lund öğrenci tezi (2026) ve Tsinos vd. 2020 (DEC-56).
 2. **Saat kaydı:** dört hafta (`SAAT_KAYDI.md`), sonra planın yeniden ölçeklenmesi.
 3. **Danışmanla:** kapsam, teslim tarihi, deneyin iki kapısının tarihleri, makalenin adayı ve gönderileceği yer
    (`QUESTIONS.md`, A6 ve A7).
@@ -149,7 +149,7 @@ Her birinin ayrıntısı `QUESTIONS.md` içinde. Simge alfabesi, C1, kapsam ve y
 - Yeni sonuçların birleşik tez kararına etkisi (A2).
 - Laboratuvar donanımı ve deney planının 13. bölümü (A4); tam metin okunacak çalışmalar (A5).
 - Danışmanla: daraltılmış kapsamın kesinleşmesi, teslim tarihi, deneyin iki kapısının tarihleri (A7).
-- Danışmanla: makalenin adayı ve gönderileceği yer, kapının sonucundan sonra (A6).
+- Danışmanla: makalenin adayı ve gönderileceği yer, kapının sonucu belli (DEC-56; A6).
 - 16QAM duyarlılığının makalede ne kadar yer alacağı (A8).
 - Tespit raporundaki 0,5 dB ayırma kuralının D4'ün tohum yayılımı karşısında yeterli olup olmadığı (A9).
 - Tespit bağlantısındaki 5 dB kaybın türü (A3).

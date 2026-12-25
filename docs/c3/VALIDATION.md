@@ -174,7 +174,7 @@ seeds each. D3 and D4 are compared at 11 targets in S band and 10 in Ku band; at
   to 0.3 dB, so the two are not told apart. The firm statement at these seven targets is that D3 does not lead.
 - *One extension after a first look at the result.* At 7.44 dB in Ku band the search of D3 for QPSK was extended
   (DEC-53). It favours D3 and changed no other target.
-- *Not covered.* The other 12 fronts, other user layouts (in detection), 16QAM, multi-carrier signals, D2c, a D3 designed for QPSK from
+- *Not covered.* The other 12 fronts, other user layouts, 16QAM, multi-carrier signals, D2c, a D3 designed for QPSK from
   the start.
 
 **Other user layouts (DEC-56).** Checked in the main Ku case only, at 2.437, 4.437 and 5.937 dB, on the stored layout

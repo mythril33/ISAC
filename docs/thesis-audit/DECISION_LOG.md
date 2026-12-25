@@ -748,14 +748,14 @@ Entries DEC-08 to DEC-13 were taken on 9 and 10 Dec 2026, after a four-lens revi
 
 - **G1 holds.** Main Ku case, targets 2.437, 4.437 and 5.937 dB, five user layouts (the stored one and four drawn from
   seed 20261225), Gaussian symbols. D2 was given per-user power, uneven drive over the elements, one scalar level of
-  distortion, and the last two together. The median of D3 minus the best of them is +1.50, +1.32 and +1.14 dB (threshold
-  0.5 dB); the 15 single points lie between +0.97 and +2.17 dB. The added freedom improves D2 by at most 0.09 dB. A
+  distortion, and the last two together. The median of D3 minus the best of them, at symbol rate, is +1.50, +1.32 and
+  +1.14 dB (threshold 0.5 dB); the 15 single points lie between +0.97 and +2.17 dB. The added freedom improves D2 by at most 0.09 dB. A
   further search after the verdict found nothing better.
 - **Conditions of the G1 statement.** Given amplifiers and no limit on DC power. D3 draws 23 to 46 % more DC power;
   per unit of DC power the medians are +0.17, +0.10 and +0.09 dB, and at a DC load of at most 0.60 they are +0.05, 0.00
   and 0.00 dB. With QPSK symbols, precoders not redesigned, the medians are +1.64, +1.29 and +1.04 dB (not deciding).
-- **G2 fails.** Loss of array gain of D4 against D3, median over the same layouts: 0.06, -0.15 and -0.11 dB when all
-  interference counts as error in both designs, -0.16, -0.05 and -0.27 dB when it counts in neither. D4 has more array
+- **G2 fails.** Loss of array gain of D4 against D3 after pulse shaping, median over the same layouts: 0.06, -0.15 and
+  -0.11 dB when all interference counts as error in both designs, -0.16, -0.05 and -0.27 dB when it counts in neither. D4 has more array
   gain than D3 at 8 and 9 of the 15 points. With QPSK on the stored layout D4 has 0.33 to 0.51 dB
   more array gain (not deciding).
 - **Correction.** The first version of the G2 script used the stored layout with three seeds of the symbols in place of
@@ -770,9 +770,9 @@ Entries DEC-08 to DEC-13 were taken on 9 and 10 Dec 2026, after a four-lens revi
   Candidate (e) is reduced to its term of radiated power, which depends on layout and symbols (+0.36 to +1.74 dB with
   Gaussian symbols), and does not carry a paper. No text may claim that a constant envelope costs array gain.
 - **By-product.** First check of other user layouts: in the main Ku case at these three targets the order D4 above D3
-  above D2 in illumination holds on all five layouts (D4 minus D3 +0.58 to +2.17 dB, D3 minus D2 +1.0 to +2.2 dB).
-  Other targets, the S band and detection were not checked.
+  above D2 in illumination holds on all five layouts (D4 minus D3 +0.58 to +2.17 dB after pulse shaping, D3 minus D2 +1.0
+  to +2.2 dB). Other targets, the S band and detection were not checked.
 - **Prior work.** By the works found, read partly or as abstracts, neither (b) nor (e) can be claimed as a new principle.
-  Two works must be read in full before anything is written for submission: a master's thesis of Lund University of
+  Two works must be read in full before anything is written for submission: a student thesis of Lund University of
   2026 on distortion-aware power allocation, and Tsinos et al. 2020.
 - **Open, with the advisor.** Whether (b) is developed, and the venue: `docs/danisman/MAKALE_SECIM_NOTU.md`.

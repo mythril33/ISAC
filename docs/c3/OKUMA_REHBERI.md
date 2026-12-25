@@ -6,19 +6,19 @@ söyler. Sayıların kendisi burada tekrarlanmaz; `results/c3/RESULTS.md` (üret
 
 **Durum (25 Aralık 2026).** Deneyler bugünkü senaryoyla baştan koşturuldu ve 24 Aralık 2026'da bitti: iki bantta
 14 cephe. Sonuç raporu, tespit raporu, yorum ve makale taslağının metni (`paper.md`) bu verilerden yeniden üretildi.
-Kararlar DEC-53'e kadar geliyor. Bu sonuçlar ve raporlar bağımsız olarak kontrol edildi (DEC-45): saklanan
+Kararlar DEC-56'ya kadar geliyor. Bu sonuçlar ve raporlar bağımsız olarak kontrol edildi (DEC-45): saklanan
 kayıtlarda hata bulunmadı, cephelerin düşük hız ucundaki okuma değişti (DEC-44). Bulgular raporlara, model
 belgelerine, ölçüm planına ve makalenin elle yazılan bölümlerine (DEC-46), ardından üretilen makale metnine ve yoruma
-(DEC-47) işlendi. Yeniden üretilen metinlerin son tutarlılık okuması da bitti (DEC-50). Slaytlar 24 Aralık'ta bugünkü
-sonuçlarla yenilendi; DEC-53'e göre kontrol edilmedi. `paper/paper.pdf` 25 Aralık'ta DEC-53'ün metinleriyle yeniden
-derlendi. 25 Aralık'ta dört soru yanıtlandı (DEC-51):
+(DEC-47) işlendi. Yeniden üretilen metinlerin son tutarlılık okuması da bitti (DEC-50). Slaytlar 25 Aralık'ta DEC-53 ve
+DEC-56'ya göre yenilendi. `paper/paper.pdf` 25 Aralık'ta DEC-56'nın metinleriyle yeniden derlendi. 25 Aralık'ta dört soru yanıtlandı (DEC-51):
 
 - Kullanıcı simgeleri: bütün sonuçlar Gauss dağılımlı simgelerledir. QPSK ile yapılan kontrol, tespitte D3 ile D4'ün
   sırasının buna bağlı olduğunu gösterdi (DEC-48; Bölüm 4'ün sonu). Karar: Gauss ana durum olarak kalıyor, QPSK iki ana
   durumun bütün hedeflerine ekleniyor. O koşu bitti (DEC-53; `QUESTIONS.md`, A12).
 - Kapsam daraltıldı ve dört hafta saat tutulacak (`SAAT_KAYDI.md`). C1'e ilk yükselteç süpürmesine kadar ara verildi.
-- Yalnızca benzetime dayanan bir makale teslimden önce denenecek. Önce bir kapı hesaplanıyor; adayı ve gönderileceği yer
-  danışmanla seçilecek (`TAKVIM_VE_YAYIN.md`, B.4).
+- Yalnızca benzetime dayanan bir makale teslimden önce denenecek. Bunun için konan kapı hesaplandı (DEC-56): G1
+  tuttu, G2 ve G3 tutmadı. Makalenin konusu ve gönderileceği yer danışmanla seçilecek (`TAKVIM_VE_YAYIN.md`, B.4;
+  `../danisman/MAKALE_SECIM_NOTU.md`).
 
 Bütün açık sorular ve neye bakılacağı: `QUESTIONS.md` Bölüm 2.
 
