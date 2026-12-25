@@ -27,6 +27,7 @@ S = "src/satisac/study.py"
 E = "src/satisac/evaluate.py"
 F = "src/satisac/designs/firstorder.py"
 SC = "src/satisac/scenarios.py"
+FR = "src/satisac/post/fronts.py"
 
 
 def T(*names):
@@ -868,6 +869,13 @@ MUT = [
         T("study"),
     ),
     (
+        "st-81 the larger amplitude is reported whatever it illuminates",
+        S,
+        'if tried.kept["pooled"].sensing_gain >= search.kept["pooled"].sensing_gain:',
+        "if True:",
+        T("study"),
+    ),
+    (
         "st-56 amplitudes in between go on from the last design, not the kept one",
         S,
         "        if self.kept is not None:\n            t = self",
@@ -1084,6 +1092,34 @@ MUT = [
         'bare = {"multipliers": np.zeros(0)}',
         "bare = {}",
         T("designs"),
+    ),
+    (
+        "fr-01 a front takes designs made for lower targets",
+        FR,
+        "key=lambda i: targets[i], reverse=True)",
+        "key=lambda i: targets[i], reverse=False)",
+        T("post_fronts"),
+    ),
+    (
+        "fr-02 an equal design above replaces the own one",
+        FR,
+        "values[i] >= values[best]",
+        "values[i] > values[best]",
+        T("post_fronts"),
+    ),
+    (
+        "fr-03 a design that misses is read lower than computed",
+        FR,
+        "(admissible[i] or values[best] > values[i])",
+        "True",
+        T("post_fronts"),
+    ),
+    (
+        "fr-04 a design that is not admissible is taken by other targets",
+        FR,
+        "if admissible[i] and (best is None",
+        "if (best is None",
+        T("post_fronts"),
     ),
 ]
 

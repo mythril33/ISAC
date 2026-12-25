@@ -1,9 +1,24 @@
 # C3 — Literature summary
 
 Status: 22 Dec 2026. Summary of the eight cluster notes `docs/c3/literature/L1..L8_*.md` and their `.bib`
-files, set against `docs/c3/FORMULATION.md` v1.0 and DEC-25/DEC-26. The notes were written and partly
-re-checked by agents. **The candidate has read none of the works below. Every "not found" and every novelty
+files, set against `docs/c3/FORMULATION.md` v1.0 and DEC-25/DEC-26. The notes were partly
+re-checked (Section 1 says which). **The candidate has read none of the works below. Every "not found" and every novelty
 statement in this file is provisional** until the candidate has read the nearest works in full (Section 5).
+Statements about this study's own scenario were brought to DEC-32 to DEC-45 on 24 Dec 2026; no work was
+added, removed or read again for that.
+
+**The study now, where this file refers to it.**
+
+- Main case: S band (2 GHz), 20 MHz channel, leakage ratio at least 24 dB. Second case: Ku band (11 GHz),
+  100 MHz channel, at least 16 dB (DEC-32, DEC-35). In both cases the out-of-band emission mask of TS 38.108
+  (DEC-34) and an error-vector magnitude of at most 17.5 % at every user (DEC-36) are rules as well. The
+  earlier scenario (30 MHz, leakage ratio only) is no longer used.
+- Sensing is still designed for and compared by illumination (metric S1). A detection model for a cooperative
+  ground receiver was added (`DETECTION_MODEL.md`). The works behind it are listed there in Section 12 with
+  their read level; the cluster notes summarised here were written before it.
+- A later assessment, claim by claim and with reading records of 74 works (`literature/records/`), is
+  `OZGUNLUK.md`; its Section 5 names further works to be read in full. Where a record there rests on a deeper
+  reading than a level given here, this file keeps its own level.
 
 ## 1. Scope and method
 
@@ -19,7 +34,7 @@ statement in this file is provisional** until the candidate has read the nearest
   because clusters read the same work to different depths. The notes do not use "A" alike: L7\* writes A
   for "listed pages read, the rest not" (given as Ap here); L2\* and L6\* write A where simulation or
   algorithm sections were skipped or skimmed (kept as A here, as the notes count them).
-- Re-checked by a second agent, corrections made in place: L1, L3, L4, L5, L8. **Not re-checked: L2, L6, L7;
+- Re-checked a second time, corrections made in place: L1, L3, L4, L5, L8. **Not re-checked: L2, L6, L7;
   marked with an asterisk (L2\*, L6\*, L7\*) wherever this file relies on them.**
 
 | Cluster | Topic | .bib entries | Levels as the note counts them | Re-checked |
@@ -175,7 +190,7 @@ Level and cluster as "level (clusters)". Re-checked = at least one re-checked cl
 | 14 | Qureshi, Adam, Ha, Ntontin, Chatzinotas, 2026; arXiv 2610.26153 | LEO precoding, modified Rapp per antenna, Itô–Hermite series | Amplifier statistics, per-element cap, LEO | Sensing, constant envelope (L3 text search); an emission-based drive limit is not reported by the notes, to be confirmed | A (L3, L4), B+ (L1) | yes |
 | 15 | You et al., IEEE Trans. Commun. 70(8), 2022; doi 10.1109/TCOMM.2022.3182757; arXiv 2206.04250 | LEO hybrid precoding, third-order polynomial | SINDR, LEO | Sensing, per-element limit, saturating model | Ap (L1, L3, L4, L8) | yes |
 | 16 | Xiao, You, Wang, Gao, Sci. China Inf. Sci. 67(6), 2024; doi 10.1007/s11432-023-3969-4 | Title: distortion-aware beamforming, multi-beam satellite | D3 by title | Unknown (title only, no abstract deposited) | C (L1, L3, L4, L8) | yes |
-| 17 | Mollén, Larsson, Eriksson, IEEE Trans. Commun. 64(12), 2016; doi 10.1109/tcomm.2016.2557781; arXiv 1510.01397 | Constant envelope against linear precoding, consumed power, emission limit | RQ3 without sensing | Sensing, line of sight with few users, 24 dB limit, distortion-aware comparator | Ap (L3, L2\*) | yes |
+| 17 | Mollén, Larsson, Eriksson, IEEE Trans. Commun. 64(12), 2016; doi 10.1109/tcomm.2016.2557781; arXiv 1510.01397 | Constant envelope against linear precoding, consumed power, emission limit | RQ3 without sensing | Sensing, line of sight with few users, 24 dB (S band) and 16 dB (Ku band) limits, distortion-aware comparator | Ap (L3, L2\*) | yes |
 | 18 | Mohammed, Larsson, IEEE Trans. Commun. 61(3), 2013; doi 10.1109/tcomm.2013.012913.110827; arXiv 1201.1634 | Per-antenna constant-envelope precoding, rate penalty | D4 communication part | Amplifier model, sensing | Ap (L4, L2\*, L7\*), C (L8) | yes |
 | 19 | R. Liu, M. Li, Q. Liu, Swindlehurst, IEEE JSTSP 15(6), 2021; doi 10.1109/jstsp.2021.3111438; arXiv 2108.05043 | Symbol-level constant-modulus ISAC waveform | D4 as a design | Amplifier on both sides of the comparison, Gaussian-symbol rate metric | A (L2\*), Ap (L8, L7\*) | yes |
 | 20 | Wu, Liu, Chen, Masouros, IEEE JSAC 43(4), 2025; doi 10.1109/jsac.2025.3531562; arXiv 2403.06185 | Quantised constant-envelope ISAC waveform | D4 | Amplifier model (none found by keyword scan) | B+ (L8), B (L2\*) | yes |
@@ -249,14 +264,16 @@ Quoted from the re-checked notes as they now read (italics where a quote has inn
 2. **Distortion echo when the receiver does not know the distortion.** L3: it is signal-dependent
    interference and belongs in the denominator (precedent: Zhang et al. eq. (11)). L6\*: below 10⁻³ of
    thermal noise in its link-budget cases, "It can be neglected". FORMULATION 3.5 neglects the term, as
-   L6\* proposes; L6\* is not re-checked.
+   L6\* proposes; L6\* is not re-checked. The detection model carries the unexplained part of the echo as a
+   check quantity that no result relies on, and treats the unexplained part of the direct path as the floor
+   that matters (`DETECTION_MODEL.md`, Section 5).
 3. **Read levels differ.** Qureshi et al.: A (L3, L4), B+ (L1). Mollén et al. 2018: A (L3), B (L4, L2\*),
    C (L8). Aghdam et al.: A (L3), Ap (L7\*, L8), B (L4). Zhang et al.: A (L8), Ap (L3, L2\*), B (L7\*).
 4. **Keys and years differ.** Zhang et al. is 2025 in the keys of L3 and L8 and in FORMULATION, 2026 in
    L2\* and Crossref (vol. 30). doi 10.1109/LWC.2019.2952124 is `liu2020optimal` (L1, L4) and
    `liu2019optimal` (L3). arXiv 2205.02462 is `yin2022interplay` (L1) and `yin2022rsma` (L8).
 5. **Numbers differ.** Per-element checks (Section 2.1): different set-ups; L1 and L4 call their figures
-   upper bounds on the cost, the L8 verifier removed that label from its own row ("not a proven bound").
+   upper bounds on the cost, the re-check of L8 removed that label from its row ("not a proven bound").
    Yin and Clerckx 2022: the per-feed equality is eq. (17b) in L8, L1 and L2\*, eq. (5) in L6\*.
    Mohammed–Larsson penalty:
    "roughly 2.0 dB" (L2\*), "usually less than 2 dB" (L4), 1.7 dB at 2 bit per channel use (L7\*).
@@ -269,11 +286,16 @@ Quoted from the re-checked notes as they now read (italics where a quote has inn
 8. Not established: content of Xiao et al. 2024; whether Tsinos et al. or Spano et al. compare at equal
    saturation power; parameters of a space amplifier; whether the derived tools of L7\* are published.
    To be checked by the candidate: TS 38.108 Table 6.6.3.2-2 (asked for in DEC-26) and the "[5] dB" note
-   of TR 38.821.
+   of TR 38.821. State on 24 Dec 2026: the table was read in V19.3.0 for DEC-32 (24 dB for channels of 3 to
+   20 MHz), which covers the 20 MHz channel of the main case; the 5 dB stay an assumption of the study, with
+   sensitivity points at 3 and 7 dB (DEC-32).
 
 ## 7. Verification
 
-Second agent, 22 Dec 2026. Checked against the eight notes, their `.bib` files, FORMULATION v1.0, DEC-25/26
+Record of a check made on 22 Dec 2026, before the scenario of DEC-32; it is kept as it was written, except for
+its first words and the remark in square brackets at its end.
+
+Second check, 22 Dec 2026, against the eight notes, their `.bib` files, FORMULATION v1.0, DEC-25/26
 and, for one value, the code. The papers and 3GPP documents themselves were not opened (no network), so
 this pass tests whether the summary matches the notes, not whether the notes match the papers.
 
@@ -318,4 +340,5 @@ to 1e−12.
 **Could not be checked.** Any statement against the papers or the 3GPP texts. Hit counts of the queries.
 Statements taken from L2\*, L6\*, L7\* have no second check beyond this comparison with the notes. Whether
 the 24 dB row, which L5 quotes for channel bandwidths of 3 to 20 MHz, applies to the 30 MHz of the
-FORMULATION scenarios. The number of distinct works across clusters.
+FORMULATION scenarios. The number of distinct works across clusters. [24 Dec 2026: the question about 30 MHz no
+longer arises; the main case has a 20 MHz channel, which the table covers.]

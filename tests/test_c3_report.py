@@ -6,7 +6,9 @@ import copy
 import dataclasses
 import functools
 import importlib.util
+import itertools
 import json
+import math
 import re
 import sys
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -21,6 +23,7 @@ from satisac.post import emission
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "results" / "c3" / "data"
+DATA_16QAM = ROOT / "results" / "c3" / "data_evm16qam"
 
 
 def _module(name):
@@ -69,7 +72,346 @@ def front(points, **extra):
     return {"spec": {"name": "x", "aclr": 24.0}, "points": pts} | extra
 
 
+# ------------------------------------------------------------------ how a front is read
+
+
+def reading_front():
+    """D4 and D2c rise with the target up to 2 dB; D3 falls; the bound is read as computed."""
+    gains = {-10.0: -3.1, -5.0: -2.8, 2.0: -2.2, 5.0: -2.5, 8.0: -4.0}
+    points = {}
+    for g, y in gains.items():
+        points[g] = {"D4": rec(g, y), "D3": rec(g, -3.0 - 0.1 * (g + 10.0)), "D2c": rec(g, y - 1.0)}
+        points[g] |= {"D1": bound(g, 0.0), "D4@dc0.60": rec(g, y - 0.5)}
+    return front(points)
+
+
+def test_a_front_takes_the_best_admissible_design_at_or_above_each_target():
+    fr = reading_front()
+    made_for = {t: at for t, (at, _) in rep.front_reading(fr, "D4").items()}
+    assert made_for == {-10.0: 2.0, -5.0: 2.0, 2.0: 2.0, 5.0: 5.0, 8.0: 8.0}
+    assert rep.front_reading(fr, "D4")[-10.0][1] is fr["points"][2]["designs"]["D4"]
+    for shaped in (False, True):
+        pts = rep._series(fr, "D4", shaped)
+        # the rate stays the one asked for at the target; the illumination is that of the
+        # design taken
+        assert [p[0] for p in pts] == pytest.approx([rate(g) for g in (-10.0, -5.0, 2.0, 5.0, 8.0)])
+        assert [p[1] for p in pts] == pytest.approx([-2.2, -2.2, -2.2, -2.5, -4.0])
+        assert [p[2] for p in pts] == [-10.0, -5.0, 2.0, 5.0, 8.0]
+        assert pts[0][3] is fr["points"][2]["designs"]["D4"]
+    # the capped variant is read by its own records, a falling front stays as it is
+    assert [at for at, _ in rep.front_reading(fr, "D4@dc0.60").values()] == [
+        2.0,
+        2.0,
+        2.0,
+        5.0,
+        8.0,
+    ]
+    assert all(t == at for t, (at, _) in rep.front_reading(fr, "D3").items())
+
+
+def test_the_bounds_are_read_as_computed_and_the_clipping_baseline_like_the_other_designs():
+    fr = reading_front()
+    assert all(t == at for t, (at, _) in rep.front_reading(fr, "D1").items())
+    assert [p[1] for p in rep._series(fr, "D1")] == pytest.approx([0.0] * 5)
+    assert [at for at, _ in rep.front_reading(fr, "D2c").values()] == [2.0, 2.0, 2.0, 5.0, 8.0]
+    assert [p[1] for p in rep._series(fr, "D2c", True)] == pytest.approx(
+        [-3.2, -3.2, -3.2, -3.5, -5.0]
+    )
+
+
+def member_front():
+    """D2c with the D2 designs of the same targets; D2 is better at -10 and 2 dB, worse at 8 dB."""
+    d2 = {-10.0: -3.0, 2.0: -3.1, 8.0: -6.0}
+    d2c = {-10.0: -3.6, 2.0: -3.3, 8.0: -5.0}
+    points = {g: {"D2": rec(g, d2[g]), "D2c": rec(g, d2c[g])} for g in d2}
+    for g in d2:
+        points[g] |= {"D2@dc0.60": rec(g, d2[g] - 1.0), "D2c@dc0.60": rec(g, d2c[g] - 0.2)}
+    return front(points)
+
+
+def test_the_front_of_the_clipping_baseline_also_takes_the_designs_without_clipping():
+    fr = member_front()
+    origin = rep.front_origin(fr, "D2c")
+    assert [(o[0], o[1]) for o in origin.values()] == [("D2", -10.0), ("D2", 2.0), ("D2c", 8.0)]
+    assert origin[-10.0][2] is fr["points"][0]["designs"]["D2"]
+    assert [p[1] for p in rep._series(fr, "D2c", True)] == pytest.approx([-3.0, -3.1, -5.0])
+    # with it D2c is nowhere below D2
+    gap = rep._gap(fr, "D2c", "D2", shaped=True)
+    assert gap["min"] == pytest.approx(0.0, abs=1e-12) and gap["high"] == pytest.approx(1.0)
+    # a capped front takes the designs of the same cap only, and only where they are better
+    capped = rep.front_origin(fr, "D2c@dc0.60")
+    assert [o[0] for o in capped.values()] == ["D2c@dc0.60"] * 3
+    # D2 itself is read from its own designs
+    assert {o[0] for o in rep.front_origin(fr, "D2").values()} == {"D2"}
+    facts = rep.reading_facts({"x": fr})["x"]["D2c"]
+    assert [(e["target_db"], e["taken_design"], e["made_for_db"]) for e in facts] == [
+        (-10.0, "D2", -10.0),
+        (2.0, "D2", 2.0),
+    ]
+
+
+def test_a_design_without_clipping_counts_only_if_it_keeps_what_the_clipping_search_enforces():
+    fr = member_front()
+    fr["points"][0]["designs"]["D2"]["shaped"]["aclr_db"] = 23.95  # short on its reported block
+    origin = rep.front_origin(fr, "D2c")
+    # the D2 design for -10 dB is out; the one for 2 dB serves -10 dB as well
+    assert [(o[0], o[1]) for o in origin.values()] == [("D2", 2.0), ("D2", 2.0), ("D2c", 8.0)]
+    fr = member_front()
+    fr["limits"] = {"emission": {"evm_max": 0.175}}
+    for p in fr["points"]:
+        for r in p["designs"].values():
+            r["evm"] = {"calibration_measured": 0.17}
+    fr["points"][1]["designs"]["D2"]["evm"] = {"calibration_measured": 0.19}  # above the rule
+    origin = rep.front_origin(fr, "D2c")
+    assert [(o[0], o[1]) for o in origin.values()] == [("D2", -10.0), ("D2c", 2.0), ("D2c", 8.0)]
+
+
+def overshoot_front():
+    """D2 cannot go below 0 dB of SINDR: its designs for -10 and -5 dB give the users 0 dB."""
+    points = {}
+    for g, y3 in {-10.0: -3.0, -5.0: -3.2, 0.0: -3.6, 5.0: -4.5}.items():
+        points[g] = {"D3": rec(g, y3), "D2": rec(max(g, 0.0), -4.0 if g <= 0 else -4.6)}
+    return front(points)
+
+
+def test_a_front_starts_at_the_rate_asked_for_at_the_lowest_target():
+    fr = overshoot_front()
+    for shaped in (False, True):
+        pts = rep._series(fr, "D2", shaped)
+        # three stored designs sit at the rate of 0 dB; the front starts at that of -10 dB
+        assert [p[2] for p in pts] == [None, -10.0, -5.0, 0.0, 5.0]
+        assert pts[0][0] == pytest.approx(rate(-10.0)) and pts[0][1] == pytest.approx(-4.0)
+        assert [p[0] for p in pts[1:4]] == pytest.approx([rate(0.0)] * 3)
+        stored = rep._series(fr, "D2", shaped, extend=False)
+        assert [p[2] for p in stored] == [-10.0, -5.0, 0.0, 5.0]
+        # a front whose first design sits at the lowest rate asked for gets no further point
+        assert [p[2] for p in rep._series(fr, "D3", shaped)] == [-10.0, -5.0, 0.0, 5.0]
+        gap = rep._gap(fr, "D3", "D2", shaped)
+        # compared from the lowest rate asked for, where D2 serves with its design for 0 dB
+        assert gap["low"] == pytest.approx(1.0) and gap["high"] == pytest.approx(0.1)
+        assert gap["max"] == pytest.approx(1.0)
+
+
+def test_the_start_of_a_front_is_the_design_the_reading_puts_first_and_needs_an_admissible_one():
+    fr = overshoot_front()
+    fr["points"][3]["designs"]["D2"] = rec(5.0, -3.5)  # the design for 5 dB illuminates most
+    pts = rep._series(fr, "D2", True)
+    assert pts[0][2] is None and pts[0][1] == pytest.approx(-3.5)
+    assert pts[0][3] is fr["points"][3]["designs"]["D2"]
+    # every point shows a design that reaches the rate it is drawn at
+    assert all(p[0] <= p[3]["shaped"]["min_rate"] + 1e-12 for p in pts)
+    fr = overshoot_front() | {"limits": {"emission": {"evm_max": 0.175}}}
+    for p in fr["points"]:
+        p["designs"]["D2"]["evm"] = {"calibration_measured": 0.19}  # none keeps the rule
+    assert [p[2] for p in rep._series(fr, "D2", True)] == [-10.0, -5.0, 0.0, 5.0]
+    # the bounds are not extended
+    fr = front({g: {"D1": bound(g, 0.0)} for g in (0.0, 5.0)} | {-10.0: {"D1": NONE}})
+    assert [p[2] for p in rep._series(fr, "D1")] == [0.0, 5.0]
+
+
+def test_a_point_taken_from_another_design_sits_at_a_rate_that_design_reaches():
+    # the design for 0 dB gives the users 3 dB; the one for 2 dB illuminates more but gives 2 dB
+    fr = front(
+        {0.0: {"D4": rec(3.0, -3.0)}, 2.0: {"D4": rec(2.0, -2.5)}, 6.0: {"D4": rec(6.0, -4.0)}}
+    )
+    pts = rep._series(fr, "D4", True, extend=False)
+    assert [p[2] for p in pts] == [0.0, 2.0, 6.0]
+    assert [p[1] for p in pts] == pytest.approx([-2.5, -2.5, -4.0])
+    assert pts[0][0] == pytest.approx(rate(2.0))
+
+
+@pytest.mark.parametrize("name", ["D2", "D3", "D4", "D4@dc0.60", "D3@dc0.45"])
+def test_no_front_read_rises_with_the_target(name):
+    for seed in range(20):
+        gains = [-2.0 - ((seed * 7919 + i * 104729) % 300) / 100.0 for i in range(9)]
+        fr = front(
+            {float(2 * i - 8): {name: rec(float(2 * i - 8), y)} for i, y in enumerate(gains)}
+        )
+        for shaped, per_dc in ((False, False), (True, False)):
+            read = [p[1] for p in rep._series(fr, name, shaped, per_dc)]
+            assert all(a >= b - 1e-12 for a, b in itertools.pairwise(read))
+
+
+def test_a_design_that_misses_its_target_or_the_quality_rule_is_not_taken_from_above():
+    limits = {"emission": {"evm_max": 0.175}}
+    fr = reading_front() | {"limits": limits}
+    best = fr["points"][2]["designs"]["D4"]
+    best["calibration"] = {"sindr_measured_db": 1.5}  # half a dB short of its own target of 2 dB
+    # the next best design above (-2.5 dB, made for 5 dB) serves the two lower targets; the
+    # design that misses stays at its own target, where it is marked, and nothing is read lower
+    assert [at for at, _ in rep.front_reading(fr, "D4").values()] == [5.0, 5.0, 2.0, 5.0, 8.0]
+    best["calibration"] = {"sindr_measured_db": 2.0}
+    best["evm"] = {"calibration_measured": 0.19}  # above the rule
+    assert [at for at, _ in rep.front_reading(fr, "D4").values()] == [5.0, 5.0, 2.0, 5.0, 8.0]
+    best["evm"] = {"calibration_measured": 0.17}
+    assert [at for at, _ in rep.front_reading(fr, "D4").values()] == [2.0, 2.0, 2.0, 5.0, 8.0]
+
+
+def test_a_leakage_reading_of_the_reported_block_does_not_decide_what_a_front_takes():
+    fr = reading_front()
+    fr["points"][2]["designs"]["D4"]["shaped"]["aclr_db"] = 23.95  # short on the one block
+    assert [at for at, _ in rep.front_reading(fr, "D4").values()] == [2.0, 2.0, 2.0, 5.0, 8.0]
+    # the figure still marks the point by the reading of the design it shows
+    pts = rep._series(fr, "D4", True)
+    assert rep.marked_hollow(pts[0][3], pts[0][2], 24.0, None)
+
+
+def test_without_measured_values_the_symbol_rate_illumination_decides():
+    fr = reading_front()
+    for p in fr["points"]:
+        del p["designs"]["D4"]["shaped"]
+    assert [at for at, _ in rep.front_reading(fr, "D4").values()] == [2.0, 2.0, 2.0, 5.0, 8.0]
+    assert [p[1] for p in rep._series(fr, "D4")] == pytest.approx([-2.2, -2.2, -2.2, -2.5, -4.0])
+    assert rep._series(fr, "D4", True) == []
+
+
+def test_a_target_without_a_design_of_its_own_gets_no_point_from_above():
+    fr = reading_front()
+    fr["points"][0]["designs"]["D4"] = NONE
+    assert [p[2] for p in rep._series(fr, "D4", extend=False)] == [-5.0, 2.0, 5.0, 8.0]
+    assert -10.0 not in rep.front_reading(fr, "D4")
+    # the front still starts at the rate asked for there, with the design that illuminates most
+    pts = rep._series(fr, "D4")
+    assert [p[2] for p in pts] == [None, -5.0, 2.0, 5.0, 8.0]
+    assert pts[0][0] == pytest.approx(rate(-10.0)) and pts[0][1] == pytest.approx(-2.2)
+
+
+def test_the_report_lists_what_was_taken_from_above_and_the_gaps_use_it():
+    fr = reading_front()
+    facts = rep.reading_facts({"x": fr})
+    assert set(facts["x"]) == {"D2c", "D4", "D4@dc0.60"}
+    assert [(e["target_db"], e["made_for_db"]) for e in facts["x"]["D4"]] == [
+        (-10.0, 2.0),
+        (-5.0, 2.0),
+    ]
+    first = facts["x"]["D4"][0]
+    assert first["measured"] and first["own_db"] == pytest.approx(-3.1)
+    assert first["taken_db"] == pytest.approx(-2.2)
+    md, summary = [], {}
+    rep._report_reading({"x": fr}, md, summary)
+    assert summary["front_reading"] == facts
+    text = "\n".join(md)
+    assert "| x | D4 | -10.00 | D4 | 2.00 | -3.100 | -2.200 | 0.900 | after pulse shaping |" in text
+    # D4 - D3 at the lowest rate: the design taken (-2.2 dB) against D3 (-3.0 dB), not the own one
+    assert rep._gap(fr, "D4", "D3")["low"] == pytest.approx(0.8)
+    md, summary = [], {}
+    rep._report_reading(
+        {"x": front({0.0: {"D4": rec(0.0, -2.0)}, 3.0: {"D4": rec(3.0, -3.0)}})}, md, summary
+    )
+    assert summary["front_reading"] == {} and "No front takes another design" in "\n".join(md)
+
+
+def test_views_other_than_the_measured_illumination_can_read_a_design_taken_lower():
+    points = {0.0: {"D3": rec(0.0, -3.0, dc=0.5)}, 3.0: {"D3": rec(3.0, -2.9, dc=0.6)}}
+    points[3.0]["D3"]["gs"] = lin(-3.2)  # brighter after pulse shaping, darker at symbol rate
+    fr = front(points)
+    lower = rep.read_lower({"x": fr})
+    (at_symbol_rate,), (per_dc,) = lower["symbol rate"], lower["per DC power"]
+    assert at_symbol_rate["target_db"] == 0.0 and per_dc["target_db"] == 0.0
+    assert at_symbol_rate["lower_by_db"] == pytest.approx(0.2)
+    assert per_dc["lower_by_db"] == pytest.approx(10.0 * np.log10(0.6 / 0.5) - 0.1)
+    md, summary = [], {}
+    rep._report_reading({"x": fr}, md, summary)
+    text = "\n".join(md)
+    assert summary["front_reading_lower"] == lower
+    assert "(after pulse shaping; `D2c`, `D3` and `D4` without a DC cap) this happens at 1" in text
+    assert "At symbol rate this happens at 1 target, by at most 0.200 dB (`x`, D3" in text
+    # a front that takes its own designs loses nothing in any view
+    own = {"x": front({0.0: {"D3": rec(0.0, -2.0)}, 3.0: {"D3": rec(3.0, -3.0)}})}
+    assert rep.read_lower(own) == {"symbol rate": [], "per DC power": []}
+    text = rep._reading_views_text(rep.read_lower(own))
+    assert "At symbol rate this does not happen in these fronts." in text
+
+
+def test_the_clipping_baseline_can_read_lower_between_the_targets():
+    # the point of D2c takes the brighter D2 design but sits at the lower rate of its own
+    points = {g: {"D2": rec(g, y), "D2c": rec(g, y)} for g, y in ((-5.0, -2.0), (3.0, -6.0))}
+    points[0.0] = {"D2": rec(0.0, -3.0), "D2c": rec(0.0, -3.5)}
+    points[0.0]["D2c"]["shaped"]["min_rate"] = rate(-1.0)
+    fr = front(points)
+    assert rep.front_origin(fr, "D2c")[0.0][0] == "D2"
+    short = -rep._gap(fr, "D2c", "D2", True)["min"]
+    assert short > 0.1
+    below = rep.clipping_below({"x": fr})
+    assert below["targets"] == [] and below["at_equal_rate"] == below["at_equal_rate_without"]
+    assert below["at_equal_rate"]["lower_by_db"] == pytest.approx(short)
+    text = rep._clipping_text(below)
+    assert f"the largest difference is {rep._up(short, 3)} dB (`x`, D2c" in text
+    assert "At the same target" not in text and "does not count" not in text
+    level = {"x": front({g: {"D2": rec(g, -g), "D2c": rec(g, -g)} for g in (0.0, 3.0)})}
+    assert rep._clipping_text(rep.clipping_below(level)) == ""
+
+
+@pytest.mark.parametrize("tag", ["", "@dc0.60"])
+def test_the_clipping_baseline_reads_lower_at_a_target_whose_other_design_reads_short(tag):
+    fr = front(
+        {
+            g: {"D2" + tag: rec(g, y), "D2c" + tag: rec(g, y - loss)}
+            for g, y, loss in ((-5.0, -2.0, 0.0), (0.0, -3.0, 0.2), (3.0, -6.0, 0.0))
+        }
+    )
+    assert rep.clipping_below({"x": fr})["targets"] == []  # the D2 design counts for D2c
+    fr["points"][1]["designs"]["D2" + tag]["shaped"]["aclr_db"] = 23.98  # reads short by 0.02 dB
+    below = rep.clipping_below({"x": fr})
+    (e,) = below["targets"]
+    assert (e["case"], e["design"], e["target_db"], e["refused"]) == ("x", "D2c" + tag, 0.0, True)
+    assert e["lower_by_db"] == pytest.approx(0.2)
+    # at equal rate the largest difference is this one, and no front is without such a target
+    assert below["at_equal_rate"]["rate"] == pytest.approx(rate(0.0))
+    assert below["at_equal_rate_without"] is None
+    md, summary = [], {}
+    rep._report_reading({"x": fr}, md, summary)
+    text = "\n".join(md)
+    assert summary["front_reading_d2c_below_d2"] == below
+    assert f"At the same target it does so at 0.00 dB in `x` (D2c{tag}, by 0.200 dB)" in text
+    assert "does not count for `D2c`, because its reported block reads short" in text
+
+
 # ------------------------------------------------------------------ differences of fronts
+
+
+@pytest.mark.parametrize("last_of_a", [-0.2, 0.2])
+def test_the_common_range_follows_the_printed_definition(last_of_a):
+    # both have a point for 0 dB, at slightly different rates; only A goes on to 6 dB
+    a = [(1.0, 0.0, -5.0, None), (2.0 + last_of_a, -1.0, 0.0, None), (3.0, -4.0, 6.0, None)]
+    b = [(1.1, 0.0, -5.0, None), (2.0, -1.0, 0.0, None)]
+    # the shared target counts with the smaller of its two rates
+    assert rep._common_range(a, b) == rep._common_range(b, a) == (1.1, min(2.0, 2.0 + last_of_a))
+    # a stored point of the longer front between that rate and the end of the shorter one is later
+    a.insert(2, (2.4, -2.0, 3.0, None))
+    b.append((2.5, -2.0, 4.0, None))
+    assert rep._common_range(a, b) == (1.1, 2.4)
+
+
+def test_the_gap_tables_say_that_every_pair_has_its_own_range(new_cases):
+    _, text, summary = new_cases
+    part = section(text, "Fronts — minimum user rate against illumination")
+    assert part.count(rep.COMMON_RANGE) == 1
+    assert "Every row has its own common range" in part and "need not add up" in part
+    starts = [
+        [v["from_rate"] for v in c.values() if isinstance(v, dict) and "from_rate" in v]
+        for c in summary["gaps"].values()
+    ]
+    spread = max(max(s) - min(s) for s in starts)
+    assert f"The first rates of the rows of one case differ by at most {rep._up(spread, 3)}" in part
+
+
+def test_low_values_are_called_comparable_only_if_the_rows_start_together():
+    def text(*starts):
+        return rep._start_text(
+            {"x": {i: {"from_rate": r} for i, r in enumerate(starts)} | {"y": None}}
+        )
+
+    assert "at most 0.010 bit/s/Hz, so the `low` values" in text(1.0, 1.01)
+    assert text(1.0, 1.5).endswith("at most 0.500 bit/s/Hz.")
+    assert rep._start_text({"x": {"y": None}}) == ""
+
+
+def test_the_gap_table_shows_the_range_of_each_row(new_cases):
+    _, text, summary = new_cases
+    part = section(text, "Fronts — minimum user rate against illumination")
+    g = summary["gaps"]["s8_nadir_p2_k4"]["D3 - D2"]
+    assert f"| {rep._f(g['from_rate'])} | {rep._f(g['to_rate'])} |" in part
 
 
 def curve(g):
@@ -92,7 +434,9 @@ def test_gap_does_not_read_the_longer_front_on_the_chord_past_the_last_common_po
 
 def test_gap_reports_the_extremes_over_the_whole_range():
     diffs = {-6.0: 0.1, -2.0: 0.0, 1.0: 0.9, 3.0: 0.2}
-    pts = {g: {"D4": rec(g, -3.0 + d), "D2c": rec(g, -3.0)} for g, d in diffs.items()}
+    # both fronts fall with the target, so each target keeps the design made for it
+    base = {g: -3.0 - 0.5 * (g + 6.0) for g in diffs}
+    pts = {g: {"D4": rec(g, base[g] + d), "D2c": rec(g, base[g])} for g, d in diffs.items()}
     g = rep._gap(front(pts), "D4", "D2c", shaped=True)
     assert g["max"] == pytest.approx(0.9) and g["max_at"] == pytest.approx(rate(1.0))
     assert g["min"] == pytest.approx(0.0, abs=1e-12) and g["min_at"] == pytest.approx(rate(-2.0))
@@ -147,6 +491,12 @@ def test_numbers_are_rounded_against_the_claim_and_missing_cells_are_told_apart(
     assert rep._mark({"D1": NONE, "D2": NONE}, "D2") == "–"
     assert rep._mark({"D1": NONE, "D4": NONE}, "D4") == "–"
     assert rep._mark({"D2": NONE | {"reason": "upper bound infeasible"}}, "D2") == "–"
+    # a bound without a design decides, whatever the search ended with
+    for reason, mark in ((rep.SINDR_REASON, "SINDR"), (rep.EVM_REASON, "EVM")):
+        ended = NONE | {"reason": reason}
+        assert rep._mark({"D1g": NONE, "D2": ended}, "D2") == "–"
+        assert rep._mark({"D1g": bound(0.0, -1.0), "D2": ended}, "D2") == mark
+        assert rep._mark({"D1g": NONE, "D1c": bound(0.0, -1.0), "D4": ended}, "D4") == mark
     assert rep._mark({"D2c": NONE | {"reason": "no admissible point"}}, "D2c") == "n.f."
 
 
@@ -154,9 +504,14 @@ def test_time_sharing_is_judged_only_with_enough_points():
     few = {g: {"D3": rec(g, curve(g))} for g in (-8.0, -4.0, 0.0)}
     assert rep._time_sharing(front(few), "D3")["gain_db"] is None
     # a dent in the front: sharing between its neighbours is better there
-    pts = {g: {"D3": rec(g, -6.0 if g == 0.0 else -3.0)} for g in range(-8, 5, 2)}
-    ts = rep._time_sharing(front(pts), "D3")
+    dent = {g: -6.0 if g == 0.0 else -3.0 for g in range(-8, 5, 2)}
+    pts = {g: {"D1": rec(g, y), "D3": rec(g, y), "D2c": rec(g, y)} for g, y in dent.items()}
+    ts = rep._time_sharing(front(pts), "D1")  # a bound is read as computed
     assert ts["gain_db"] == pytest.approx(3.0, abs=1e-6) and ts["rate"] == pytest.approx(rate(0.0))
+    # D3 and D2c need no sharing there: the design made for the next target serves this one and
+    # fills the dent
+    for name in ("D3", "D2c"):
+        assert rep._time_sharing(front(pts), name)["gain_db"] == pytest.approx(0.0, abs=1e-9)
     assert rep._time_sharing(front(pts), "D2") is None
 
 
@@ -881,6 +1236,8 @@ def stored(tmp_path_factory):
         pytest.skip("no stored results")
     root = tmp_path_factory.mktemp("c3")
     (root / "data").symlink_to(DATA)
+    if DATA_16QAM.is_dir():
+        (root / "data_evm16qam").symlink_to(DATA_16QAM)
     assert rep.main(["--data", str(root / "data"), "--out", str(root)]) == 0
     return paper.Results(root), paper.drive_limit_values()
 
@@ -889,6 +1246,50 @@ def texts(r, lim):
     english = paper.results_section(r, lim) + paper.abstract(r, lim)
     english += paper.discussion(r, lim) + paper.conclusion(r, lim)
     return english, notes.notes(r, lim)
+
+
+def test_texts_say_how_a_front_is_read_and_which_fronts_that_raises(stored):
+    r, lim = copy.deepcopy(stored)
+    r.summary["front_reading"] = {}
+    english, turkish = texts(r, lim)
+    assert (
+        "The fronts of D2, D2c, D3 and D4 therefore take, at each target, the admissible" in english
+    )
+    assert "each of these fronts starts at the rate asked for at the lowest target" in english
+    assert "For D2c the designs of D2 count as well" in english
+    assert "en düşük hedefinde istenen hızdan" in turkish and "D2 tasarımları da sayılır" in turkish
+    assert "no front changes by 0.05 dB or more through this" in english
+    assert "hiçbir cephe bu yüzden 0,05 dB ya da daha fazla değişmiyor" in turkish
+
+    def taken(design, own, got):  # an entry as rep.taken_from_above writes it
+        return {
+            "target_db": -9.0,
+            "made_for_db": -5.0,
+            "taken_design": design,
+            "own_db": own,
+            "taken_db": got,
+            "measured": True,
+        }
+
+    r.summary["front_reading"] = {
+        paper.MAIN: {
+            "D4": [taken("D4", -3.0, -2.262), taken("D4", -2.5, -2.4)],
+            "D2": [taken("D2", -4.394, -4.39)],  # a trifle: not named
+            # the capped variants are listed in the report only
+            "D4@dc0.60": [taken("D4@dc0.60", -5.0, -3.0)],
+        }
+    }
+    english, turkish = texts(r, lim)
+    assert "This raises the front of D4 at 2 of its targets, by at most 0.74 dB (" in english
+    assert "No other front of these cases changes by 0.05 dB or more." in english
+    assert (
+        "D2 at 1 of its targets" not in english
+        and "2.00 dB" not in english.split("This raises")[1][:200]
+    )
+    assert "D4 2 hedefte, en çok 0,74 dB" in turkish and "D2 1 hedefte" not in turkish
+    del r.summary["front_reading"]
+    with pytest.raises(KeyError):
+        texts(r, lim)
 
 
 def test_texts_use_the_largest_difference_over_the_range(stored):
@@ -928,7 +1329,11 @@ def test_sign_statement_of_the_dc_comparison_follows_the_data(stored):
 
 def test_agreement_of_d3_and_d2_is_stated_only_if_the_data_show_it(stored):
     r, lim = copy.deepcopy(stored)
-    assert "coincide at low and middle rates" in texts(r, lim)[0]
+    for c in r.cases(paper.LIMITED, "D3 - D2"):  # whatever the stored results show
+        r.gaps[c]["D3 - D2"] |= {"low": 0.01, "middle": 0.02}
+    english, turkish = texts(r, lim)
+    assert "coincide at low and middle rates" in english
+    assert "baseline D2 also at low and middle rates" not in english
     r.gaps[paper.MAIN]["D3 - D2"] |= {"middle": 0.4, "max": 0.5}
     english, turkish = texts(r, lim)
     assert "coincide" not in english and "at most 0.40 dB at the low and middle rates" in english
@@ -955,9 +1360,13 @@ def test_texts_without_the_clipping_baseline(stored):
     for entry in r.gaps.values():
         for label in [k for k in entry if "D2c" in k]:
             entry[label] = None
+    english, turkish = texts(r, lim)  # points are stored, but no comparison over a common range
+    assert "baseline D2c in the main case, too few for a comparison over a common range" in english
+    assert "D2c noktası var; ortak bir hız aralığında karşılaştırmaya yetmiyor." in turkish
+    r.summary["d2c"] = {}
     english, turkish = texts(r, lim)
-    assert "D2c is not in the stored results" in english
-    assert "D2c saklanan sonuçlarda yok" in turkish
+    assert "The clipping-and-filtering baseline D2c has no point in the main case." in english
+    assert "Ana durumda D2c noktası yok." in turkish
 
 
 def d2c_facts_of(r, **change):
@@ -1042,8 +1451,20 @@ def test_pooled_statements_leave_out_the_ku_band_and_the_sensitivity_cases(store
     assert "k8_vsat_p2_k4" in after.gaps and "s8_nadir_p2_k4_obo3" in after.gaps
     without = {k: v for k, v in before.gaps.items() if k not in paper.KU + paper.SENSITIVITY}
     assert {k: v for k, v in after.gaps.items() if k in without} == without
+    ku = paper.linear_gain_text(after)  # the one statement about the Ku band; it names its case
+    # D3 of the copy is 10 dB above that of the main case, whatever D3 - D2 is there
+    main, copied = before.gaps[paper.MAIN]["D3 - D2"], after.gaps["k8_vsat_p2_k4"]["D3 - D2"]
+    assert copied["low"] == pytest.approx(main["low"] + 10.0, abs=1e-6)
+    assert f"{copied['low']:+.2f} dB at the lowest common rate" in ku and "Ku band" in ku
+    # The closing statement of the conclusion counts the Ku-band and sensitivity cases and is made
+    # only if all of them show it; D3 - D2 of 10 dB in the two added cases withdraws it.
+    closing = re.compile(
+        r" In (all \d+|the one) emission-limited cases? computed.*?precoder optimisation\."
+    )
+    assert "more than twice as much" not in paper.conclusion(after, lim)
     for part in (paper.abstract, paper.discussion, paper.conclusion):
-        assert part(after, lim) == part(before, lim)
+        pooled = [part(r, lim).replace(paper.linear_gain_text(r), "") for r in (after, before)]
+        assert closing.sub("", pooled[0]) == closing.sub("", pooled[1])
     for part in (paper._envelope_text, paper._clipping_text, paper._limit_text, paper._dc_text):
         assert part(after) == part(before)
 
@@ -1297,9 +1718,12 @@ def test_statements_about_the_searches_count_the_24_db_cases_alone(stored):
     health["d2c_points_by_group"][rep.LIMITED] = 41
     health["counts"]["d2c-miss"], health["d2c_points"] = 977, 988
     english, turkish = texts(r, lim)
-    assert "3 of 41 D2c points" in english and "41 D2c noktasından" in turkish
-    for text in (english, turkish):
-        assert "977" not in text and "988" not in text
+    assert "3 of 41 D2c points" in english
+    assert "977" not in english and "988" not in english
+    # the notes give the totals of all cases under that scope, and the share of each group
+    assert "bütün durumlarda ve sınır taramasında" in turkish
+    assert "Bulunan D2c noktası: 988" in turkish
+    assert f"kaçıran D2c noktası: 977 ({notes.group_name(rep.LIMITED)} 3)" in turkish
 
 
 def test_numbers_of_the_model_section_are_computed():
@@ -1376,6 +1800,15 @@ def calibrated_case(spec):
                 record |= {"converged": i != 2, "amplitude_resolution": 0.025 if i == 2 else None}
                 record["block_sindr_measured_db"] = [g + 0.05, g - 0.02]
                 record["block_evm_measured"] = [0.17, 0.181]
+            if base == "D4" and i == 2:  # an admissible, dimmer design two steps of 0.025 above
+                first, kept = record["calibration"]["trials"]
+                dimmer = kept | {"gs": kept["gs"] * lin(-0.3), "amplitude_factor": 0.95}
+                record["calibration"]["trials"] = [
+                    first | {"amplitude_factor": 1.0},
+                    kept | {"amplitude_factor": 0.9},
+                    dimmer,
+                    first | {"amplitude_factor": 0.975},
+                ]
             if base != "D4":
                 record["shaped"]["min_sindr_db"] = g - 0.04
         if i == 3:
@@ -1453,12 +1886,16 @@ def test_report_states_the_effort_the_lower_amplitudes_and_the_reasons(calibrate
     ]
     part = section(text, "Calibration of D2, D3 and D4")
     for case, *row in cal["d4_lower_amplitude"]:
-        assert f"| {case} | {' | '.join(map(str, row))} |" in part
+        tail = "0.95 | 0.47 | yes, illuminates less | yes"
+        assert f"| {case} | {' | '.join(map(str, row))} | {tail} |" in part
+    assert "At 4 of the 4 points below, the stored amplitude is the lowest one tried" in part
+    assert "at 4 of them the illumination was still rising" in part
+    assert "need not be the one that illuminates most" in part
+    larger = {"factor": 0.95, "db": pytest.approx(20 * np.log10(0.95 / 0.9)), "admissible": True}
+    assert cal["d4_next_larger_amplitude"][0][-1] == larger | {"lowest": True}
     fine = 0.1 / 2**study.AMPLITUDE_HALVINGS
-    assert (
-        f"The resolution is {fine:g} of the full amplitude (0.22 to 0.27 dB of output power)"
-        in part
-    )
+    assert "it is not always that of the largest amplitude" in part
+    assert f"an admissible design to {fine:g} of the full amplitude (0.22 to 0.27 dB" in part
     assert rep.BUDGET_TEXT in part and "It is no proof that none exists" in part
     assert f"| s8_nadir_p2_k4 | D2 | {rep.SINDR_REASON} | 1 | 5.00 |" in part
     assert f"| s8_nadir_p2_k4 | D4 | {rep.EVM_REASON} | 1 | 8.00 |" in part
@@ -1524,12 +1961,202 @@ def test_loss_per_decibel_uses_only_trials_of_the_stored_design():
 
 def test_resolution_against_the_clipped_design_is_stated_beside_it(calibrated):
     _, text, summary = calibrated
-    lo, hi = rep.D2C_RESOLUTION_DB
     part = text.partition("### Differences in illumination at equal")[2].partition("###")[0]
-    assert f"differed by about {lo:g} to {hi:g} dB in illumination" in part
+    assert "is stated in the section on search health" in part
     note = rep._resolution_note(summary, equal_target=True)
-    assert "next larger amplitude tried is up to 0.24 dB" in note
-    assert "next larger" not in rep._resolution_note(summary, True, cases=("other",))
+    # from the amplitudes tried (0.9 and 0.95), not from the stored resolution of 0.025
+    assert "next larger amplitude tried is up to 0.47 dB" in note and "of all cases" in note
+    one = rep._resolution_note(summary, True, cases=("other",))
+    assert "next larger" not in one and "of all cases" not in one
+
+
+def test_records_without_trials_say_nothing_about_the_next_larger_amplitude():
+    r = calibrate(rec(0.0, -1.5), 0.0, evm=0.17, factor=0.9)
+    assert rep._next_larger(r) is None  # the trials do not carry their amplitude
+    trials = r["calibration"]["trials"]
+    r["calibration"]["trials"] = [
+        t | {"amplitude_factor": f} for t, f in zip(trials * 2, (1.0, 0.8, 0.95, 0.9), strict=True)
+    ]
+    found = rep._next_larger(r)
+    assert (found["factor"], found["admissible"], found["lowest"]) == (0.95, False, False)
+
+
+def test_every_reason_for_ending_outside_a_window_is_named(calibrated):
+    note = rep._resolution_note(calibrated[2], equal_target=True)
+    for reason in (
+        "does not act on it",
+        "ended the search first",
+        "the stored one illuminates more",
+    ):
+        assert reason in note
+
+
+def test_the_searches_of_d2_and_d2c_are_compared_on_the_stored_points():
+    pts = {}
+    for g, (clip, diff) in enumerate(((None, -0.5), (None, 0.1), (3.0, 2.0))):
+        pts[float(g)] = {"D2": rec(g, -3.0), "D2c": rec(g, -3.0 + diff, clip_db=clip)}
+    pts[0.0] |= {"D2@dc0.60": rec(0.0, -4.0), "D2c@dc0.60": rec(0.0, -3.8, clip_db=None)}
+    pts[1.0] |= {"D2@dc0.60": NONE, "D2c@dc0.60": rec(1.0, -3.8, clip_db=None)}
+    facts = rep.d2c_against_d2({"x": front(pts)})
+    assert (facts["free"]["n"], facts["free"]["below"], facts["capped"]["n"]) == (2, 1, 1)
+    assert facts["free"]["smallest"] == pytest.approx(-0.5)
+    assert facts["free"]["largest"] == pytest.approx(0.1)
+    text = rep._d2c_against_d2_text(facts)
+    assert (
+        "1 of 2 points below D2, difference -0.50 dB (`x`, D2c, target 0.00 dB, "
+        "SINDR 0.00 dB against D2) to 0.10 dB (`x`, D2c, target 1.00 dB, "
+        "SINDR 0.00 dB against D2), median -0.20 dB;" in text
+    )
+    assert "all cases of both bands and the limit sweep" in text and "main S-band case" not in text
+    main = rep.d2c_against_d2({"x": front(pts), rep.SENSITIVITY_BASE: front({1.0: pts[1.0]})})
+    assert "in the main S-band case down to 0.10 dB (`s8_nadir_p2_k4`" in rep._d2c_against_d2_text(
+        main
+    )
+    assert rep._d2c_against_d2_text({}) == ""
+
+
+def test_the_scatter_of_d3_against_d2_is_taken_from_the_stored_points():
+    d2, d3 = rec(0.0, -3.0), rec(0.0, -2.9)
+    assert rep._d3_compared({"x": front({0.0: {"D2": d2, "D3": d3}})}) == rep.D3_COMPARED
+    capped = {"D2@dc0.45": rec(0.0, -3.0), "D3@dc0.45": rec(0.0, -3.075)}
+    text = rep._d3_compared({"x": front({0.0: {"D2": d2, "D3": d3} | capped})})
+    assert "at 1 of 2 pairs of D2 and D3 designs made for the same target" in text
+    assert "by up to 0.08 dB (`x`, D3@dc0.45" in text
+    assert "without a DC cap at no pair" in text and "same symbols" in text
+    assert "not resolved" not in text
+
+
+def test_the_report_says_where_d2_exceeds_the_aim_of_its_calibration():
+    a = calibrate(rec(0.0, -3.0), 0.0)
+    b = calibrate(rec(5.0, -3.0), 5.0, aim=-4.0)
+    text = rep._above_aim_text(front({0.0: {"D2": a}, 5.0: {"D2": b}}))
+    assert "at 1 of 2 points its own symbol-rate SINDR" in text and "by up to 4.0 dB" in text
+    assert rep._above_aim_text(front({0.0: {"D2": a}})) == ""
+
+
+def test_the_band_of_the_test_signal_is_not_offered_as_that_of_the_designs(calibrated):
+    part = section(calibrated[1], "Emission rules on the pulse-shaped points")
+    assert rep.ONE_SIDED in part and rep.ONE_SIDED_KU in part and rep.ONE_SIDED_S in part
+    assert "for D4 in the main Ku-band case separate runs found" in part
+    assert "a design can scatter more" not in part and "one block scatters more" not in part
+    # the runs behind the numbers belong to two cases; other cases get the general statement only
+    d4 = {"points": 1, "short": 0, "largest_shortfall_db": 0.0, "largest_shortfall_at": None}
+    d4 |= {"largest_cost_db": 0.0, "not_measured": 0, "evm_above": 0, "not_ranked": 0}
+    other = {"y": d4 | {"designs": {"D4": d4 | {"block": None, "band": None, "test_signal": "ce"}}}}
+    md = []
+    rep.write_emission_readings(other, md)
+    text = "\n".join(md)
+    assert rep.ONE_SIDED in text and "Separate runs" not in text
+
+
+def test_the_spread_over_seeds_is_stated_only_with_the_cases_it_was_measured_in(calibrated):
+    part = calibrated[1].partition("### Seeds and block sizes")[2].partition("\n## ")[0]
+    assert rep.SEED_SPREAD in part and "was not measured" not in part
+    md = []
+    rep._report_settings({"x": calibrated_case(MAIN_SPEC)}, md)
+    assert rep.SEED_SPREAD not in "\n".join(md)
+
+
+def test_the_counts_of_d2c_say_that_points_under_a_dc_cap_are_in_them():
+    def text(*fronts):
+        md = []
+        rep._report_settings({fr["spec"]["name"]: fr for fr in fronts}, md)
+        return "\n".join(md)
+
+    one, ku = calibrated_case(MAIN_SPEC), calibrated_case(KU_SPEC)
+    n = {k: sum("D2c" in p["designs"] for p in fr["points"]) for k, fr in (("s", one), ("k", ku))}
+    plain = text(one, ku)
+    assert "with and without a DC cap" not in plain
+    assert plain.count("D2c is searched on one block") == 1  # once, then the groups
+    assert f"{n['s'] + n['k']} of {n['s'] + n['k']} points passed on it" in plain
+    assert "Points that passed, by group: " in plain and f"Ku band {n['k']} of {n['k']}" in plain
+    ku["points"][0]["designs"]["D2c@dc0.60"] = copy.deepcopy(ku["points"][0]["designs"]["D2c"])
+    capped = text(one, ku)
+    assert "The D2c points are counted here with and without a DC cap" in capped
+    assert f"Ku band {n['k'] + 1} of {n['k'] + 1}" in capped
+    assert "by group" not in text(one)
+
+
+def test_the_position_of_the_cell_is_that_of_the_scenario():
+    assert rep.cell_text("s8_nadir") == rep.cell_text("k8_vsat") == "nadir cell"
+    for key in ("s8_mid", "s16_mid"):
+        assert rep.cell_text(key) == f"cell at {scenarios.REFERENCE[key][2]:g}° elevation"
+    assert rep.cell_text("s8_mid") == "cell at 50° elevation"
+
+
+def missing(gamma_db, reason=None, **trials):
+    """A record without a design; ``trials``: the SINDR (dB) of its one design."""
+    trial = {"ok": True} | {f"sindr_{k}_db": v for k, v in trials.items()}
+    out = {"feasible": False, "calibration": {"designs": 1, "seconds": 1.0, "trials": [trial]}}
+    return out | ({} if reason is None else {"reason": reason})
+
+
+def test_a_missing_d4_beside_a_linear_design_is_listed_whatever_its_reason():
+    d4 = missing(3.0, model=2.9, measured=2.5)
+    pts = {
+        3.0: full_point(3.0) | {"D4": d4},
+        4.0: full_point(4.0) | {"D4": d4 | {"reason": rep.SINDR_REASON}, "D2": NONE},
+        5.0: full_point(5.0) | {"D4": d4 | {"reason": rep.EVM_REASON}},
+        6.0: full_point(6.0) | {"D4": d4, "D2": NONE, "D3": NONE},
+    }
+    fr = {"x": front(pts)}
+    found = {e["gamma_db"]: e for e in rep.search_health(fr) if e["design"] == "D4"}
+    assert {g: e["kind"] for g, e in found.items()} == dict.fromkeys((3.0, 4.0, 5.0), "d4-missing")
+    assert found[3.0]["detail"] == "1 design, 0.50 dB short as measured"
+    assert found[5.0]["detail"] == f"1 design, {rep.EVM_REASON}"
+    md = []
+    rep.report_health(fr, None, md, {})
+    assert "D4 has no point at a higher target either" in "\n".join(md)
+    fr = {"x": front(pts | {7.0: full_point(7.0)})}
+    md = []
+    rep.report_health(fr, None, md, {})
+    assert "D4 has no point at a higher target either" not in "\n".join(md)
+
+
+def test_a_point_just_missed_at_symbol_rate_is_called_an_outcome_of_the_calibration():
+    def note(model):
+        p = {"D1g": bound(3.0, -2.0), "D4": missing(3.0, model=model, measured=2.35)}
+        found = rep.search_health({"x": front({3.0: p}, max_min_db={"D4": 3.1})})
+        assert [e["kind"] for e in found] == ["max-min"]
+        return rep._max_min_note(found)
+
+    text = note(2.9965)
+    assert "is a symbol-rate value" in text and "ordinary outcomes of the calibration" in text
+    assert "at most 0.004 dB below the target at symbol rate and 0.65 dB below it" in text
+    assert note(2.0) == ""  # a design far off its own aim is not explained that way
+
+
+def test_the_overdrive_cap_is_no_end_of_a_search_range():
+    fr = d2c_front((4.0, {"drive": True}, True), (4.0, {"drive": True, "clip": True}, True))
+    for p, drive in zip(fr["points"], (9.9, 9.7), strict=True):
+        p["designs"]["D2c"]["mean_drive_db"] = drive
+    summary, md = {}, []
+    rep.report_health({"x": fr}, None, md, summary)
+    health = summary["search_health"]
+    assert (health["counts"]["edge"], health["d2c_at_overdrive_cap"]) == (1, 2)
+    assert [e["detail"] for e in health["list"]] == ["clip"]
+    # the lower end of the drive range does limit the search
+    fr["points"][0]["designs"]["D2c"]["mean_drive_db"] = -11.8
+    assert [e["detail"] for e in rep.search_health({"x": fr})] == ["drive", "clip"]
+
+
+def test_rejections_by_the_evaluator_are_read_from_its_own_verdict():
+    def d3(*verdicts):
+        starts = [{"solver_feasible": s, "feasible": f} for s, f in verdicts]
+        return missing(0.0, rep.SINDR_REASON, model=-0.5, measured=-0.4) | {"starts": starts}
+
+    # the evaluator accepts what the solver reached; the design falls short after pulse shaping
+    c = checks(full_point() | {"D3": d3((True, True), (False, False))})
+    assert (c["d3_starts_solved"], c["d3_starts_rejected"], c["d3_evaluator_rejections"]) == (
+        1,
+        0,
+        0,
+    )
+    assert (c["d3_without_design"], c["d3_short_as_measured"], c["d3_none_made"]) == (1, 1, 0)
+    c = checks(full_point() | {"D3": d3((True, False), (True, False))})
+    assert (c["d3_starts_rejected"], c["d3_evaluator_rejections"]) == (2, 1)
+    c = checks(full_point() | {"D3": d3((True, False), (True, True))})
+    assert (c["d3_starts_rejected"], c["d3_evaluator_rejections"]) == (1, 0)
 
 
 def test_scatter_of_the_reported_block_is_taken_from_the_data(calibrated):
@@ -1887,3 +2514,454 @@ def test_texts_say_which_requirements_the_checked_designs_meet():
     settings["calibrated"] = False
     r["constant_envelope"]["settings"]["calibrated"] = False
     assert "not held to the target" in rep.robustness_requirements(r)
+
+
+def test_a_dash_of_the_sweep_says_what_the_search_did():
+    trials = [{"sindr_measured_db": None}, {"sindr_measured_db": 2.5}, {"sindr_measured_db": 2.95}]
+    lost = NONE | {"reason": rep.SINDR_REASON, "calibration": {"trials": trials}}
+    d = {
+        "D1g": NONE | {"infeasible_certified": True},
+        "D1c": bound(3.0, -1.0),
+        "D2": lost,
+        "D4": lost,
+    }
+    limits = {"emission": {"aclr_min_db": 35.0}}
+    data = {"points": {"35_3": {"gamma_db": 3.0, "limits": limits, "designs": d}}}
+    text = rep._sweep_dashes_text(data)
+    assert (
+        "D2 at 35 dB, target 3 dB (no design of D1g, certified; best measured SINDR 2.95 dB)"
+        in text
+    )
+    assert "D4 at" not in text  # its bounds have a design: the mark SINDR stands in the table
+    d["D1g"] = bound(3.0, -1.0)
+    assert rep._sweep_dashes_text(data) == ""
+
+
+def test_a_dash_of_the_fronts_says_what_the_search_did(tmp_path):
+    fr = stored_case(MAIN_SPEC)
+    d = fr["points"][-1]["designs"]
+    d["D1g"] = NONE | {"infeasible_certified": True}
+    trials = {"trials": [{"sindr_measured_db": 7.25}], "designs": 1, "seconds": 1.0}
+    d["D2"] = d["D2@dc0.60"] = NONE | {"reason": rep.SINDR_REASON, "calibration": trials}
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / f"front_{fr['spec']['name']}.json").write_text(json.dumps(fr))
+    assert rep.main(["--data", str(tmp_path / "data"), "--out", str(tmp_path)]) == 0
+    text = section((tmp_path / "RESULTS.md").read_text(), "Tables of every case")
+    for name in ("D2", "D2@dc0.60"):
+        assert (
+            f"{name} in `s8_nadir_p2_k4`, target 8.00 dB (no design of D1g, certified; best "
+            "measured SINDR 7.25 dB)"
+        ) in text
+
+
+def test_the_ku_introduction_names_every_rule(ruled, new_cases):
+    _, _, text, _ = ruled
+    assert "Rules: RULES, error-vector magnitude at most 17.5 %." in text
+    assert "Rules: RULES. The" in new_cases[1]  # no such rule stored
+
+
+# ------------------------------------------------------------------ the 16QAM limit
+
+
+def tighter(fr, loss_db=0.5):
+    """The same case under the 16QAM limit: every design ``loss_db`` darker, no D2c."""
+    fr = copy.deepcopy(fr)
+    fr["limits"]["emission"]["evm_max"] = waveform.EVM_16QAM
+    for p in fr["points"]:
+        p["designs"] = {n: r for n, r in p["designs"].items() if not n.startswith("D2c")}
+        for name, r in p["designs"].items():
+            if name not in rep.BOUNDS and r["feasible"]:
+                r["gs"] *= lin(-loss_db)
+                r["shaped"]["gs_matched"] *= lin(-loss_db)
+    return fr
+
+
+def two_limits(root, change=lambda fr: fr):
+    main_case, ku = (stored_case(s) for s in (MAIN_SPEC, KU_SPEC))
+    for fr in (main_case, ku):
+        fr["limits"]["emission"]["evm_max"] = waveform.EVM_QPSK
+    for folder, make in (
+        ("data", lambda fr: fr),
+        ("data_evm16qam", lambda fr: change(tighter(fr))),
+    ):
+        (root / folder).mkdir()
+        for fr in (main_case, ku):
+            path = root / folder / f"front_{fr['spec']['name']}.json"
+            path.write_text(json.dumps(make(fr)))
+    assert rep.main(["--data", str(root / "data"), "--out", str(root)]) == 0
+    text = section((root / "RESULTS.md").read_text(), rep.EVM16_TITLE.strip("#\n "))
+    return text, read(root / "summary.json")
+
+
+def test_the_16qam_section_sets_both_limits_side_by_side(tmp_path):
+    def last_point_lost(fr):
+        fr["points"][-1]["designs"]["D4"] = NONE | {"reason": rep.EVM_REASON}
+        return fr
+
+    text, summary = two_limits(tmp_path, last_point_lost)
+    assert (tmp_path / "fig_evm16qam.png").exists() and "](fig_evm16qam.png)" in text
+    assert list(summary["evm16qam"]) == ["s8_nadir_p2_k4", "k8_vsat_p2_k4"]
+    f = summary["evm16qam"]["s8_nadir_p2_k4"]
+    assert f["evm_max"] == {"qpsk": 0.175, "16qam": 0.125} and f["same_but_evm"]
+    assert "are the same in both sets of files" in text
+    assert f["targets"]["D4"]["qpsk"]["with_design"] == 5
+    assert f["targets"]["D4"]["16qam"] == {"with_design": 4, "rule_binds": 0, "of": 5}
+    assert "| s8_nadir_p2_k4 | D4 | 5 of 5 | 4 of 5 | 0 of 5 | 0 of 4 |" in text
+    # the gaps are those of the two fronts, each over its own range, and none involves D2c
+    gap = f["gaps"]["D4 - D3, shaped"]
+    assert gap["qpsk"] == summary["gaps"]["s8_nadir_p2_k4"]["D4 - D3, shaped"]
+    assert gap["16qam"]["to_rate"] == pytest.approx(rate(5.0))
+    assert gap["qpsk"]["to_rate"] == pytest.approx(rate(8.0))
+    assert "D4 - D3 at DC 0.6, shaped" in f["gaps"]
+    assert not any("D2c" in label for label in f["gaps"])
+    level = f["levels"]["shaped"]
+    assert level["rate"] == pytest.approx(rate(-6.0))
+    assert level["D3"]["16qam"] - level["D3"]["qpsk"] == pytest.approx(-0.5)
+    assert "none changes its sign" in text and "this holds for all fronts" in text
+
+
+def test_the_16qam_section_reports_what_does_not_fit(tmp_path):
+    def other(fr):
+        fr["run"] = {"seed": 2}
+        for p in fr["points"]:
+            p["designs"]["D3"]["shaped"]["gs_matched"] *= lin(
+                2.5
+            )  # now above D4 and the main front
+        return fr
+
+    text, summary = two_limits(tmp_path, other)
+    assert not summary["evm16qam"]["k8_vsat_p2_k4"]["same_but_evm"]
+    assert "differ in more than this limit" in text
+    assert "change the sign" in text and "D4 - D3, shaped in `s8_nadir_p2_k4`, low" in text
+    assert "at equal rate it lies below, at most: D3 in `s8_nadir_p2_k4` by 2.00 dB" in text
+    # D4 - D3 without a cap changes its sign
+    assert "all keep their sign" not in text
+
+
+def test_a_sign_change_within_what_the_searches_leave_open_is_called_so():
+    def facts(label, x, y, above):
+        values = {"low": x, "middle": 1.0, "high": 1.0}, {"low": y, "middle": 1.0, "high": 1.0}
+        gaps = {label: dict(zip(rep.EVM16_KEYS, values, strict=True))}
+        return {"x": {"gaps": gaps, "above_main": above}}
+
+    label = "D3 - D2 at DC 0.45, shaped"
+    above = {"D3@dc0.45": {"db": 0.12, "rate": 0.05, "at_target_db": 0.12}}
+    text = rep._evm16_order_text(facts(label, -0.01, 0.25, above))
+    assert "all keep their sign" in text and "do not show a different order" in text
+    assert "design seeds" not in text
+    text = rep._evm16_order_text(facts(label, -0.2, 0.25, above))
+    assert "do not show a different order" not in text
+    text = rep._evm16_order_text(facts("D4 - D3 per unit DC power, shaped", -0.19, 0.08, {}))
+    (lo, hi), (a, b) = rep.D4_SEED_SPREAD_DB, rep.D4_SEED_SPREAD_HIGHER_DB
+    assert f"spread over design seeds, {lo:g} to {hi:g} dB at low targets" in text
+    assert (
+        f"for the design that a front takes, {a:g} to {b:g} dB at their compared targets above "
+        "0 dB (from `alphabet/alphabet.json`)" in text
+    )
+    assert "measured with the QPSK limit only" in text and "not measured at higher" not in text
+    text = rep._evm16_order_text(facts("D4 - D3, shaped", -0.19, 0.08, {}))
+    assert "all keep their sign" not in text
+
+
+@pytest.mark.parametrize("case", [*rep.SEED_CASES, "x"])
+@pytest.mark.parametrize("where", ["low", "middle", "high"])
+def test_a_changed_sign_of_d4_is_read_against_the_spread_of_its_own_level(where, case):
+    size = rep.resolved_by_seeds(where, case)
+    if where == "low":
+        assert size == rep.D4_SEED_SPREAD_DB[0]
+    elif case == "x":
+        assert size == rep.D4_SEED_SPREAD_HIGHER_DB[1]
+    else:
+        assert size == max(rep.D4_SEED_SPREAD_AT_DB[case].values())
+    for small, open_ in ((size - 0.01, True), (size + 0.01, False)):
+        gap = {k: dict.fromkeys(("low", "middle", "high"), 1.0) for k in rep.EVM16_KEYS}
+        for k, x in zip(rep.EVM16_KEYS, (small, -1.0), strict=True):
+            gap[k][where] = x
+        facts = {case: {"gaps": {"D4 - D3, shaped": gap}, "above_main": {}}}
+        text = rep._evm16_order_text(facts)
+        assert "1 change the sign" in text
+        assert ("do not show a different order" in text) is open_
+
+
+def test_the_spread_of_d4_over_its_seeds_is_that_of_the_stored_check():
+    """The constants and what the text says of the order of the seeds, from alphabet.json."""
+    path = ROOT / "results/c3/alphabet/alphabet.json"
+    if not path.exists():
+        pytest.skip("no stored check")
+    data, found, values = json.loads(path.read_text()), {}, {}
+    for p in data["points"]:
+        own = {
+            e["seed"]: e["numbers"]["gs_shaped_db"]
+            for e in p["d4"]
+            if e["symbols"] == "gaussian" and e["admissible"]
+        }
+        assert len(own) == 3
+        values[p["case"], round(p["target_db"], 2)] = own
+    differs, below = [], {}
+    for (case, target), own in values.items():
+        if case == "s8_nadir_p2_k4" and target in rep.D4_SEED_SPREAD_BELOW_DB:
+            taken = [
+                max(v[s] for (c, g), v in values.items() if c == case and g >= target) for s in own
+            ]
+            assert sorted(taken) == sorted(own.values())  # a front takes the design made for it
+            below[target] = round(max(taken) - min(taken), 2)
+        if target > 0:
+            # what a front takes for one seed: the brightest design for this target or a higher one
+            taken = {
+                s: max(v[s] for (c, g), v in values.items() if c == case and g >= target)
+                for s in own
+            }
+            spread, of_own = (round(max(v.values()) - min(v.values()), 2) for v in (taken, own))
+            found.setdefault(case, {})[target] = spread
+            if of_own != spread:
+                differs.append((case, target, of_own))
+                assert sum(taken[s] > own[s] for s in own) == 2  # "for two of the three seeds"
+    assert found == rep.D4_SEED_SPREAD_AT_DB and differs == [rep.D4_OWN_SPREAD]
+    every = [v for e in found.values() for v in e.values()]
+    assert rep.D4_SEED_SPREAD_HIGHER_DB == (min(every), max(every))
+    assert below == rep.D4_SEED_SPREAD_BELOW_DB
+    assert "at -2.79 and -0.29 dB, the spread is 0.19 and 0.17 dB" in rep.SEED_SPREAD
+    # the statements of the text on the stored seed and on the order of the seeds
+    stored_seed = data["plan"]["seeds"][0]
+    assert stored_seed == 20261222
+    order = {k: sorted(v, key=v.get) for k, v in values.items()}
+    lowest = {g for (_, g), o in order.items() if g > 0 and o[0] == stored_seed}
+    assert {g for _, g in order if g > 0} - lowest == {6.61}
+    low = {c: o for (c, g), o in order.items() if g < 0}
+    assert {g for (c, g), o in order.items() if g > 0 and o != low[c]} == {
+        *(6.01, 6.61),
+        *(4.44, 10.24),
+    }
+    assert (
+        "at 6.61 dB the stored seed is not the lowest, and at 6.01 and 6.61 dB in the S band and "
+        "4.44 and 10.24 dB in the Ku band the order"
+    ) in rep.SEED_SPREAD
+    # the target named as the one next to the middle rate is the nearest of those checked
+    gap = json.loads((ROOT / "results/c3/summary.json").read_text())["gaps"][rep.SEED_CASES[0]]
+    g = gap["D4 - D3, shaped"]
+    middle = 10 * math.log10(2 ** (0.5 * (g["from_rate"] + g["to_rate"])) - 1)
+    targets = [t for c, t in values if c == rep.SEED_CASES[0]]
+    assert min(targets, key=lambda t: abs(t - middle)) == rep.MIDDLE_SEED_TARGET_DB
+
+
+def test_the_rule_binds_at_no_more_targets_than_have_a_design():
+    lost = NONE | {"reason": rep.EVM_REASON}
+    bound_by = rec(0.0, -2.0) | {"evm": {"binding": True}}
+    pts = {-5.0: {"D4": rec(-5.0, -2.0)}, 0.0: {"D4": bound_by}, 5.0: {"D4": lost}}
+    f = rep.evm16_facts(front(pts), front(pts))
+    want = {"with_design": 2, "rule_binds": 1, "of": 3}
+    assert f["targets"]["D4"] == dict.fromkeys(rep.EVM16_KEYS, want)
+    path = ROOT / "results/c3/data_evm16qam"
+    if not path.is_dir():
+        return
+    for file in path.glob("front_*.json"):
+        both = [json.loads((d / file.name).read_text()) for d in (ROOT / "results/c3/data", path)]
+        for entry in rep.evm16_facts(*both)["targets"].values():
+            assert all(v["rule_binds"] <= v["with_design"] <= v["of"] for v in entry.values())
+
+
+def test_a_front_that_is_lower_only_between_its_targets_is_told_apart():
+    main = front({g: {"D2": rec(g, y)} for g, y in ((-5.0, -2.0), (5.0, -6.0))})
+    other = front({g: {"D2": rec(g, y)} for g, y in ((-5.0, -2.0), (0.0, -2.1), (5.0, -6.0))})
+    f = rep.evm16_facts(main, other)
+    v = f["above_main"]["D2"]
+    assert v["db"] > 0.1 and v["at_target_db"] == pytest.approx(0.0)
+    text = rep._evm16_search_text({"x": f})
+    assert "(between targets only)" in text and "not the search" in text
+    assert "at the same target" not in text
+    f["above_main"]["D2"] = {"db": 0.12, "rate": 3.74, "at_target_db": 0.149}
+    text = rep._evm16_search_text({"x": f})
+    assert (
+        "After pulse shaping and at equal rate it lies below, at most: D2 in `x` by 0.12 dB" in text
+    )
+    assert "at 3.74 bit/s/Hz and by 0.15 dB at the same target." in text
+    other["points"][0]["designs"]["D2"] = rec(-5.0, -1.0)
+    text = rep._evm16_search_text({"x": rep.evm16_facts(main, other)})
+    assert "D2 in `x` by" in text and "between targets only" not in text.lower()
+
+
+def test_without_the_16qam_files_the_section_says_so(new_cases):
+    root, text, summary = new_cases
+    assert "evm16qam" not in summary and not (root / "fig_evm16qam.png").exists()
+    part = section(text, rep.EVM16_TITLE.strip("#\n "))
+    assert "Not available in this run" in part and "data_evm16qam" in part
+
+
+def test_the_stored_16qam_fronts_differ_in_the_limit_only(stored):
+    if not DATA_16QAM.is_dir():
+        pytest.skip("no stored results")
+    facts = stored[0].summary["evm16qam"]
+    assert set(facts) == {"s8_nadir_p2_k4", "k8_vsat_p2_k4"}
+    for case, f in facts.items():
+        assert f["same_but_evm"] and f["evm_max"] == {"qpsk": 0.175, "16qam": 0.125}
+        assert f["gaps"]["D3 - D2"]["qpsk"] == stored[0].summary["gaps"][case]["D3 - D2"]
+
+
+# ------------------------------------------------------------------ missing readings, sweep, texts
+
+
+def column(text, head, name):
+    """Cells of one column of the table that starts with the header line holding ``head``."""
+    lines = text.splitlines()
+    i = next(k for k, line in enumerate(lines) if line.startswith("|") and head in line)
+    at = [c.strip() for c in lines[i].split("|")].index(name)
+    rows = []
+    for line in lines[i + 2 :]:
+        if not line.startswith("|"):
+            break
+        rows.append(line.split("|")[at].strip())
+    return rows
+
+
+@pytest.mark.parametrize("empty", ["absent", "none"])
+def test_a_design_without_a_leakage_reading_gets_a_dash_in_the_tables(tmp_path, empty):
+    fr = stored_case({"key": "s8_nadir", "p": 2.0, "caps": [0.6], "name": "s8_nadir_p2_k4"})
+    for name in ("D2", "D3", "D2c", "D4"):
+        shaped = fr["points"][1]["designs"][name]["shaped"]
+        shaped.pop("aclr_db")
+        if empty == "none":
+            shaped["aclr_db"] = None
+    (tmp_path / "data").mkdir()
+    (tmp_path / "data" / "front_s8_nadir_p2_k4.json").write_text(json.dumps(fr))
+    assert rep.main(["--data", str(tmp_path / "data"), "--out", str(tmp_path)]) == 0
+    text = (tmp_path / "RESULTS.md").read_text()
+    for name in ("D2", "D3", "D2c", "D4"):
+        cells = column(text, "D2 ACLR [dB]", f"{name} ACLR [dB]")
+        assert cells == ["24.1", "–", "24.1", "24.1", "24.1"]
+    assert "leakage ratio not measured" in "; ".join(
+        column(text, "missed on the reporting block", "missed on the reporting block")
+    )
+    # a reading that is missing is counted as such and is no shortfall
+    seen = read(tmp_path / "summary.json")["emission_readings"]["s8_nadir_p2_k4"]
+    assert (seen["not_measured"], seen["short"]) == (4, 0)
+    facts = rep.d2c_facts(fr)
+    assert facts["worst_aclr"] == 24.1
+    for p in fr["points"]:
+        p["designs"]["D2c"]["shaped"].pop("aclr_db", None)
+    assert rep.d2c_facts(fr)["worst_aclr"] is None
+
+
+def test_the_drive_sweep_leaves_out_a_drive_without_a_leakage_reading():
+    rows = [
+        {"drive_db": d, "aclr_db": a, "gs_matched": lin(g)}
+        for d, a, g in ((0.0, 25.0, -3.0), (1.0, None, 0.0), (2.0, 23.0, -2.0))
+    ]
+    robust = {"x": {"spec": {"key": "s8_nadir"}, "constant_envelope": {"shaped": rows}}}
+    assert rep.leakage_worth(robust) == pytest.approx(0.5)
+
+
+def test_the_table_of_clipping_points_names_the_same_ends_as_the_section_on_search_health():
+    fr = stored_case({"key": "s8_nadir", "p": 2.0, "name": "x"})
+    drives = ((9.9, {"drive": True}), (9.8, {"drive": True, "clip": True}))
+    drives += ((-11.8, {"drive": True}), (0.0, {}), (0.0, {}))
+    for p, (drive, edge) in zip(fr["points"], drives, strict=True):
+        p["designs"]["D2c"] |= {"mean_drive_db": drive, "at_edge": edge}
+    md = []
+    rep._front_tables("x", fr, md)
+    text = "\n".join(md)
+    ends = column(text, "at an end of its range", "at an end of its range")
+    assert ends == ["none", "clip", "drive", "none", "none"]
+    assert column(text, "at an end of its range", "mean drive [dB]")[:3] == [
+        "9.900 (cap)",
+        "9.800 (cap)",
+        "-11.800",
+    ]
+    assert "`(cap)`: the mean drive is at the overdrive cap" in text
+    listed = [e for e in rep.search_health({"x": fr}) if e["kind"] == "edge"]
+    assert [e["detail"] for e in listed] == [v for v in ends if v != "none"]
+    # without such a point there is nothing to explain
+    md = []
+    rep._front_tables("x", stored_case({"key": "s8_nadir", "p": 2.0, "name": "x"}), md)
+    assert "(cap)" not in "\n".join(md)
+
+
+def test_designs_far_below_the_quality_rule_are_counted_and_named():
+    def d4(measured, binding=True, own=0.138, inside=None):
+        """``inside``: illumination (relative) of another admissible design inside the window."""
+        r = calibrate(rec(0.0, -2.0), 0.0, evm=measured)
+        r["evm"] = {"rule": 0.175, "binding": binding, "calibration_measured": measured}
+        r["evm"] |= {"design_limit": 0.138, "model_max": own}
+        if inside is not None:
+            trial = r["calibration"]["trials"][-1]
+            r["calibration"]["trials"].append(
+                trial | {"evm_measured": 0.172, "gs": inside * r["gs"]}
+            )
+        return r
+
+    pts = {0.0: d4(0.172), 1.0: d4(0.129, own=0.112), 2.0: d4(0.05, False)}
+    pts |= {3.0: d4(0.168, inside=0.9), 4.0: d4(0.169)}
+    pts[5.0] = d4(0.1695)
+    del pts[5.0]["calibration"]["trials"]
+    designs = {g: {"D4": r} for g, r in pts.items()}
+    designs[0.0] |= {"D3": d4(0.172), "D4@dc0.6": d4(0.172)}
+    facts = rep.rule_distance({"x": front(designs)})
+    assert facts["points"] == 7 and facts["by_design"] == {"D2": 0, "D3": 1, "D4": 6}
+    # each with the reason that its own trials show
+    assert [[*e[:3], e[4]] for e in facts["outside"]] == [
+        ["x", "1.00", "D4", "the limit does not act on it"],
+        ["x", "3.00", "D4", "a design inside the window illuminates less"],
+        ["x", "4.00", "D4", "the search ended first"],
+        ["x", "5.00", "D4", None],
+    ]
+    text = rep._rule_distance_text(facts)
+    assert "rule (17.5 %) binds for 7 stored designs (D3 1, D4 6)" in text
+    assert "4 of them measure more than 3 % below the rule: `x` D4 at 1.00 dB, 26.3 % (the" in text
+    assert "`x` D4 at 5.00 dB, 3.1 %." in text and "D2c, which has a search of its own" in text
+    text = rep._rule_distance_text(rep.rule_distance({"x": front({0.0: {"D4": pts[0.0]}})}))
+    assert "All of them measure at most 3 % below the rule" in text
+    assert rep._rule_distance_text(rep.rule_distance({"x": front({2.0: {"D4": pts[2.0]}})})) == ""
+
+
+def test_the_window_of_the_quality_rule_is_claimed_only_where_the_limit_acts(calibrated):
+    note = rep._resolution_note(calibrated[2], equal_target=True)
+    assert "where the limit on the design's own error-vector magnitude acts" in note
+    assert "where the rule binds" not in note
+
+
+def test_the_amplitude_note_states_every_condition_that_ends_the_search():
+    note = rep._amplitude_note()
+    assert "converges, measures the target or, without converging, measures less than" in note
+    assert f"less than {study.SINDR_WINDOW_DB:g} dB below it" in note
+
+
+def sweep_point(gamma_db, aclr, **readings):
+    """A point of the limit sweep; ``readings``: leakage ratio (dB) of each design."""
+    designs = {}
+    for name, value in readings.items():
+        designs[name] = rec(gamma_db, -3.0)
+        designs[name]["shaped"] |= {"aclr_db": value, "mask_margin_db": 1.0}
+    limits = {"emission": {"aclr_min_db": aclr, "mask_delta_db": None if aclr is None else 3.0}}
+    limits["signals"] = {"gaussian": {"drive_db": -0.9}, "ce": {"drive_db": 1.3}}
+    return {"gamma_db": gamma_db, "limits": limits, "designs": designs}
+
+
+def test_short_readings_of_the_limit_sweep_are_counted_apart_from_the_fronts():
+    points = {
+        "none_3": sweep_point(3.0, None, D2=10.0, D4=9.0),
+        "24_3": sweep_point(3.0, 24.0, D2=24.0, D3=23.98, D2c=24.1, D4=23.9),
+        "21_3": sweep_point(3.0, 21.0, D2=20.95, D3=21.0, D4=None),
+    }
+    facts = rep.sweep_readings({"spec": {"key": "s8_nadir", "p": 2.0}, "points": points})
+    assert (facts["points"], facts["not_measured"]) == (7, 1)
+    assert [e[:3] for e in facts["short"]] == [
+        ["D3", 24.0, 3.0],
+        ["D4", 24.0, 3.0],
+        ["D2", 21.0, 3.0],
+    ]
+    text = rep._sweep_readings_text(facts)
+    assert "3 of the 7 stored designs" in text and "(D2 1, D3 1, D4 1), by up to 0.10 dB" in text
+    assert "D4, leakage ratio, limit 24 dB, target 3 dB" in text
+    assert "1 lack a value for one of the rules" in text and "count the fronts only" in text
+    costs = [e[4] for e in facts["short"]]
+    largest = emission.cost_text(max(costs))
+    assert largest != emission.cost_text(min(costs))
+    assert f"largest cost of removing a shortfall: {largest}; 1 lack" in text
+    free = {"spec": {"key": "s8_nadir", "p": 2.0}, "points": {"none_3": points["none_3"]}}
+    assert rep._sweep_readings_text(rep.sweep_readings(free)) == ""
+
+
+def test_the_group_of_the_emission_limit_is_defined_by_its_cases(new_cases):
+    text = new_cases[1]
+    (line,) = [x for x in text.splitlines() if x.startswith(f"The group `{rep.LIMITED}`")]
+    assert "leakage limit of 24 dB" in line and "(5 dB): `s8_nadir_p2_k4`." in line
+    assert "Ku-band cases" in line and "groups of their own" in line

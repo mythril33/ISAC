@@ -1396,13 +1396,16 @@ def _constant_envelope(
     at ``a_out``, it is repeated at the next of ``AMPLITUDE_FACTORS`` times ``a_out``, continuing
     with the aim, the limit and the blocks of the one above. The range between the first amplitude
     with an admissible design and the one above it is then halved ``AMPLITUDE_HALVINGS`` times,
-    with at most ``HALVING_DESIGNS`` designs at each amplitude. The design reported is that of the
-    largest amplitude with an admissible one; the record holds its factor
-    (``"amplitude_factor"``) and the distance to the next larger amplitude tried
-    (``"amplitude_resolution"``, None at the full amplitude); both are None for an infeasible
-    record. That one says that no admissible design was found at these amplitudes within the
-    calibration budget. The lower amplitudes are left out if no design converged or measured on
-    the target or close to it, because less power cannot help there.
+    with at most ``HALVING_DESIGNS`` designs at each amplitude. The design reported is the
+    admissible one with the largest illumination among those of all amplitudes tried, the larger
+    amplitude if two are equal; a larger amplitude does not always illuminate more, because the
+    limit that the rule asks for changes with it. The record holds the factor of that design
+    (``"amplitude_factor"``) and the distance between the largest amplitude with an admissible
+    design and the next larger one tried (``"amplitude_resolution"``, None if the full amplitude
+    has an admissible design); both are None for an infeasible record. That one says that no
+    admissible design was found at these amplitudes within the calibration budget. The lower
+    amplitudes are left out if no design converged or measured on the target or close to it,
+    because less power cannot help there.
 
     *Starting point.* A design with a limit starts from the blocks of the last converged one that
     had a limit (``start``: of an earlier call for the same blocks). While there is none, it starts
@@ -1478,14 +1481,19 @@ def _constant_envelope(
             "seconds": seconds,
             **_calibration_records(gamma, rule, trials, _closest(trials), False, seconds),
         }, latest["limited"]
+    top = factor  # largest amplitude with an admissible design
     if above is not None:
+        reached = search  # the search at that amplitude; the next one goes on from it
         for _ in range(AMPLITUDE_HALVINGS):
-            middle = round(0.5 * (factor + above), 6)
-            knobs = search.last_good()
+            middle = round(0.5 * (top + above), 6)
+            knobs = reached.last_good()
             tried, at = calibrated(middle, knobs, budget=HALVING_DESIGNS, probe=False)
             if tried.kept is None:
                 above = middle
-            else:
+                continue
+            reached, top = tried, middle
+            # a larger amplitude is not always a larger illumination: the design is chosen by it
+            if tried.kept["pooled"].sensing_gain >= search.kept["pooled"].sensing_gain:
                 search, first, factor = tried, at, middle
     seconds = time.perf_counter() - begin
     pooled = search.kept["pooled"]
@@ -1495,7 +1503,7 @@ def _constant_envelope(
         "min_sindr_db": _db(pooled.sindr.min()),
         "min_rate": pooled.min_rate,
         "amplitude_factor": factor,
-        "amplitude_resolution": None if above is None else round(above - factor, 6),
+        "amplitude_resolution": None if above is None else round(above - top, 6),
         "converged": bool(pooled.feasible),
         "obo_db": _db(1.0 / pooled.a_out**2),
         "dc_load": float(pooled.a_out),

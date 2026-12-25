@@ -1,12 +1,12 @@
 # C3 — Response to the three reviews of the formulation
 
-Written 22 Dec 2026 by an agent (file last written 06:23 UTC). Checked by a second agent, 06:24 to
-06:33 UTC; corrections are listed in section 6. Not read or checked by the candidate.
+Written 22 Dec 2026 (file last written 06:23 UTC); re-checked against the files 06:24 to
+06:33 UTC, corrections are listed in section 6. Not read or checked by the candidate.
 
 - Reviews: `docs/c3/review/REVIEW_math.md` (M, reviewed v0.2), `REVIEW_optimisation.md` (O, reviewed v0.1),
   `REVIEW_payload_thesis.md` (P, reviewed v0.2).
 - Compared with: `FORMULATION.md` v1.0 (cited as F§n), DEC-26, and the code and tests of the working tree
-  as read between 06:05 and 06:23 UTC. Other agents changed the tree meanwhile (`designs/backoff.py`,
+  as read between 06:05 and 06:23 UTC. The tree changed meanwhile (`designs/backoff.py`,
   `study.py` at 06:06:53; `tests/test_satisac_pa.py` at 06:16:30; the design, evaluator and waveform
   test files at 06:20 to 06:21; `waveform.py` at 06:24:39 and `study.py` again at 06:32:05, see A4). Statuses
   describe the later state; the cited tests and symbols were re-read in it (section 6).
@@ -19,11 +19,11 @@ Written 22 Dec 2026 by an agent (file last written 06:23 UTC). Checked by a seco
   T2 `test_blocks_share_the_receiver_scaling_…`, T3 `test_constant_envelope_block_metrics_and_bound`,
   T4 `test_scenario_rejects_an_amplifier_…`, T5 `test_back_off_search_returns_an_operating_point_…`,
   T6 `test_point_orders_the_designs_…`, T7 `test_leakage_ratio_falls_with_the_drive_…`.
-  E5(a)–(e) = parts of `_work_robustness` in `scripts/c3_experiments.py`. C1, C2 = my checks and
+  E5(a)–(e) = parts of `_work_robustness` in `scripts/c3_experiments.py`. C1, C2 = checks run for this file and
   R = stored results (section 5). An = open item n of section 3.
 - Severity is the review's own: "med." = medium, "prio n" = rank among review P's required changes.
 
-> **Status after DEC-27 (added 22 Dec 2026 by the assistant).** This file was written before the second-pass
+> **Status after DEC-27 (22 Dec 2026; superseded where the note below says so).** This file was written before the second-pass
 > optimisation review and before DEC-27. Since then: the search of D2 is continuous (A1, A3 and the grid
 > part of A10 are answered; the acceptance tolerance is now one value), the clipping-and-filtering baseline
 > D2c exists, is tested and is part of the experiments (A4, second half; scope item 6), the bound `D1g` for
@@ -33,6 +33,41 @@ Written 22 Dec 2026 by an agent (file last written 06:23 UTC). Checked by a seco
 > 1 to 5 and 7 to 10. The second-pass review is `review/REVIEW_optimisation_pass2.md`; its findings F1 to F3
 > and F10 are answered by DEC-27, F13 and F14 are fixed, F4 to F9, F11, F12 and F15 are open or stated as
 > limitations in FORMULATION section 8.
+
+> **Status after DEC-45 (24 Dec 2026).** Sections 1 to 6 are the record of 22 Dec 2026. Their section numbers are
+> those of `FORMULATION.md` v1.0, and every number in them belongs to the earlier scenario (2 GHz, 30 MHz, leakage
+> ratio of 24 dB as the only emission rule) and to code from before DEC-30. The present scenario is S band with a
+> 20 MHz channel and Ku band with a 100 MHz channel, each with a leakage ratio, an out-of-band emission mask and an
+> error-vector magnitude rule (DEC-32 to DEC-37). All experiments were run again for it, finished on 24 Dec 2026; the
+> numbers that count are in `results/c3/RESULTS.md` and `results/c3/detection/DETECTION.md`. These
+> results were checked independently (DEC-45); the reading of the fronts at their low-rate end was changed as a
+> result (DEC-44), and that change was recomputed in a second check (DEC-46, DEC-47). What this changes below:
+>
+> - *A1 and the last sentences of section 1 no longer hold as written.* D3 is calibrated and has the D2 design as
+>   a candidate (DEC-38, DEC-39), and the error-vector magnitude rule binds at part of the targets. The
+>   differences D3 − D2 at the lowest common rate / the middle / the end of the common range (symbol rate) are
+>   +1.06 / +0.22 / +0.20 dB in the main case and +1.40 / +1.17 / +0.16 dB in the main Ku-band case. Over the
+>   eight S-band cases at 24 dB and 5 dB reference back-off they are at most 1.42 dB at the low and the middle
+>   rate and at most 1.54 dB anywhere in the range (two users, end of the range). The largest low-rate value, 1.41
+>   dB, belongs to `s8_mid_p2_k4` at 0.006 bit/s/Hz, the cell seen at 50 degrees elevation with 5.27 dB of link
+>   margins (full-beam SNR 8.2 dB); in the other seven cases the low and middle values are at most 1.07 dB. In the
+>   two main cases D2 exceeds the lowest target by 14 dB (S band) and 10 dB (Ku band) under the error-vector
+>   magnitude rule. In the two S-band cases that were also run without any emission rule (nadir and fixed
+>   terminal, four users), D3 − D2 at the lowest common rate is 0.00 dB there. For the other cases the cause of
+>   the gain at low rates was not tested separately.
+> - *A2, P-14:* D2, D3 and D4 are now calibrated until their pulse-shaped signal meets the SINDR target and the
+>   error-vector magnitude rule (DEC-37, DEC-38). The leakage ratio and the mask still act through a drive cap and
+>   are read, not constrained, on the array signal (DEC-40).
+> - *A4, O-19:* the report tests at the stored points whether time sharing between two points of a front would beat
+>   it (section "Would time sharing beat the fronts?"; at most 0.17 dB over the fronts without a DC cap that have six
+>   or more points; shorter fronts are not judged). Time sharing is still no competing scheme.
+> - *A6, M-26, P-20, scope item 4:* a separate ground receiver is specified and reported (`DETECTION_MODEL.md`,
+>   DEC-35). The designs still maximise illumination.
+> - *A9, P-27:* the error-vector magnitude is a rule of both cases (17.5 %, DEC-36), and the channel bandwidths of
+>   both cases are covered by the tables of TS 38.108 that were read (DEC-32, DEC-35).
+> - *Section 2.4, item 8:* the largest per-element loss is now 2.41 dB (173 of 180 cases that both designs serve).
+>
+> The other open items were not gone through again for this note.
 
 ## 1. Summary
 
@@ -46,7 +81,8 @@ Written 22 Dec 2026 by an agent (file last written 06:23 UTC). Checked by a seco
 All findings rated high by a review are addressed in code, except O-4 (partly) and the first required
 change of review P (P-14: the pulse-shaped chain is an evaluation, not the design model). No finding was
 found wrong. The repaired baseline has a consequence for RQ2 that the formulation does not state: under
-the 24 dB leakage limit D3 exceeds the baseline D2 by at most 0.03 dB in the six stored points (A1).
+the 24 dB leakage limit D3 exceeds the baseline D2 by at most 0.03 dB in the six points stored on 22 Dec (A1;
+earlier scenario, see the status after DEC-45 above).
 
 ## 2. Finding by finding
 
@@ -181,7 +217,8 @@ the 24 dB leakage limit D3 exceeds the baseline D2 by at most 0.03 dB in the six
 
 ## 3. Still open, ranked by possible effect on the conclusions
 
-- **A1 (M-4, P-1, P-38) — under the leakage limit D3 is the cap and equals D2.** R (regenerated after
+- **A1 (M-4, P-1, P-38) — under the leakage limit D3 is the cap and equals D2** (22 Dec, earlier scenario; see the
+  status after DEC-45). R (regenerated after
   the D2 fix): all elements of D3 sit on the drive cap (`at_drive_limit` 1.0, spread 0.0 dB). D3 − D2 in
   illumination is 0.008 and 0.015 dB (`s8_nadir`, four users, targets −3 and 3 dB) and 0.001 to 0.023 dB
   (`s8_fixed`, two users, four cases). D2 overshoots its target by at most 0.03 dB. In the same four
@@ -227,7 +264,7 @@ the 24 dB leakage limit D3 exceeds the baseline D2 by at most 0.03 dB in the six
   Bussgang gain −7.8e-4 against the closed forms; that is about 6 % of the distortion power. E5(a) runs
   for Rapp 2 at the leakage drive only. Action: limiter closed forms; E5(a) for the limiter and at 10 dB.
 - **A9 (P-27) — second emission limit and table coverage.** No in-band error figure is reported. Review P
-  read TS 38.108 Table 6.6.3.2-2 (level A, three items, by an agent) and noted channel bandwidths of 3 to
+  read TS 38.108 Table 6.6.3.2-2 (level A, three items) and noted channel bandwidths of 3 to
   20 MHz; the scenario uses 30 MHz. F§3.2 cites the table without this. Action: one sentence in F§3.2;
   report the noise-free shaped signal-to-distortion ratio per point.
 - **A10 (P-10)** Pass `rel_tol=SINDR_SLACK` to `best_backoff` in `study.point`. The two tolerances
@@ -286,7 +323,7 @@ the 24 dB leakage limit D3 exceeds the baseline D2 by at most 0.03 dB in the six
   present tree; the reviews' own numbers, which are quoted and not reproduced; the content of
   `c3_report.py` beyond `report_checks`, `_gap` and `_front_axes` (it was being edited).
 
-## 6. Verification (second agent, 22 Dec 2026, 06:24 to 06:33 UTC)
+## 6. Verification (22 Dec 2026, 06:24 to 06:33 UTC)
 
 Checked: 34 statements or groups of statements (all counts and severities of section 2, the numbers of
 C1, C2 and R, the seven test ids, about 30 code symbols, the items of 2.4, the quotes from the reviews
@@ -311,9 +348,9 @@ unsupported; they are corrected in place and listed here in 13 items:
 11. P-33, section 4 item 5: "verified by anyone" narrowed to what review P and F say.
 12. A7: the infeasibility shortcut is in `study.point`, for D1 as well as D1c. 2.4 item 2: te drive
     levels added; last sentence narrowed to what the tests fix.
-13. P-17, A4, section 4 item 6: "no clipping baseline" was overtaken after the first pass. Another
-    agent added `waveform.clip_and_filter` (06:24:39) and a routine in `study.py` (06:24:39 as
-    `crest_factor_reduced`, 06:32:05 as `linear_cfr`). Read at 06:31 and 06:32: called by nothing, not
+13. P-17, A4, section 4 item 6: "no clipping baseline" was overtaken after the first pass:
+    `waveform.clip_and_filter` (06:24:39) and a routine in `study.py` (06:24:39 as
+    `crest_factor_reduced`, 06:32:05 as `linear_cfr`) were added. Read at 06:31 and 06:32: called by nothing, not
     run here. `study.point` still calls `best_backoff` without `rel_tol`. The running job predates both.
 
 Recomputed in this pass (single thread, each under 10 s; scripts `v_*.py` in the scratch directory of

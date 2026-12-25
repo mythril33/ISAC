@@ -1,9 +1,25 @@
 # C3 detection model: specification
 
-Version 0.3, 23 December 2026. Decision records: DEC-35, DEC-37, DEC-38 and DEC-39 (and DEC-32,
-K2: a detection model is added to the simulation). This file is the specification the code is written against.
-Status of every number in it: computed by prototypes of design agents unless marked otherwise;
-none is a result of the study yet.
+Version 0.5, 24 December 2026. Decision records: DEC-32 (K2: a detection model is added to the
+simulation), DEC-35, DEC-37 to DEC-40 and DEC-42 to DEC-50. DEC-43 fixes the comparison: designs
+made for the same user SINDR target are compared. This file is the specification of the code:
+`src/satisac/detect.py`, `src/satisac/post/detection.py` and `scripts/c3_detection.py`.
+
+Status of the numbers in it: link and scenario inputs, assumptions (Section 10) and constants that
+follow from the formulas. The simulated examples of Section 5 come from trial runs made while the
+model was specified. The detection results of the study exist: they are in the generated report
+`results/c3/detection/DETECTION.md` and are not repeated here.
+
+Changes from version 0.4 (DEC-48): Sections 4, 9 and 11 state that the comparison holds for Gaussian
+user symbols, and what a check with QPSK symbols gave. Section 9 states what is different with two users
+(DEC-50). The formulas and the code are unchanged. The QPSK values in these sections are now those of all
+compared targets of the two main cases (DEC-53).
+
+Changes from version 0.3: the status above; Section 6 gives the interval limits as computed by the
+code; Section 9 describes the report as it is generated (what a front takes instead of a compared
+design, DEC-44; scatter over seeds and symbols, DEC-45), gives the level of the Ku-band direct path
+of the present scenario, and no longer names a reference-antenna gain that restores the ranking by
+illumination.
 
 Changes from version 0.2 (DEC-38, items 4 and 5; DEC-39, items 5 to 7): Sections 5 and 11 state
 where the formula holds in delay and Doppler; Section 9 compares designs at stored operating
@@ -102,7 +118,9 @@ References:
 
 For a constant-envelope design the waveform is no linear function of the data; what R1u leaves
 unexplained there is mainly the symbol-level design, not amplifier distortion, and it is not
-called distortion.
+called distortion. How much R1u explains depends on the symbol alphabet of the users: in the check
+of DEC-48 and DEC-53 (two main cases, 11 and 10 targets, three seeds each) it is 0.82 to 0.89 of the D4 waveform
+in the sensing direction with Gaussian symbols and 0.98 to 0.99 with QPSK symbols.
 
 ## 5. Detection signal-to-noise ratio
 
@@ -178,15 +196,16 @@ a test).
   (their unexplained part is a deterministic function of the data).
 - Smallest detectable cross section at given `R_r`, `T`, losses.
 - Limits on the coherent interval from range walk and residual Doppler rate, printed with
-  every budget table (design value: 38 ms at 20 MHz and 8 ms at 100 MHz for 400 m/s without
-  motion compensation; to be recomputed). The residual Doppler rate is about
+  every budget table. Range walk: `c / (B v)` with the occupied bandwidth `B`, which is 39 ms in the
+  20 MHz case and 8 ms in the 100 MHz case for a path rate `v` of 400 m/s without motion
+  compensation. The residual Doppler rate is about
   `v^2 b / (R^2 lambda)` for a baseline `b`; off nadir, over a flat Earth, it is up to
   `2 / sqrt(3) = 1.155` times this value, which shortens the time by up to 7 %.
 
 ## 7. Code structure
 
 The result cache of the experiments is keyed on the source of the package. What is stored in
-a result record must therefore be final before the rerun; what is computed from stored
+a result record must therefore be final before a rerun; what is computed from stored
 records must stay outside the hashed part.
 
 - `src/satisac/detect.py` (hashed): the in-channel filter, the split (`eta`, `xi`, binned
@@ -239,13 +258,30 @@ records must stay outside the hashed part.
 
 ## 9. What is reported, and how it is worded
 
-- Main figure: for the S-band case (20 MHz, 24 dB), at equal emission rules and at stored
-  operating points with the same SINDR target, the detection signal-to-noise ratio of D2, D3,
-  D2c and D4 (and the bound D1c on illumination) as a map over the direct-path level in the
-  echo antenna and the gain of the reference antenna, with the perfect-reference case next to
-  it. Values are not read between operating points (DEC-38). Each design's measured SINDR is
-  printed; a design that is off its target by more than the stated tolerance is marked and not
-  ranked, and with fewer than two ranked designs no order is given (DEC-39).
+The report is `results/c3/detection/DETECTION.md`, written by `scripts/c3_detection.py` with the
+numbers in `detection.json`. Two cases are shown in full: the main S-band case (20 MHz, leakage
+ratio at least 24 dB) and the Ku-band case (100 MHz, 16 dB); the other cases are in one table at
+their middle target.
+
+- Main figure of each full case: at equal emission rules and at stored operating points with the
+  same SINDR target, which of D2, D2c, D3 and D4 has the largest detection signal-to-noise ratio
+  and by how much, as a map over the direct-path level in the echo antenna and the gain of the
+  reference antenna, with the order for a perfect reference above it. The levels are the lowest,
+  the middle and the highest target at which D2, D3 and D4 all have a record. A second figure and
+  the tables give the values themselves, with the bound D1c on illumination next to the
+  perfect-reference case. Values are not read between operating points (DEC-38). Each design's
+  measured SINDR is printed; a design that is off its target by more than 0.15 dB is marked, not
+  ranked and not drawn, and with fewer than two ranked designs no order is given (DEC-39).
+- Equal user SINDR, not "at least" (DEC-43): every design in a comparison is the one of its own
+  family made for that SINDR target. The fronts of the results report are read differently: they
+  take, at a target, the admissible design made for it or for a higher target that illuminates
+  most (DEC-42); the front of D2c also takes admissible designs of D2 that meet the leakage ratio
+  and the mask on their reported block (DEC-44). Where a front takes another design than the one
+  compared, and that one illuminates at least 0.05 dB more, a note names the design taken and the
+  target it was made for; if the design compared is ranked, the target is also marked at the map
+  and its table.
+  The value ranked here is then not the most that design family can illuminate with at least this
+  SINDR, and a text using it says so.
 - Emission rules (DEC-40, `satisac.post.emission`): a leakage ratio or mask margin read at or
   above its rule is met, without a tolerance. One short of the rule is marked with the
   shortfall and with the output power that removing it would cost: the drive of the test signal
@@ -256,37 +292,77 @@ records must stay outside the hashed part.
   The error-vector magnitude has no tolerance on a calibration measurement and 0.3 dB of error
   power where only the reported block is stored. Per case the report prints how many designs read
   short, the largest shortfall and its cost, and the lowest, median and highest reading of the
-  test signals at the cap in blocks of the size of the stored record (32 fixed seeds).
-- Two ranked designs are told apart only if their difference exceeds the larger of 0.5 dB and
+  test signals at the cap in blocks of the size of the stored record (32 fixed seeds). The
+  elements of the test signals are independent, so this range describes neither D3 nor D4, and
+  the report says so; it also names the families whose stored designs all read short of a rule
+  (of D4 those at the full amplitude of the cap; DEC-45).
+- Two ranked designs are told apart only if their difference reaches the larger of 0.5 dB and
   the difference of their measured SINDRs times the local slope of the detection ratio against
-  the SINDR between neighbouring stored targets (DEC-39).
+  the SINDR between neighbouring stored targets (DEC-39). The 0.5 dB are a rule, not a measured
+  uncertainty: the report prints next to them the measured scatter over symbols and seeds
+  (DEC-45), the steepest slopes, and the pairs whose lead lies within 0.05 dB of their margin.
 - What the receiver must know: loss with R1u, R1s, R1x, R2 (model errors), R3n; the mixed
   receiver.
-- Ku-band case as a contrast (its direct path is about 36 dB weaker relative to noise at
+- Ku-band case as a contrast (its direct path is about 34 dB weaker relative to noise at
   0 dBi: a link-budget input, not a finding).
 - Echo budget: smallest cross section against `R_r` and `T`, both bands, with the
   integration-time limits and the 3, 5 and 7 dB saturation-power sensitivity.
 - Points are compared only where the shaped user SINDR meets the target, with D2c from its
-  full search and D4 admissible on its measured values, over several layouts and seeds, with
-  the scatter shown. Illumination, shares and detection values are those of the reported
-  block; for calibrated records the printed SINDR is that of the calibration measurement.
+  full search and D4 admissible on its measured values. Illumination, shares and detection
+  values are those of the reported block; for calibrated records the printed SINDR is that of the
+  calibration measurement.
+- Scatter: over layouts and seeds where the stored fronts hold more than one of a case, else the
+  report says that it cannot be stated from them. Between sets of symbols of one design it is
+  tabulated from the robustness runs. What was measured over seeds outside the stored fronts
+  (DEC-45) is quoted, and an order known to hold for the stored seed only is marked so.
 
-Not claimed: that low-envelope designs "sense worse" or that "the ranking reverses". In the
-prototypes the ranking by illumination fails only for a receiver that knows the data and has
-no usable recording of the direct path, and a reference antenna of about 0 dBi restores it.
-The statement is the map.
+Not claimed: that low-envelope designs "sense worse" or that "the ranking reverses". The ranking
+by illumination need not hold for a receiver that knows the data: the part of the direct path that
+its reference does not explain stays in the floor. In the stored cases with four or seven users the
+user data explain less of the constant-envelope waveform than of the linear ones. With two users
+(`s8_nadir_p2_k2`) this holds at the two lowest targets only. At 3.70 to 8.00 dB much of what D2 and
+D3 send in the sensing direction comes from their sensing streams, which the user data do not
+explain: all streams explain 0.98 of it, the user data 0.26 to 0.39 of D2 and 0.15 to 0.44 of D3,
+against 0.45 to 0.71 of D4. Without a reference antenna D4 then leads D3 by more than with a
+perfect reference (at 0 dBi towards the satellite 4.8 instead of 2.1 dB at 3.70 dB, 7.0 instead of
+3.3 dB at 8.00 dB). A receiver that knows all streams and has no reference antenna sees D3 ahead of
+D4 there (by 6.5 and 8.4 dB, Gaussian user symbols, not checked with QPSK). How much gain of a
+reference antenna restores the ranking depends on the case, the SINDR target and the direct-path
+level; the report gives it per target and `G_d` in the table under each map, and no single gain is
+stated as sufficient. The statement is the map.
+
+The map holds for Gaussian user symbols, which all stored designs use. Their order for a receiver
+with the user data only (R1u) depends on that (DEC-48, DEC-53; `results/c3/alphabet/ALPHABET.md`). D3 minus
+D4 in detection ratio without a reference antenna, over three seeds; for QPSK with the best variant of D3
+tried that meets the SINDR target and the rule on the error-vector magnitude; a lead counts from 0.5 dB:
+
+| Case, `G_d` | Target [dB] | Gaussian symbols [dB] | QPSK symbols [dB] |
+|---|---|---|---|
+| S band, 0 dBi | all 11, -14.79 to 6.61 | +1.4 to +4.0: D3 leads | -1.3 to -0.2: no lead of D3 |
+| S band, 10 dBi | the six from 1.71 up | +7.5 to +8.9: D3 leads | +1.5 to +3.3: D3 leads |
+| S band, 10 dBi | the five from -0.29 down | +6.2 to +8.2: D3 leads | -1.0 to +0.4: no lead of D3 |
+| Ku band, 0 and 10 dBi | -9.56 | +0.6 to +1.0: D3 leads | +0.3 to +0.5: not told apart |
+| Ku band, 0 and 10 dBi | the nine from -4.56 to 10.24 | -1.3 to +0.4: no lead of D3 | -0.7 to +0.4: no lead of D3 |
+
+The stored fronts have no D3 at 7.01 dB (S band) and at 10.94 and 11.44 dB (Ku band), so nothing is
+compared there. At 7.44 dB in Ku band the search of D3 for QPSK was extended after a first look at the
+result; this favours D3 and changed no other target (DEC-53). At 0 dBi the lead of D4 with QPSK is
+close to 0.5 dB at five of the 11 targets in S band and at the five from 5.94 dB up in Ku band: the
+firm statement there is that D3 does not lead. At 3.21 and 4.21 dB in S band D4 is ahead by only
+0.2 to 0.3 dB, so the two are not told apart. Every sentence that ranks D3 above D4 for R1u
+carries the conditions "with Gaussian user symbols" and "no reference antenna" and the QPSK result.
 
 ## 10. Parameters and their status
 
 | Parameter | Value | Status |
 |---|---|---|
-| Sensing receiver, S band | 24.3 dBi (12 x 12 half-wavelength array, aperture efficiency 0.6), noise figure 3 dB, 290 K | assumption with a precedent (arXiv:2611.20859, as reported by an agent; not read by the candidate) |
+| Sensing receiver, S band | 24.3 dBi (12 x 12 half-wavelength array, aperture efficiency 0.6), noise figure 3 dB, 290 K | assumption with a precedent (arXiv:2611.20859; no reading record in `docs/c3/literature/`, not read by the candidate) |
 | Sensing receiver, Ku band | the 60 cm dish of the communication case: 34.3 dBi, 2.5 dB, 150 K | 3GPP terminal values reused for sensing (assumption) |
 | Gain of the echo antenna towards the satellite, `G_d` | -10, 0, +10 dBi, swept | assumption; the decisive parameter |
 | Gain of the reference antenna, `G_ref` | none, 0, 10 dBi, and the receiver's own | assumption |
 | Clutter-to-direct ratio `chi` | 0; sweep 0, 1, 10 | assumption |
 | Target to receiver distance `R_r` | 0.5, 1, 5, 10 km | assumption |
-| Cross section | -12.81 dBsm (small UAV), 11.25 dBsm (vehicle), 30 dBsm | first two: 3GPP monostatic means (TR 38.901, as reported by an agent), used as bistatic values (assumption); third: assumption |
+| Cross section | -12.81 dBsm (small UAV), 11.25 dBsm (vehicle), 30 dBsm | first two: 3GPP monostatic means (TR 38.901 V19.6.0, clause 7.9, read in part, see `docs/c3/literature/L6_sensing_from_leo.md`), used as bistatic values (assumption); third: assumption |
 | Coherent interval `T` | 10 ms, 0.1 s, 1 s | assumption; 1 s needs motion compensation |
 | Losses | 5 dB in detectability tables, 0 dB in raw budgets | assumption |
 | `P_fa` per cell, `P_d` | 1e-6, 0.9 | conventional |
@@ -300,7 +376,15 @@ The statement is the map.
   (Section 5). Below about one symbol of delay it can be too low by a factor of two to three.
 - R1u and R1s need the users' data from the network: a cooperating receiver, not a passive
   one.
-- Single carrier with Gaussian symbols; the 3GPP downlink is CP-OFDM.
+- Single carrier with Gaussian user symbols, while the limit on the error-vector magnitude (17.5 %) is
+  the value for QPSK. With QPSK symbols the order of D3 and D4 changes for a receiver with the user
+  data only (Section 9, DEC-48, DEC-53). That check covers the two main cases, with one user layout per
+  band, in which one user lies close to the sensing direction. Not covered: the other 12 fronts, other
+  layouts, 16QAM, D2c and a D3 designed for QPSK from the start.
+- The 3GPP downlink is CP-OFDM. Its time samples are close to Gaussian whatever the alphabet of the
+  subcarriers, so the QPSK values do not carry over to it. No detection result was computed for a
+  multi-carrier signal; one single, unrepeated design trial with an OFDM-like waveform is noted in
+  `TAKVIM_VE_YAYIN.md`, B.3.
 - Memoryless, identical amplifiers make R2 almost perfect in simulation; only a measurement
   can say what R2 is worth.
 - Point target, free space, one coherent interval, perfect alignment, no straddling or
@@ -311,9 +395,11 @@ The statement is the map.
 
 ## 12. Nearest prior work (read level)
 
-Reported by agents; abstract level unless stated; the candidate has read none: Liu, Li, Himed
+Abstract level unless stated; the candidate has read none: Liu, Li, Himed
 2015 (10.1109/radar.2015.7131100; detection probability with a noisy reference and
-direct-path interference); Searle, Lechner, Doğançay 2024 (10.1109/trs.2024.3462471); 
+direct-path interference); Searle, Lechner, Doğançay 2024 (10.1109/trs.2024.3462471);
 arXiv:2110.10960 (forms of the detection probabilities); arXiv:2512.09803 (effective
-signal-to-noise ratio with distortion on a single link); arXiv:2611.20859 (LEO bistatic
-geometry and receiver values). They are to be obtained and read in full before any claim.
+signal-to-noise ratio with distortion on a single link; full text, reading record `n17_eya2025`);
+arXiv:2611.20859 (LEO bistatic
+geometry and receiver values). Those at abstract level are to be obtained and read in full before
+any claim.

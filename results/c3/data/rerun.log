@@ -1,0 +1,755 @@
+2026-12-24T01:58:45Z records of the run started on 23 Dec removed (DEC-41: amplitude rule of D4 changed); new run from the beginning
+2026-12-24T01:58:47Z another rerun holds the lock
+2026-12-24T01:59:26Z start front s8_nadir_p2_k4 (code 4e50f89)
+  [max-min] 1/1 done, 23 s
+  [fronts] 1/12 done, 542 s
+2026-12-24T02:41:54Z start front s8_nadir_p2_k4 (code a19f7cd)
+  [max-min] 1/1 done, 0 s
+  [fronts] 1/12 done, 0 s
+  [fronts] 2/12 done, 566 s
+  [fronts] 3/12 done, 733 s
+  [fronts] 4/12 done, 938 s
+  [fronts] 5/12 done, 1131 s
+  [fronts] 6/12 done, 1185 s
+  [fronts] 7/12 done, 1456 s
+  [fronts] 8/12 done, 1620 s
+  [fronts] 9/12 done, 1721 s
+  [fronts] 10/12 done, 1812 s
+  [fronts] 11/12 done, 2152 s
+  [fronts] 12/12 done, 2348 s
+done in 2360 s; files in results/c3/data_rerun
+2026-12-24T03:21:16Z end front s8_nadir_p2_k4, exit 0
+2026-12-24T03:21:18Z start front k8_vsat_p2_k4 (code d0175a4)
+  [max-min] 1/1 done, 24 s
+  [fronts] 1/12 done, 519 s
+  [fronts] 2/12 done, 672 s
+  [fronts] 3/12 done, 1014 s
+  [fronts] 4/12 done, 1060 s
+  [fronts] 5/12 done, 1209 s
+  [fronts] 6/12 done, 1402 s
+  [fronts] 7/12 done, 1469 s
+  [fronts] 8/12 done, 1777 s
+  [fronts] 9/12 done, 1909 s
+  [fronts] 10/12 done, 1938 s
+  [fronts] 11/12 done, 2102 s
+  [fronts] 12/12 done, 2184 s
+done in 2221 s; files in results/c3/data_rerun
+2026-12-24T03:58:20Z end front k8_vsat_p2_k4, exit 0
+2026-12-24T03:58:23Z start limits (code 0f014f6)
+  [limits] 1/16 done, 61 s
+  [limits] 2/16 done, 70 s
+  [limits] 3/16 done, 282 s
+  [limits] 4/16 done, 319 s
+  [limits] 5/16 done, 389 s
+  [limits] 6/16 done, 514 s
+  [limits] 7/16 done, 551 s
+  [limits] 8/16 done, 609 s
+  [limits] 9/16 done, 690 s
+  [limits] 10/16 done, 708 s
+  [limits] 11/16 done, 759 s
+  [limits] 12/16 done, 840 s
+  [limits] 13/16 done, 853 s
+  [limits] 14/16 done, 899 s
+  [limits] 15/16 done, 965 s
+  [limits] 16/16 done, 1038 s
+done in 1038 s; files in results/c3/data_rerun
+2026-12-24T04:15:41Z end limits, exit 0
+2026-12-24T04:15:45Z start pattern (code 539e7ba)
+  [pattern] 1/8 done, 75 s
+  [pattern] 2/8 done, 109 s
+  [pattern] 3/8 done, 144 s
+  [pattern] 4/8 done, 163 s
+  [pattern] 5/8 done, 239 s
+  [pattern] 6/8 done, 258 s
+  [pattern] 7/8 done, 278 s
+  [pattern] 8/8 done, 580 s
+done in 581 s; files in results/c3/data_rerun
+2026-12-24T04:25:26Z end pattern, exit 0
+2026-12-24T04:25:29Z start robustness (code 8685d08)
+  [robustness] 1/2 done, 489 s
+  [robustness] 2/2 done, 634 s
+done in 634 s; files in results/c3/data_rerun
+2026-12-24T04:36:04Z end robustness, exit 0
+2026-12-24T04:36:06Z start front s8_nadir_p2_k4_obo3 (code 916c414)
+  [max-min] 1/1 done, 25 s
+  [fronts] 1/12 done, 222 s
+2026-12-24T04:41:54Z end front s8_nadir_p2_k4_obo3, exit 0
+2026-12-24T04:42:39Z start front s8_nadir_p2_k4 (code ef0e925)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T04:42:40Z end front s8_nadir_p2_k4, exit 0
+2026-12-24T04:42:42Z start front k8_vsat_p2_k4 (code a272741)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T04:42:43Z end front k8_vsat_p2_k4, exit 0
+2026-12-24T04:42:45Z start limits (code 51aa8bd)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T04:42:45Z end limits, exit 0
+2026-12-24T04:42:47Z start pattern (code 90396f6)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T04:42:48Z end pattern, exit 0
+2026-12-24T04:42:50Z start robustness (code 4d5fa85)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T04:42:51Z end robustness, exit 0
+2026-12-24T04:42:53Z start front s8_nadir_p2_k4_obo3 (code 8c2651e)
+  [max-min] 1/1 done, 0 s
+  [fronts] 1/12 done, 0 s
+  [fronts] 2/12 done, 184 s
+  [fronts] 3/12 done, 324 s
+  [fronts] 4/12 done, 337 s
+  [fronts] 5/12 done, 464 s
+  [fronts] 6/12 done, 482 s
+  [fronts] 7/12 done, 595 s
+  [fronts] 8/12 done, 596 s
+  [fronts] 9/12 done, 623 s
+  [fronts] 10/12 done, 723 s
+  [fronts] 11/12 done, 929 s
+  [fronts] 12/12 done, 1424 s
+done in 1437 s; files in results/c3/data_rerun
+2026-12-24T05:06:51Z end front s8_nadir_p2_k4_obo3, exit 0
+2026-12-24T05:06:53Z start front s8_nadir_p2_k4_obo7 (code 3ea9732)
+  [max-min] 1/1 done, 26 s
+  [fronts] 1/12 done, 235 s
+  [fronts] 2/12 done, 443 s
+  [fronts] 3/12 done, 474 s
+  [fronts] 4/12 done, 625 s
+  [fronts] 5/12 done, 647 s
+  [fronts] 6/12 done, 727 s
+  [fronts] 7/12 done, 774 s
+  [fronts] 8/12 done, 799 s
+  [fronts] 9/12 done, 872 s
+  [fronts] 10/12 done, 931 s
+  [fronts] 11/12 done, 1090 s
+  [fronts] 12/12 done, 1197 s
+done in 1240 s; files in results/c3/data_rerun
+2026-12-24T05:27:35Z end front s8_nadir_p2_k4_obo7, exit 0
+2026-12-24T05:27:37Z start front s8_nadir_p3_k4 (code 6e32b3b)
+  [max-min] 1/1 done, 31 s
+  [fronts] 1/6 done, 193 s
+  [fronts] 2/6 done, 211 s
+  [fronts] 3/6 done, 333 s
+  [fronts] 4/6 done, 346 s
+  [fronts] 5/6 done, 435 s
+  [fronts] 6/6 done, 608 s
+done in 654 s; files in results/c3/data_rerun
+2026-12-24T05:38:32Z end front s8_nadir_p3_k4, exit 0
+2026-12-24T05:38:35Z start front k8_vsat_p3_k4 (code fac41ec)
+  [max-min] 1/1 done, 32 s
+  [fronts] 1/6 done, 249 s
+  [fronts] 2/6 done, 368 s
+  [fronts] 3/6 done, 431 s
+  [fronts] 4/6 done, 520 s
+  [fronts] 5/6 done, 552 s
+  [fronts] 6/6 done, 558 s
+done in 603 s; files in results/c3/data_rerun
+2026-12-24T05:48:39Z end front k8_vsat_p3_k4, exit 0
+2026-12-24T05:48:42Z start front s8_nadir_soft_k4 (code 94bd166)
+  [max-min] 1/1 done, 24 s
+  [fronts] 1/6 done, 139 s
+  [fronts] 2/6 done, 202 s
+  [fronts] 3/6 done, 264 s
+  [fronts] 4/6 done, 365 s
+  [fronts] 5/6 done, 372 s
+  [fronts] 6/6 done, 519 s
+done in 555 s; files in results/c3/data_rerun
+2026-12-24T05:57:58Z end front s8_nadir_soft_k4, exit 0
+2026-12-24T05:58:01Z start front s8_nadir_p2_k2 (code eb19dc0)
+  [max-min] 1/1 done, 25 s
+  [fronts] 1/6 done, 91 s
+  [fronts] 2/6 done, 162 s
+  [fronts] 3/6 done, 177 s
+  [fronts] 4/6 done, 183 s
+  [fronts] 5/6 done, 224 s
+  [fronts] 6/6 done, 428 s
+done in 466 s; files in results/c3/data_rerun
+2026-12-24T06:05:47Z end front s8_nadir_p2_k2, exit 0
+2026-12-24T06:05:50Z start front s8_nadir_p2_k7 (code c1cbabb)
+  [max-min] 1/1 done, 29 s
+  [fronts] 1/6 done, 201 s
+  [fronts] 2/6 done, 320 s
+  [fronts] 3/6 done, 367 s
+  [fronts] 4/6 done, 474 s
+  [fronts] 5/6 done, 714 s
+  [fronts] 6/6 done, 1347 s
+done in 1387 s; files in results/c3/data_rerun
+2026-12-24T06:28:58Z end front s8_nadir_p2_k7, exit 0
+2026-12-24T06:29:01Z start front s8_mid_p2_k4 (code 7b725d9)
+  [max-min] 1/1 done, 19 s
+  [fronts] 1/12 done, 261 s
+  [fronts] 2/12 done, 461 s
+  [fronts] 3/12 done, 461 s
+  [fronts] 4/12 done, 628 s
+  [fronts] 5/12 done, 642 s
+  [fronts] 6/12 done, 691 s
+  [fronts] 7/12 done, 766 s
+  [fronts] 8/12 done, 770 s
+2026-12-24T06:42:39Z end front s8_mid_p2_k4, exit 143
+2026-12-24T06:42:47Z start front s8_nadir_p2_k4 (code 462e2af)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T06:42:48Z end front s8_nadir_p2_k4, exit 0
+2026-12-24T06:42:50Z start front k8_vsat_p2_k4 (code e9256e3)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T06:42:51Z end front k8_vsat_p2_k4, exit 0
+2026-12-24T06:42:53Z start limits (code c93a2f2)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T06:42:54Z end limits, exit 0
+2026-12-24T06:42:56Z start pattern (code ead3a01)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T06:42:57Z end pattern, exit 0
+2026-12-24T06:42:59Z start robustness (code e0b5f52)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T06:43:00Z end robustness, exit 0
+2026-12-24T06:43:02Z start front s8_nadir_p2_k4_obo3 (code c65a24d)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T06:43:03Z end front s8_nadir_p2_k4_obo3, exit 0
+2026-12-24T06:43:05Z start front s8_nadir_p2_k4_obo7 (code a448f2a)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T06:43:06Z end front s8_nadir_p2_k4_obo7, exit 0
+2026-12-24T06:43:08Z start front s8_nadir_p3_k4 (code f97814f)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T06:43:09Z end front s8_nadir_p3_k4, exit 0
+2026-12-24T06:43:11Z start front k8_vsat_p3_k4 (code fd400d3)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T06:43:12Z end front k8_vsat_p3_k4, exit 0
+2026-12-24T06:43:14Z start front s8_nadir_soft_k4 (code e089c1c)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T06:43:15Z end front s8_nadir_soft_k4, exit 0
+2026-12-24T06:43:17Z start front s8_nadir_p2_k2 (code 085fecd)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T06:43:18Z end front s8_nadir_p2_k2, exit 0
+2026-12-24T06:43:20Z start front s8_nadir_p2_k7 (code 7d034c2)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T06:43:21Z end front s8_nadir_p2_k7, exit 0
+2026-12-24T06:43:23Z start front s8_mid_p2_k4 (code 7d1e5a5)
+  [max-min] 1/1 done, 0 s
+  [fronts] 1/12 done, 0 s
+  [fronts] 2/12 done, 0 s
+  [fronts] 3/12 done, 0 s
+  [fronts] 4/12 done, 0 s
+  [fronts] 5/12 done, 0 s
+  [fronts] 6/12 done, 0 s
+  [fronts] 7/12 done, 0 s
+  [fronts] 8/12 done, 0 s
+  [fronts] 9/12 done, 142 s
+  [fronts] 10/12 done, 394 s
+  [fronts] 11/12 done, 397 s
+  [fronts] 12/12 done, 400 s
+done in 412 s; files in results/c3/data_rerun
+2026-12-24T06:50:16Z end front s8_mid_p2_k4, exit 0
+2026-12-24T06:50:18Z start front s8_fixed_p2_k4 (code ec77563)
+  [max-min] 1/1 done, 26 s
+  [fronts] 1/12 done, 420 s
+  [fronts] 2/12 done, 529 s
+  [fronts] 3/12 done, 761 s
+  [fronts] 4/12 done, 803 s
+  [fronts] 5/12 done, 915 s
+  [fronts] 6/12 done, 1028 s
+  [fronts] 7/12 done, 1042 s
+  [fronts] 8/12 done, 1132 s
+  [fronts] 9/12 done, 1251 s
+  [fronts] 10/12 done, 1256 s
+  [fronts] 11/12 done, 1522 s
+  [fronts] 12/12 done, 1581 s
+done in 1618 s; files in results/c3/data_rerun
+2026-12-24T07:17:17Z end front s8_fixed_p2_k4, exit 0
+2026-12-24T07:17:20Z start front s8_nadir_p2_k4_free (code 8616602)
+  [max-min] 1/1 done, 20 s
+  [fronts] 1/12 done, 46 s
+  [fronts] 2/12 done, 49 s
+  [fronts] 3/12 done, 54 s
+  [fronts] 4/12 done, 98 s
+  [fronts] 5/12 done, 107 s
+  [fronts] 6/12 done, 119 s
+  [fronts] 7/12 done, 178 s
+  [fronts] 8/12 done, 184 s
+  [fronts] 9/12 done, 201 s
+  [fronts] 10/12 done, 279 s
+  [fronts] 11/12 done, 333 s
+  [fronts] 12/12 done, 517 s
+done in 537 s; files in results/c3/data_rerun
+2026-12-24T07:26:19Z end front s8_nadir_p2_k4_free, exit 0
+2026-12-24T07:26:21Z start front s8_fixed_p2_k4_free (code c6407cf)
+  [max-min] 1/1 done, 22 s
+  [fronts] 1/12 done, 64 s
+  [fronts] 2/12 done, 82 s
+  [fronts] 3/12 done, 140 s
+  [fronts] 4/12 done, 206 s
+  [fronts] 5/12 done, 212 s
+  [fronts] 6/12 done, 264 s
+  [fronts] 7/12 done, 316 s
+  [fronts] 8/12 done, 337 s
+  [fronts] 9/12 done, 431 s
+  [fronts] 10/12 done, 489 s
+  [fronts] 11/12 done, 535 s
+  [fronts] 12/12 done, 548 s
+done in 571 s; files in results/c3/data_rerun
+2026-12-24T07:35:53Z end front s8_fixed_p2_k4_free, exit 0
+2026-12-24T07:35:55Z start front s16_nadir_p2_k4 (code 2a7dd3f)
+  [max-min] 1/1 done, 75 s
+  [fronts] 1/3 done, 654 s
+  [fronts] 2/3 done, 864 s
+  [fronts] 3/3 done, 1463 s
+done in 1551 s; files in results/c3/data_rerun
+2026-12-24T08:01:48Z end front s16_nadir_p2_k4, exit 0
+2026-12-24T08:01:50Z start b1 (code 98ab6e2)
+  [b1] 1/180 done, 2 s
+  [b1] 2/180 done, 2 s
+  [b1] 3/180 done, 2 s
+  [b1] 4/180 done, 2 s
+  [b1] 5/180 done, 3 s
+  [b1] 6/180 done, 4 s
+  [b1] 7/180 done, 4 s
+  [b1] 8/180 done, 4 s
+  [b1] 9/180 done, 4 s
+  [b1] 10/180 done, 4 s
+  [b1] 11/180 done, 4 s
+  [b1] 12/180 done, 4 s
+  [b1] 13/180 done, 4 s
+  [b1] 14/180 done, 4 s
+  [b1] 15/180 done, 4 s
+  [b1] 16/180 done, 5 s
+  [b1] 17/180 done, 5 s
+  [b1] 18/180 done, 5 s
+  [b1] 19/180 done, 5 s
+  [b1] 20/180 done, 5 s
+  [b1] 21/180 done, 5 s
+  [b1] 22/180 done, 5 s
+  [b1] 23/180 done, 6 s
+  [b1] 24/180 done, 6 s
+  [b1] 25/180 done, 6 s
+  [b1] 26/180 done, 6 s
+  [b1] 27/180 done, 6 s
+  [b1] 28/180 done, 6 s
+  [b1] 29/180 done, 6 s
+  [b1] 30/180 done, 6 s
+  [b1] 31/180 done, 6 s
+  [b1] 32/180 done, 6 s
+  [b1] 33/180 done, 6 s
+  [b1] 34/180 done, 7 s
+  [b1] 35/180 done, 7 s
+  [b1] 36/180 done, 7 s
+  [b1] 37/180 done, 7 s
+  [b1] 38/180 done, 7 s
+  [b1] 39/180 done, 7 s
+  [b1] 40/180 done, 7 s
+  [b1] 41/180 done, 7 s
+  [b1] 42/180 done, 7 s
+  [b1] 43/180 done, 8 s
+  [b1] 44/180 done, 8 s
+  [b1] 45/180 done, 8 s
+  [b1] 46/180 done, 8 s
+  [b1] 47/180 done, 8 s
+  [b1] 48/180 done, 8 s
+  [b1] 49/180 done, 8 s
+  [b1] 50/180 done, 8 s
+  [b1] 51/180 done, 9 s
+  [b1] 52/180 done, 9 s
+  [b1] 53/180 done, 9 s
+  [b1] 54/180 done, 9 s
+  [b1] 55/180 done, 9 s
+  [b1] 56/180 done, 9 s
+  [b1] 57/180 done, 9 s
+  [b1] 58/180 done, 9 s
+  [b1] 59/180 done, 9 s
+  [b1] 60/180 done, 9 s
+  [b1] 61/180 done, 9 s
+  [b1] 62/180 done, 9 s
+  [b1] 63/180 done, 10 s
+  [b1] 64/180 done, 10 s
+  [b1] 65/180 done, 10 s
+  [b1] 66/180 done, 10 s
+  [b1] 67/180 done, 10 s
+  [b1] 68/180 done, 10 s
+  [b1] 69/180 done, 10 s
+  [b1] 70/180 done, 10 s
+  [b1] 71/180 done, 10 s
+  [b1] 72/180 done, 11 s
+  [b1] 73/180 done, 11 s
+  [b1] 74/180 done, 11 s
+  [b1] 75/180 done, 11 s
+  [b1] 76/180 done, 11 s
+  [b1] 77/180 done, 11 s
+  [b1] 78/180 done, 11 s
+  [b1] 79/180 done, 11 s
+  [b1] 80/180 done, 11 s
+  [b1] 81/180 done, 11 s
+  [b1] 82/180 done, 11 s
+  [b1] 83/180 done, 12 s
+  [b1] 84/180 done, 12 s
+  [b1] 85/180 done, 12 s
+  [b1] 86/180 done, 12 s
+  [b1] 87/180 done, 12 s
+  [b1] 88/180 done, 12 s
+  [b1] 89/180 done, 12 s
+  [b1] 90/180 done, 13 s
+  [b1] 91/180 done, 13 s
+  [b1] 92/180 done, 13 s
+  [b1] 93/180 done, 13 s
+  [b1] 94/180 done, 13 s
+  [b1] 95/180 done, 13 s
+  [b1] 96/180 done, 13 s
+  [b1] 97/180 done, 13 s
+  [b1] 98/180 done, 13 s
+  [b1] 99/180 done, 14 s
+  [b1] 100/180 done, 14 s
+  [b1] 101/180 done, 14 s
+  [b1] 102/180 done, 14 s
+  [b1] 103/180 done, 14 s
+  [b1] 104/180 done, 14 s
+  [b1] 105/180 done, 15 s
+  [b1] 106/180 done, 15 s
+  [b1] 107/180 done, 15 s
+  [b1] 108/180 done, 15 s
+  [b1] 109/180 done, 15 s
+  [b1] 110/180 done, 15 s
+  [b1] 111/180 done, 15 s
+  [b1] 112/180 done, 16 s
+  [b1] 113/180 done, 16 s
+  [b1] 114/180 done, 16 s
+  [b1] 115/180 done, 16 s
+  [b1] 116/180 done, 16 s
+  [b1] 117/180 done, 16 s
+  [b1] 118/180 done, 16 s
+  [b1] 119/180 done, 16 s
+  [b1] 120/180 done, 16 s
+  [b1] 121/180 done, 18 s
+  [b1] 122/180 done, 18 s
+  [b1] 123/180 done, 19 s
+  [b1] 124/180 done, 20 s
+  [b1] 125/180 done, 21 s
+  [b1] 126/180 done, 21 s
+  [b1] 127/180 done, 22 s
+  [b1] 128/180 done, 22 s
+  [b1] 129/180 done, 23 s
+  [b1] 130/180 done, 24 s
+  [b1] 131/180 done, 24 s
+  [b1] 132/180 done, 25 s
+  [b1] 133/180 done, 26 s
+  [b1] 134/180 done, 26 s
+  [b1] 135/180 done, 27 s
+  [b1] 136/180 done, 28 s
+  [b1] 137/180 done, 28 s
+  [b1] 138/180 done, 29 s
+  [b1] 139/180 done, 29 s
+  [b1] 140/180 done, 30 s
+  [b1] 141/180 done, 32 s
+  [b1] 142/180 done, 32 s
+  [b1] 143/180 done, 32 s
+  [b1] 144/180 done, 33 s
+  [b1] 145/180 done, 33 s
+  [b1] 146/180 done, 34 s
+  [b1] 147/180 done, 35 s
+  [b1] 148/180 done, 35 s
+  [b1] 149/180 done, 36 s
+  [b1] 150/180 done, 36 s
+  [b1] 151/180 done, 38 s
+  [b1] 152/180 done, 38 s
+  [b1] 153/180 done, 39 s
+  [b1] 154/180 done, 39 s
+  [b1] 155/180 done, 40 s
+  [b1] 156/180 done, 41 s
+  [b1] 157/180 done, 41 s
+  [b1] 158/180 done, 42 s
+  [b1] 159/180 done, 43 s
+  [b1] 160/180 done, 43 s
+  [b1] 161/180 done, 43 s
+  [b1] 162/180 done, 44 s
+  [b1] 163/180 done, 45 s
+  [b1] 164/180 done, 46 s
+  [b1] 165/180 done, 46 s
+  [b1] 166/180 done, 47 s
+  [b1] 167/180 done, 49 s
+  [b1] 168/180 done, 50 s
+  [b1] 169/180 done, 50 s
+  [b1] 170/180 done, 50 s
+  [b1] 171/180 done, 51 s
+  [b1] 172/180 done, 52 s
+  [b1] 173/180 done, 53 s
+  [b1] 174/180 done, 54 s
+  [b1] 175/180 done, 54 s
+  [b1] 176/180 done, 55 s
+  [b1] 177/180 done, 56 s
+  [b1] 178/180 done, 56 s
+  [b1] 179/180 done, 57 s
+  [b1] 180/180 done, 57 s
+done in 57 s; files in results/c3/data_rerun
+2026-12-24T08:02:49Z end b1, exit 0
+2026-12-24T08:02:51Z start cfr (code 59c6260)
+  [cfr] 1/118 done, 78 s
+  [cfr] 2/118 done, 117 s
+  [cfr] 3/118 done, 127 s
+  [cfr] 4/118 done, 200 s
+  [cfr] 5/118 done, 251 s
+  [cfr] 6/118 done, 255 s
+  [cfr] 7/118 done, 302 s
+  [cfr] 8/118 done, 323 s
+  [cfr] 9/118 done, 335 s
+  [cfr] 10/118 done, 378 s
+  [cfr] 11/118 done, 378 s
+  [cfr] 12/118 done, 384 s
+  [cfr] 13/118 done, 498 s
+  [cfr] 14/118 done, 506 s
+  [cfr] 15/118 done, 523 s
+  [cfr] 16/118 done, 660 s
+  [cfr] 17/118 done, 663 s
+  [cfr] 18/118 done, 667 s
+  [cfr] 19/118 done, 762 s
+  [cfr] 20/118 done, 765 s
+  [cfr] 21/118 done, 775 s
+  [cfr] 22/118 done, 808 s
+  [cfr] 23/118 done, 828 s
+  [cfr] 24/118 done, 829 s
+  [cfr] 25/118 done, 840 s
+  [cfr] 26/118 done, 848 s
+  [cfr] 27/118 done, 849 s
+  [cfr] 28/118 done, 862 s
+  [cfr] 29/118 done, 870 s
+  [cfr] 30/118 done, 873 s
+  [cfr] 31/118 done, 883 s
+  [cfr] 32/118 done, 894 s
+  [cfr] 33/118 done, 897 s
+  [cfr] 34/118 done, 907 s
+  [cfr] 35/118 done, 916 s
+  [cfr] 36/118 done, 926 s
+  [cfr] 37/118 done, 932 s
+  [cfr] 38/118 done, 948 s
+  [cfr] 39/118 done, 961 s
+  [cfr] 40/118 done, 969 s
+  [cfr] 41/118 done, 993 s
+  [cfr] 42/118 done, 1017 s
+  [cfr] 43/118 done, 1041 s
+  [cfr] 44/118 done, 1060 s
+  [cfr] 45/118 done, 1077 s
+  [cfr] 46/118 done, 1092 s
+  [cfr] 47/118 done, 1093 s
+  [cfr] 48/118 done, 1124 s
+  [cfr] 49/118 done, 1140 s
+  [cfr] 50/118 done, 1162 s
+  [cfr] 51/118 done, 1187 s
+  [cfr] 52/118 done, 1196 s
+  [cfr] 53/118 done, 1212 s
+  [cfr] 54/118 done, 1224 s
+  [cfr] 55/118 done, 1228 s
+  [cfr] 56/118 done, 1255 s
+  [cfr] 57/118 done, 1269 s
+  [cfr] 58/118 done, 1270 s
+  [cfr] 59/118 done, 1299 s
+  [cfr] 60/118 done, 1300 s
+  [cfr] 61/118 done, 1304 s
+  [cfr] 62/118 done, 1347 s
+  [cfr] 63/118 done, 1351 s
+  [cfr] 64/118 done, 1377 s
+  [cfr] 65/118 done, 1413 s
+  [cfr] 66/118 done, 1414 s
+  [cfr] 67/118 done, 1439 s
+  [cfr] 68/118 done, 1465 s
+  [cfr] 69/118 done, 1466 s
+  [cfr] 70/118 done, 1493 s
+  [cfr] 71/118 done, 1502 s
+  [cfr] 72/118 done, 1509 s
+  [cfr] 73/118 done, 1527 s
+  [cfr] 74/118 done, 1548 s
+  [cfr] 75/118 done, 1559 s
+  [cfr] 76/118 done, 1587 s
+  [cfr] 77/118 done, 1625 s
+  [cfr] 78/118 done, 1637 s
+  [cfr] 79/118 done, 1651 s
+  [cfr] 80/118 done, 1686 s
+  [cfr] 81/118 done, 1691 s
+  [cfr] 82/118 done, 1697 s
+  [cfr] 83/118 done, 1726 s
+  [cfr] 84/118 done, 1748 s
+  [cfr] 85/118 done, 1856 s
+  [cfr] 86/118 done, 1883 s
+  [cfr] 87/118 done, 1926 s
+  [cfr] 88/118 done, 2041 s
+  [cfr] 89/118 done, 2048 s
+  [cfr] 90/118 done, 2093 s
+  [cfr] 91/118 done, 2170 s
+  [cfr] 92/118 done, 2190 s
+  [cfr] 93/118 done, 2191 s
+  [cfr] 94/118 done, 2214 s
+  [cfr] 95/118 done, 2228 s
+  [cfr] 96/118 done, 2257 s
+  [cfr] 97/118 done, 2283 s
+  [cfr] 98/118 done, 2320 s
+  [cfr] 99/118 done, 2355 s
+  [cfr] 100/118 done, 2362 s
+  [cfr] 101/118 done, 2376 s
+  [cfr] 102/118 done, 2383 s
+  [cfr] 103/118 done, 2391 s
+2026-12-24T08:42:47Z end cfr, exit 143
+2026-12-24T08:42:54Z start front s8_nadir_p2_k4 (code 1c4cb46)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T08:42:55Z end front s8_nadir_p2_k4, exit 0
+2026-12-24T08:42:58Z start front k8_vsat_p2_k4 (code cdbfa70)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T08:42:59Z end front k8_vsat_p2_k4, exit 0
+2026-12-24T08:43:01Z start limits (code ffca5a3)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T08:43:02Z end limits, exit 0
+2026-12-24T08:43:04Z start pattern (code aabfa0f)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T08:43:05Z end pattern, exit 0
+2026-12-24T08:43:08Z start robustness (code 1159177)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T08:43:08Z end robustness, exit 0
+2026-12-24T08:43:10Z start front s8_nadir_p2_k4_obo3 (code 0ee1410)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T08:43:11Z end front s8_nadir_p2_k4_obo3, exit 0
+2026-12-24T08:43:14Z start front s8_nadir_p2_k4_obo7 (code 8e54187)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T08:43:15Z end front s8_nadir_p2_k4_obo7, exit 0
+2026-12-24T08:43:17Z start front s8_nadir_p3_k4 (code 287cfeb)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T08:43:17Z end front s8_nadir_p3_k4, exit 0
+2026-12-24T08:43:19Z start front k8_vsat_p3_k4 (code 80c3982)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T08:43:20Z end front k8_vsat_p3_k4, exit 0
+2026-12-24T08:43:22Z start front s8_nadir_soft_k4 (code 3b373b4)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T08:43:23Z end front s8_nadir_soft_k4, exit 0
+2026-12-24T08:43:25Z start front s8_nadir_p2_k2 (code 6121448)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T08:43:26Z end front s8_nadir_p2_k2, exit 0
+2026-12-24T08:43:28Z start front s8_nadir_p2_k7 (code 35fa473)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T08:43:29Z end front s8_nadir_p2_k7, exit 0
+2026-12-24T08:43:31Z start front s8_mid_p2_k4 (code c9abf02)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T08:43:32Z end front s8_mid_p2_k4, exit 0
+2026-12-24T08:43:34Z start front s8_fixed_p2_k4 (code 624096d)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T08:43:35Z end front s8_fixed_p2_k4, exit 0
+2026-12-24T08:43:37Z start front s8_nadir_p2_k4_free (code a18bdb0)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T08:43:38Z end front s8_nadir_p2_k4_free, exit 0
+2026-12-24T08:43:40Z start front s8_fixed_p2_k4_free (code fa11b0e)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T08:43:41Z end front s8_fixed_p2_k4_free, exit 0
+2026-12-24T08:43:43Z start front s16_nadir_p2_k4 (code 8c7c007)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T08:43:44Z end front s16_nadir_p2_k4, exit 0
+2026-12-24T08:43:46Z start b1 (code a0d560c)
+done in 0 s; files in results/c3/data_rerun
+2026-12-24T08:43:47Z end b1, exit 0
+2026-12-24T08:43:49Z start cfr (code 37c3061)
+  [cfr] 1/118 done, 0 s
+  [cfr] 2/118 done, 0 s
+  [cfr] 3/118 done, 0 s
+  [cfr] 4/118 done, 0 s
+  [cfr] 5/118 done, 0 s
+  [cfr] 6/118 done, 0 s
+  [cfr] 7/118 done, 0 s
+  [cfr] 8/118 done, 0 s
+  [cfr] 9/118 done, 0 s
+  [cfr] 10/118 done, 0 s
+  [cfr] 11/118 done, 0 s
+  [cfr] 12/118 done, 0 s
+  [cfr] 13/118 done, 0 s
+  [cfr] 14/118 done, 0 s
+  [cfr] 15/118 done, 0 s
+  [cfr] 16/118 done, 0 s
+  [cfr] 17/118 done, 0 s
+  [cfr] 18/118 done, 0 s
+  [cfr] 19/118 done, 0 s
+  [cfr] 20/118 done, 0 s
+  [cfr] 21/118 done, 0 s
+  [cfr] 22/118 done, 0 s
+  [cfr] 23/118 done, 0 s
+  [cfr] 24/118 done, 0 s
+  [cfr] 25/118 done, 0 s
+  [cfr] 26/118 done, 0 s
+  [cfr] 27/118 done, 0 s
+  [cfr] 28/118 done, 0 s
+  [cfr] 29/118 done, 0 s
+  [cfr] 30/118 done, 0 s
+  [cfr] 31/118 done, 0 s
+  [cfr] 32/118 done, 0 s
+  [cfr] 33/118 done, 0 s
+  [cfr] 34/118 done, 0 s
+  [cfr] 35/118 done, 0 s
+  [cfr] 36/118 done, 0 s
+  [cfr] 37/118 done, 0 s
+  [cfr] 38/118 done, 0 s
+  [cfr] 39/118 done, 0 s
+  [cfr] 40/118 done, 0 s
+  [cfr] 41/118 done, 0 s
+  [cfr] 42/118 done, 0 s
+  [cfr] 43/118 done, 0 s
+  [cfr] 44/118 done, 0 s
+  [cfr] 45/118 done, 0 s
+  [cfr] 46/118 done, 0 s
+  [cfr] 47/118 done, 0 s
+  [cfr] 48/118 done, 0 s
+  [cfr] 49/118 done, 0 s
+  [cfr] 50/118 done, 0 s
+  [cfr] 51/118 done, 0 s
+  [cfr] 52/118 done, 0 s
+  [cfr] 53/118 done, 0 s
+  [cfr] 54/118 done, 0 s
+  [cfr] 55/118 done, 0 s
+  [cfr] 56/118 done, 0 s
+  [cfr] 57/118 done, 0 s
+  [cfr] 58/118 done, 0 s
+  [cfr] 59/118 done, 0 s
+  [cfr] 60/118 done, 0 s
+  [cfr] 61/118 done, 0 s
+  [cfr] 62/118 done, 0 s
+  [cfr] 63/118 done, 0 s
+  [cfr] 64/118 done, 0 s
+  [cfr] 65/118 done, 0 s
+  [cfr] 66/118 done, 0 s
+  [cfr] 67/118 done, 0 s
+  [cfr] 68/118 done, 0 s
+  [cfr] 69/118 done, 0 s
+  [cfr] 70/118 done, 0 s
+  [cfr] 71/118 done, 0 s
+  [cfr] 72/118 done, 0 s
+  [cfr] 73/118 done, 0 s
+  [cfr] 74/118 done, 0 s
+  [cfr] 75/118 done, 0 s
+  [cfr] 76/118 done, 0 s
+  [cfr] 77/118 done, 0 s
+  [cfr] 78/118 done, 0 s
+  [cfr] 79/118 done, 0 s
+  [cfr] 80/118 done, 0 s
+  [cfr] 81/118 done, 0 s
+  [cfr] 82/118 done, 0 s
+  [cfr] 83/118 done, 0 s
+  [cfr] 84/118 done, 0 s
+  [cfr] 85/118 done, 0 s
+  [cfr] 86/118 done, 0 s
+  [cfr] 87/118 done, 0 s
+  [cfr] 88/118 done, 0 s
+  [cfr] 89/118 done, 0 s
+  [cfr] 90/118 done, 0 s
+  [cfr] 91/118 done, 0 s
+  [cfr] 92/118 done, 0 s
+  [cfr] 93/118 done, 0 s
+  [cfr] 94/118 done, 0 s
+  [cfr] 95/118 done, 0 s
+  [cfr] 96/118 done, 0 s
+  [cfr] 97/118 done, 0 s
+  [cfr] 98/118 done, 0 s
+  [cfr] 99/118 done, 0 s
+  [cfr] 100/118 done, 0 s
+  [cfr] 101/118 done, 0 s
+  [cfr] 102/118 done, 0 s
+  [cfr] 103/118 done, 0 s
+  [cfr] 104/118 done, 21 s
+  [cfr] 105/118 done, 72 s
+  [cfr] 106/118 done, 83 s
+  [cfr] 107/118 done, 84 s
+  [cfr] 108/118 done, 141 s
+  [cfr] 109/118 done, 142 s
+  [cfr] 110/118 done, 146 s
+  [cfr] 111/118 done, 191 s
+  [cfr] 112/118 done, 192 s
+  [cfr] 113/118 done, 196 s
+  [cfr] 114/118 done, 236 s
+  [cfr] 115/118 done, 237 s
+  [cfr] 116/118 done, 237 s
+  [cfr] 117/118 done, 275 s
+  [cfr] 118/118 done, 275 s
+done in 275 s; files in results/c3/data_rerun
+2026-12-24T08:48:25Z end cfr, exit 0
+2026-12-24T08:48:28Z all stages done
