@@ -122,12 +122,63 @@ def test_end_of_the_drive_search_is_not_a_rule():
     assert reason(high - 2 * step) == "aclr"
 
 
+KU_SPEC = json.loads((ROOT / "results/c3/data/front_k8_vsat_p2_k4.json").read_text())["spec"]
+
+
+def _recalibrated(trials, measured):
+    job = {"what": "recalibrated", "args": [KU_SPEC, 7.0, ["D3"], [1]]}
+    last = {"trials": trials, "sindr_measured_db": measured, "sindr_aim_db": 7.0}
+    result = {"made": {"D3": {"feasible": True, "calibration": last}}}
+    return {"x/recalibrated": job}, {"x/recalibrated": result}
+
+
+def _trial(limit, evm, admissible):
+    return {"evm_limit": limit, "evm_measured": evm, "admissible": admissible}
+
+
+def test_further_search_starts_from_an_admissible_limit_or_from_the_largest_that_keeps_the_rule():
+    free, over = _trial(None, 0.145, True), _trial(0.37, 0.185, False)
+    tight = _trial(0.28, 0.133, False)  # keeps the rule, misses the target
+    jobs = check.third_jobs(*_recalibrated([free, tight, over], 8.8))
+    assert jobs["x/on target"]["args"][4] == [0.28, 0.37]
+    both = [_trial(0.30, 0.16, True), tight, over]
+    assert check.third_jobs(*_recalibrated(both, 8.8))["x/on target"]["args"][4] == [0.30, 0.37]
+    # close to the target, nothing admissible, or no limit that breaks the rule: no search
+    assert not check.third_jobs(*_recalibrated([free, tight, over], 7.05))
+    assert not check.third_jobs(*_recalibrated([tight, over], 8.8))
+    assert not check.third_jobs(*_recalibrated([free, tight], 8.8))
+
+
+def test_left_out_targets_are_listed_with_the_designs_that_exist():
+    kinds = {"gaussian": (True, False), "qpsk": (True, True)}
+    results = {
+        f"c/7.013/{kind}/{seed}": {"record": {"feasible": ok}}
+        for kind, oks in kinds.items()
+        for seed, ok in zip((1, 2), oks, strict=True)
+    }
+    made = {"D2": {"feasible": False}, "D3": {"feasible": True}}
+    results["c/7.013/recalibrated"] = {"made": made}
+    stored = {"D2": {"feasible": False}, "D3": {"feasible": False}, "D4": {"feasible": True}}
+    got = check._left_out("c", 7.013, stored, results, {"seeds": [1, 2]})
+    assert got["d4"] == {"gaussian": 1, "qpsk": 2}
+    assert got["again"] == {"D2": False, "D3": True}
+    got["case"] = "s8_nadir_p2_k4"
+    text = "\n".join(check._text_left_out({"left_out": [got]}))
+    assert "| S band | 7.01 | no | no | yes | 1 of 2 | 2 of 2 | no | yes |" in text
+    assert check._text_left_out({"left_out": []}) == []
+
+
 def test_stored_result_is_complete_and_the_text_follows_from_it():
     data = json.loads((STORED / "alphabet.json").read_text())
     assert not data["plan"]["quick"]
     assert {c: len(t) for c, t in data["plan"]["targets_db"].items()} == dict.fromkeys(
-        check.CASES, 3
+        check.CASES, 12
     )
+    for case, targets in data["plan"]["targets_db"].items():  # each compared or listed, once
+        seen = [p["target_db"] for p in data["points"] if p["case"] == case]
+        out = [x for x in data["left_out"] if x["case"] == case]
+        assert sorted([*seen, *(x["target_db"] for x in out)]) == sorted(targets)
+        assert all(not all(x["stored"].values()) for x in out)
     assert any(abs(t - 1.713) < 0.01 for t in data["plan"]["targets_db"]["s8_nadir_p2_k4"])
     assert len(data["plan"]["seeds"]) >= 3
     assert check.control_held(data)
@@ -146,6 +197,12 @@ def test_stored_result_is_complete_and_the_text_follows_from_it():
                     assert first["admissible"]
                     assert first["long_block"]["aclr_db"] > p["rules"]["aclr_min_db"]
         for r in (r for r in p["pairs"] if r["pair"] in ("qpsk", check.BEST, check.BEST_RANKED)):
+            if r["ranked"] is None:  # no variant of D3 that the detection report would rank
+                assert r["pair"] == check.BEST_RANKED
+                kinds = [k for k in p["linear"]["D3"] if k != "gaussian"]
+                drives = ("unchanged", "largest_drive")
+                assert not any(check._rankable(p, "D3", k, d) for k in kinds for d in drives)
+                continue
             kind, drive = r.get("variant", {}).get("data_0", ("qpsk", "unchanged"))
             x = p["linear"]["D3"][kind]["seeds"][0][drive]
             near = abs(x["sindr_db"] - p["target_db"]) <= tolerance

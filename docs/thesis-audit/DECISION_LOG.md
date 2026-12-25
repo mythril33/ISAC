@@ -714,3 +714,16 @@ Entries DEC-08 to DEC-13 were taken on 9 and 10 Dec 2026, after a four-lens revi
 - **Gate G3 of DEC-51 is tied to the EVM limit of 17.5 %.** At 12.5 % the difference under the same cap is 0.89, 0.68 and 0.44 dB, but D2 then draws less DC power (load 0.53 to 0.56 against 0.60).
 - **Documents.** `docs/c3/SIPARIS_OZETI.md` (order summary) and `docs/c3/TEZ_ISKELETI.md` (outline and 28 sources) are new. DEC-29 stands: the amplifier is ordered after Step 1.
 - **Open.** Code for E6 (`EXPERIMENT_PLAN.md`, Appendix C) and its dry run in the repository.
+
+### DEC-53 — C3: QPSK result at all targets of the two main cases
+
+- **Run (25 Dec 2026).** The check of DEC-48 was extended to all 12 targets of both main cases, with the same three seeds and tolerances (DEC-51). 10.3 h of processor time in all. The control with Gaussian symbols reproduces the stored records to within 2e-5 dB. The six targets computed for DEC-48 are unchanged.
+- **Compared targets: 11 in S band, 10 in Ku band.** At 7.01 dB (S) and at 10.94 and 11.44 dB (Ku) the stored front lacks D2 and D3; these targets are listed separately. With QPSK symbols, D4 has a design at all three, and D2 and D3 calibrated for QPSK have one at the first two.
+- **Result, receiver with user data only and no reference antenna** (D3 minus D4 in detection ratio; QPSK with the best variant of D3 that was tried; "ahead" means 0.5 dB or more).
+  - S band, 0 dBi towards the satellite: Gaussian symbols, D3 ahead at all 11 targets (+1.4 to +4.0 dB); QPSK, at none (-1.3 to -0.2 dB).
+  - S band, 10 dBi: Gaussian, D3 ahead at all 11 (+6.2 to +8.9 dB); QPSK, ahead at the six targets from 1.71 dB up (+1.5 to +3.3 dB) and at none of the five below (-1.0 to +0.4 dB).
+  - Ku band, 0 and 10 dBi: Gaussian, D3 ahead at the lowest target only; QPSK, at none (-0.7 to +0.5 dB).
+- **Illumination, D4 minus D3 after pulse shaping (matched).** With QPSK and the variant of D3 that illuminates most: S band +0.8 to +2.1 dB, Ku band -0.5 to +0.7 dB (Gaussian: -0.2 to +2.5 and -0.6 to +2.0 dB).
+- **One extension of the search, made after a first look at the result.** At 7.44 dB in Ku band the calibration for QPSK had stopped at a D3 that measured 1.77 dB above its target, and the further search of DEC-48 did not start, because the only admissible design had no limit of its own to start from. The search now starts there from the largest limit whose design keeps the rule. This favours D3 (from -1.3 to -0.65 dB) and changes no other target. The design still measures slightly more than 0.15 dB above the target, so the detection report would not rank it.
+- **Reading.** The statements of DEC-48 and DEC-49 now hold at every compared target instead of three. Every sentence that ranks D3 above D4 for this receiver keeps the condition "with Gaussian user symbols" and names the QPSK result.
+- **Not covered.** The other 12 fronts, D2c, 16QAM, a D3 designed for QPSK from the start, and OFDM.

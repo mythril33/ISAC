@@ -500,6 +500,11 @@ def third_jobs(jobs: dict, results: dict) -> dict:
         admissible = [t["evm_limit"] for t in trials if t["admissible"] and t["evm_limit"]]
         rule = exp._limits(spec).emission.evm_max
         over = [t["evm_limit"] for t in trials if t["evm_limit"] and t["evm_measured"] > rule]
+        if not admissible and any(t["admissible"] for t in trials):
+            # only the design without a limit of its own is admissible: start from the largest limit
+            # whose design keeps the rule
+            admissible = [t["evm_limit"] for t in trials if t["evm_limit"]]
+            admissible = [x for x in admissible if x not in over]
         above = [x for x in over if admissible and x > max(admissible)]
         if not above:  # nothing to search between
             continue
@@ -602,12 +607,16 @@ def collect(plan: dict, fronts: dict, results: dict, state: dict) -> dict:
         **_detection_scatter(),
         "cpu_seconds": sum(r["cpu_seconds"] for r in results.values()),
         "points": [],
+        "left_out": [],
     }
     seeds = plan["seeds"]
     for case, targets in plan["targets_db"].items():
         front = fronts[case]
         for g in targets:
             name, stored = f"{case}/{g:.3f}", _near_point(front, g)["designs"]
+            if not all(stored[d]["feasible"] for d in ("D2", "D3", "D4")):
+                out["left_out"].append(_left_out(case, g, stored, results, plan))
+                continue
             entry = {
                 "case": case,
                 "target_db": g,
@@ -657,6 +666,31 @@ def collect(plan: dict, fronts: dict, results: dict, state: dict) -> dict:
     out["against"] = plan["linear"][-1]
     out["summary"] = _summary(out["points"], plan)
     return out
+
+
+def _left_out(case: str, target_db: float, stored: dict, results: dict, plan: dict) -> dict:
+    """A target at which the stored front lacks D2, D3 or D4: which designs exist, nothing compared.
+
+    ``d4``: admissible designs by alphabet, of ``seeds`` searches. ``again``: whether the linear
+    designs calibrated with a QPSK block are admissible (the last calibration that was run).
+    """
+    name = f"{case}/{target_db:.3f}"
+    d4 = {}
+    for kind in ALPHABETS:
+        found = [results[f"{name}/{kind}/{seed}"]["record"]["feasible"] for seed in plan["seeds"]]
+        d4[kind] = int(sum(map(bool, found)))
+    again = {}
+    for run in ("recalibrated", "limit kept", "on target"):
+        for d, rec in results.get(f"{name}/{run}", {}).get("made", {}).items():
+            again[d] = bool(rec["feasible"])
+    return {
+        "case": case,
+        "target_db": target_db,
+        "stored": {d: bool(stored[d]["feasible"]) for d in ("D2", "D3", "D4")},
+        "seeds": len(plan["seeds"]),
+        "d4": d4,
+        "again": again,
+    }
 
 
 def _linear_entry(front, target_db, design, got) -> dict:
@@ -880,7 +914,7 @@ def render(data: dict) -> str:
     lines = ["# QPSK in place of Gaussian user symbols", ""]
     if plan["quick"]:
         lines += ["**Quick run with short blocks: a test of the script, not a result.**", ""]
-    lines += _text_question(data) + _text_answer(data)
+    lines += _text_question(data) + _text_answer(data) + _text_left_out(data)
     lines += _text_method(data)
     lines += _text_control(data) + _text_d4(points) + _text_linear(points, data)
     lines += _text_ratio(data, other) + _text_limits(data) + _text_code(data)
@@ -908,6 +942,30 @@ def _text_question(data) -> list[str]:
         f"of the tables there that product is at most {data['slope_margin_db']:.2f} dB between two "
         "ranked designs; it was not computed for the designs made here.",
         "",
+    ]
+
+
+def _text_left_out(data) -> list[str]:
+    """The targets without a comparison, and which designs exist there."""
+    if not data["left_out"]:
+        return []
+    yes = {True: "yes", False: "no", None: "–"}
+    rows = [
+        [CASE_TEXT[x["case"]], f"{x['target_db']:.2f}"]
+        + [yes[x["stored"][d]] for d in ("D2", "D3", "D4")]
+        + [f"{x['d4'][k]} of {x['seeds']}" for k in ALPHABETS]
+        + [yes[x["again"].get(d)] for d in ("D2", "D3")]
+        for x in data["left_out"]
+    ]
+    head = ["Case", "Target [dB]", *(f"{d}, stored front" for d in ("D2", "D3", "D4"))]
+    head += [f"D4, {SYMBOL_TEXT[k]} symbols, seeds with a design" for k in ALPHABETS]
+    head += [f"{d}, calibrated for QPSK" for d in ("D2", "D3")]
+    return [
+        "Targets that are left out of every count and of the other tables, because the stored "
+        "front lacks D2, D3 or D4 there. The table says which designs meet the target and the "
+        "rules.",
+        "",
+        *_table(head, rows),
     ]
 
 
@@ -1662,7 +1720,8 @@ def _text_code(data) -> list[str]:
         f"functions of this script {c['computation']}; Python {c['python']}, numpy {c['numpy']}, "
         f"scipy {c['scipy']}, jax {c['jax']}. Processor time {data['cpu_seconds'] / 3600:.1f} h. "
         "Command: `scripts/c3_alphabet_check.py"
-        f"{' --quick' if data['plan']['quick'] else ''}`.",
+        f"{' --quick' if data['plan']['quick'] else ''}"
+        f"{' --all-targets' if max(map(len, data['plan']['targets_db'].values())) > 3 else ''}`.",
         "",
     ]
 
