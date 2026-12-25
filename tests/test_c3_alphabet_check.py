@@ -132,7 +132,10 @@ def test_stored_result_is_complete_and_the_text_follows_from_it():
     assert len(data["plan"]["seeds"]) >= 3
     assert check.control_held(data)
     assert set(data["code"]["stored_package"].values()) == {data["code"]["package"]}
-    assert (STORED / "ALPHABET.md").read_text() == check.render(data)
+    text = check.render(data)
+    assert (STORED / "ALPHABET.md").read_text() == text
+    (correlation,) = {f"{p['beam_correlation']:.2f}" for p in data["points"]}  # rounded once
+    assert f"(beam correlation {correlation})" in text
     tolerance = data["target_tolerance_db"]
     for p in data["points"]:
         for kinds in p["linear"].values():

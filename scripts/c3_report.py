@@ -2226,10 +2226,15 @@ def _front_axes(ax, front, designs=FRONT_DESIGNS, suffix="", shaped=False):
     return ends
 
 
+def cell_text(key: str) -> str:
+    """Position of the cell of a reference case: its centre at nadir, or the elevation it is seen at."""
+    return f"cell at {scenarios.REFERENCE[key][2]:g}° elevation" if "mid" in key else "nadir cell"
+
+
 def _case_text(spec: dict) -> str:
     """Plain description of a case from its spec."""
     key = spec["key"]
-    parts = [_array(key), "45° cell" if "mid" in key else "nadir cell"]
+    parts = [_array(key), cell_text(key)]
     if _is_ku(spec):
         parts[:0] = [f"Ku band, {_payload(spec).bandwidth_hz / 1e6:g} MHz"]
         parts.append(f"terminals: {scenarios.REFERENCE[key][1].name}")
@@ -3237,7 +3242,30 @@ def _report_sensitivity(fronts: dict, md: list, summary: dict) -> None:
 
 
 SEED_CASES = ("s8_nadir_p2_k4", "k8_vsat_p2_k4")  # the cases of the runs behind the text below
-SEED_SPREAD = (  # DEC-45
+# Spread (dB) of the in-band illumination of D4 after pulse shaping over the seeds of its design. At
+# low targets of the two main cases: smallest and largest range found (runs of DEC-45, not stored).
+# At higher targets, per case and target (dB): three seeds, results/c3/alphabet/alphabet.json (DEC-49).
+D4_SEED_SPREAD_DB = (0.22, 0.39)
+D4_SEED_SPREAD_AT_DB = {
+    "s8_nadir_p2_k4": {1.71: 0.16, 6.61: 0.16},
+    "k8_vsat_p2_k4": {5.94: 0.16, 10.24: 0.05},
+}
+D4_SEED_SPREAD_HIGHER_DB = tuple(
+    pick(v for e in D4_SEED_SPREAD_AT_DB.values() for v in e.values()) for pick in (min, max)
+)
+MIDDLE_SEED_TARGET_DB = 1.71  # the checked target next to the middle rate of the main S-band case
+
+
+def resolved_by_seeds(where: str) -> float:
+    """Below this size (dB) the sign of a difference with D4 is not settled by the seeds tried.
+
+    ``where``: ``low``, ``middle`` or ``high`` of a common range. At the low rate the smallest spread
+    found at low targets, elsewhere the largest one found at the higher targets.
+    """
+    return D4_SEED_SPREAD_DB[0] if where == "low" else D4_SEED_SPREAD_HIGHER_DB[1]
+
+
+SEED_SPREAD = (  # DEC-45, DEC-49
     "The spread over seeds was measured in separate runs in the two main cases only and with few seeds. "
     "D4 was designed again with further seeds. Its in-band illumination after pulse shaping "
     "ranges over 0.22 dB at the designs that the fronts take at their low end (made for -5.79 dB in the S "
@@ -3251,22 +3279,41 @@ SEED_SPREAD = (  # DEC-45
     "in the Ku band for three seeds: its sign and rough size hold, its second decimal does not. The stored "
     "values are kept, because replacing the seed afterwards would be a selection. At two higher "
     "targets of each main case (1.71 and 6.61 dB in the S band, 5.94 and 10.24 dB in the Ku band) the "
-    "illumination of D4 ranges over 0.05 to 0.16 dB (three seeds; `alphabet/ALPHABET.md`). At the other "
-    "targets, in the other cases and for the other designs the spread is not known."
+    f"illumination of D4 ranges over {D4_SEED_SPREAD_HIGHER_DB[0]:.2f} to {D4_SEED_SPREAD_HIGHER_DB[1]:.2f} dB "
+    "(three seeds; `alphabet/ALPHABET.md`). At 1.71 dB, the target next to the middle rate of the S-band "
+    f"case, it is {D4_SEED_SPREAD_AT_DB['s8_nadir_p2_k4'][MIDDLE_SEED_TARGET_DB]:.2f} dB and the stored seed gives "
+    "the lowest value; at 6.61 dB the stored seed is not the lowest, and at 6.61 and 10.24 dB the order of the "
+    "seeds differs from that at the low targets. At the other targets and in the other cases the spread of D4 "
+    "is not known, and for D2 and D2c no spread was measured."
 )
+
+
+def _d2c_found(point: dict) -> dict:
+    """The D2c designs of a stored point, those under a DC cap included."""
+    return {
+        n: r for n, r in point["designs"].items() if n.split("@")[0] == "D2c" and r.get("feasible")
+    }
 
 
 def _report_settings(fronts: dict, md: list) -> None:
     found = {}
     for fr in fronts.values():
         for p in fr["points"]:
-            for n, r in p["designs"].items():
-                if n.split("@")[0] == "D2c" and r.get("feasible"):
-                    found.setdefault(case_group(fr["spec"]), []).append(r)
-    protocol = " ".join(
-        (f"{g[0].upper()}{g[1:]}: " if len(found) > 1 else "") + d2c_protocol(d2c_validation(recs))
-        for g, recs in found.items()
-    )
+            if own := _d2c_found(p):
+                found.setdefault(case_group(fr["spec"]), []).extend(own.values())
+    counts = {g: d2c_validation(recs) for g, recs in found.items()}
+    protocol = d2c_protocol(d2c_validation([r for recs in found.values() for r in recs]))
+    if len(counts) > 1:
+        passed = [
+            f"{g} {v['passed']} of {v['two_block']}" for g, v in counts.items() if v["two_block"]
+        ]
+        if passed:
+            protocol += f" Points that passed, by group: {'; '.join(passed)}."
+    if any("@" in n for fr in fronts.values() for p in fr["points"] for n in _d2c_found(p)):
+        protocol = (
+            "The D2c points are counted here with and without a DC cap; the section on the emission rules "
+            "counts those without a cap only. "
+        ) + protocol
     md.append("### Seeds and block sizes\n")
     rows, seeds, codes = [], set(), set()
     for name, fr in fronts.items():
@@ -4416,7 +4463,7 @@ def evm16_facts(main: dict, other: dict) -> dict:
     ``gaps``: every difference both fronts have (:func:`front_gaps`), each over its own common range.
     ``levels``: per level the lowest rate that all fronts named there cover under both limits, and the
     illumination of each at this rate. ``targets``: per design the number of targets with a design and
-    the number of targets at which the rule binds, as computed. ``above_main``: per design the largest
+    the number of these at which the rule binds, as computed. ``above_main``: per design the largest
     value of its front under the tighter limit minus that under the main one, after pulse shaping: at
     equal rate (``db``, ``rate``) and at the same target (``at_target_db``, None without a common one).
     """
@@ -4469,7 +4516,7 @@ def evm16_facts(main: dict, other: dict) -> dict:
         out["targets"][n] = {
             k: {
                 "with_design": sum(bool(r and r.get("feasible")) for r in rs),
-                "rule_binds": sum(_evm_binds(r) for r in rs),
+                "rule_binds": sum(bool(r and r.get("feasible")) and _evm_binds(r) for r in rs),
                 "of": len(rs),
             }
             for k, rs in recs.items()
@@ -4507,11 +4554,6 @@ def _evm16_figure(cases: dict, path: Path) -> None:
     plt.close(fig)
 
 
-# Spread of the illumination of D4 after pulse shaping over the seeds of its design at low targets
-# of the two main cases, smallest and largest range found (dB); runs of DEC-45, not stored here.
-D4_SEED_SPREAD_DB = (0.22, 0.39)
-
-
 def _evm16_order_text(facts: dict) -> str:
     """Whether the sign of a difference between two designs depends on the limit."""
     changed, compared = [], 0
@@ -4524,7 +4566,6 @@ def _evm16_order_text(facts: dict) -> str:
             cap = label.partition(" at DC ")[2].split(",")[0]
             tag = f"@dc{float(cap):.2f}" if cap else ""
             short = [f["above_main"].get(n + tag, {}).get("db", 0.0) for n in (a, b)]
-            size = max([*short, D4_SEED_SPREAD_DB[0] if "D4" in (a, b) else 0.0])
             for where in ("low", "middle", "high"):
                 x, y = (g[k][where] for k in EVM16_KEYS)
                 if x is None or y is None:
@@ -4534,6 +4575,7 @@ def _evm16_order_text(facts: dict) -> str:
                     at = "end" if where == "high" else where
                     changed.append(f"{label} in `{case}`, {at} ({_f(x)} and {_f(y)} dB)")
                     plain &= bool(cap) or "per unit DC power" in label or "resized" in label
+                    size = max([*short, resolved_by_seeds(where) if "D4" in (a, b) else 0.0])
                     unresolved &= min(abs(x), abs(y)) <= size
                     with_d4 |= "D4" in (a, b)
     if not compared:
@@ -4556,10 +4598,11 @@ def _evm16_order_text(facts: dict) -> str:
             "leave open: the shortfall of the QPSK front named in the next paragraph"
         )
         if with_d4:
-            lo, hi = D4_SEED_SPREAD_DB
+            (lo, hi), (a, b) = D4_SEED_SPREAD_DB, D4_SEED_SPREAD_HIGHER_DB
             text += (
                 f", or for D4 its spread over design seeds, {lo:g} to {hi:g} dB at low targets of these two "
-                "cases (DEC-45; not measured at higher targets or with this limit)"
+                f"cases (DEC-45) and {a:g} to {b:g} dB at two higher targets of each (DEC-49), measured with "
+                "the QPSK limit only"
             )
         text += ". These changes do not show a different order of the designs."
     return text
@@ -4576,12 +4619,14 @@ def _evm16_search_text(facts: dict) -> str:
             only = same is not None and same < 0.005
             between |= only
             t = f"{n} in `{case}` by {_up(v['db'])} dB at {v['rate']:.2f} bit/s/Hz"
+            if same is not None and same - v["db"] >= 0.005:
+                t += f" and by {_up(same)} dB at the same target"
             above.append((v["db"], t + (" (between targets only)" if only else "")))
     text = (
         "A design that keeps the 16QAM limit keeps the QPSK limit too, so a front under the QPSK limit "
         "would lie nowhere below the one under the 16QAM limit if both searches found the best design, "
         "every value were free of scatter and the fronts were known between their stored points. After "
-        "pulse shaping "
+        "pulse shaping and at equal rate "
     )
     if not above:
         return text + "this holds for all fronts."
@@ -4643,16 +4688,16 @@ def report_evm16(
     rows = [
         [case, n]
         + [f"{t[k]['with_design']} of {t[k]['of']}" for k in EVM16_KEYS]
-        + [t[k]["rule_binds"] for k in EVM16_KEYS]
+        + [f"{t[k]['rule_binds']} of {t[k]['with_design']}" for k in EVM16_KEYS]
         for case, f in facts.items()
         for n, t in f["targets"].items()
     ]
-    md.append("Targets with a design, and targets at which the rule binds, as computed:\n")
+    md.append("Targets with a design, and at how many of these the rule binds, as computed:\n")
     md.append(
         _table(
             ["case", "design"]
             + [f"with a design ({h})" for h in heads]
-            + [f"rule binds ({h})" for h in heads],
+            + [f"rule binds at ({h})" for h in heads],
             rows,
         )
     )

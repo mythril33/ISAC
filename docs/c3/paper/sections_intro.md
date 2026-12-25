@@ -8,7 +8,8 @@ the array put on a sensing direction while it serves its users?
 
 Published satellite ISAC precoder designs answer this for an idealised transmitter. Of fourteen satellite
 ISAC precoder optimisations whose constraints were checked in full text for this study, twelve use one total
-power budget and all fourteen assume ideal amplifiers [@yin2022; @you2022 and the works listed in the
+power budget (for example @you2022beam; the two others, among them @yin2022, set an equal power per feed or
+antenna) and all fourteen assume ideal amplifiers [@you2022beam; @yin2022 and the works listed in the
 literature summary of the repository]. A direct-radiating array is different in three ways:
 
 1. every element has its own solid-state amplifier, so the power limit is per element;
@@ -21,8 +22,9 @@ saturation have each been modelled and designed for: per-antenna constraints are
 precoding, distortion-aware precoders exist for terrestrial arrays [@aghdam2020] and for LEO arrays [@you2022;
 @qureshi2026], and constant-envelope precoding, which lets an amplifier work close to saturation, has been
 compared with linear precoding in consumed power for terrestrial massive MIMO [@mollen2016]. For terrestrial
-ISAC, distortion-aware beamforming with a third-order amplifier model has appeared recently [@zhang2026;
-@chukkapalli2025]. We did not find the ISAC case for a LEO downlink array with a saturating amplifier per
+ISAC, distortion-aware beamforming with a third-order amplifier model [@zhang2026] and distortion-aware
+precoding under residual hardware impairments (@chukkapalli2025, read as an abstract only) have appeared
+recently. We did not find the ISAC case for a LEO downlink array with a saturating amplifier per
 element and an emission limit. This statement is provisional: it rests on two search interfaces and on works
 of which some were read only as abstracts (Sections 7 and 8).
 

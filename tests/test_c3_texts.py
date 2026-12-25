@@ -695,7 +695,10 @@ def test_variants_and_budgets_are_those_that_are_stored(stored, ruled):
     full = (
         "a sharper amplifier (Rapp $s = 3$, soft limiter), two or seven users, a 16 × 16 array, a "
     )
-    assert full + "cell at 45° and fixed terminals. " in text and "over the 8 emission-" in text
+    assert (
+        full + "cell at 50° elevation and fixed terminals. " in text
+        and "over the 8 emission-" in text
+    )
     r, lim = copy.deepcopy(ruled)  # the main case alone
     text = "\n".join(paper._checks_text(r))
     assert "include the variants" not in text and "in the one emission-limited case. " in text
@@ -1346,12 +1349,83 @@ def test_spread_and_scatter_are_those_of_the_report(current, monkeypatch):
         f"spread over {lo:.2f} to {hi:.2f} dB" in text and "no larger than this spread" not in text
     )
     assert "0.04 to 0.05 dB (standard deviation over 40 blocks)" in text
+    a, b = rep.D4_SEED_SPREAD_HIGHER_DB
+    assert f"At two higher targets of each main case D4 spread over {a:.2f} to {b:.2f} dB" in text
+    assert "For middle and high rates" not in text
     r.gaps["s8_nadir_p2_k7"]["D4 - D3, shaped"]["low"] = hi - 0.1
     text = paper.scatter_text(r)
     assert f"in 1 case (+{hi - 0.1:.2f} dB, {paper.CASE_TEXT['s8_nadir_p2_k7']})" in text
     monkeypatch.setattr(rep, "SEED_SPREAD", "nothing")
     with pytest.raises(ValueError, match="no longer gives the scatter"):
         paper.scatter_text(r)
+
+
+def test_the_largest_gain_of_d3_is_given_with_its_case(current):
+    r, lim = copy.deepcopy(current)
+    cases = r.cases(paper.LIMITED, "D3 - D2")
+    size = {c: max(abs(r.gap(c, "D3 - D2")[k]) for k in ("low", "middle")) for c in cases}
+    top = max(size, key=size.get)
+    rest = max(v for c, v in size.items() if c != top)
+    e = paper.largest_low_middle(r, cases)
+    assert (e["case"], e["others"], e["others_db"]) == (top, len(cases) - 1, rest)
+    assert top == "s8_mid_p2_k4" and e["margins_db"] == 5.27 and e["key"] == "low"
+    assert e["rate"] == r.gap(top, "D3 - D2")["from_rate"]
+    clause = (
+        f"the other {len(cases) - 1} cases stay at or below {paper.at_most(rest)} dB",
+        "belongs to the variant with link margins",
+    )
+    linear = "\n".join(paper._linear_text(r, lim))
+    for text in (paper.abstract(r, lim), linear, paper.discussion(r, lim)):
+        assert all(x in text for x in clause)
+    assert paper.CASE_TEXT[top] in paper.largest_text(r, cases)
+    note = notes.largest_gain_note(r, cases)
+    assert f"öbür {len(cases) - 1} durumda en çok {notes.up(rest)} dB" in note
+    # no such clause where another case reaches the same value, or alone
+    r.gap(paper.MAIN, "D3 - D2")["low"] = size[top]
+    assert paper.largest_text(r, cases) == notes.largest_gain_note(r, cases) == ""
+    assert paper.largest_low_middle(r, [paper.MAIN]) is None
+    # a case without margins is not called the variant with margins
+    r.gap(paper.MAIN, "D3 - D2")["low"] = size[top] + 1.0
+    assert "belongs to one case (" in paper.largest_text(r, cases)
+    assert "bağlantı payları" not in notes.largest_gain_note(r, cases)
+
+
+def test_the_conclusion_names_the_baseline_that_d3_is_compared_with(current):
+    r, lim = current
+    text, d32 = paper.conclusion(r, lim), r.need(paper.MAIN, "D3 - D2")
+    assert (
+        f"at most {paper.at_most(d32['max'])} dB more than this distortion-unaware precoder at any "
+        "rate they have in common"
+    ) in text
+    assert "dB of it" not in text
+
+
+def test_what_the_variants_change_besides_their_name_is_said_from_the_fronts(current, ruled):
+    r, lim = copy.deepcopy(current)
+    text = "\n".join(paper._scenario_text(r, lim))
+    meta = {c: fr["meta"] for c, fr in r.front.items()}
+    for case in ("s8_mid_p2_k4", "s16_nadir_p2_k4", paper.FIXED):
+        assert f"full-beam signal-to-noise ratio is {meta[case]['full_beam_snr_db']:.1f} dB" in text
+    assert "5.27 dB of link margins" in text and "34 dBW/MHz in place of 28 dBW/MHz" in text
+    large, main = (meta[c]["p_sat_w"] for c in ("s16_nadir_p2_k4", paper.MAIN))
+    assert f"{large:.2f} W of saturation power per element in place of {main:.2f} W" in text
+    assert "10 dBi in place of 0 dBi and a noise figure of 7 dB" in text
+    for case in ("s8_mid_p2_k4", "s16_nadir_p2_k4", paper.FIXED):
+        r.gaps.pop(case)
+    assert paper.variant_notes(r) == ""
+    assert "link margins" not in "\n".join(paper._scenario_text(*ruled))
+
+
+def test_no_decision_numbers_and_only_known_works_stand_in_the_paper(current, tmp_path):
+    r, _ = current
+    assert "DEC-" not in "\n".join(paper._evm16_text(r))
+    folder = ROOT / "docs/c3/paper"
+    known = set(re.findall(r"^@\w+\{([^,]+),", (folder / "refs.bib").read_text(), re.M))
+    for path in sorted(folder.glob("sections_*.md")):
+        cited = set(re.findall(r"@([a-z]+\d+[a-z]*)", path.read_text()))
+        assert cited <= known, path.name
+    intro = " ".join((folder / "sections_intro.md").read_text().split())
+    assert "all fourteen assume ideal amplifiers [@you2022beam; @yin2022 and" in intro
 
 
 def test_one_sided_readings_are_stated_with_their_counts(current, monkeypatch):
@@ -1766,7 +1840,13 @@ def test_the_notes_state_the_sign_at_equal_dc_power_only_if_every_definition_agr
     text = notes.dc_behind(r)
     assert "bütün tanımlarda D3'ün altında" in text and "kesin sayılmamalı" not in text
     next(iter(found.values()))["middle"] = -0.1  # smaller than the spread over the seeds
-    assert "kesin sayılmamalı" in notes.dc_behind(r)
+    text = notes.dc_behind(r)
+    assert "kesin sayılmamalı" in text and "en düşük hedefte" not in text
+    assert "(1,71 dB) üç tohum arasında 0,16 dB" in text and "saklanan tohum veriyor" in text
+    next(iter(found.values())).update(low=-0.1, middle=-1.0)  # there the lowest target counts
+    text = notes.dc_behind(r)
+    assert f"en düşük hedefte tohumdan tohuma ölçülen yayılımından ({notes.t(0.34)} dB)" in text
+    assert "1,71" not in text
     next(iter(found.values()))["middle"] = 0.1
     assert notes.dc_behind(r) == ""
     assert "geride" not in notes._dc_notes(r)[0]
@@ -1811,21 +1891,53 @@ def test_the_notes_count_the_signs_that_the_16qam_limit_changes(now):
 
 
 def test_a_changed_sign_is_dismissed_only_by_a_reason_of_its_own_designs(now):
-    lo = rep.D4_SEED_SPREAD_DB[0]
+    lo, higher = rep.D4_SEED_SPREAD_DB[0], rep.D4_SEED_SPREAD_HIGHER_DB[1]
     facts = copy.deepcopy(now.summary["evm16qam"])
     case = paper.MAIN
     above = facts[case]["above_main"]
     above["D2"]["db"] = above["D3"]["db"] = above["D4"]["db"] = 0.0
     above["D3@dc0.45"]["db"] = 0.12
 
-    def why(label, x):
-        return notes._unresolved(facts, [(case, label, "low", x, -1.0)])
+    def why(label, x, where="low"):
+        return notes._unresolved(facts, [(case, label, where, x, -1.0)])
 
     linear, capped = why("D3 - D2", lo - 0.01), why("D3 - D2 at DC 0.45, shaped", 0.1)
     assert linear == ""  # the spread of D4 says nothing about two linear designs
     assert "D3 (DC yükü ≤ 0,45)" in capped and "0,12 dB" in capped and "tohum" not in capped
     assert "tohum yayılımından" in why("D4 - D3, shaped", lo - 0.01)
     assert why("D4 - D3, shaped", lo + 0.01) == why("D3 - D2 at DC 0.45, shaped", 0.13) == ""
+    # away from the low rate the spread at the higher targets counts
+    middle = why("D4 - D3, shaped", higher - 0.01, "middle")
+    assert "orta hıza en yakın ölçülen hedefte, 1,71 dB'de, 0,16 dB" in middle
+    assert "ikişer yüksek hedefinde 0,05 ile 0,16 dB" in middle and "16QAM sınırıyla ölç" in middle
+    assert "orta hıza en yakın" not in why("D4 - D3, shaped", lo - 0.01)
+    assert why("D4 - D3, shaped", higher + 0.01, "middle") == ""
+
+
+def test_the_notes_mark_what_lies_lower_between_targets_only(now):
+    r = copy.deepcopy(now)
+    for f in r.summary["evm16qam"].values():
+        for v in f["above_main"].values():
+            v |= {"db": 0.0, "at_target_db": 0.0}
+    above, words = r.summary["evm16qam"][paper.MAIN]["above_main"], "alnızca hedefler arasında"
+
+    def line():
+        return next((x for x in notes._evm16_notes(r) if x.startswith("- Aramanın payı")), "")
+
+    assert line() == ""
+    above["D3"] |= {"db": 0.12, "at_target_db": 0.149}
+    assert "0,12 dB (aynı hedefte 0,15 dB)" in line() and "eşit hızda" in line()
+    assert words not in line()
+    above["D2"] |= {"db": 0.02, "at_target_db": 0.0}
+    assert "0,02 dB (yalnızca hedefler arasında)" in line() and "neden arama değil" in line()
+
+
+def test_the_agreement_with_the_time_domain_is_stated_for_gaussian_symbols(now):
+    if not now.summary.get("robustness"):
+        pytest.skip("no stored check of the model")
+    (line,) = [x for x in notes._trust(now) if "zaman bölgesi benzetimiyle" in x]
+    assert "Gauss dağılımlı simgelerle" in line and "Checks of the modelling assumptions" in line
+    assert "With Gaussian symbols the analytical SINDR" in "\n".join(paper._checks_text(now))
 
 
 def test_the_notes_without_the_16qam_fronts_have_no_such_section(now):
@@ -1838,6 +1950,10 @@ def test_the_notes_take_the_numbers_of_separate_runs_from_the_report(now, monkey
     text = "\n".join(notes.seed_notes(now))
     lo, hi = (f"{x:.2f}".replace(".", ",") for x in rep.D4_SEED_SPREAD_DB)
     assert lo in text and hi in text and "bilinmiyor" in text
+    lo, hi = (f"{x:.2f}".replace(".", ",") for x in rep.D4_SEED_SPREAD_HIGHER_DB)
+    assert f"D4'ün aydınlatması {lo} ile {hi} dB" in text and "Daha yüksek hedefler" not in text
+    assert "6,61 dB'de en düşük değeri saklanan tohum vermiyor" in text
+    assert "bütün olarak kaydırıyor" not in text
     assert notes.said("over 0.5 dB, @", "over # dB") == ["0,5"]
     monkeypatch.setattr(rep, "SEED_SPREAD", "nothing measured")
     with pytest.raises(ValueError, match="not stated"):

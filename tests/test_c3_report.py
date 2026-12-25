@@ -8,6 +8,7 @@ import functools
 import importlib.util
 import itertools
 import json
+import math
 import re
 import sys
 from concurrent.futures import Future, ThreadPoolExecutor
@@ -2056,6 +2057,33 @@ def test_the_spread_over_seeds_is_stated_only_with_the_cases_it_was_measured_in(
     assert rep.SEED_SPREAD not in "\n".join(md)
 
 
+def test_the_counts_of_d2c_say_that_points_under_a_dc_cap_are_in_them():
+    def text(*fronts):
+        md = []
+        rep._report_settings({fr["spec"]["name"]: fr for fr in fronts}, md)
+        return "\n".join(md)
+
+    one, ku = calibrated_case(MAIN_SPEC), calibrated_case(KU_SPEC)
+    n = {k: sum("D2c" in p["designs"] for p in fr["points"]) for k, fr in (("s", one), ("k", ku))}
+    plain = text(one, ku)
+    assert "with and without a DC cap" not in plain
+    assert plain.count("D2c is searched on one block") == 1  # once, then the groups
+    assert f"{n['s'] + n['k']} of {n['s'] + n['k']} points passed on it" in plain
+    assert "Points that passed, by group: " in plain and f"Ku band {n['k']} of {n['k']}" in plain
+    ku["points"][0]["designs"]["D2c@dc0.60"] = copy.deepcopy(ku["points"][0]["designs"]["D2c"])
+    capped = text(one, ku)
+    assert "The D2c points are counted here with and without a DC cap" in capped
+    assert f"Ku band {n['k'] + 1} of {n['k'] + 1}" in capped
+    assert "by group" not in text(one)
+
+
+def test_the_position_of_the_cell_is_that_of_the_scenario():
+    assert rep.cell_text("s8_nadir") == rep.cell_text("k8_vsat") == "nadir cell"
+    for key in ("s8_mid", "s16_mid"):
+        assert rep.cell_text(key) == f"cell at {scenarios.REFERENCE[key][2]:g}° elevation"
+    assert rep.cell_text("s8_mid") == "cell at 50° elevation"
+
+
 def missing(gamma_db, reason=None, **trials):
     """A record without a design; ``trials``: the SINDR (dB) of its one design."""
     trial = {"ok": True} | {f"sindr_{k}_db": v for k, v in trials.items()}
@@ -2577,8 +2605,8 @@ def test_the_16qam_section_sets_both_limits_side_by_side(tmp_path):
     assert f["evm_max"] == {"qpsk": 0.175, "16qam": 0.125} and f["same_but_evm"]
     assert "are the same in both sets of files" in text
     assert f["targets"]["D4"]["qpsk"]["with_design"] == 5
-    assert f["targets"]["D4"]["16qam"] == {"with_design": 4, "rule_binds": 1, "of": 5}
-    assert "| s8_nadir_p2_k4 | D4 | 5 of 5 | 4 of 5 | 0 | 1 |" in text
+    assert f["targets"]["D4"]["16qam"] == {"with_design": 4, "rule_binds": 0, "of": 5}
+    assert "| s8_nadir_p2_k4 | D4 | 5 of 5 | 4 of 5 | 0 of 5 | 0 of 4 |" in text
     # the gaps are those of the two fronts, each over its own range, and none involves D2c
     gap = f["gaps"]["D4 - D3, shaped"]
     assert gap["qpsk"] == summary["gaps"]["s8_nadir_p2_k4"]["D4 - D3, shaped"]
@@ -2605,7 +2633,7 @@ def test_the_16qam_section_reports_what_does_not_fit(tmp_path):
     assert not summary["evm16qam"]["k8_vsat_p2_k4"]["same_but_evm"]
     assert "differ in more than this limit" in text
     assert "change the sign" in text and "D4 - D3, shaped in `s8_nadir_p2_k4`, low" in text
-    assert "it lies below, at most: D3 in `s8_nadir_p2_k4` by 2.00 dB" in text
+    assert "at equal rate it lies below, at most: D3 in `s8_nadir_p2_k4` by 2.00 dB" in text
     # D4 - D3 without a cap changes its sign
     assert "all keep their sign" not in text
 
@@ -2624,9 +2652,81 @@ def test_a_sign_change_within_what_the_searches_leave_open_is_called_so():
     text = rep._evm16_order_text(facts(label, -0.2, 0.25, above))
     assert "do not show a different order" not in text
     text = rep._evm16_order_text(facts("D4 - D3 per unit DC power, shaped", -0.19, 0.08, {}))
-    assert "spread over design seeds, 0.22 to 0.39 dB" in text
+    (lo, hi), (a, b) = rep.D4_SEED_SPREAD_DB, rep.D4_SEED_SPREAD_HIGHER_DB
+    assert f"spread over design seeds, {lo:g} to {hi:g} dB at low targets" in text
+    assert f"{a:g} to {b:g} dB at two higher targets of each" in text
+    assert "measured with the QPSK limit only" in text and "not measured at higher" not in text
     text = rep._evm16_order_text(facts("D4 - D3, shaped", -0.19, 0.08, {}))
     assert "all keep their sign" not in text
+
+
+@pytest.mark.parametrize("where", ["low", "middle", "high"])
+def test_a_changed_sign_of_d4_is_read_against_the_spread_of_its_own_level(where):
+    size = rep.resolved_by_seeds(where)
+    assert size == (rep.D4_SEED_SPREAD_DB[0] if where == "low" else rep.D4_SEED_SPREAD_HIGHER_DB[1])
+    for small, open_ in ((size - 0.01, True), (size + 0.01, False)):
+        gap = {k: dict.fromkeys(("low", "middle", "high"), 1.0) for k in rep.EVM16_KEYS}
+        for k, x in zip(rep.EVM16_KEYS, (small, -1.0), strict=True):
+            gap[k][where] = x
+        facts = {"x": {"gaps": {"D4 - D3, shaped": gap}, "above_main": {}}}
+        text = rep._evm16_order_text(facts)
+        assert "1 change the sign" in text
+        assert ("do not show a different order" in text) is open_
+
+
+def test_the_spread_of_d4_over_its_seeds_is_that_of_the_stored_check():
+    """The constants and what the text says of the order of the seeds, from alphabet.json."""
+    path = ROOT / "results/c3/alphabet/alphabet.json"
+    if not path.exists():
+        pytest.skip("no stored check")
+    data, found, values = json.loads(path.read_text()), {}, {}
+    for p in data["points"]:
+        own = {
+            e["seed"]: e["numbers"]["gs_shaped_db"]
+            for e in p["d4"]
+            if e["symbols"] == "gaussian" and e["admissible"]
+        }
+        assert len(own) == 3
+        values[p["case"], round(p["target_db"], 2)] = own
+        if p["target_db"] > 0:
+            spread = round(max(own.values()) - min(own.values()), 2)
+            found.setdefault(p["case"], {})[round(p["target_db"], 2)] = spread
+    assert found == rep.D4_SEED_SPREAD_AT_DB
+    every = [v for e in found.values() for v in e.values()]
+    assert rep.D4_SEED_SPREAD_HIGHER_DB == (min(every), max(every))
+    # the statements of the text on the stored seed and on the order of the seeds
+    stored_seed = data["plan"]["seeds"][0]
+    assert stored_seed == 20261222
+    order = {k: sorted(v, key=v.get) for k, v in values.items()}
+    lowest = {g for (_, g), o in order.items() if g > 0 and o[0] == stored_seed}
+    assert lowest == {1.71, 5.94, 10.24}
+    low = {c: o for (c, g), o in order.items() if g < 0}
+    assert {g for (c, g), o in order.items() if g > 0 and o != low[c]} == {6.61, 10.24}
+    assert "at 6.61 dB the stored seed is not the lowest, and at 6.61 and 10.24 dB the order" in (
+        rep.SEED_SPREAD
+    )
+    # the target named as the one next to the middle rate is the nearest of those checked
+    gap = json.loads((ROOT / "results/c3/summary.json").read_text())["gaps"][rep.SEED_CASES[0]]
+    g = gap["D4 - D3, shaped"]
+    middle = 10 * math.log10(2 ** (0.5 * (g["from_rate"] + g["to_rate"])) - 1)
+    targets = [t for c, t in values if c == rep.SEED_CASES[0]]
+    assert min(targets, key=lambda t: abs(t - middle)) == rep.MIDDLE_SEED_TARGET_DB
+
+
+def test_the_rule_binds_at_no_more_targets_than_have_a_design():
+    lost = NONE | {"reason": rep.EVM_REASON}
+    bound_by = rec(0.0, -2.0) | {"evm": {"binding": True}}
+    pts = {-5.0: {"D4": rec(-5.0, -2.0)}, 0.0: {"D4": bound_by}, 5.0: {"D4": lost}}
+    f = rep.evm16_facts(front(pts), front(pts))
+    want = {"with_design": 2, "rule_binds": 1, "of": 3}
+    assert f["targets"]["D4"] == dict.fromkeys(rep.EVM16_KEYS, want)
+    path = ROOT / "results/c3/data_evm16qam"
+    if not path.is_dir():
+        return
+    for file in path.glob("front_*.json"):
+        both = [json.loads((d / file.name).read_text()) for d in (ROOT / "results/c3/data", path)]
+        for entry in rep.evm16_facts(*both)["targets"].values():
+            assert all(v["rule_binds"] <= v["with_design"] <= v["of"] for v in entry.values())
 
 
 def test_a_front_that_is_lower_only_between_its_targets_is_told_apart():
@@ -2637,6 +2737,13 @@ def test_a_front_that_is_lower_only_between_its_targets_is_told_apart():
     assert v["db"] > 0.1 and v["at_target_db"] == pytest.approx(0.0)
     text = rep._evm16_search_text({"x": f})
     assert "(between targets only)" in text and "not the search" in text
+    assert "at the same target" not in text
+    f["above_main"]["D2"] = {"db": 0.12, "rate": 3.74, "at_target_db": 0.149}
+    text = rep._evm16_search_text({"x": f})
+    assert (
+        "After pulse shaping and at equal rate it lies below, at most: D2 in `x` by 0.12 dB" in text
+    )
+    assert "at 3.74 bit/s/Hz and by 0.15 dB at the same target." in text
     other["points"][0]["designs"]["D2"] = rec(-5.0, -1.0)
     text = rep._evm16_search_text({"x": rep.evm16_facts(main, other)})
     assert "D2 in `x` by" in text and "between targets only" not in text.lower()

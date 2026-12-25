@@ -64,7 +64,7 @@ SENSITIVITY = ("s8_nadir_p2_k4_obo3", "s8_nadir_p2_k4_obo7")
 FIGURE_CASES = ("s8_mid_p2_k4", MAIN, FIXED)  # those of fig_fronts.png and fig_fronts_shaped.png
 SPECTRAL = {"aclr": "leakage ratio", "mask": "emission mask"}  # names in the emission readings
 CASE_TEXT = {
-    "s8_mid_p2_k4": "8 × 8, 45° cell, Rapp s = 2, K = 4",
+    "s8_mid_p2_k4": f"8 × 8, {rep.cell_text('s8_mid')}, Rapp s = 2, K = 4",
     "s8_nadir_p2_k4": "8 × 8, nadir cell, Rapp s = 2, K = 4 (main case)",
     "s8_fixed_p2_k4": "8 × 8, nadir cell, fixed terminals, Rapp s = 2, K = 4",
     "s8_nadir_p3_k4": "8 × 8, nadir cell, Rapp s = 3, K = 4",
@@ -1088,7 +1088,7 @@ def variants(r: Results) -> list[tuple[str, str]]:
         out.append(("the number of users", f"{' or '.join(v)} users"))
     for case, what, text in (
         ("s16_nadir_p2_k4", "the array size", "a 16 × 16 array"),
-        ("s8_mid_p2_k4", "the cell position", "a cell at 45°"),
+        ("s8_mid_p2_k4", "the cell position", f"a {rep.cell_text('s8_mid')}"),
         (FIXED, "the terminal class", "fixed terminals"),
     ):
         if case in stored:
@@ -1100,6 +1100,78 @@ def join(parts) -> str:
     """ "a, b and c"."""
     parts = list(parts)
     return " and ".join([", ".join(parts[:-1]), parts[-1]] if len(parts) > 1 else parts)
+
+
+def largest_low_middle(r: Results, cases) -> dict | None:
+    """The case with the largest D3 - D2 (in size) at the lowest common and the middle rate, against the
+    largest one of the other cases; None if the two print the same or there is one case only.
+
+    ``case``, ``key`` (``low`` or ``middle``), ``rate`` (bit/s/Hz), ``margins_db`` (link margins of the
+    terminals of the case), ``others`` (how many), ``others_db``.
+    """
+    size = {c: max((abs(r.need(c, "D3 - D2")[k]), k) for k in ("low", "middle")) for c in cases}
+    top = max(size, key=size.get)
+    rest = [v for c, (v, _) in size.items() if c != top]
+    if not rest or at_most(max(rest)) == at_most(size[top][0]):
+        return None
+    g, key = r.need(top, "D3 - D2"), size[top][1]
+    return {
+        "case": top,
+        "key": key,
+        "rate": g["from_rate"] if key == "low" else 0.5 * (g["from_rate"] + g["to_rate"]),
+        "margins_db": scenarios.REFERENCE[r.front[top]["spec"]["key"]][1].margins_db,
+        "others": len(rest),
+        "others_db": max(rest),
+    }
+
+
+def largest_text(r: Results, cases, brief: bool = False) -> str:
+    """Clause on where the largest D3 - D2 at low and middle rates is found, for "...; this value ..."."""
+    e = largest_low_middle(r, cases)
+    if e is None:
+        return ""
+    where = "the variant with link margins" if e["margins_db"] else "one case"
+    place = f"{RATE_NAME[e['key']]}, {f(e['rate'], 3)} bit/s/Hz"
+    if not brief:
+        place = f"{CASE_TEXT[e['case']]}, at the {place}"
+    return (
+        f"this value belongs to {where} ({place}), and the other {e['others']} cases stay at or below "
+        f"{at_most(e['others_db'])} dB"
+    )
+
+
+def variant_notes(r: Results) -> str:
+    """What the variants change besides what their name says, from the metadata of the stored fronts."""
+    stored, meta = r.cases(LIMITED, "D4 - D3, shaped"), {c: fr["meta"] for c, fr in r.front.items()}
+    main, out = meta[MAIN], []
+
+    def snr(case):
+        return f"full-beam signal-to-noise ratio is {f(meta[case]['full_beam_snr_db'], 1)} dB"
+
+    mid, large = "s8_mid_p2_k4", "s16_nadir_p2_k4"
+    if mid in stored:
+        margins = scenarios.REFERENCE["s8_mid"][1].margins_db
+        out.append(
+            f"The variant with the {rep.cell_text('s8_mid')} also has {f(margins)} dB of link margins (3 dB for "
+            "shadowing and 2.2 dB for scintillation as in TR 38.821, whose link budget is for 30° elevation, and "
+            f"0.07 dB for the atmosphere); its {snr(mid)}, against {f(main['full_beam_snr_db'], 1)} dB in the main case."
+        )
+    if large in stored:
+        out.append(
+            f"The 16 × 16 array has the Set-1 EIRP density of TR 38.821, {scenarios.S16.eirp_density_dbw_per_mhz:g} "
+            f"dBW/MHz in place of {scenarios.S8.eirp_density_dbw_per_mhz:g} dBW/MHz. At the same reference back-off of "
+            f"{meta[large]['reference_obo_db']:g} dB this gives {f(meta[large]['p_sat_w'])} W of saturation power per "
+            f"element in place of {f(main['p_sat_w'])} W; the {snr(large)}, and the users are closer together, "
+            "because their spacing is 1.5 beamwidths of a narrower beam."
+        )
+    if FIXED in stored:
+        own, hand = scenarios.FIXED, scenarios.HANDHELD
+        out.append(
+            f"The fixed terminals have an antenna gain of {own.rx_gain_dbi:g} dBi in place of {hand.rx_gain_dbi:g} dBi "
+            f"and a noise figure of {own.noise_figure_db:g} dB like the handheld ones. They are an assumption of this "
+            f"study and no 3GPP terminal, and give a case with a high signal-to-noise ratio: the {snr(FIXED)}."
+        )
+    return " ".join(out) + " " if out else ""
 
 
 def results_section(r: Results, lim: dict) -> str:
@@ -1291,6 +1363,7 @@ def _scenario_text(r: Results, lim: dict) -> list[str]:
         f"{payload.bandwidth_hz / 1e6:g} MHz of bandwidth, a cell at nadir, "
         "four handheld users 1.5 beamwidths apart and one sensing direction between them. "
         + (f"Variants change {join(what for what, _ in changed)}. " if changed else "")
+        + variant_notes(r)
         + f"“The emission-limited cases” below are the {len(r.cases(LIMITED, 'D4 - D3, shaped'))} S-band cases "
         f"computed with a leakage-ratio limit of {ACLR_DB:g} dB and the reference saturation power, the main case "
         "included; the Ku-band cases and those with another saturation power are named where they are counted. "
@@ -1428,6 +1501,11 @@ def _linear_text(r: Results, lim: dict) -> list[str]:
         f"end of the common range. Over the {len(cases)} emission-limited cases the difference is at most "
         f"{at_most(lowmid)} dB at the low and middle rates and at most {at_most(whole)} dB anywhere in the "
         "common range. "
+        + (
+            f"For the low and middle rates {largest}. "
+            if (largest := largest_text(r, cases))
+            else ""
+        )
         + (
             f"D3 is below D2 at none of the {n_lim} operating points of these cases"
             if bad_lim == 0
@@ -2735,8 +2813,8 @@ def _checks_text(r: Results) -> list[str]:
     td = [v["model_vs_time_domain_sindr_db"] for v in s.get("robustness", {}).values()]
     if td:
         text += (
-            " The analytical SINDR of the linear designs agrees with a time-domain simulation to "
-            f"within {at_most(max(td))} dB at the {len(td)} operating points examined."
+            " With Gaussian symbols the analytical SINDR of the linear designs agrees with a time-domain simulation "
+            f"to within {at_most(max(td))} dB at the {len(td)} operating points of the main case that were examined."
         )
     b1 = s.get("b1")
     if b1:
@@ -2970,8 +3048,9 @@ def scatter_text(r: Results) -> str:
     text = (
         " All fronts use one set of random symbols. In separate runs at low targets of the two main cases the "
         f"illumination of D4 after pulse shaping spread over {f(lo)} to {f(hi)} dB for a few sets of symbols, and that of "
-        f"one D3 design moved with the reported block by {d3_block_scatter()}. For middle and high rates and for the "
-        "other cases no such spread is available (Limitations, “Random symbols”)."
+        f"one D3 design moved with the reported block by {d3_block_scatter()}. At two higher targets of each main case "
+        f"D4 spread over {values(rep.D4_SEED_SPREAD_HIGHER_DB)} dB (three sets); for the other targets and cases no "
+        "such spread is available (Limitations, “Random symbols”)."
     )
     gaps = {c: r.gap(c, "D4 - D3, shaped") for c in LIMITED + KU + SENSITIVITY}
     near = [
@@ -3035,7 +3114,7 @@ def _evm16_text(r: Results) -> list[str]:
     ]
     if fewer:
         text += f" The number of targets with a design changes for {'; '.join(fewer)}."
-    order = rep._evm16_order_text(facts).replace("(DEC-45; ", "(")
+    order = re.sub(r" \(DEC-\d+\)", "", rep._evm16_order_text(facts))
     order = order.replace("named in the next paragraph", "named below")
     note = " ".join(x for x in (order, rep._evm16_search_text(facts)) if x)
     rows = [
@@ -3093,7 +3172,9 @@ def abstract(r: Results, lim: dict) -> str:
         "inside the optimisation, and block-optimised constant-envelope transmission. In a 600 km S-band "
         f"scenario with {rules_text(r)}, amplifier-aware optimisation gains at most "
         f"{at_most(lowmid)} dB over the distortion-unaware baseline at low and middle rates in the {len(cases)} "
-        f"S-band cases computed with this limit and one reference saturation power. An upper bound for Gaussian signalling under the same drive cap leaves at most "
+        "S-band cases computed with this limit and one reference saturation power"
+        + (f"; {largest}" if (largest := largest_text(r, cases, brief=True)) else "")
+        + ". An upper bound for Gaussian signalling under the same drive cap leaves at most "
         f"{at_most(g_mid)} dB in the middle of the common rate range of these cases and at most {at_most(g_max)} dB anywhere in it"
         f"{bound_note(r, bound)}. "
         + (
@@ -3252,7 +3333,13 @@ def discussion(r: Results, lim: dict) -> str:
             "the amplifiers into saturation. Once the baseline is allowed to choose its back-off and "
             "margin and the drive is capped by the emission rules, the gain is at most "
             f"{at_most(lowmid)} dB at low and middle rates and at most {at_most(whole)} dB at any common rate of the "
-            f"{len(cases)} emission-limited cases in S band (Section “Scenario and drive limits”), and the bound D1g limits what any other optimiser could add at "
+            f"{len(cases)} emission-limited cases in S band (Section “Scenario and drive limits”). "
+            + (
+                f"For the low and middle rates {largest}. "
+                if (largest := largest_text(r, cases, brief=True))
+                else ""
+            )
+            + "The bound D1g limits what any other optimiser could add at "
             f"these rates{bound_note(r, r.cases(LIMITED, 'D1g - D2'))}. "
             f"{_finding_text(r, p2, free)}" + linear_gain_text(r),
             "",
@@ -3272,7 +3359,8 @@ def discussion(r: Results, lim: dict) -> str:
             f"constant envelope at the symbol instants, not the {f(p2['ratio_db'], 2)} dB of the symbol-rate "
             "design values. A waveform-level constant-envelope design and amplifiers with memory are the modelling "
             "steps that could change the conclusions. For sensing, a detection model with a receiver exists apart "
-            "from this paper (Section 2.5); its results are not used here, and the illumination does not replace it.",
+            "from this paper (Section 2.5); its results do not enter the comparison of the "
+            "designs, and the illumination does not replace it.",
             "",
         ]
     )
@@ -3307,8 +3395,9 @@ def conclusion(r: Results, lim: dict) -> str:
         "For a LEO direct-radiating array with a saturating amplifier per element and "
         f"{rules_text(r)}, a distortion-unaware linear ISAC precoder with a well-chosen "
         f"back-off is within {at_most(within(g))} dB of a certified bound for its signal family at all rates "
-        f"that both reach in the main case{bound_note(r, [m])}, and an amplifier-aware precoder is within {at_most(within(d32))} dB of it "
-        "over the rates they have in common. The bound does not exclude that a better design extends the rate "
+        f"that both reach in the main case{bound_note(r, [m])}, and an amplifier-aware precoder illuminates the "
+        f"sensing direction at most {at_most(d32['max'])} dB more than this distortion-unaware precoder at any rate "
+        "they have in common. The bound does not exclude that a better design extends the rate "
         "range. Constant-envelope transmission illuminates the sensing direction "
         f"{more_text(d4['middle'])} than the amplifier-aware precoder at the middle rate after pulse shaping"
         + (

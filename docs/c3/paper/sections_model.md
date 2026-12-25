@@ -18,14 +18,14 @@ streams are not cancelled at the users.
 
 ## 2.2 Amplifiers, emission rules and DC power
 
-Every element has the same memoryless amplifier $y = x\,G(|x|^2)$. We use the Rapp model,
+Every element has the same memoryless amplifier $y = x\,G(|x|^2)$. We use the Rapp model [@rapp1991],
 $|y| = r / (1 + r^{2s})^{1/(2s)}$ for an input amplitude $r$, with smoothness $s = 2$ in the main case, $s = 3$
 as a variant, and the soft limiter ($s \to \infty$) as the ideally predistorted amplifier. The mean input power
 of element $n$, $p_n = \mathrm{E}|x_n|^2$, is its *drive*.
 
 *Emission rules.* An amplifier may not be driven arbitrarily hard, because the distortion it creates falls
 partly outside the channel. Three rules apply in both cases of the study (Section 2.7), all with values from
-the 3GPP specification for satellite access nodes, TS 38.108, for the LEO class. They are checked on
+the 3GPP specification for satellite access nodes, TS 38.108 [@ts38108], for the LEO class. They are checked on
 pulse-shaped signals (root-raised cosine, roll-off 0.25). The occupied band, 1.25 symbol rates wide, fills the
 channel up to the guard bands of the 3GPP channel.
 
@@ -119,7 +119,8 @@ target that cancels the direct path and correlates with a reference; the referen
 only part of the waveform (`docs/c3/DETECTION_MODEL.md` in the repository). Its report compares the designs made
 for one and the same SINDR target and does not rank a design whose measured SINDR lies off that target: it
 compares at equal user SINDR. A front (Section 3) shows the most illumination with at least a given SINDR; at
-low targets the two can show different designs. No detection result is used here.
+low targets the two can show different designs. No detection result enters the comparison of the designs; one
+is quoted in Section 7 (item “Symbol alphabet”).
 
 ## 2.6 Evaluation after pulse shaping
 
@@ -144,17 +145,21 @@ rate measured at this level.
 | Saturation power per element | 3.10 W | 0.123 W |
 | User terminal | handheld, 0 dBi, noise figure 7 dB | 60 cm dish, 34.3 dBi, noise figure 2.5 dB |
 | Users, sensing directions | 4, 1 | 4, 1 |
-| Full-beam signal-to-noise ratio per symbol | 16.5 dB | 20.7 dB |
+| Full-beam signal-to-noise ratio per symbol, mean over the users | 16.5 dB | 20.7 dB |
 | Leakage ratio, at least | 24 dB | 16 dB |
 | Emission mask | LEO class (3 dB) | the same |
 | Error-vector magnitude, at most | {{evm_max}} % | the same |
 
 : The two cases with the Rapp amplifier, $s = 2$.
 
-Orbit, carrier, EIRP density and terminal follow 3GPP TR 38.821 (S band) and TR 38.863 (Ku band); bandwidths
-and rules follow TS 38.108. The array, the elevation of the cell centre, the number and the placing of the
-users, the sensing direction, the reference back-off, from which the saturation power follows, and the antenna
-temperature of the dish (150 K) are assumptions of this study. In Ku band the array stands in for a
-satellite antenna with a much higher gain. No margins for shadowing or scintillation are applied in either
-case. The noise of a user is taken over the symbol rate. Variants of both cases and other saturation powers of
-the main case are reported in Section 5.
+Orbit, carrier, EIRP density and terminal follow 3GPP TR 38.821 [@tr38821] (S band) and TR 38.863 [@tr38863] (Ku
+band); bandwidths and rules follow TS 38.108 in version V19.3.0; its limits for the leakage ratio, the emission mask
+and the error-vector magnitude are the same in the later version cited here [@ts38108]. The array, the elevation of
+the cell centre, the number and the placing of the users, the sensing direction, the reference back-off, from which
+the saturation power follows, and the antenna temperature of the dish (150 K) are assumptions of this study. In Ku
+band the array stands in for a satellite antenna with a much higher gain. Each element is assumed to have the power
+gain $\pi \cos\theta$, with $\theta$ the angle from the array normal; $\pi$ is the gain of an aperture of half a
+wavelength squared. This gain enters the link gains $g_k$ and, through the EIRP, the saturation power per element. No
+margins for shadowing or scintillation are applied in either case; one S-band variant applies them (Section 5.1). The
+noise of a user is taken over the symbol rate. Variants of both cases and other saturation powers of the main case are
+reported in Section 5.

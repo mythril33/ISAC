@@ -86,13 +86,13 @@ The findings hold inside the following model, and each item could change them.
 - *DC power.* The class-B law is a textbook model without quiescent current or thermal limits. Of the two
   meanings of equal DC power only the one with given amplifiers was designed for; for resized amplifiers there
   are two estimates, which disagree at high rates.
-- *Sensing.* The results are about the illumination of a known direction only: no receiver, clutter, range or
-  Doppler processing, and no detection or estimation performance. What a receiver can use also depends on how
-  well its reference explains the waveform; this is the subject of the separate detection model (Section 2.5),
-  whose results are not used here. Its report compares designs at equal user SINDR and not at "at least this
-  SINDR", as the fronts do. At the lowest target of the main cases it ranks the D4 design made for that target,
-  while the front takes one made for a higher target that illuminates 0.74 dB (S band) and 0.99 dB (Ku band) more;
-  its value of D4 there is not the best that D4 can do.
+- *Sensing.* The results are about the illumination of a known direction only: no receiver, clutter, range or Doppler
+  processing, and no detection or estimation performance. What a receiver can use also depends on how well its
+  reference explains the waveform; this is the subject of the separate detection model (Section 2.5), whose results do
+  not enter the comparison of the designs. Its report compares designs at equal user SINDR and not at "at least this
+  SINDR", as the fronts do. At the lowest target of the main cases it ranks the D4 design made for that target, while
+  the front takes one made for a higher target that illuminates 0.74 dB (S band) and 0.99 dB (Ku band) more; its value
+  of D4 there is not the best that D4 can do.
 - *Symbol alphabet.* The designs compared in this paper use Gaussian user symbols, while 17.5 % is the limit for QPSK.
   A separate check with QPSK symbols covers the two main cases at three SINDR targets and three sets of symbols each,
   with one arrangement of users per case, in which one user lies close to the sensing direction. At equal SINDR target

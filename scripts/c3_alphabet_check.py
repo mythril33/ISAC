@@ -1625,7 +1625,7 @@ def _text_limits(data) -> list[str]:
         "## What the check does not cover",
         "",
         "- Other user layouts. In the layout of both cases one user lies close to the sensing direction "
-        f"(beam correlation {_range(sorted({round(p['beam_correlation'], 3) for p in points}), 2)}). An "
+        f"(beam correlation {_range(sorted({round(p['beam_correlation'], 2) for p in points}), 2)}). An "
         f"earlier single run over {data['earlier']['layouts']} layouts with QPSK symbols in D4 only, "
         f"which is not repeated here, left D4 behind in {data['earlier']['still_behind']} of them.",
         "- 16QAM symbols and their own limit of 12.5 %, and any other alphabet.",

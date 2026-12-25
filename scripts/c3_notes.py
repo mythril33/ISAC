@@ -79,12 +79,12 @@ def tr_case(case: str) -> str:
         ("no emission limit", "yayın sınırı yok"),
         ("fixed terminals", "sabit terminaller"),
         ("nadir cell", "nadir hücre"),
-        ("45° cell", "45° hücre"),
         ("soft limiter", "yumuşak sınırlayıcı"),
         ("Ku band", "Ku bandı"),
         ("main case", "ana durum"),
     ):
         text = text.replace(a, b)
+    text = re.sub(r"cell at (\S+)° elevation", r"\1° yükselişte hücre", text)
     return re.sub(r"reference back-off (\S+) dB", r"referans geri çekilme \1 dB", text)
 
 
@@ -496,6 +496,17 @@ def seed_spread() -> dict[str, float]:
     return dict(zip(rep.SEED_CASES, (float(x.replace(",", ".")) for x in found), strict=True))
 
 
+def middle_spread() -> list[str]:
+    """The checked target next to the middle rate of the main case and the spread of D4 over its seeds
+    there (dB), as ``SEED_SPREAD`` of the report states them, for the statement that the stored seed
+    gives the lowest value there."""
+    return said(
+        rep.SEED_SPREAD,
+        r"At # dB, the target next to the middle rate of the S-band case, it is # dB and the stored seed "
+        r"gives the lowest value",
+    )
+
+
 def seed_close(r: cp.Results, cases, main: str) -> str:
     """Which D4 - D3 of the cases, after pulse shaping, are no larger than the spread of D4 over its
     seeds in the main case ``main`` of the same band; empty without one."""
@@ -538,16 +549,22 @@ def dc_behind(r: cp.Results) -> str:
         + ")"
     )
     spread = seed_spread()[cp.MAIN]
-    near = [
-        f"{name} {'düşük' if k == 'low' else 'orta'} hızdaki"
-        for name, g in found.items()
-        for k in ("low", "middle")
-        if abs(g[k]) <= spread
-    ]
-    if near:
+    near = {
+        k: _first_up(" ve ".join(f"{name} {rate} hızdaki" for name in names))
+        for k, rate in (("low", "düşük"), ("middle", "orta"))
+        if (names := [name for name, g in found.items() if abs(g[k]) <= spread])
+    }
+    if "low" in near:
         text += (
-            f". {_first_up(' ve '.join(near))} fark, D4'ün ana durumda en düşük hedefte tohumdan tohuma "
+            f". {near['low']} fark, D4'ün ana durumda en düşük hedefte tohumdan tohuma "
             f"ölçülen yayılımından ({t(spread)} dB) büyük değil; orada işaret kesin sayılmamalı"
+        )
+    if "middle" in near:
+        target, there = middle_spread()
+        text += (
+            f". {near['middle']} fark küçük: D4'ün aydınlatması, orta hıza en yakın ölçülen hedefte ({target} dB) üç "
+            f"tohum arasında {there} dB genişliğinde bir aralığa yayılıyor ve en düşük değeri orada saklanan tohum "
+            "veriyor. Bu yüzden farkın büyüklüğü de işareti de kesin sayılmamalı"
         )
     return text
 
@@ -839,6 +856,19 @@ def _power_notes(r: cp.Results, lim: dict) -> list[str]:
     return out
 
 
+def largest_gain_note(r: cp.Results, cases) -> str:
+    """To which case the largest D3 - D2 at the low and middle rates belongs, and that of the others."""
+    e = cp.largest_low_middle(r, cases)
+    if e is None:
+        return ""
+    where = "en düşük ortak hızda" if e["key"] == "low" else "ortak aralığın ortasında"
+    margins = " bağlantı payları eklenmiş değişkede" if e["margins_db"] else ""
+    return (
+        f" Düşük ve orta hızların en büyüğü{margins} ({tr_case(e['case'])}), {where} ({t(e['rate'], 3)} bit/s/Hz); "
+        f"öbür {e['others']} durumda en çok {up(e['others_db'])} dB."
+    )
+
+
 def _linear_notes(r: cp.Results, lim: dict, cases: list, lowmid: float) -> list[str]:
     m, chk = cp.MAIN, r.summary["checks"]
     whole = max(cp.within(r.need(c, "D3 - D2")) for c in cases)
@@ -857,7 +887,7 @@ def _linear_notes(r: cp.Results, lim: dict, cases: list, lowmid: float) -> list[
         "",
         f"- Ana durumda D3 − D2, simge hızında (düşük / orta / son): {three(r.need(m, 'D3 - D2'), True)}.",
         f"- {s_band(len(cases))}: düşük ve orta hızda en çok {up(lowmid)} dB, ortak hız "
-        f"aralığının tamamında en çok {up(whole)} dB.",
+        f"aralığının tamamında en çok {up(whole)} dB.{largest_gain_note(r, cases)}",
         f"- D3'ün D2'nin altında kaldığı nokta sayısı: bu durumlarda {n_lim} noktada {bad}"
         + (
             "; ayrı sayılan öbür karşılaştırmalarda "
@@ -1629,10 +1659,11 @@ def sign_changes(facts: dict) -> tuple[int, list[tuple[str, str, str, float, flo
 def _unresolved(facts: dict, changed: list) -> str:
     """Why the changes of sign show no other order of the designs, by the rule of the report: in each
     the smaller value is no larger than the shortfall of the QPSK front of one of its two designs or,
-    if D4 is one of them, the smallest spread of D4 over its seeds. Empty if one change fails it."""
-    lo, hi = rep.D4_SEED_SPREAD_DB
-    short, seed = {}, []
-    for case, label, _, x, y in changed:
+    if D4 is one of them, the spread of D4 over its seeds that counts at this place
+    (``c3_report.resolved_by_seeds``). Empty if one change fails it."""
+    (lo, hi), (lo_up, hi_up) = rep.D4_SEED_SPREAD_DB, rep.D4_SEED_SPREAD_HIGHER_DB
+    short, seed, places = {}, [], set()
+    for case, label, where, x, y in changed:
         pair = label.split(" ")[0], label.split(" ")[2].rstrip(",")
         cap = label.partition(" at DC ")[2].split(",")[0]
         tag = f"@dc{float(cap):.2f}" if cap else ""
@@ -1645,8 +1676,9 @@ def _unresolved(facts: dict, changed: list) -> str:
             found = short.setdefault(" − ".join(pair), [])
             if entry not in found:
                 found.append(entry)
-        elif "D4" in pair and size <= lo:
+        elif "D4" in pair and size <= rep.resolved_by_seeds(where):
             seed.append(" − ".join(pair))
+            places.add((case, where))
         else:
             return ""
     parts = [
@@ -1655,9 +1687,15 @@ def _unresolved(facts: dict, changed: list) -> str:
         for pair, found in short.items()
     ]
     if seed:
+        near = ""
+        if (cp.MAIN, "middle") in places:
+            near = " S bandında orta hıza en yakın ölçülen hedefte, {} dB'de, {} dB;".format(
+                *middle_spread()
+            )
         parts.append(
-            f"{' ve '.join(dict.fromkeys(seed))} değişimlerinde küçük değer, D4'ün düşük hedeflerdeki tohum "
-            f"yayılımından ({t(lo)} ile {t(hi)} dB; daha yüksek hedeflerde ve 16QAM sınırıyla ölçülmedi) büyük değil"
+            f"{' ve '.join(dict.fromkeys(seed))} değişimlerinde küçük değer, D4'ün tohum yayılımından büyük değil "
+            f"(düşük hedeflerde {t(lo)} ile {t(hi)} dB, iki ana durumun ikişer yüksek hedefinde {t(lo_up)} ile "
+            f"{t(hi_up)} dB;{near} 16QAM sınırıyla ölçülmedi)"
         )
     return f" {'; '.join(parts)}. Bu değişimler tasarımların başka bir sırasını göstermez."
 
@@ -1738,21 +1776,32 @@ def _evm16_notes(r: cp.Results) -> list[str]:
                 )
             line += _unresolved(facts, changed)
         out.append(line)
-    above = sorted(
-        (
-            (v["db"], f"{tr_design(d)}, {tr_case(case)}: {up(v['db'])} dB")
-            for case, e in facts.items()
-            for d, v in e["above_main"].items()
-            if v["db"] >= 0.005
-        ),
-        reverse=True,
-    )
+    above, chord = [], False
+    for case, e in facts.items():
+        for d, v in e["above_main"].items():
+            if v["db"] < 0.005:
+                continue
+            text, same = f"{tr_design(d)}, {tr_case(case)}: {up(v['db'])} dB", v["at_target_db"]
+            if same is not None and same < 0.005:
+                text, chord = text + " (yalnızca hedefler arasında)", True
+            elif same is not None and same - v["db"] >= 0.005:
+                text += f" (aynı hedefte {up(same)} dB)"
+            above.append((v["db"], text))
+    above.sort(reverse=True)
     if above:
         out.append(
-            "- Aramanın payı: 16QAM sınırını tutan tasarım QPSK sınırını da tutar, bu yüzden aramalar en iyiyi bulsa "
-            "QPSK cephesi hiçbir yerde altta kalmazdı. Darbe biçimlendirmeden sonra en çok şu kadar altta kalıyor: "
+            "- Aramanın payı: 16QAM sınırını tutan tasarım QPSK sınırını da tutar, bu yüzden aramalar en iyiyi bulsa, "
+            "değerlerde saçılma olmasa ve cepheler noktaların arasında da bilinse QPSK cephesi hiçbir yerde altta "
+            "kalmazdı. Darbe biçimlendirmeden sonra, eşit hızda, en çok şu kadar altta kalıyor: "
             + "; ".join(x for _, x in above)
-            + ". İki sınır arasında bu büyüklükteki değişimler ayırt edilemez."
+            + "."
+            + (
+                " “Yalnızca hedefler arasında”: ortak hedeflerin hiçbirinde QPSK cephesi altta değil; neden arama "
+                "değil, cephenin iki noktası arasındaki doğru parçasıdır."
+                if chord
+                else ""
+            )
+            + " İki sınır arasında bu büyüklükteki değişimler ayırt edilemez."
         )
     return [*out, ""]
 
@@ -1937,19 +1986,29 @@ def seed_notes(r: cp.Results) -> list[str]:
         rep.SEED_SPREAD,
         r"at least # / # / # dB in the S band and # / # / # dB in the Ku band for @ seeds",
     )
+    d = said(
+        rep.SEED_SPREAD,
+        r"\(# and # dB in the S band, # and # dB in the Ku band\) the illumination of D4 ranges over # to # dB "
+        r"\(@ seeds",
+    )
+    (exception,) = said(rep.SEED_SPREAD, r"at # dB the stored seed is not the lowest")
     return [
         f"- D4'ün tohuma bağlı yayılımı (iki ana durum, düşük hedefler, az sayıda tohumla ayrı koşular): kanal içi "
         f"aydınlatma, darbe biçimlendirmeden sonra, cephelerin alt uçta aldığı tasarımlarda (S bandında {a[1]} dB, Ku "
         f"bandında {a[2]} dB hedefi için yapılanlar; {a[3]} tohum) {a[0]} dB, en düşük hedeflerin kendisinde "
-        f"({a[6]} tohum) S bandında {a[4]} dB, Ku bandında {a[5]} dB genişliğinde bir aralığa yayılıyor. Tohum çoğunlukla D4 "
-        "cephesini bütün olarak kaydırıyor; saklanan tohum, denenenlerin en düşük değerlerini verdi. D3'ün tasarımı "
+        f"({a[6]} tohum) S bandında {a[4]} dB, Ku bandında {a[5]} dB genişliğinde bir aralığa yayılıyor. Bu "
+        "düşük hedeflerde tohumların sırası hedeften hedefe korunuyor ve saklanan tohum, denenenlerin en düşük "
+        "değerlerini verdi. D3'ün tasarımı "
         f"tohumla neredeyse değişmiyor (simge hızında {b[0]} dB); darbe biçimlendirilmiş değeri raporlanan blokla "
         f"değişiyor ({b[3]} blokta standart sapma {b[1]} ile {b[2]} dB).",
         f"- D3 ve D4 birlikte yeniden tasarlandığında, en düşük ortak hızda darbe biçimlendirmeden sonraki D4 − D3, "
         f"{c[6]} tohumda S bandında en az {c[0]} / {c[1]} / {c[2]} dB, Ku bandında en az {c[3]} / {c[4]} / {c[5]} dB: "
         "işaret ve kabaca büyüklük korunuyor, ikinci ondalık basamak korunmuyor. Saklanan değerler "
-        "değiştirilmedi, çünkü tohumu sonradan değiştirmek bir seçme olurdu. Daha yüksek hedefler, öbür durumlar ve "
-        "öbür tasarımlar için tohum yayılımı bilinmiyor.",
+        "değiştirilmedi, çünkü tohumu sonradan değiştirmek bir seçme olurdu.",
+        f"- İki ana durumun ikişer yüksek hedefinde (S bandında {d[0]} ve {d[1]} dB, Ku bandında {d[2]} ve {d[3]} dB; "
+        f"{d[6]} tohum, `alphabet/ALPHABET.md`) D4'ün aydınlatması {d[4]} ile {d[5]} dB genişliğinde bir aralığa "
+        f"yayılıyor; {exception} dB'de en düşük değeri saklanan tohum vermiyor. Öbür hedefler ve öbür durumlar için "
+        "D4'ün tohum yayılımı bilinmiyor; D2 ile D2c için hiçbir hedefte ölçülmedi.",
     ]
 
 
@@ -2048,8 +2107,9 @@ def _trust(r: cp.Results) -> list[str]:
     td = [v["model_vs_time_domain_sindr_db"] for v in s.get("robustness", {}).values()]
     if td:
         out.append(
-            f"- Doğrusal tasarımların analitik SINDR değeri zaman bölgesi benzetimiyle {up(max(td))} dB içinde "
-            f"örtüşüyor ({len(td)} çalışma noktası)."
+            "- Doğrusal tasarımların analitik SINDR değeri, Gauss dağılımlı simgelerle, zaman bölgesi benzetimiyle "
+            f"{up(max(td))} dB içinde örtüşüyor (ana durumda {len(td)} çalışma noktası). Sonlu alfabelerle (QPSK gibi) "
+            "bulunan değerler: `RESULTS.md`, “Checks of the modelling assumptions”."
         )
     return [
         *out,

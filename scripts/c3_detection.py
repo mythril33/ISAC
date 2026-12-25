@@ -1968,7 +1968,8 @@ SEED_SPREAD_TEXT = (
     "the lowest values of those run. The design of D3 hardly moves with the seed (0.02 dB at symbol rate); its value after pulse shaping has a "
     "standard deviation of 0.04 to 0.05 dB over 40 blocks of symbols. These numbers are from separate runs "
     "at low targets of the two main cases (DEC-45). At two higher targets of each (1.71 and 6.61 dB in S band, "
-    "5.94 and 10.24 dB in Ku band) D4 ranges over 0.05 to 0.16 dB (three seeds, `../alphabet/ALPHABET.md`); for "
+    f"5.94 and 10.24 dB in Ku band) D4 ranges over {rep.D4_SEED_SPREAD_HIGHER_DB[0]:.2f} to "
+    f"{rep.D4_SEED_SPREAD_HIGHER_DB[1]:.2f} dB (three seeds, `../alphabet/ALPHABET.md`); for "
     "the other targets and cases the spread is not known. "
 )
 SEED_SPREAD_CASES = ("s8_nadir_p2_k4", "k8_vsat_p2_k4")
