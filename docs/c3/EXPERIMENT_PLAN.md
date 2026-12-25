@@ -563,7 +563,7 @@ Bir sembol 20 MS/s'de 0,4 µs'dir; kısa kablolardaki yansıma bundan çok daha 
 - Dizi ve hüzme. Tek yükselteç, tek sinyal vardır; çalışmanın D2, D3 ve D4 tasarımları burada **sınanmaz**. Özellikle
   sabit zarflı prova sinyalini verisi neredeyse tam açıklar (pay −21,6 dB). D4'ün algılama yönündeki dalgasını kullanıcı
   verisi Gauss sembollerle 0,82–0,89, QPSK (dört noktalı faz modülasyonu) sembolleriyle 0,98–0,99 oranında açıklar
-  (DEC-48). QPSK'de açıklanamayan pay −17 ile −20 dB arasıdır, yani prova sinyalininkine yakındır; bu ayrım orada büyük
+  (DEC-48, DEC-53). QPSK'de açıklanamayan pay −16 ile −21 dB arasıdır, yani prova sinyalininkine yakındır; bu ayrım orada büyük
   ölçüde kalkar. E6'daki üstünlük yine de D4'e taşınamaz. İki alfabede de geçerli nedenler şunlardır: tek yükselteç
   var, hüzme yok, sinyal kullanıcı sembollerine göre tasarlanmadı.
 - −6 dB kırpılmış sinyalin kullanılabilir bir tasarım olduğu. İdeal referansla en iyi tespit edilen aile odur, ama bant

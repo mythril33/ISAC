@@ -735,3 +735,11 @@ Entries DEC-08 to DEC-13 were taken on 9 and 10 Dec 2026, after a four-lens revi
 - **Weakness found in the software check of E6.** The plan accepts at most 0.2 dB between the formula and an echo added in software. The carrier leakage of the radio shifts that echo by an amount that more noise draws do not remove, so correct software would fail the check in roughly 9 % of the runs (another estimate: 16 %) with the assumed typical radio. A failure withholds every E6 verdict.
 - **Open, for the candidate and the advisor before the first capture** (`EXPERIMENT_PLAN.md`, Section 13, item 6): (a) keep the rule, which applies if nothing is chosen; (b) leave the zero-frequency line out of this check only, recommended there; (c) keep it and write a rule for that failure. The criteria of E6 are still a proposal (DEC-52).
 - **Still to be written.** The capture script, the curve of Step 3 from its eight signals, the radio table of Step 1.
+
+### DEC-55 — C3: texts brought to DEC-53; seed spread of D4 at higher targets corrected
+
+- **Texts (25 Dec 2026).** Documents, generated reports, paper draft and thesis outline now give the QPSK result at all compared targets. Two separate readings raised 16 points; all held and were applied. No stored number changed.
+- **Seed spread of D4 above 0 dB.** DEC-49 gave 0.05 to 0.16 dB from two targets per case. With three seeds at every compared target, the illumination after pulse shaping of the design a front takes ranges over 0.07 to 0.16 dB in S band and 0.05 to 0.21 dB in Ku band; designs made for 4.44 dB in Ku band range over 0.37 dB. In the 16QAM sections the size below which a changed sign counts as open is therefore 0.21 dB for Ku band above the low rate (S band stays at 0.16 dB). The same three sign changes are listed as before.
+- **Publication candidates.** (a), (c) and (e) read weaker with QPSK (`docs/c3/TAKVIM_VE_YAYIN.md`, B.3). The scores were not changed.
+- **CI.** Commit `dd0f489` was pushed before the texts that depend on it, so its text tests failed until this change.
+- **Not checked.** The slide deck against DEC-53.

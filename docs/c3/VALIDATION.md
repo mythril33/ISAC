@@ -10,7 +10,7 @@ the supervisor has checked it. Results of the study are not repeated here; they 
 
 The tests are in `tests/test_satisac_*.py` (model, designs, search, waveform, detection, bench) and
 `tests/test_c3_*.py` (reports and texts). The CI runs the whole suite on Python 3.12 and 3.13 (`uv run pytest`).
-Number of test cases as collected by `pytest --collect-only -q`, 786 in all; a parametrised test function counts
+Number of test cases as collected by `pytest --collect-only -q`, 850 in all; a parametrised test function counts
 once per parameter set:
 
 | File | Cases | File | Cases |
