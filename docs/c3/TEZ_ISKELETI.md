@@ -91,7 +91,7 @@ Sayfa sayıları yargıya dayalı tahmindir; enstitünün sınırları bilinmiyo
 | 5 | Benzetim sonuçları | 16 | Var; QPSK ve G1, G2 hesapları bitmedi |
 | 6 | Ölçüm düzeneği ve yöntem | 9 | Plan ve kuru prova var; düzenek yok |
 | 7 | Ölçüm sonuçları | 9 | Yok |
-| 8 | Yankı bölümü | 5 | Plan ve önerilen kabul kuralı var (E6); onay, kod ve kayıt yok |
+| 8 | Yankı bölümü | 5 | Plan, önerilen kabul kuralı, kod ve kuru prova var (E6); onay ve kayıt yok |
 | 9 | Tartışma ve sınırlılıklar | 5 | Benzetim yarısı var |
 | 10 | Sonuç | 2 | Yok |
 | | **Toplam** | **86** | |
@@ -177,7 +177,7 @@ Bu bölümün bugün hiçbir sonucu yok. Beklenen değerler kuru provadandır (`
 
 | Kesim | Ne söyler | Dayanak | Eksik | Kim ne yapar |
 |---|---|---|---|---|
-| 8.1 Soru ve kurulum (2) | Yankı, kaydedilen yükselteç çıkışına sayısal olarak eklenir. Alıcı üç referanstan birini kullanır: ideal dalga biçimi, uydurulmuş yükselteç modeli, kaydedilen çıkış | `EXPERIMENT_PLAN.md` Bölüm 2, E6; `OZGUNLUK.md` Bölüm 4, S2; `DETECTION_MODEL.md` Bölüm 4, 5 | Kuralın onayı ve `EXPERIMENT_PLAN.md` Ek C'deki işlevler; ikisi de ilk ölçümden önce | Aday kaynak 1–5, 9 ve 10'u okur; danışman kuralı onaylar |
+| 8.1 Soru ve kurulum (2) | Yankı, kaydedilen yükselteç çıkışına sayısal olarak eklenir. Alıcı üç referanstan birini kullanır: ideal dalga biçimi, uydurulmuş yükselteç modeli, kaydedilen çıkış | `EXPERIMENT_PLAN.md` Bölüm 2, E6; `OZGUNLUK.md` Bölüm 4, S2; `DETECTION_MODEL.md` Bölüm 4, 5 | Kuralın onayı, ilk ölçümden önce. İşlevler ve kuru prova var (`EXPERIMENT_PLAN.md` Ek C, `results/c3/echo/ECHO_DRYRUN.md`) | Aday kaynak 1–5, 9 ve 10'u okur; danışman kuralı onaylar |
 | 8.2 Öngörü ve sonuç (2) | Tespit oranı üç sayıdan öngörülebiliyor mu: bant içi çıkış gücü, bant içi bozulma, alıcı gürültüsü? | Yok | Kayıtlar | Aday Bölüm 7'nin kayıtlarını kullanır |
 | 8.3 Sınırlar (1) | Gerçek hedef, dizi, anten ve kullanıcı yok | `OZGUNLUK.md` Bölüm 4 | – | Aday yazar |
 

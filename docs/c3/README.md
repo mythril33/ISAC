@@ -88,7 +88,7 @@ level, and the items to check are in `QUESTIONS.md`.
 | 6d | `TEZ_ISKELETI.md` | Turkish: outline of the master's thesis at the reduced scope of DEC-51, for discussion with the advisor: chapters with their sources in this repository, what the thesis may and may not claim, the version without a measurement, and 28 sources in four reading blocks. The candidate has read none of them yet |
 | 7 | `VALIDATION.md` | What is verified, by which test, and what is not |
 | 8 | `REVIEW_RESPONSE.md` | The three reviews of the specification, finding by finding, as of 22 Dec 2026 (earlier scenario), with status notes on what later decisions changed |
-| 8a | `EXPERIMENT_PLAN.md` | Turkish plan of the conducted bench measurement (DEC-28): questions E1–E6, acceptance criteria fixed before measuring, equipment, safety, steps. Nothing has been measured; expected values come from `../../results/c3/bench_dryrun.md`. Version 0.5 (25 Dec 2026) marks the reduced scope of DEC-51 and adds the echo part E6, whose criteria are a proposal until the candidate and the advisor approve them; the criteria of E1–E4 are those of version 0.3. The dry run of E6 is not in the repository yet |
+| 8a | `EXPERIMENT_PLAN.md` | Turkish plan of the conducted bench measurement (DEC-28): questions E1–E6, acceptance criteria fixed before measuring, equipment, safety, steps. Nothing has been measured; expected values come from `../../results/c3/bench_dryrun.md`. Version 0.5 (25 Dec 2026) marks the reduced scope of DEC-51 and adds the echo part E6, whose criteria are a proposal until the candidate and the advisor approve them; the criteria of E1–E4 are those of version 0.3. Version 0.6 takes the numbers of E6 from its dry run in the repository, `../../results/c3/echo/ECHO_DRYRUN.md`, and changes no threshold |
 | 8b | `PARTS_LIST.md` | Turkish proposal of the parts for the bench measurement (DEC-29): staged purchase, level plan of each amplifier candidate, radio limits with their read level, checklist before ordering. Part values and prices come from search summaries, not from opened data sheets. |
 | 8c | `SIPARIS_OZETI.md` | Turkish two-page summary for the reduced scope of DEC-51: what to ask in the laboratory, what to order by mid January 2027, which data-sheet values would change the choice, and three safety points. Nothing has been ordered; its dates are proposals |
 | 9 | `paper/paper.md` | Paper draft, assembled from the section files. The numbers in its results are inserted from `results/c3/summary.json` and the result files next to it. `paper.pdf` is a build of 24 Dec 2026 with the present results; rebuild it with `paper/build.sh` after every change of `paper.md` |
@@ -112,7 +112,7 @@ second pass of the optimisation review).
 | `src/satisac/detect.py` | What a sensing receiver can explain of the waveform with each of its references (`DETECTION_MODEL.md`): coherence, spectral overlap, binned in-channel spectra |
 | `src/satisac/designs/` | `sdr.py` (semidefinite reference), `firstorder.py` (D0, D1, D3), `certificate.py` (dual bound), `backoff.py` (D2), `constant_envelope.py` (D4) |
 | `src/satisac/study.py` | All designs at one operating point, as plain numbers; drive limits; calibration of D2, D3 and D4 on the pulse-shaped signal; the clipping-and-filtering baseline D2c |
-| `src/satisac/post/` | Work on stored records only: `detection.py` (detection ratio, probabilities, smallest cross section), `emission.py` (how the leakage ratio, the mask margin and the error-vector magnitude of a stored design are judged), `fronts.py` (which stored design a front takes at a target, DEC-42 and DEC-44) |
+| `src/satisac/post/` | Work on stored records and captures only: `detection.py` (detection ratio, probabilities, smallest cross section), `emission.py` (how the leakage ratio, the mask margin and the error-vector magnitude of a stored design are judged), `fronts.py` (which stored design a front takes at a target, DEC-42 and DEC-44) |
 | `scripts/c3_experiments.py` | Experiments E1–E5 and the D2c stage (`cfr`); writes one JSON file per case in `results/c3/data` (`--out` for another folder, `--evm-rule` for another error-vector magnitude limit) |
 | `scripts/c3_rerun.sh` | Complete rerun, stage by stage, resumable; writes to `results/c3/data_rerun` with the log `rerun.log`, and commits and **pushes** the results every ten minutes (`PUSH=0`: commit only) |
 | `scripts/c3_report.py` | Writes `RESULTS.md`, `summary.json` and `fig_*.png` in `results/c3`; reads the 16QAM fronts from `results/c3/data_evm16qam` (`--data-evm16qam` for another folder) |
@@ -123,6 +123,8 @@ second pass of the optimisation review).
 | `scripts/c3_slide_figures.py` | Single-panel figures with large type for the slides; writes `results/c3/slides/*.png` |
 | `src/satisac/bench.py` | Analysis for the bench measurement: probes and pilot frames, alignment, leakage ratio and in-band quality from a capture, gain curve and its fit, permitted output power from a drive sweep and predicted from a curve, array emulation from one chain; a simulated chain for dry runs |
 | `scripts/c3_bench_dryrun.py` | Dry run of the measurement on simulated captures: expected values, precision, what the radio must deliver; writes `results/c3/bench_dryrun.md` |
+| `src/satisac/post/echo.py`, `scripts/c3_echo.py` | Echo part of the measurement (E6): sensing record and detection ratio from a capture of one amplifier, a numerical echo that checks the formula, the acceptance criteria; the script writes the prediction before the sweeps (`predict`, never overwrites a file) and compares the captures with it (`judge`) |
+| `scripts/c3_echo_dryrun.py` | Dry run of E6 on simulated captures, without and with faults of the chain; writes `ECHO_DRYRUN.md` (Turkish) and `echo_dryrun.json` in `results/c3/echo` |
 | `scripts/c3_bench_levels.py` | Level plan of the bench measurement from an amplifier's data-sheet numbers: drive, attenuation, required isolation, warnings (arithmetic only) |
 | `scripts/c3_mutation_trial.py` | Deliberate errors applied to a temporary copy of the package, to see whether the tests notice (154 errors) |
 
@@ -135,6 +137,7 @@ Tests:
 | `test_satisac_designs.py`, `test_satisac_backoff_search.py`, `test_satisac_study.py` | Designs and bounds, search of the baseline D2, the operating-point driver |
 | `test_satisac_detect.py`, `test_satisac_post_detection.py`, `test_satisac_post_fronts.py` | Stored sensing record, detection from stored records, reading of the fronts |
 | `test_satisac_bench.py`, `test_c3_bench_levels.py` | Analysis and level plan of the bench measurement |
+| `test_satisac_echo.py` | Echo part E6: records, numerical echo, criteria on both sides of their thresholds, prediction and judgement from files, verdicts of the stored dry run |
 | `test_c3_report.py`, `test_c3_detection.py`, `test_c3_texts.py` | Report and detection report, and which sentences the numbers permit in the paper and the notes |
 | `test_c3_alphabet_check.py` | The QPSK check: control against stored records, counting of leads, rendering |
 
@@ -202,5 +205,6 @@ uv run python scripts/c3_alphabet_check.py --all-targets   # the same check at a
 uv run python scripts/c3_alphabet_check.py --render     # ALPHABET.md again from alphabet.json
 uv run python scripts/c3_bench_dryrun.py --quick        # dry run of the bench measurement, short records
 uv run python scripts/c3_bench_dryrun.py                # full dry run, tens of minutes; writes results/c3/bench_dryrun.md
+uv run python scripts/c3_echo_dryrun.py                 # dry run of the echo part E6, about six minutes; writes results/c3/echo/
 uv run python scripts/c3_bench_levels.py --gain 27.9 --p1db 8 --max-input 5   # level plan of an amplifier
 ```

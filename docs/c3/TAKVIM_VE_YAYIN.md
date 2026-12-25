@@ -127,8 +127,8 @@ kapıyı bir kez, aynı miktarda taşıyor. 30 Haziran'a yetişme olasılığı 
 radyo, süpürme yoksa benzetim tezi; bu değişmiyor.
 
 İki ek kapı: yükselteç alınmadan beş çalışmanın okunması ve özgünlük kararı; ilk ölçümden önce yankı tespitinin
-planı ve kabul kuralı. Plan ve önerilen kural 25 Aralık'ta yazıldı (`EXPERIMENT_PLAN.md` sürüm 0.5, E6); adayın ve
-danışmanın onayı ile hesap işlevleri bekliyor.
+planı ve kabul kuralı. Plan ve önerilen kural 25 Aralık'ta yazıldı (`EXPERIMENT_PLAN.md`, E6), hesap
+işlevleri ve kuru provası da yazıldı; adayın ve danışmanın onayı bekliyor.
 
 ### A.5 Önce ne kesilir (birinci tahminin sırası)
 
