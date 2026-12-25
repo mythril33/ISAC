@@ -24,8 +24,8 @@ told apart by :func:`needed_margin`.
 
 All stored designs are for Gaussian user symbols. The text states this condition wherever D3 is ahead
 of D4 for a receiver that knows the user data or the streams, and quotes the check with QPSK symbols
-(:class:`SymbolCheck`, from ``results/c3/alphabet/alphabet.json``; DEC-48). Without that file the text
-says so. detection.json does not depend on it.
+(:class:`SymbolCheck`, from ``results/c3/alphabet/alphabet.json``; DEC-48, DEC-53). Without that file
+the text says so. detection.json does not depend on it.
 """
 
 import argparse
@@ -596,6 +596,9 @@ SYMBOL_MARK = "◊"  # D3 ahead of D4 for a receiver that knows user data or str
 # pairs of the check: Gaussian symbols; QPSK with D3 as stored and with the best admissible variant
 PAIRS = GAUSSIAN, QPSK, QPSK_BEST = "gaussian", "qpsk", "qpsk, best"
 QPSK_RANKED = "qpsk, best ranked"  # the best variant among those that this report would rank
+AGAIN = "qpsk, calibrated again"  # D3 of the calibration that measures a QPSK block
+LATER_SEARCH = "k8_vsat_p2_k4", 7.437  # case and target of the search extended later (DEC-53)
+PAIR_NAMES = "Gaussian symbols", "QPSK, D3 as stored", "QPSK, best variant of D3"
 CHECK_GAINS = (("data_0", 0.0), ("data_10", 10.0))  # user data, no reference antenna
 CHECK_REF = (("data_ref0", 0.0),)  # user data and a reference antenna of 0 dBi
 
@@ -611,6 +614,31 @@ def _listed(items) -> str:
     """``a``, ``a and b``, ``a, b and c``."""
     items = list(items)
     return " and ".join([", ".join(items[:-1]), items[-1]] if len(items) > 1 else items)
+
+
+def split_targets(some, every) -> tuple[str, list[float]]:
+    """How to name some targets of a case briefly: ("all", []), ("run", [first, last]),
+    ("but", those missing), or ("list", all of them) for few or scattered ones."""
+    some, every = list(some), list(every)
+    missing = [t for t in every if t not in some]
+    if len(some) < 4 or len(some) + len(missing) != len(every):
+        return "list", some
+    if not missing:
+        return "all", []
+    if some == every[every.index(some[0]) :][: len(some)]:
+        return "run", [some[0], some[-1]]
+    return ("but", missing) if 2 * len(missing) < len(some) else ("list", some)
+
+
+def targets_text(some, every) -> str:
+    """Targets of the check in words, to be followed by " dB": ``the 6 targets from 1.71 to 6.61``."""
+    kind, named = split_targets(some, every)
+    if kind == "all":
+        return f"all {len(every)} compared targets from {every[0]:.2f} to {every[-1]:.2f}"
+    if kind == "run":
+        return f"the {len(some)} targets from {named[0]:.2f} to {named[1]:.2f}"
+    names = _listed(f"{t:.2f}" for t in named)
+    return f"all {len(every)} compared targets but {names}" if kind == "but" else names
 
 
 class SymbolCheck:
@@ -651,6 +679,10 @@ class SymbolCheck:
     def targets(self, case: str) -> list[float]:
         """Targets (dB) of the check in one case, the lowest first."""
         return sorted(t for c, t in self.points if c == case)
+
+    def at(self, case: str, targets) -> str:
+        """Some targets of a case in words, to be followed by " dB"."""
+        return targets_text(targets, self.targets(case))
 
     def target(self, case: str, target_db: float) -> float | None:
         """The target of the check that is the given one, or None."""
@@ -717,16 +749,68 @@ class SymbolCheck:
         """Where D3 as stored, driven by QPSK, misses the SINDR target or the rule on the
         error-vector magnitude, in words. It is no candidate for the best variant there."""
         out = []
-        for (case, t), p in self.points.items():
-            if "linear" not in p:
-                continue
-            # the first seed is the block on which the check judges a design
-            x = p["linear"]["D3"]["qpsk"]["seeds"][0]["unchanged"]
-            if not x["admissible"]:
-                short = t - x["sindr_db"]
-                what = f"the SINDR target by {_up(short)} dB" if short > 0.0 else "the rule"
-                out.append(f"at {t:.2f} dB of `{case}` it misses {what}")
+        for case in self.cases:
+            short, rule = {}, []
+            for t in self.targets(case):
+                p = self.points[case, t]
+                if "linear" not in p:
+                    continue
+                # the first seed is the block on which the check judges a design
+                x = p["linear"]["D3"]["qpsk"]["seeds"][0]["unchanged"]
+                if x["admissible"]:
+                    continue
+                if t > x["sindr_db"]:
+                    short[t] = _up(t - x["sindr_db"])
+                else:
+                    rule.append(t)
+            if short:
+                lo, hi = min(short.values(), key=float), max(short.values(), key=float)
+                by = lo if lo == hi else f"{lo} to {hi}"
+                out.append(
+                    f"at {self.at(case, short)} dB of `{case}` it misses the SINDR target by {by} dB"
+                )
+            if rule:
+                out.append(f"at {self.at(case, rule)} dB of `{case}` it misses the rule")
         return out
+
+    def later_search(self) -> str:
+        """The one target at which the search was extended after a first look at the result
+        (DEC-53), with what this changed, or "" if the check does not hold it."""
+        case, t = LATER_SEARCH
+        rows = {k: self.lead_db(case, t, k) for k in (AGAIN, QPSK_BEST)}
+        if not all(rows.values()):
+            return ""
+        return (
+            f"At {t:.2f} dB of `{case}` the search for D3 was extended after a first look at the result "
+            f"(DEC-53). This favours D3: at 0 dBi, D3 minus D4 is {signed_range(rows[QPSK_BEST])} dB "
+            f"instead of {signed_range(rows[AGAIN])} dB with the design of the calibration for QPSK alone. It "
+            "changes no other target."
+        )
+
+    def left_out(self) -> str:
+        """The targets without a comparison and which designs exist there with QPSK, or ""."""
+        found = {}
+        for x in self.data.get("left_out", []):
+            found.setdefault(x["case"], []).append(x)
+        if not found:
+            return ""
+
+        def where(keep) -> str:
+            return _listed(
+                f"{_listed(f'{x["target_db"]:.2f}' for x in some)} dB of `{case}`"
+                for case, rows in found.items()
+                if (some := [x for x in rows if keep(x)])
+            )
+
+        every = where(lambda x: True)
+        text = f"Not compared: {every}, where the stored front has no D3."
+        for name, keep in (
+            ("D4 has a design for every seed", lambda x: x["d4"]["qpsk"] == x["seeds"]),
+            ("D3 calibrated for QPSK has one", lambda x: x["again"]["D3"]),
+        ):
+            if at := where(keep):
+                text += f" With QPSK symbols {name} at {'each of them' if at == every else at}."
+        return text
 
     def close(self, case: str) -> list[float]:
         """Targets at which D4 leads the best variant for every seed at 0 dBi, for one of them by the
@@ -884,7 +968,7 @@ def _outcome_lines(check: SymbolCheck) -> list[str]:
             for k, text in words.items():
                 if found[k]:
                     parts.append(
-                        f"{text} {_listed(f'{t:.2f}' for t in found[k])} dB "
+                        f"{text} {check.at(case, found[k])} dB "
                         f"({of(found[k], QPSK_BEST)} instead of {of(found[k], GAUSSIAN)} dB)"
                     )
             text = f"- `{case}`, {g:g} dBi towards the satellite: "
@@ -892,7 +976,7 @@ def _outcome_lines(check: SymbolCheck) -> list[str]:
             if found["none"]:
                 text += "; " if parts else ""
                 text += (
-                    f"at {_listed(f'{t:.2f}' for t in found['none'])} dB D3 has no lead with Gaussian "
+                    f"at {check.at(case, found['none'])} dB D3 has no lead with Gaussian "
                     f"symbols ({of(found['none'], GAUSSIAN)} dB; {of(found['none'], QPSK_BEST)} dB with "
                     "QPSK)"
                 )
@@ -953,33 +1037,26 @@ def _symbol_text(check: SymbolCheck | None, cases: dict) -> list[str]:
     lo, hi = check.shares("qpsk")
     glo, ghi = check.shares("gaussian")
     n = len(check.seeds)
-    cases_text = _listed(
-        f"`{c}` (targets {_listed(f'{t:.2f}' for t in check.targets(c))} dB)" for c in check.cases
-    )
+    cases_text = _listed(f"`{c}` ({check.at(c, check.targets(c))} dB)" for c in check.cases)
     lines.append(
-        f"The lead was checked with QPSK symbols (`{ALPHABET}`, DEC-48) in {cases_text} with {n} "
+        f"The lead was checked with QPSK symbols (`{ALPHABET}`; DEC-48, DEC-53) in {cases_text} with {n} "
         "seeds: D4 was designed again on QPSK symbols, and D3 was driven by QPSK "
         "streams, as stored and in variants adapted to QPSK. The best variant is the one with the "
         "largest detection ratio among the admissible ones tried (SINDR target and rule on the "
         "error-vector magnitude met), chosen for each target and gain; it is not shown "
         "to be the best D3 for QPSK. D3 minus D4 in detection ratio [dB] for a receiver with the user "
-        "data and no reference antenna, smallest to largest over the seeds; in the last column the "
-        f"number of seeds, of {n}, for which D3 is ahead by {check.tie_db:g} dB or more:\n"
+        "data and no reference antenna, smallest to largest over the seeds, by gain towards the satellite "
+        f"(D3 is ahead from {check.tie_db:g} dB on):\n"
     )
     rows = []
     for case in check.cases:
         for t in check.targets(case):
-            for key, g in CHECK_GAINS:
-                v = [check.lead_db(case, t, pair, key) for pair in PAIRS]
-                rows.append(
-                    [f"`{case}`", f"{t:.2f}", f"{g:g} dBi"]
-                    + [signed_range(x) if x else "–" for x in v]
-                    + [" / ".join(str(sum(y >= check.tie_db for y in x)) for x in v)]
-                )
-    header = ["Case", "SINDR target [dB]", "Gain towards the satellite", "Gaussian symbols"]
-    header += ["QPSK, D3 as stored", "QPSK, best variant of D3"]
-    header += ["D3 ahead (Gaussian / QPSK, as stored / QPSK, best variant)"]
+            v = [check.lead_db(case, t, pair, key) for key, _ in CHECK_GAINS for pair in PAIRS]
+            rows.append([f"`{case}`", f"{t:.2f}", *(signed_range(x) if x else "–" for x in v)])
+    header = ["Case", "SINDR target [dB]"]
+    header += [f"{g:g} dBi, {name}" for _, g in CHECK_GAINS for name in PAIR_NAMES]
     lines.append(rep._table(header, rows) + "\n")
+    lines += [x + "\n" for x in (check.left_out(), check.later_search()) if x]
     if out := check.stored_misses():
         lines.append(
             f"The stored D3 is not always admissible with QPSK: {_listed(out)}. Unchanged it is then not "
@@ -987,9 +1064,7 @@ def _symbol_text(check: SymbolCheck | None, cases: dict) -> list[str]:
         )
     for pair, words in ((QPSK, "D3 as stored"), (QPSK_BEST, "the best variant of D3")):
         off = [
-            f"{_listed(f'{t:.2f}' for t in at)} dB of `{c}`"
-            for c in check.cases
-            if (at := check.unranked(c, pair))
+            f"{check.at(c, at)} dB of `{c}`" for c in check.cases if (at := check.unranked(c, pair))
         ]
         if off:
             lines.append(
@@ -1016,8 +1091,8 @@ def _symbol_text(check: SymbolCheck | None, cases: dict) -> list[str]:
         "other cases of this report and other user layouts, gains towards the satellite other than 0 and "
         "10 dBi, 16QAM, multi-carrier "
         "signals (their time samples are close to Gaussian, so the values for QPSK do not carry over to "
-        "them), a D3 designed for QPSK from the start and D2c. Whether the study should move to QPSK is "
-        "an open question (`docs/c3/QUESTIONS.md`).\n"
+        "them), a D3 designed for QPSK from the start and D2c. Gaussian symbols stay the main case of the "
+        "study; QPSK is added for these two cases only (DEC-51; `docs/c3/QUESTIONS.md`, A12).\n"
     )
     off, apart = _own_values(cases, check)
     if apart:
@@ -1967,10 +2042,10 @@ SEED_SPREAD_TEXT = (
     "seeds) and over 0.34 dB (S band) and 0.39 dB (Ku band) at the lowest targets (three seeds); the stored seed gave "
     "the lowest values of those run. The design of D3 hardly moves with the seed (0.02 dB at symbol rate); its value after pulse shaping has a "
     "standard deviation of 0.04 to 0.05 dB over 40 blocks of symbols. These numbers are from separate runs "
-    "at low targets of the two main cases (DEC-45). At two higher targets of each (1.71 and 6.61 dB in S band, "
-    f"5.94 and 10.24 dB in Ku band) D4 ranges over {rep.D4_SEED_SPREAD_HIGHER_DB[0]:.2f} to "
-    f"{rep.D4_SEED_SPREAD_HIGHER_DB[1]:.2f} dB (three seeds, `../alphabet/ALPHABET.md`); for "
-    "the other targets and cases the spread is not known. "
+    "at low targets of the two main cases (DEC-45). At their targets above 0 dB the designs of D4 made for one target "
+    f"range over {rep.D4_SEED_SPREAD_HIGHER_DB[0]:.2f} to {rep.D4_OWN_SPREAD[2]:.2f} dB (three seeds, "
+    f"`../alphabet/ALPHABET.md`; the largest value at {rep.D4_OWN_SPREAD[1]:.2f} dB in Ku band, elsewhere at most "
+    f"{rep.D4_SEED_SPREAD_HIGHER_DB[1]:.2f} dB); for the other cases the spread is not known. "
 )
 SEED_SPREAD_CASES = ("s8_nadir_p2_k4", "k8_vsat_p2_k4")
 
@@ -2220,9 +2295,7 @@ def _uncovered(check: SymbolCheck | None) -> str:
     """What the check does not cover, for tables of other cases and targets."""
     if check is None:
         return "The check with QPSK is not available."
-    at = _listed(
-        f"`{c}` at {_listed(f'{t:.2f}' for t in check.targets(c))} dB" for c in check.cases
-    )
+    at = _listed(f"`{c}` at {check.at(c, check.targets(c))} dB" for c in check.cases)
     return f"The check with QPSK covers only {at}; what it gives there is under User symbols above."
 
 

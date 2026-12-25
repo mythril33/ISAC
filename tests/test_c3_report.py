@@ -2654,21 +2654,27 @@ def test_a_sign_change_within_what_the_searches_leave_open_is_called_so():
     text = rep._evm16_order_text(facts("D4 - D3 per unit DC power, shaped", -0.19, 0.08, {}))
     (lo, hi), (a, b) = rep.D4_SEED_SPREAD_DB, rep.D4_SEED_SPREAD_HIGHER_DB
     assert f"spread over design seeds, {lo:g} to {hi:g} dB at low targets" in text
-    assert f"{a:g} to {b:g} dB at two higher targets of each" in text
+    assert f"{a:g} to {b:g} dB at their targets above 0 dB" in text
     assert "measured with the QPSK limit only" in text and "not measured at higher" not in text
     text = rep._evm16_order_text(facts("D4 - D3, shaped", -0.19, 0.08, {}))
     assert "all keep their sign" not in text
 
 
+@pytest.mark.parametrize("case", [*rep.SEED_CASES, "x"])
 @pytest.mark.parametrize("where", ["low", "middle", "high"])
-def test_a_changed_sign_of_d4_is_read_against_the_spread_of_its_own_level(where):
-    size = rep.resolved_by_seeds(where)
-    assert size == (rep.D4_SEED_SPREAD_DB[0] if where == "low" else rep.D4_SEED_SPREAD_HIGHER_DB[1])
+def test_a_changed_sign_of_d4_is_read_against_the_spread_of_its_own_level(where, case):
+    size = rep.resolved_by_seeds(where, case)
+    if where == "low":
+        assert size == rep.D4_SEED_SPREAD_DB[0]
+    elif case == "x":
+        assert size == rep.D4_SEED_SPREAD_HIGHER_DB[1]
+    else:
+        assert size == max(rep.D4_SEED_SPREAD_AT_DB[case].values())
     for small, open_ in ((size - 0.01, True), (size + 0.01, False)):
         gap = {k: dict.fromkeys(("low", "middle", "high"), 1.0) for k in rep.EVM16_KEYS}
         for k, x in zip(rep.EVM16_KEYS, (small, -1.0), strict=True):
             gap[k][where] = x
-        facts = {"x": {"gaps": {"D4 - D3, shaped": gap}, "above_main": {}}}
+        facts = {case: {"gaps": {"D4 - D3, shaped": gap}, "above_main": {}}}
         text = rep._evm16_order_text(facts)
         assert "1 change the sign" in text
         assert ("do not show a different order" in text) is open_
@@ -2688,10 +2694,20 @@ def test_the_spread_of_d4_over_its_seeds_is_that_of_the_stored_check():
         }
         assert len(own) == 3
         values[p["case"], round(p["target_db"], 2)] = own
-        if p["target_db"] > 0:
-            spread = round(max(own.values()) - min(own.values()), 2)
-            found.setdefault(p["case"], {})[round(p["target_db"], 2)] = spread
-    assert found == rep.D4_SEED_SPREAD_AT_DB
+    differs = []
+    for (case, target), own in values.items():
+        if target > 0:
+            # what a front takes for one seed: the brightest design for this target or a higher one
+            taken = {
+                s: max(v[s] for (c, g), v in values.items() if c == case and g >= target)
+                for s in own
+            }
+            spread, of_own = (round(max(v.values()) - min(v.values()), 2) for v in (taken, own))
+            found.setdefault(case, {})[target] = spread
+            if of_own != spread:
+                differs.append((case, target, of_own))
+                assert sum(taken[s] > own[s] for s in own) == 2  # "for two of the three seeds"
+    assert found == rep.D4_SEED_SPREAD_AT_DB and differs == [rep.D4_OWN_SPREAD]
     every = [v for e in found.values() for v in e.values()]
     assert rep.D4_SEED_SPREAD_HIGHER_DB == (min(every), max(every))
     # the statements of the text on the stored seed and on the order of the seeds
@@ -2699,12 +2715,16 @@ def test_the_spread_of_d4_over_its_seeds_is_that_of_the_stored_check():
     assert stored_seed == 20261222
     order = {k: sorted(v, key=v.get) for k, v in values.items()}
     lowest = {g for (_, g), o in order.items() if g > 0 and o[0] == stored_seed}
-    assert lowest == {1.71, 5.94, 10.24}
+    assert {g for _, g in order if g > 0} - lowest == {6.61}
     low = {c: o for (c, g), o in order.items() if g < 0}
-    assert {g for (c, g), o in order.items() if g > 0 and o != low[c]} == {6.61, 10.24}
-    assert "at 6.61 dB the stored seed is not the lowest, and at 6.61 and 10.24 dB the order" in (
-        rep.SEED_SPREAD
-    )
+    assert {g for (c, g), o in order.items() if g > 0 and o != low[c]} == {
+        *(6.01, 6.61),
+        *(4.44, 10.24),
+    }
+    assert (
+        "at 6.61 dB the stored seed is not the lowest, and at 6.01 and 6.61 dB in the S band and "
+        "4.44 and 10.24 dB in the Ku band the order"
+    ) in rep.SEED_SPREAD
     # the target named as the one next to the middle rate is the nearest of those checked
     gap = json.loads((ROOT / "results/c3/summary.json").read_text())["gaps"][rep.SEED_CASES[0]]
     g = gap["D4 - D3, shaped"]
