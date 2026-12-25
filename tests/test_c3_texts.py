@@ -1346,7 +1346,7 @@ def test_spread_and_scatter_are_those_of_the_report(current, monkeypatch):
         r.gaps[c]["D4 - D3, shaped"]["low"] = hi + 0.1
     text = paper.scatter_text(r)
     assert (
-        f"spread over {lo:.2f} to {hi:.2f} dB" in text and "no larger than this spread" not in text
+        f"spread over {lo:.2f} to {hi:.2f} dB" in text and "no larger than the largest" not in text
     )
     assert "0.04 to 0.05 dB (standard deviation over 40 blocks)" in text
     a, b = rep.D4_SEED_SPREAD_HIGHER_DB
@@ -1354,7 +1354,15 @@ def test_spread_and_scatter_are_those_of_the_report(current, monkeypatch):
     assert "For middle and high rates" not in text
     r.gaps["s8_nadir_p2_k7"]["D4 - D3, shaped"]["low"] = hi - 0.1
     text = paper.scatter_text(r)
-    assert f"in 1 case (+{hi - 0.1:.2f} dB, {paper.CASE_TEXT['s8_nadir_p2_k7']})" in text
+    # the sentence names the spread it compares with, not the one of the sentence before it
+    assert (
+        f"no larger than the largest spread of D4 found at low targets, {hi:.2f} dB, in 1 case "
+        f"(+{hi - 0.1:.2f} dB, {paper.CASE_TEXT['s8_nadir_p2_k7']})"
+    ) in text
+    limits = " ".join((paper.HERE / "sections_limits.md").read_text().split())
+    low = current[0].gap("s8_nadir_p2_k7", "D4 - D3, shaped")["low"]
+    words = f"as small as +{low:.2f} dB (seven users, lowest common rate) is smaller than the "
+    assert low < lo and words + f"{lo:.2f} to {hi:.2f} dB found at low targets" in limits
     monkeypatch.setattr(rep, "SEED_SPREAD", "nothing")
     with pytest.raises(ValueError, match="no longer gives the scatter"):
         paper.scatter_text(r)
@@ -1374,12 +1382,29 @@ def test_the_largest_gain_of_d3_is_given_with_its_case(current):
         f"the other {len(cases) - 1} cases stay at or below {paper.at_most(rest)} dB",
         "belongs to the variant with link margins",
     )
-    linear = "\n".join(paper._linear_text(r, lim))
-    for text in (paper.abstract(r, lim), linear, paper.discussion(r, lim)):
+    linear, discussion = "\n".join(paper._linear_text(r, lim)), paper.discussion(r, lim)
+    rate = f"{r.gap(top, 'D3 - D2')['from_rate']:.3f}"
+    for text in (paper.abstract(r, lim), linear, discussion):
         assert all(x in text for x in clause)
+        assert f"lowest common rate, {rate} bit/s/Hz)" in text
+    # where a second value stands in between, the sentence repeats the one it is about
+    value = f"The value of {paper.at_most(size[top])} dB for the low and middle rates belongs to"
+    assert value in linear and value in discussion
+    assert "this value belongs" not in linear + discussion
     assert paper.CASE_TEXT[top] in paper.largest_text(r, cases)
     note = notes.largest_gain_note(r, cases)
     assert f"öbür {len(cases) - 1} durumda en çok {notes.up(rest)} dB" in note
+    assert f"en düşük ortak hızda ({rate.replace('.', ',')} bit/s/Hz)" in note
+    # the middle of the common range has its own name and rate
+    g = r.gap(top, "D3 - D2")
+    g["middle"] = g["low"] + 1.0
+    half = f"{0.5 * (g['from_rate'] + g['to_rate']):.3f}"
+    assert half != rate and paper.largest_low_middle(r, cases)["key"] == "middle"
+    assert f"{paper.RATE_NAME['middle']}, {half} bit/s/Hz)" in paper.largest_text(r, cases)
+    assert f"ortak aralığın ortasında ({half.replace('.', ',')} bit/s/Hz)" in (
+        notes.largest_gain_note(r, cases)
+    )
+    g["middle"] = 0.0
     # no such clause where another case reaches the same value, or alone
     r.gap(paper.MAIN, "D3 - D2")["low"] = size[top]
     assert paper.largest_text(r, cases) == notes.largest_gain_note(r, cases) == ""
@@ -1406,7 +1431,20 @@ def test_what_the_variants_change_besides_their_name_is_said_from_the_fronts(cur
     meta = {c: fr["meta"] for c, fr in r.front.items()}
     for case in ("s8_mid_p2_k4", "s16_nadir_p2_k4", paper.FIXED):
         assert f"full-beam signal-to-noise ratio is {meta[case]['full_beam_snr_db']:.1f} dB" in text
-    assert "5.27 dB of link margins" in text and "34 dBW/MHz in place of 28 dBW/MHz" in text
+    # the parts of the margins are those of the scenario, by name, and make up its value
+    margins = scenarios.HANDHELD_MARGINS.margins_db
+    source = Path(scenarios.__file__).read_text()
+    found = re.findall(r"([\d.]+) dB (shadowing|scintillation|atmosphere)", source)
+    parts = {name: value for value, name in found}
+    assert sum(map(float, parts.values())) == pytest.approx(margins, abs=1e-9)
+    assert (
+        f"{margins:.2f} dB of link margins ({parts['shadowing']} dB for shadowing and "
+        f"{parts['scintillation']} dB for scintillation as in TR 38.821"
+    ) in text and f"and {parts['atmosphere']} dB for the atmosphere)" in text
+    budget = (ROOT / "docs/c3/PARAMETERS.md").read_text()
+    (elevation,) = re.findall(r"of the handheld at (\d+) deg elevation", budget)
+    assert f"whose link budget is for {elevation}° elevation" in text
+    assert "34 dBW/MHz in place of 28 dBW/MHz" in text
     large, main = (meta[c]["p_sat_w"] for c in ("s16_nadir_p2_k4", paper.MAIN))
     assert f"{large:.2f} W of saturation power per element in place of {main:.2f} W" in text
     assert "10 dBi in place of 0 dBi and a noise figure of 7 dB" in text

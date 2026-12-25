@@ -153,11 +153,12 @@ rate measured at this level.
 : The two cases with the Rapp amplifier, $s = 2$.
 
 Orbit, carrier, EIRP density and terminal follow 3GPP TR 38.821 [@tr38821] (S band) and TR 38.863 [@tr38863] (Ku
-band); bandwidths and rules follow TS 38.108 in version V19.3.0; its limits for the leakage ratio, the emission mask
-and the error-vector magnitude are the same in the later version cited here [@ts38108]. The array, the elevation of
-the cell centre, the number and the placing of the users, the sensing direction, the reference back-off, from which
-the saturation power follows, and the antenna temperature of the dish (150 K) are assumptions of this study. In Ku
-band the array stands in for a satellite antenna with a much higher gain. Each element is assumed to have the power
+band); bandwidths and rules follow TS 38.108 in version V19.3.0. Its tables with the limits for the leakage ratio, the
+emission mask and the error-vector magnitude give the same values in the later version cited here [@ts38108]; the
+clause that applies the mask over the air, as in Ku band, was read in V19.3.0 only. The array, the elevation of the
+cell centre, the number and the placing of the users, the sensing direction, the reference back-off, from which the
+saturation power follows, and the antenna temperature of the dish (150 K) are assumptions of this study. In Ku band
+the array stands in for a satellite antenna with a much higher gain. Each element is assumed to have the power
 gain $\pi \cos\theta$, with $\theta$ the angle from the array normal; $\pi$ is the gain of an aperture of half a
 wavelength squared. This gain enters the link gains $g_k$ and, through the EIRP, the saturation power per element. No
 margins for shadowing or scintillation are applied in either case; one S-band variant applies them (Section 5.1). The

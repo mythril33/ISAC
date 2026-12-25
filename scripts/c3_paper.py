@@ -1107,7 +1107,7 @@ def largest_low_middle(r: Results, cases) -> dict | None:
     largest one of the other cases; None if the two print the same or there is one case only.
 
     ``case``, ``key`` (``low`` or ``middle``), ``rate`` (bit/s/Hz), ``margins_db`` (link margins of the
-    terminals of the case), ``others`` (how many), ``others_db``.
+    terminals of the case), ``db`` (its size), ``others`` (how many), ``others_db``.
     """
     size = {c: max((abs(r.need(c, "D3 - D2")[k]), k) for k in ("low", "middle")) for c in cases}
     top = max(size, key=size.get)
@@ -1120,13 +1120,16 @@ def largest_low_middle(r: Results, cases) -> dict | None:
         "key": key,
         "rate": g["from_rate"] if key == "low" else 0.5 * (g["from_rate"] + g["to_rate"]),
         "margins_db": scenarios.REFERENCE[r.front[top]["spec"]["key"]][1].margins_db,
+        "db": size[top][0],
         "others": len(rest),
         "others_db": max(rest),
     }
 
 
-def largest_text(r: Results, cases, brief: bool = False) -> str:
-    """Clause on where the largest D3 - D2 at low and middle rates is found, for "...; this value ..."."""
+def largest_text(r: Results, cases, brief: bool = False, sentence: bool = False) -> str:
+    """Where the largest D3 - D2 at low and middle rates is found: a clause on "this value", to follow it
+    directly, or a ``sentence`` that repeats the value, for places where other values stand in between.
+    """
     e = largest_low_middle(r, cases)
     if e is None:
         return ""
@@ -1134,10 +1137,14 @@ def largest_text(r: Results, cases, brief: bool = False) -> str:
     place = f"{RATE_NAME[e['key']]}, {f(e['rate'], 3)} bit/s/Hz"
     if not brief:
         place = f"{CASE_TEXT[e['case']]}, at the {place}"
-    return (
-        f"this value belongs to {where} ({place}), and the other {e['others']} cases stay at or below "
+    text = (
+        f"belongs to {where} ({place}), and the other {e['others']} cases stay at or below "
         f"{at_most(e['others_db'])} dB"
     )
+    if sentence:
+        value = f"The value of {at_most(e['db'])} dB for the low and middle rates"
+        return f"{value} {text} at their low and middle rates. "
+    return f"this value {text}"
 
 
 def variant_notes(r: Results) -> str:
@@ -1501,11 +1508,7 @@ def _linear_text(r: Results, lim: dict) -> list[str]:
         f"end of the common range. Over the {len(cases)} emission-limited cases the difference is at most "
         f"{at_most(lowmid)} dB at the low and middle rates and at most {at_most(whole)} dB anywhere in the "
         "common range. "
-        + (
-            f"For the low and middle rates {largest}. "
-            if (largest := largest_text(r, cases))
-            else ""
-        )
+        + largest_text(r, cases, sentence=True)
         + (
             f"D3 is below D2 at none of the {n_lim} operating points of these cases"
             if bad_lim == 0
@@ -3060,8 +3063,9 @@ def scatter_text(r: Results) -> str:
     ]
     if near:
         text += (
-            " The value of D4 − D3 at the lowest common rate is no larger than this spread of D4 in "
-            f"{len(near)} case{'s' if len(near) > 1 else ''} ({'; '.join(near)}); these runs do not secure its sign there."
+            " The value of D4 − D3 at the lowest common rate is no larger than the largest spread of D4 found "
+            f"at low targets, {f(hi)} dB, in {len(near)} case{'s' if len(near) > 1 else ''} ({'; '.join(near)}); "
+            "these runs do not secure its sign there."
         )
     return text
 
@@ -3334,11 +3338,7 @@ def discussion(r: Results, lim: dict) -> str:
             "margin and the drive is capped by the emission rules, the gain is at most "
             f"{at_most(lowmid)} dB at low and middle rates and at most {at_most(whole)} dB at any common rate of the "
             f"{len(cases)} emission-limited cases in S band (Section “Scenario and drive limits”). "
-            + (
-                f"For the low and middle rates {largest}. "
-                if (largest := largest_text(r, cases, brief=True))
-                else ""
-            )
+            + largest_text(r, cases, brief=True, sentence=True)
             + "The bound D1g limits what any other optimiser could add at "
             f"these rates{bound_note(r, r.cases(LIMITED, 'D1g - D2'))}. "
             f"{_finding_text(r, p2, free)}" + linear_gain_text(r),

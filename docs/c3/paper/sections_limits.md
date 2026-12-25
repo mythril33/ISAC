@@ -42,7 +42,7 @@ The findings hold inside the following model, and each item could change them.
   stored set first. Sign and rough size hold there, the second decimal does not. At two higher targets of each main
   case (S band 1.71 and 6.61 dB, Ku band 5.94 and 10.24 dB) the illumination of D4 ranges over 0.05 to 0.16 dB (three
   sets). The spread at the other targets and in the other cases was not measured; a difference as small as +0.21 dB
-  (seven users, lowest common rate) is not larger than it.
+  (seven users, lowest common rate) is smaller than the 0.22 to 0.39 dB found at low targets.
 - *Amplitude search of D4.* Lower amplitudes are tried only where the full amplitude has no admissible design, so a
   design at full amplitude need not be the one that illuminates most. One such case was seen: at the Ku-band target of
   4.44 dB ($s = 2$) a separate run at 0.95 of the full amplitude gave 0.15 dB more at symbol rate than the stored
