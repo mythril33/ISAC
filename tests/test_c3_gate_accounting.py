@@ -20,12 +20,10 @@ ROOT = Path(__file__).resolve().parents[1]
 STORED = ROOT / "results" / "c3" / "gate"
 
 
-def _module():
-    spec = importlib.util.spec_from_file_location(
-        "c3_gate_accounting", ROOT / "scripts" / "c3_gate_accounting.py"
-    )
+def _module(name="c3_gate_accounting"):
+    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
-    sys.modules["c3_gate_accounting"] = module
+    sys.modules[name] = module
     spec.loader.exec_module(module)
     return module
 
@@ -137,15 +135,62 @@ def test_d4_context_measures_like_a_linear_design_and_is_undone(scn, precoder):
     assert before == (study.solve_blocks, waveform.evaluate_block)
 
 
+def test_drawn_layouts_are_those_of_g1():
+    """The first positions, and the function of the script of G1 where that script is there."""
+    at = gate.drawn_layouts()
+    assert at.shape == (4, 4, 2) and gate.LAYOUTS[0] == "stored" and len(gate.LAYOUTS) == 5
+    assert at[0, 0] == pytest.approx([-0.31, 1.33], abs=5e-3)
+    assert at[3, 3] == pytest.approx([0.94, 0.88], abs=5e-3)
+    assert np.all(np.linalg.norm(at, axis=-1) <= gate.RADIUS_BW)
+    assert min(gate.least_distance(a) for a in at) >= gate.MIN_SPACING_BW
+    path = ROOT / "scripts" / "c3_gate_baselines.py"
+    if path.exists():
+        assert np.array_equal(at, _module("c3_gate_baselines").drawn_layouts())
+
+
+def test_a_layout_moves_the_users_only():
+    spec = json.loads((ROOT / f"results/c3/data/front_{gate.KU}.json").read_text())["spec"]
+    build = gate.exp._scenario
+    plain = build(spec)
+    with gate.users_at("stored"):
+        assert np.array_equal(gate.exp._scenario(spec).user_u, plain.user_u)
+    with gate.users_at("random_2"):
+        moved = gate.exp._scenario(spec)
+    assert gate.exp._scenario is build
+    assert gate.offsets(moved)["users_bw"] == pytest.approx(gate.drawn_layouts()[1])
+    assert np.array_equal(moved.target_u, plain.target_u) and moved.amp == plain.amp
+    assert gate.offsets(plain)["users_bw"][0] == pytest.approx([0.0, 0.0], abs=1e-12)
+    assert np.ptp(plain.user_gain / moved.user_gain) > 0.0  # the gain follows the position
+
+
+def test_qpsk_blocks_keep_the_alphabet_and_the_limit(scn, precoder):
+    kwargs = {"gamma": 0.5, "n_blocks": 2, "n_symbols": 24, "a_out": 0.9, "evm_max": 0.15}
+    kwargs["w_init"] = precoder
+    before = study.solve_blocks, study._normalised_block, gate.solve_blocks_of_streams
+    with gate.qpsk_streams():
+        theirs = study.solve_blocks(scn, rng=np.random.default_rng(2), **kwargs)
+        drawn = study._normalised_block(3, 50, np.random.default_rng(1))
+        with gate.d4_error_of_streams():
+            mine = study.solve_blocks(scn, rng=np.random.default_rng(2), **kwargs)
+    assert before == (study.solve_blocks, study._normalised_block, gate.solve_blocks_of_streams)
+    symbols = np.concatenate([b.symbols for b in theirs.blocks], axis=1)
+    assert mine.blocks[0].symbols == pytest.approx(symbols)
+    for s in (symbols, drawn):
+        assert np.abs(s.real) == pytest.approx(np.sqrt(0.5))
+        assert np.abs(s.imag) == pytest.approx(np.sqrt(0.5))
+    assert mine.feasible and mine.evm.max() <= 0.15 * (1 + 1e-3)
+    assert mine.sensing_gain > theirs.sensing_gain
+
+
 @pytest.mark.parametrize(
     ("losses", "verdict"),
     [
-        ({"A": {"x": [0.6, 0.5, 0.1]}, "B": {"x": [0.7, 0.7, 0.7]}}, "holds"),
-        ({"A": {"x": [0.6, 0.49, 0.1]}, "B": {"x": [0.7, 0.7, 0.7]}}, "fails"),
-        ({"A": {"x": [0.6, 0.7, 0.8], "y": [0.6, None, None]}}, "undecided"),
-        ({"A": {"x": [0.1, 0.1, None], "y": [None, None, None]}}, "fails"),
-        ({"A": {"x": [None, None, None]}, "B": {"x": [0.5, 0.6, None]}}, "holds"),
-        ({"A": {"x": [None, None, None]}}, "undecided"),
+        ({"A": {"x": [0.6, 0.6, 0.5, 0.1, 0.1]}, "B": {"x": [0.7] * 5}}, "holds"),
+        ({"A": {"x": [0.6, 0.6, 0.49, 0.1, 0.1]}, "B": {"x": [0.7] * 5}}, "fails"),
+        ({"A": {"x": [0.6] * 5, "y": [0.6, 0.6, None, None, None]}}, "undecided"),
+        ({"A": {"x": [0.1, 0.1, 0.1, None, None], "y": [None] * 5}}, "fails"),
+        ({"A": {"x": [None] * 5}, "B": {"x": [0.5, 0.6, 0.6, None, None]}}, "holds"),
+        ({"A": {"x": [None] * 5}}, "undecided"),
     ],
 )
 def test_rule(losses, verdict):
@@ -160,13 +205,17 @@ def test_array_gain_of_one_beam_is_zero_decibel():
 
 
 def test_the_plan_covers_the_gate():
-    jobs = gate.plan()
-    deciding = [j for j in jobs.values() if j[0] in gate.WORKERS]
-    assert len(deciding) == len(set(deciding)) == 4 * 3 * 5
-    assert len(jobs) == len(deciding) + 3 * 3  # joint blocks at the deciding points, for the cause
-    targets = {(j[1], j[2]) for j in jobs.values()}
-    assert {("k8_vsat_p2_k4", t) for t in (2.437, 4.437, 5.937)} <= targets
-    for case, target in targets:
+    middle = (2.437, 4.437, 5.937)
+    rows = gate.points()
+    deciding = [(p.layout, p.target) for p in rows if p.part == "gate"]
+    assert sorted(deciding) == sorted((x, t) for x in gate.LAYOUTS for t in middle)
+    for p in rows:
+        if p.part == "gate":
+            assert (p.case, p.alphabet, p.seed) == ("k8_vsat_p2_k4", "gaussian", 20261222)
+    assert {p.target for p in rows if p.alphabet == "qpsk"} == set(middle)
+    # five kinds of job; the other case has no D4 with joint blocks
+    assert len(gate.plan()) == 5 * (15 + 6 + 3) + 4 * 6
+    for case, target in {(p.case, p.target) for p in rows}:
         front = json.loads((ROOT / f"results/c3/data/front_{case}.json").read_text())
         assert any(abs(p["gamma_db"] - target) < 1e-3 for p in front["points"])
         assert front["spec"]["key"] in scenarios.REFERENCE
@@ -186,24 +235,29 @@ def test_the_stored_result_is_complete_and_made_with_this_code(stored):
 
 
 def test_the_stored_verdict_follows_from_the_stored_designs(stored):
-    losses = {}
-    for name, (d3, d4) in {"A": ("own", "own"), "B": ("streams", "streams, best")}.items():
-        losses[name] = {}
+    """From the designs alone: the brightest admissible D4 against the D3 of each definition."""
+    d4 = {"A": ["D4/own", "D4 joint/own"], "B": ["D4/own", "D4 joint/own", "D4/streams"]}
+    medians = {}
+    for name, d3 in {"A": "D3/own", "B": "D3/streams"}.items():
+        losses = {}
         for p in stored["points"]:
-            if p["case"] != gate.KU:
+            if p["part"] != "gate":
                 continue
-            gain = []
-            for key in (f"D3/{d3}", f"D4/{d4}"):
-                assert p["designs"][key]["feasible"]
-                assert p["designs"][key]["sindr_measured_db"] >= p["target_db"] - 0.01
-                r = p["designs"][key]["readings"]["total"]
-                gain.append(r["illumination"] - r["power"])
-            losses[name].setdefault(p["target_db"], []).append(gain[0] - gain[1])
-    medians = {n: [float(np.median(v)) for v in t.values()] for n, t in losses.items()}
-    for name, values in medians.items():
+            assert p["alphabet"] == "gaussian" and p["seed"] == stored["seeds"][0]
+            made = [p["designs"][k] for k in d4[name] if p["designs"][k]["feasible"]]
+            pair = (
+                p["designs"][d3],
+                max(made, key=lambda d: d["readings"]["symbol"]["illumination"]),
+            )
+            for d in pair:
+                assert d["feasible"] and d["sindr_measured_db"] >= p["target_db"] - 0.01
+            gain = [d["readings"]["total"] for d in pair]
+            gain = [g["illumination"] - g["power"] for g in gain]
+            losses.setdefault(p["target_db"], []).append(gain[0] - gain[1])
+        assert [len(v) for v in losses.values()] == [5, 5, 5]
+        medians[name] = [float(np.median(v)) for v in losses.values()]
         rows = stored["readings"]["total"]["definitions"][name]["targets"].values()
-        assert [r["median_db"] for r in rows] == pytest.approx(values)
-    assert len(medians["A"]) == len(medians["B"]) == 3
+        assert [r["median_db"] for r in rows] == pytest.approx(medians[name])
     holds = all(m >= 0.5 for v in medians.values() for m in v)
     assert stored["verdict"] == ("holds" if holds else "fails")
 
@@ -211,7 +265,7 @@ def test_the_stored_verdict_follows_from_the_stored_designs(stored):
 def test_every_design_keeps_the_rule_in_its_own_definition(stored):
     for p in stored["points"]:
         for key, d in p["designs"].items():
-            accounting = "own" if key.endswith("own") else "streams"
+            accounting = "own" if "/own" in key else "streams"
             if d["feasible"]:
                 assert d["evm_measured"][accounting] <= stored["evm_rule"] * (1 + 1e-9), key
                 assert d["evm_measured"]["streams"] <= d["evm_measured"]["own"]

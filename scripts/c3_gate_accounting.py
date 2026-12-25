@@ -25,38 +25,52 @@ Designs are made again under the changed definition: it enters the constraint of
 back-off search of D2, the calibration on pulse-shaped signals and the measured values. The functions
 of the package are replaced for the time of a call; nothing under ``src/satisac`` is changed.
 
-*Rule of decision*, fixed before the deciding run (:func:`decide`).
+*Layouts.* Five, as DEC-51 asks for: the stored one and the four of gate G1, drawn by the same rule
+(:func:`drawn_layouts`) with the same seed, 20261225, which was fixed in the script of G1 before
+its run on a drawn layout. The cell, the array, the terminal, the number of users and the
+sensing direction stay; no layout is replaced because of its result.
+
+*Rule of decision* (:func:`decide`).
 
 - Array gain of a design: total illumination of the sensing direction over the total radiated power,
   both after pulse shaping over the simulated band, from the reported block of the design; 0 dB is a
   beam to which all elements add in phase. The loss is that of D3 minus that of D4, both made for the
-  same target and with the same seed.
-- Definition A compares D3 made under ``own`` with D4 as in the study, definition B compares D3 as in
-  the study with D4 made under ``streams``. The D4 of definition B is the brighter (symbol rate, as in
-  the study) of its own search and the D4 of the study, which is admissible under ``streams`` too.
-- A definition holds if the median of the loss over the three seeds is at least 0.5 dB at each of the
-  three middle targets of the main Ku case. A seed without an admissible design on either side is
-  listed and left out; with fewer than two seeds left at a target that target is not computed.
+  same target and layout and with the symbols of the seed of the stored fronts.
+- Definition A compares D3 made under ``own`` with a D4 that keeps the rule under ``own``, definition B
+  compares D3 as in the study with a D4 that keeps the rule under ``streams``. Of the D4 made here that
+  are admissible under a definition the brightest is taken (symbol rate, as in the study). Under A
+  these are the D4 of the study, whose blocks are designed one after the other, and one whose blocks
+  are designed together. Under B the search under ``streams`` is added; a D4 that is admissible under
+  ``own`` is so under ``streams``.
+- A definition holds if the median of the loss over the five layouts is at least 0.5 dB at each of the
+  three middle targets of the main Ku case. A layout without an admissible design on either side is
+  listed and left out; with fewer than three layouts left at a target that target is not computed.
 - The gate holds only if it holds for every definition that could be computed. It fails if a computed
   median is below 0.5 dB. It is undecided if none is, but a target is not computed, or if the control
   misses the stored records by more than 0.05 dB.
-- Two more readings are given and do not decide: the in-band illumination (matched filter) over the
-  total radiated power, and the symbol-rate values.
+- Gaussian symbols decide. Reported next to them and without a vote: the in-band illumination (matched
+  filter) over the total radiated power; the symbol-rate values; two more seeds of the symbols on the
+  stored layout; QPSK on the stored layout; the main S case.
 
-*What was known when the rule was written.* The stored records (one seed, unequal definitions) had
-been read: losses of 0.74, 1.03 and 0.58 dB in band and 0.73, 0.93 and 0.46 dB at symbol rate. The
-version committed before the run called the second set the deciding reading and this reading the
-stricter one. That was a mistake: in the deciding reading the same records give 0.76, 1.01 and
-0.56 dB, and the symbol-rate reading is the strictest at all three targets. The rule was kept as it
-was committed; the report gives the verdict in every reading.
+*This rule is not the one of the earlier version, and it is not blind.* The version of this script that
+was committed before the run used the stored layout only, with three seeds of the symbols in the
+place of the five layouts, and did not say that this departs from DEC-51. It gave "fails" (B: 0.37,
+0.43 and 0.33 dB; A: 0.68, 0.92 and 0.56 dB). When the rule above was written, all results on the stored
+layout were known, and so was a check of the four drawn layouts at two of the three targets, with
+medians below 0.5 dB under both definitions. What the rule does is to follow DEC-51; the threshold, the
+targets, the definitions and the reading that decides are unchanged. Under A the D4 with joint
+blocks is new among the designs that are compared: the earlier version let it compete under B only,
+which gave the two definitions a D4 of different strength. It works against the gate.
 
-*Changed after the run had started.* The rule is unchanged. The solver of definition B at first let the
-first block of a D4 design choose the linear map for the others. After one design of the deciding case
-(2.437 dB, seed of the fronts, loss 0.69 dB) later blocks were found not to reach their limits, which
-left D4 weaker than necessary and so favoured the gate. The blocks are now designed together, which
-gives D4 more illumination at the same limit. All jobs were run again with this solver. To separate
-the effect of the joint design from that of the accounting, D4 is also designed with joint blocks
-under the definition of the study (``d4 joint``; added after the results, does not decide).
+*Changed after the earlier run had started.* The solver of definition B at first let the first block of
+a D4 design choose the linear map for the others. After one design of the deciding case (2.437 dB,
+stored layout, loss 0.69 dB) later blocks were found not to reach their limits, which left D4 weaker
+than necessary and so favoured the gate. The blocks are now designed together, which gives D4 more
+illumination at the same limit. All jobs were run again with this solver.
+
+*QPSK.* D2 and D3 are made for Gaussian signals, as the solver knows no other, and calibrated and
+measured on QPSK streams; D4 is designed for QPSK symbols. The streams are not made orthogonal, which
+would change the alphabet. Seeds and rules are those of ``c3_alphabet_check.py``.
 """
 
 import argparse
@@ -72,6 +86,7 @@ import sys
 import time
 import types
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -81,7 +96,7 @@ import c3_experiments as exp  # noqa: E402
 import jax.numpy as jnp  # noqa: E402
 import numpy as np  # noqa: E402
 
-from satisac import pa, study, waveform  # noqa: E402
+from satisac import pa, scenarios, study, symbols, waveform  # noqa: E402
 from satisac.designs import constant_envelope as ce  # noqa: E402
 from satisac.designs import firstorder  # noqa: E402
 from satisac.evaluate import Evaluation  # noqa: E402
@@ -90,17 +105,30 @@ KU, S = "k8_vsat_p2_k4", "s8_nadir_p2_k4"
 DECIDING = {KU: (2.437, 4.437, 5.937)}
 # The middle rate of D4 - D3 in the S case is 1.26 bit/s/Hz, 1.46 dB: the two targets next to it
 REPORTED = {S: (1.713, -0.287)}
-SEEDS = (exp.SEED, 20261301, 20261302)  # the first is that of the stored fronts
+SEEDS = (exp.SEED, 20261301, 20261302)  # of the symbols; the first, of the stored fronts, decides
+# Layouts of the users: those of gate G1 (``c3_gate_baselines.py``)
+DRAWN = 4
+LAYOUT_SEED = 20261225
+RADIUS_BW = 1.5  # of the disc the users are drawn in
+MIN_SPACING_BW = 1.2
+LAYOUTS = ("stored", *(f"random_{i + 1}" for i in range(DRAWN)))
+GAUSSIAN, QPSK = "gaussian", "qpsk"
 THRESHOLD_DB = 0.5
 CONTROL_TOL_DB = 0.05
-MIN_SEEDS = 2
+LEAST_LAYOUTS = 3  # layouts with a value that a decision needs at a target
 OWN, STREAMS = "own", "streams"
-STUDY = {"linear": STREAMS, "d4": OWN}  # what the study uses
 DEFINITIONS = {
-    "A": {"D3": OWN, "D4": OWN, "label": "all interference counted, for D3 too"},
-    "B": {"D3": STREAMS, "D4": STREAMS, "label": "error is what no linear combination explains"},
+    "A": "all interference counted, for D3 too",
+    "B": "error is what no linear combination explains",
 }
-AS_STORED = {"D3": STREAMS, "D4": OWN, "label": "unequal definitions of the study"}
+COMPARED = {  # designs that are compared, by name; the first two decide
+    "A": ("D3/own", "D4/own, best"),
+    "B": ("D3/streams", "D4/streams, best"),
+    "as stored": ("D3/streams", "D4/own"),
+    "A, D4 of the study": ("D3/own", "D4/own"),
+    "A, joint": ("D3/own", "D4 joint/own"),
+    "B, own search": ("D3/streams", "D4/streams"),
+}
 READINGS = ("total", "in_band", "symbol")
 
 
@@ -259,6 +287,99 @@ def d4_error_of_streams():
     )
 
 
+# --------------------------------------------------------------------------- layouts and alphabet
+
+
+def least_distance(at) -> float:
+    gap = np.linalg.norm(at[:, None] - at[None], axis=-1)
+    return float(np.min(gap[~np.eye(len(at), dtype=bool)]))
+
+
+def drawn_layouts(seed: int = LAYOUT_SEED, count: int = DRAWN, users: int = 4) -> np.ndarray:
+    """User offsets from the cell centre in beamwidths, shape (count, users, 2): those of G1.
+
+    Uniform in the disc of radius ``RADIUS_BW``, the user spacing of the scenario; a draw of four is
+    drawn again as a whole if two users are closer than ``MIN_SPACING_BW``.
+    """
+    rng = np.random.default_rng(seed)
+    out = []
+    while len(out) < count:
+        radius = RADIUS_BW * np.sqrt(rng.random(users))
+        angle = 2.0 * np.pi * rng.random(users)
+        at = np.stack([radius * np.cos(angle), radius * np.sin(angle)], axis=1)
+        if least_distance(at) >= MIN_SPACING_BW:
+            out.append(at)
+    return np.array(out)
+
+
+def _with_users(scn, layout: str):
+    """The scenario with the users of ``layout``; everything else is kept."""
+    if layout == "stored":
+        return scn
+    payload, terminal = scn.meta["payload"], scn.meta["terminal"]
+    centre = scenarios.cell_centre(payload, scn.meta["elevation_deg"])
+    users = centre + scn.meta["beamwidth_u"] * drawn_layouts()[LAYOUTS.index(layout) - 1]
+    gain = scenarios.user_gain(payload, terminal, users)
+    return dataclasses.replace(scn, user_u=users, user_gain=gain)
+
+
+def users_at(layout: str):
+    """The scenarios of the cases have the users of ``layout`` while the context is open."""
+    build = exp._scenario
+    return replaced((exp, "_scenario", lambda spec: _with_users(build(spec), layout)))
+
+
+def offsets(scn) -> dict:
+    """Directions relative to the cell centre, in beamwidths."""
+    centre = scenarios.cell_centre(scn.meta["payload"], scn.meta["elevation_deg"])
+    users = (scn.user_u - centre) / scn.meta["beamwidth_u"]
+    target = (scn.target_u[0] - centre) / scn.meta["beamwidth_u"]
+    return {
+        "users_bw": users.tolist(),
+        "sensing_bw": target.tolist(),
+        "sensing_to_nearest_user_bw": float(np.min(np.linalg.norm(users - target, axis=1))),
+    }
+
+
+def _qpsk_block(n_streams, n_symbols, rng):
+    """In the place of ``study._normalised_block``; a transform would change the alphabet."""
+    return symbols.draw(QPSK, (n_streams, n_symbols), rng)
+
+
+def _qpsk_blocks_of_study(*args, **kwargs):
+    return ce.solve_blocks(*args, kind=QPSK, orthogonal=False, **kwargs)
+
+
+def _joint_blocks_of_qpsk(
+    scn, gamma=None, n_blocks=3, n_symbols=256, rng=None, start=None, **kwargs
+):
+    """:func:`solve_blocks_of_streams` for QPSK symbols, those of the blocks of the study."""
+    if kwargs.get("evm_max") is None:
+        pooled = _qpsk_blocks_of_study(scn, gamma, n_blocks, n_symbols, rng, start, **kwargs)
+    else:
+        size = (kwargs["w_init"].shape[1], n_symbols)
+        sym = np.concatenate([symbols.draw(QPSK, size, rng) for _ in range(n_blocks)], axis=1)
+        begin = None if start is None else start.blocks[0]
+        with mock.patch.object(ce, "symbol_streams", types.SimpleNamespace(draw=lambda *_: sym)):
+            block = ce.solve_constant_envelope(
+                scn, gamma, sym.shape[1], rng, start=begin, orthogonal=False, kind=QPSK, **kwargs
+            )
+        pooled = ce.pool(scn, [block])
+    y = np.concatenate([b.y for b in pooled.blocks], axis=1)
+    sym = np.concatenate([b.symbols for b in pooled.blocks], axis=1)
+    evm = evm_of_streams(scn.hh @ y, sym, stream_fit(scn.hh, y, sym))
+    return dataclasses.replace(pooled, evm=evm)
+
+
+def qpsk_streams():
+    """D4 is designed for QPSK symbols, and D2 and D3 are calibrated and measured on them."""
+    return replaced(
+        (study, "_normalised_block", _qpsk_block),
+        (study, "solve_blocks", _qpsk_blocks_of_study),
+        (sys.modules[__name__], "solve_blocks_of_streams", _joint_blocks_of_qpsk),
+    )
+
+
 # --------------------------------------------------------------------------- jobs
 
 
@@ -360,32 +481,58 @@ def d4_joint_job(spec: dict, gamma_db: float, accounting: str, seed: int) -> dic
         return {"D4 joint": d4_job(spec, gamma_db, accounting, seed)["D4"]}
 
 
-WORKERS = {"linear": linear_job, "d4": d4_job}
-EXTRA = {"d4 joint": d4_joint_job}  # added after the results, for the cause; does not decide
+WORKERS = {"linear": linear_job, "d4": d4_job, "d4 joint": d4_joint_job}
+KINDS = (  # what a comparison needs: worker and definition
+    ("linear", STREAMS),
+    ("linear", OWN),
+    ("d4", OWN),
+    ("d4", STREAMS),
+    ("d4 joint", OWN),
+)
+
+
+@dataclasses.dataclass(frozen=True)
+class Point:
+    """Where designs are compared. ``part`` says what for: only ``gate`` decides."""
+
+    case: str
+    target: float
+    seed: int = SEEDS[0]
+    layout: str = "stored"
+    alphabet: str = GAUSSIAN
+    part: str = "gate"
+
+    def job(self, what: str, accounting: str) -> str:
+        name = f"{self.case}_{self.target:.3f}_{what}_{accounting}_{self.seed}"
+        name += "" if self.layout == "stored" else f"_{self.layout}"
+        return name + ("" if self.alphabet == GAUSSIAN else f"_{self.alphabet}")
+
+
+def points() -> list:
+    """All points: those of the gate, then more symbols, QPSK and the other case."""
+    middle = DECIDING[KU]
+    out = [Point(KU, t, layout=layout) for layout in LAYOUTS for t in middle]
+    out += [Point(KU, t, seed=seed, part="symbols") for seed in SEEDS[1:] for t in middle]
+    out += [Point(KU, t, alphabet=QPSK, part="qpsk") for t in middle]
+    out += [Point(S, t, seed=seed, part="other case") for seed in SEEDS for t in REPORTED[S]]
+    return out
 
 
 def plan() -> dict:
-    """Jobs by name: controls and designs of the deciding case, then those of the other case."""
-    jobs = {}
-    for cases in (DECIDING, REPORTED):
-        for seed in SEEDS:
-            for case, targets in cases.items():
-                for target in targets:
-                    for what in WORKERS:
-                        for accounting in (STUDY[what], STREAMS if STUDY[what] == OWN else OWN):
-                            name = f"{case}_{target:.3f}_{what}_{accounting}_{seed}"
-                            jobs[name] = (what, case, target, accounting, seed)
-        if cases is DECIDING:
-            for seed in SEEDS:
-                for target in DECIDING[KU]:
-                    name = f"{KU}_{target:.3f}_d4 joint_{OWN}_{seed}"
-                    jobs[name] = ("d4 joint", KU, target, OWN, seed)
-    return jobs
+    """Jobs by name: the point, the worker and the definition. No joint D4 in the other case."""
+    return {
+        p.job(*kind): (p, *kind)
+        for p in points()
+        for kind in KINDS
+        if p.part != "other case" or kind[0] != "d4 joint"
+    }
 
 
-def computation(what: str, accounting: str) -> str:
+def computation(
+    what: str, accounting: str, layout: str = "stored", alphabet: str = GAUSSIAN
+) -> str:
     """Hash of what a kind of job depends on in this script; the texts below do not change it."""
-    parts = [replaced, _trimmed, _both, _point, (WORKERS | EXTRA)[what]]
+    parts = [replaced, _trimmed, _both, _point, WORKERS[what]]
     if what == "linear":
         parts += [_calibration_block]
         if accounting == OWN:
@@ -395,8 +542,24 @@ def computation(what: str, accounting: str) -> str:
     elif accounting == STREAMS:
         parts += [stream_fit, evm_of_streams, _block_metrics_of_streams]
         parts += [solve_blocks_of_streams, d4_error_of_streams]
-    text = "".join(inspect.getsource(f) for f in parts)
+    values = ""
+    if layout != "stored":
+        parts += [least_distance, drawn_layouts, _with_users, users_at]
+        values += str((DRAWN, LAYOUT_SEED, RADIUS_BW, MIN_SPACING_BW, LAYOUTS))
+    if alphabet != GAUSSIAN:
+        parts += [_qpsk_block, _qpsk_blocks_of_study, _joint_blocks_of_qpsk, qpsk_streams]
+    text = "".join(inspect.getsource(f) for f in parts) + values
     return hashlib.sha256(text.encode()).hexdigest()[:16]
+
+
+def make(point: Point, what: str, accounting: str, front: dict) -> dict:
+    """One job: the designs of ``what`` under one definition, and what they measure."""
+    target = next(
+        p["gamma_db"] for p in front["points"] if abs(p["gamma_db"] - point.target) < 1e-3
+    )
+    streams = qpsk_streams() if point.alphabet == QPSK else contextlib.nullcontext()
+    with users_at(point.layout), streams:
+        return WORKERS[what](front["spec"], target, accounting, point.seed)
 
 
 def run(work: Path, fronts: dict, budget: float | None) -> dict:
@@ -404,9 +567,10 @@ def run(work: Path, fronts: dict, budget: float | None) -> dict:
     package = exp._code_hash()
     begin, done = time.perf_counter(), {}
     work.mkdir(parents=True, exist_ok=True)
-    for name, (what, case, target, accounting, seed) in plan().items():
+    for name, (point, what, accounting) in plan().items():
         path = work / f"{name}.json"
-        key = {"package": package, "computation": computation(what, accounting)}
+        made_with = computation(what, accounting, point.layout, point.alphabet)
+        key = {"package": package, "computation": made_with}
         if path.exists():
             old = json.loads(path.read_text())
             if old["key"] == key:
@@ -414,12 +578,9 @@ def run(work: Path, fronts: dict, budget: float | None) -> dict:
                 continue
         if budget is not None and time.perf_counter() - begin > budget:
             continue
-        gamma = next(
-            p["gamma_db"] for p in fronts[case]["points"] if abs(p["gamma_db"] - target) < 1e-3
-        )
         start = time.perf_counter()
-        result = (WORKERS | EXTRA)[what](fronts[case]["spec"], gamma, accounting, seed)
-        result = json.loads(json.dumps(result)) | {"seconds": time.perf_counter() - start}
+        result = json.loads(json.dumps(make(point, what, accounting, fronts[point.case])))
+        result |= {"seconds": time.perf_counter() - start}
         path.write_text(json.dumps({"key": key, "result": result}))
         print(f"  {name}: {result['seconds']:.0f} s", flush=True)
         done[name] = result
@@ -470,24 +631,22 @@ def summary(got: dict) -> dict:
     return out
 
 
-def designs_at(results: dict, case: str, target: float, seed: int) -> dict:
-    """Designs of one target and seed by name and definition, e.g. ``D3/own``."""
+def designs_at(results: dict, point: Point) -> dict:
+    """Designs of one point by name and definition, e.g. ``D3/own``, and the brightest D4."""
     out = {}
-    for what in WORKERS:
-        for accounting in (OWN, STREAMS):
-            got = results.get(f"{case}_{target:.3f}_{what}_{accounting}_{seed}")
-            for name in ("D2", "D3", "D4"):
-                if got and name in got:
-                    out[f"{name}/{accounting}"] = summary(got[name])
-    got = results.get(f"{case}_{target:.3f}_d4 joint_{OWN}_{seed}")
-    if got:
-        out[f"D4 joint/{OWN}"] = summary(got["D4 joint"])
-    # The D4 of the study is admissible with fewer kinds of error counted as well
-    free, own = out.get(f"D4/{STREAMS}"), out.get(f"D4/{OWN}")
-    if free and own:
-        ok = [d for d in (free, own) if d["feasible"]]
-        best = max(ok, key=lambda d: d["readings"]["symbol"]["illumination"], default=free)
-        out["D4/streams, best"] = best | {"taken": "study" if best is own else "own search"}
+    for what, accounting in KINDS:
+        for name, got in results.get(point.job(what, accounting), {}).items():
+            if name != "seconds":
+                out[f"{name}/{accounting}"] = summary(got)
+    both = ("D4/own", "D4 joint/own")
+    for accounting, names in ((OWN, both), (STREAMS, ("D4/streams", *both))):
+        made = {n: out[n] for n in names if n in out}
+        ok = {n: d for n, d in made.items() if d["feasible"]}
+        if point.part != "other case" and len(made) < len(names):
+            continue  # not all of them are made yet
+        if ok:
+            name = max(ok, key=lambda n: ok[n]["readings"]["symbol"]["illumination"])
+            out[f"D4/{accounting}, best"] = ok[name] | {"taken": name}
     return out
 
 
@@ -505,13 +664,13 @@ def compare(designs: dict, d3: str, d4: str) -> dict | None:
 
 def decide(losses: dict) -> dict:
     """The rule of the module text. ``losses[definition][target]`` lists the loss (dB) of every
-    seed, None without an admissible pair; a definition without any value was not computed."""
+    layout, None without an admissible pair; a definition without any value was not computed."""
     out = {"definitions": {}, "threshold_db": THRESHOLD_DB}
     for name, targets in losses.items():
         rows, seen = {}, any(x is not None for v in targets.values() for x in v)
         for target, values in targets.items():
             have = [x for x in values if x is not None]
-            median = float(np.median(have)) if len(have) >= MIN_SEEDS else None
+            median = float(np.median(have)) if len(have) >= LEAST_LAYOUTS else None
             holds = None if median is None else median >= THRESHOLD_DB
             rows[target] = {"loss_db": values, "median_db": median, "holds": holds}
         state = [r["holds"] for r in rows.values()]
@@ -525,11 +684,11 @@ def decide(losses: dict) -> dict:
     return out
 
 
-def control(fronts: dict, points: list) -> dict:
+def control(fronts: dict, rows_: list) -> dict:
     """The designs of the study made here against the stored records, seed of the fronts."""
     rows = []
-    for p in points:
-        if p["seed"] != exp.SEED:
+    for p in rows_:
+        if (p["seed"], p["layout"], p["alphabet"]) != (exp.SEED, "stored", GAUSSIAN):
             continue
         stored = next(
             x["designs"]
@@ -564,6 +723,11 @@ def permitted_ratio(front: dict) -> dict:
 FIRST_SOLVER = {"target_db": 2.437, "illumination_db": -2.466, "loss_db": 0.693, "evm": 0.1506}
 
 
+# Medians of the version of this script that took three seeds of the stored layout for the five layouts,
+# at the three targets, kept for the record (commit 70e16ad of this branch)
+EARLIER = {"verdict": "fails", "A": [0.676, 0.923, 0.561], "B": [0.372, 0.429, 0.331]}
+
+
 def middle_rate() -> dict:
     """Middle of the common range of rates of D3 and D4 in the S case, as in the report."""
     summary_ = json.loads((ROOT / "results/c3/summary.json").read_text())
@@ -572,45 +736,41 @@ def middle_rate() -> dict:
     return {"rate": rate, "sindr_db": _db(2.0**rate - 1.0)}
 
 
+def losses_of(rows: list, name: str, reading: str) -> dict:
+    """Loss of array gain at the points of the gate: target to one value per layout."""
+    out = {}
+    for p in rows:
+        if p["part"] == "gate":
+            got = p["compared"][name]
+            value = None if got is None else got[reading]["loss"]
+            out.setdefault(f"{p['target_db']:.3f}", []).append(value)
+    return out
+
+
 def collect(results: dict, fronts: dict) -> dict:
-    points, losses = [], {name: {} for name in DEFINITIONS}
-    for cases in (DECIDING, REPORTED):
-        for case, targets in cases.items():
-            for target in targets:
-                for seed in SEEDS:
-                    d = designs_at(results, case, target, seed)
-                    row = {"case": case, "target_db": target, "seed": seed, "designs": d}
-                    row["decides"] = cases is DECIDING
-                    row["compared"] = {
-                        "as stored": compare(d, "D3/streams", "D4/own"),
-                        "A": compare(d, "D3/own", "D4/own"),
-                        "B": compare(d, "D3/streams", "D4/streams, best"),
-                        "B, own search": compare(d, "D3/streams", "D4/streams"),
-                        "A, joint": compare(d, "D3/own", "D4 joint/own"),
-                    }
-                    points.append(row)
+    rows = []
+    for point in points():
+        d = designs_at(results, point)
+        row = {"case": point.case, "target_db": point.target, "seed": point.seed}
+        row |= {"layout": point.layout, "alphabet": point.alphabet, "part": point.part}
+        row |= {"designs": d, "compared": {n: compare(d, *pair) for n, pair in COMPARED.items()}}
+        rows.append(row)
     verdicts = {}
     for reading in READINGS:
-        losses = {
-            name: {
-                f"{t:.3f}": [
-                    None if p["compared"][name] is None else p["compared"][name][reading]["loss"]
-                    for p in points
-                    if p["case"] == KU and p["target_db"] == t
-                ]
-                for t in DECIDING[KU]
-            }
-            for name in (*DEFINITIONS, "as stored")
-        }
-        verdicts[reading] = decide({k: losses[k] for k in DEFINITIONS})
-        stored = decide({"as stored": losses["as stored"]})
-        verdicts[reading]["as stored"] = stored["definitions"]["as stored"]
-    check = control(fronts, points)
+        verdicts[reading] = decide({n: losses_of(rows, n, reading) for n in DEFINITIONS})
+        others = [n for n in COMPARED if n not in DEFINITIONS]
+        shown = decide({n: losses_of(rows, n, reading) for n in others})
+        verdicts[reading]["not deciding"] = shown["definitions"]
+    check = control(fronts, rows)
     verdict = verdicts["total"]["verdict"]
-    kinds = sorted({(job[0], job[3]) for job in plan().values()})
+    kinds = {(w, a, p.layout != "stored", p.alphabet): p for p, w, a in plan().values()}
     git = subprocess.run(
         ["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True, check=False
     )
+    placed = {}
+    for layout in LAYOUTS:
+        with users_at(layout):
+            placed[layout] = offsets(exp._scenario(fronts[KU]["spec"]))
     return {
         "gate": "G2",
         "verdict": verdict if check["ok"] else "undecided",
@@ -622,9 +782,14 @@ def collect(results: dict, fronts: dict) -> dict:
         "seconds": sum(r["seconds"] for r in results.values()),
         "code": {
             "package": exp._code_hash(),
-            "computation": {f"{w}/{a}": computation(w, a) for w, a in kinds},
+            "computation": {
+                "/".join((w, a, p.layout, p.alphabet)): computation(w, a, p.layout, p.alphabet)
+                for (w, a, _, _), p in sorted(kinds.items())
+            },
             "commit": git.stdout.strip() or None,
         },
+        "layouts": placed,
+        "layout_seed": LAYOUT_SEED,
         "seeds": list(SEEDS),
         "threshold_db": THRESHOLD_DB,
         "evm_rule": exp.EVM_RULE,
@@ -634,11 +799,19 @@ def collect(results: dict, fronts: dict) -> dict:
         },
         "middle_of_s_case": middle_rate(),
         "first_solver": FIRST_SOLVER,
-        "points": points,
+        "earlier_version": EARLIER,
+        "points": rows,
     }
 
 
 # --------------------------------------------------------------------------- text
+
+NAMES = {
+    "as stored": "study (unequal)",
+    "A, D4 of the study": "A, D4 of the study only",
+    "A, joint": "A, joint blocks only",
+    "B, own search": "B, search under B only",
+}
 
 
 def _s(x, nd=2) -> str:
@@ -659,208 +832,324 @@ def _median(values):
     return float(np.median(have)) if have else None
 
 
-def _parts(data: dict, case: str, target: float, name: str, reading: str = "total") -> dict:
-    """Medians over the seeds of the difference D4 - D3 and its parts."""
-    rows = [
-        p["compared"][name]
-        for p in data["points"]
-        if p["case"] == case and p["target_db"] == target and p["compared"][name]
-    ]
-    keys = ("illumination", "power", "array_gain", "loss")
-    return {k: _median([r[reading][k] for r in rows]) for k in keys}
-
-
-def _targets(data: dict, case: str) -> list:
-    return list(dict.fromkeys(p["target_db"] for p in data["points"] if p["case"] == case))
-
-
-def _loss_rows(data: dict, reading: str) -> list:
-    rows = []
-    for name in (*DEFINITIONS, "as stored"):
-        v = data["readings"][reading]
-        v = v["as stored"] if name == "as stored" else v["definitions"][name]
-        for target, r in v["targets"].items():
-            shown = name if name in DEFINITIONS else "study (unequal)"
-            holds = {True: "yes", False: "**no**", None: "not computed"}[r["holds"]]
-            rows.append([shown, target, *map(_p, r["loss_db"]), _p(r["median_db"]), holds])
-    return rows
-
-
-def _loss_word(data: dict, reading: str, name: str) -> str:
-    rows = data["readings"][reading]["definitions"][name]["targets"].values()
-    return ", ".join(_p(r["median_db"]) for r in rows)
-
-
-def _design_rows(data: dict, case: str) -> list:
-    names = (("D2", STREAMS), ("D2", OWN), ("D3", STREAMS), ("D3", OWN), ("D4", OWN))
-    names += (("D4", STREAMS), ("D4", "streams, best"))
-    rows = []
-    for target in _targets(data, case):
-        for design, accounting in names:
-            got = [
-                p["designs"].get(f"{design}/{accounting}")
-                for p in data["points"]
-                if p["case"] == case and p["target_db"] == target
-            ]
-            ok = [d for d in got if d and d["feasible"]]
-
-            def mid(f, ok=ok):
-                return _median([f(d) for d in ok])
-
-            study_uses = (design == "D4") == (accounting == OWN)
-            label = f"{design}, {accounting}" + (" (study)" if study_uses else "")
-            if accounting == "streams, best":
-                label = "D4, streams, brighter of the two"
-            factor = "–"
-            if design == "D4" and ok:
-                factor = "/".join(f"{d['amplitude_factor']:g}" for d in ok)
-            rows.append(
-                [
-                    f"{target:.3f}",
-                    label,
-                    f"{len(ok)} of {len([d for d in got if d])}",
-                    _p(mid(lambda d: d["sindr_measured_db"])),
-                    _p(mid(lambda d: 100 * d["evm_measured"][OWN]), 1),
-                    _p(mid(lambda d: 100 * d["evm_measured"][STREAMS]), 1),
-                    _s(mid(lambda d: d["readings"]["total"]["illumination"])),
-                    _s(mid(lambda d: d["readings"]["total"]["power"])),
-                    _s(mid(lambda d: d["readings"]["total"]["array_gain"])),
-                    factor,
-                ]
-            )
-    return rows
-
-
-def _split_rows(data: dict) -> list:
-    rows = []
-    for case in (KU, S):
-        ratio = data["permitted_ratio_db"][case]["shaped"]
-        for target in _targets(data, case):
-            for name in ("as stored", *DEFINITIONS):
-                m = _parts(data, case, target, name)
-                shown = "study (unequal)" if name == "as stored" else name
-                cells = [_s(m[k]) for k in ("illumination", "power", "array_gain")]
-                rows.append([case, f"{target:.3f}", shown, *cells, _s(ratio)])
-    return rows
-
-
-def _spread(values) -> str:
+def _spread(values, nd=2) -> str:
     have = [v for v in values if v is not None]
-    return f"{_s(min(have))} to {_s(max(have))}" if have else "–"
+    return f"{_s(min(have), nd)} to {_s(max(have), nd)}" if have else "–"
 
 
-def _all(data, case, name, key, reading="total") -> list:
+def _rows(data: dict, *parts, target=None) -> list:
+    """The points of these parts, at one target or at all."""
+    return [p for p in data["points"] if p["part"] in parts and target in (None, p["target_db"])]
+
+
+def _targets(rows: list) -> list:
+    return list(dict.fromkeys(p["target_db"] for p in rows))
+
+
+def _values(rows: list, name: str, key: str, reading: str = "total") -> list:
+    """D4 - D3 (or the loss) at every point of ``rows``, None without a pair."""
+    got = [p["compared"][name] for p in rows]
+    return [None if c is None else c[reading][key] for c in got]
+
+
+def _symbols(data: dict, target=None) -> list:
+    """The stored layout with every seed, in the order of the seeds."""
     return [
-        p["compared"][name][reading][key]
-        for p in data["points"]
-        if p["case"] == case and p["compared"][name]
+        p
+        for seed in data["seeds"]
+        for p in _rows(data, "gate", "symbols", target=target)
+        if p["layout"] == "stored" and p["seed"] == seed
     ]
 
 
 def _verdict_text(data: dict) -> str:
     total = data["readings"]["total"]
     parts = []
-    for name, d in DEFINITIONS.items():
+    for name, label in DEFINITIONS.items():
         v = total["definitions"][name]
+        medians = ", ".join(_p(r["median_db"]) for r in v["targets"].values())
         parts.append(
-            f"definition {name} ({d['label']}): **{v['verdict']}**, median loss "
-            f"{_loss_word(data, 'total', name)} dB at {', '.join(v['targets'])} dB"
+            f"definition {name} ({label}): **{v['verdict']}**, {medians} dB at "
+            f"{', '.join(v['targets'])} dB"
         )
     opening = {
         "holds": "**The gate holds.**",
         "fails": "**The gate fails.**",
         "undecided": "**The gate is undecided.**",
     }[data["verdict"]]
-    return f"{opening} Deciding reading, threshold {THRESHOLD_DB} dB; " + "; ".join(parts) + "."
+    return (
+        f"{opening} Median over the {len(data['layouts'])} user layouts of the loss of array gain, "
+        f"threshold {data['threshold_db']} dB; " + "; ".join(parts) + "."
+    )
+
+
+def _consequence(data: dict) -> str:
+    if data["verdict"] == "holds":
+        return "What DEC-51 attaches to a failure of G2 does not apply."
+    if data["verdict"] == "undecided":
+        return "Nothing may be built on the loss of array gain before the gate is decided."
+    return (
+        "By DEC-51 candidate (e) is then reduced to its term of radiated power. No text on it may "
+        "claim that D4 loses array gain against D3."
+    )
+
+
+def _sign_text(data: dict) -> str:
+    """Whether the sign of the difference is the same on every layout, both definitions."""
+    words = []
+    for name in DEFINITIONS:
+        gate_rows = [p for p in _rows(data, "gate") if p["compared"][name]]
+        more = [p for p in gate_rows if p["compared"][name]["total"]["loss"] < 0.0]
+        text = (
+            f"under {name} D4 has more array gain than D3 at {len(more)} of {len(gate_rows)} points"
+        )
+        if more:
+            most = max(p["compared"][name]["total"]["array_gain"] for p in more)
+            where = [x for x in data["layouts"] if any(p["layout"] == x for p in more)]
+            text += f" (layouts {', '.join(map(_layout, where))}), by up to {_p(most)} dB"
+        words.append(text)
+    stored = {n: _spread(_values(_symbols(data), n, "loss")).replace("+", "") for n in DEFINITIONS}
+    changes = any(x is not None and x < 0 for n in DEFINITIONS for x in _all(data, n, "loss"))
+    out = "Sign of the difference, over targets and layouts: " + "; ".join(words) + "."
+    if changes:
+        out += (
+            f" The sign changes with the layout. The loss on the stored layout ({stored['A']} dB under "
+            f"A and {stored['B']} dB under B, over targets and seeds of the symbols) belongs to that "
+            "layout and is no property of transmission with a constant envelope."
+        )
+    return out
+
+
+def _all(data: dict, name: str, key: str) -> list:
+    return _values(_rows(data, "gate"), name, key)
+
+
+def _layout(name: str) -> str:
+    return name.replace("random_", "drawn ")
+
+
+def _earlier_text(data: dict) -> str:
+    old = data["earlier_version"]
+    a, b = (", ".join(_p(x) for x in old[n]) for n in DEFINITIONS)
+    return (
+        "**This is a corrected version.** The version before it departed from DEC-51 without saying "
+        "so: it took the stored layout alone, with three seeds of the symbols in the place of the five "
+        f'layouts. Its verdict was "{old["verdict"]}" too (medians over the seeds: A {a} dB, B {b} dB), but '
+        "it concluded that D4 loses array gain in every pair and that only the size asked for is "
+        "missing. That conclusion is withdrawn. The rule used now was committed before the run on the "
+        "drawn layouts, but not blind: the results on the stored layout were known, and a check of the "
+        "drawn layouts at two of the three targets had already given medians below the threshold under "
+        "both definitions. Under A the D4 with joint blocks now competes as well, as it did under B; "
+        "this works against the gate. Threshold, targets, definitions and deciding reading are those "
+        "of before."
+    )
+
+
+def _loss_table(data: dict, reading: str = "total") -> str:
+    v = data["readings"][reading]
+    shown = v["definitions"] | {
+        n: v["not deciding"][n] for n in ("A, D4 of the study", "as stored")
+    }
+    rows = []
+    for name, d in shown.items():
+        for target, r in d["targets"].items():
+            holds = {True: "yes", False: "**no**", None: "not computed"}[r["holds"]]
+            if name not in DEFINITIONS:
+                holds = f"({holds.strip('*')})"
+            values = [*map(_p, r["loss_db"]), _p(r["median_db"]), holds]
+            rows.append([NAMES.get(name, name), target, *values])
+    head = ["definition", "target [dB]", *map(_layout, data["layouts"]), "median [dB]"]
+    return _table([*head, f"at least {data['threshold_db']} dB"], rows)
 
 
 def _other_readings(data: dict) -> str:
     out = []
     labels = {"in_band": "in-band illumination over total radiated power", "symbol": "symbol rate"}
     for reading, label in labels.items():
-        words = [
-            f"{name} {_loss_word(data, reading, name)} dB "
-            f"({data['readings'][reading]['definitions'][name]['verdict']})"
-            for name in DEFINITIONS
-        ]
+        words = []
+        for name, d in data["readings"][reading]["definitions"].items():
+            medians = ", ".join(_p(r["median_db"]) for r in d["targets"].values())
+            words.append(f"{name} {medians} dB ({d['verdict']})")
         out.append(f"- {label}: " + "; ".join(words) + ".")
     return "\n".join(out)
 
 
-def _reason_text(data: dict) -> str:
-    """In words: what differs between the definitions, and whether the verdict needs the reading."""
-    read = {r: data["readings"][r]["verdict"] for r in READINGS}
-    agree = len(set(read.values())) == 1
-    first = "All three readings of the array gain give the same verdict for the gate."
-    if not agree:
-        first = "The readings disagree: " + ", ".join(f"{k} {v}" for k, v in read.items()) + "."
-    a = data["readings"]["symbol"]["definitions"]["A"]["verdict"]
-    total = data["readings"]["total"]["definitions"]["A"]["verdict"]
-    if a != total:
-        first += (
-            f" Definition A alone depends on the reading: it {total} in the deciding one and {a} "
-            "at symbol rate."
-        )
-    signs = _all(data, KU, "B", "array_gain")
-    if all(x < 0 for x in signs):
-        first += (
-            f" D4 has less array gain than D3 in every pair under B too ({_spread(signs)} dB); "
-            "it is the size asked for that is missing, not the sign."
-        )
-    return first
+def _layout_table(data: dict) -> str:
+    """Where the users are, and the array gain of the two designs of definition B there."""
+    rows = []
+    for name, at in data["layouts"].items():
+        here = [p for p in _rows(data, "gate") if p["layout"] == name]
+        gains = []
+        for design in COMPARED["B"]:
+            got = [p["designs"].get(design) for p in here]
+            gains += [
+                _s(d["readings"]["total"]["array_gain"]) if d and d["feasible"] else "–"
+                for d in got
+            ]
+        users = ", ".join(f"({x:.2f}, {y:.2f})" for x, y in at["users_bw"])
+        rows.append([_layout(name), users, _p(at["sensing_to_nearest_user_bw"]), *gains])
+    targets = [f"{t:.3f}" for t in _targets(_rows(data, "gate"))]
+    head = ["layout", "users [beamwidths]", "sensing direction to nearest user"]
+    return _table([*head, *(f"{d} at {t}" for d in ("D3", "D4") for t in targets)], rows)
 
 
-def _joint_text(data: dict) -> str:
-    """What the joint design of the blocks does under the definition of the study."""
-    rows, medians = [], []
-    for target in _targets(data, KU):
-        got = [
-            p["compared"].get("A, joint")
-            for p in data["points"]
-            if p["case"] == KU and p["target_db"] == target
-        ]
-        loss = [None if g is None else g["total"]["loss"] for g in got]
-        medians.append(_median(loss))
-        both = [_parts(data, KU, target, n)["loss"] for n in DEFINITIONS]
-        shown = [_p(x, 3) for x in (both[0], *loss, medians[-1], both[1])]
-        rows.append([f"{target:.3f}", *shown])
-    if None in medians:
+def _power_table(data: dict) -> str:
+    rows = []
+    for name in DEFINITIONS:
+        for target in _targets(_rows(data, "gate")):
+            values = _values(_rows(data, "gate", target=target), name, "power")
+            rows.append([name, f"{target:.3f}", *map(_s, values), _s(_median(values))])
+    head = ["definition", "target [dB]", *map(_layout, data["layouts"]), "median [dB]"]
+    return _table(head, rows)
+
+
+def _split_table(data: dict) -> str:
+    rows = []
+    for part in ("gate", "other case"):
+        for target in _targets(_rows(data, part)):
+            here = _rows(data, part, target=target)
+            ratio = data["permitted_ratio_db"][here[0]["case"]]["shaped"]
+            for name in ("as stored", *DEFINITIONS):
+                keys = ("illumination", "power", "array_gain")
+                cells = [_s(_median(_values(here, name, k))) for k in keys]
+                label = NAMES.get(name, name)
+                rows.append([here[0]["case"], f"{target:.3f}", label, *cells, _s(ratio)])
+    head = ["case", "target [dB]", "definition", "illumination", "radiated power", "array gain"]
+    return _table([*head, "permitted-power ratio"], rows)
+
+
+def _seed_table(data: dict) -> str:
+    rows = []
+    for name in (*DEFINITIONS, "as stored"):
+        for target in _targets(_rows(data, "gate")):
+            here = _symbols(data, target)
+            loss, power = (_values(here, name, key) for key in ("loss", "power"))
+            cells = [*map(_p, loss), _p(_median(loss)), *map(_s, power)]
+            rows.append([NAMES.get(name, name), f"{target:.3f}", *cells])
+    seeds = data["seeds"]
+    head = ["definition", "target [dB]", *(f"loss, {s}" for s in seeds), "loss, median"]
+    return _table([*head, *(f"power, {s}" for s in seeds)], rows)
+
+
+def _cause_text(data: dict) -> str:
+    """What the search of D4 does and what the accounting does, over the layouts."""
+    rows = []
+    for target in _targets(_rows(data, "gate")):
+        here = _rows(data, "gate", target=target)
+        names = ("A, D4 of the study", "A, joint", "A", "B")
+        rows.append([f"{target:.3f}", *(_p(_median(_values(here, n, "loss"))) for n in names)])
+
+    def change(before, after):
+        pairs = zip(_all(data, before, "loss"), _all(data, after, "loss"), strict=True)
+        return np.array([a - b for b, a in pairs if a is not None and b is not None])
+
+    joint, rest = change("A, D4 of the study", "A, joint"), change("A", "B")
+    if not (joint.size and rest.size):
         return "Not computed."
-    head = ["target [dB]", "A, median", *(f"A, joint blocks, {s}" for s in data["seeds"])]
-    below = sum(m < data["threshold_db"] for m in medians)
-    seen = [p["compared"] for p in data["points"] if p["decides"] and p["compared"]["A, joint"]]
+    here = _symbols(data)
+    kept = [f"{_median(_values(_symbols(data, t), 'A', 'loss')):.3f}" for t in _targets(here)]
+    head = ["target [dB]", *(f"{NAMES.get(n, n)}, median" for n in names)]
+    return f"""The search under B designs the blocks of D4 together, the study one after the other. The D4 with joint blocks and interference counted as error separates the two effects. Loss of array gain in dB over the layouts:
 
-    def loss_of(name):
-        return np.array([c[name]["total"]["loss"] for c in seen])
+{_table(head, rows)}
 
-    gain, rest = loss_of("A") - loss_of("A, joint"), loss_of("A, joint") - loss_of("B")
-    return f"""Under B the blocks of D4 are designed together, in the study one after the other. To see how much of the smaller loss under B comes from that and not from the accounting, D4 was also designed with joint blocks while interference stays an error for it, and compared with the D3 of definition A. This was added after the results and does not decide. Loss of array gain in dB:
+Point by point the joint design alone changes the loss by {_spread(joint)} dB (mean {_s(joint.mean())}), the step from A to B by {_spread(rest)} dB (mean {_s(rest.mean())}). On the stored layout, the only one of the version before, the medians of A over the three seeds are {", ".join(kept)} dB once the brighter of the two D4 is taken; with the D4 of the study alone they were {", ".join(f"{x:.3f}" for x in data["earlier_version"]["A"])} dB."""
 
-{_table([*head, "A, joint blocks, median", "B, median"], rows)}
 
-Seed by seed the joint design alone lowers the loss by {_spread(gain)} dB (mean {_s(gain.mean())}). The step from there to B, which changes the accounting and with it the D3 that is compared, lowers it by {_spread(rest)} dB (mean {_s(rest.mean())}). With joint blocks {below} of {len(medians)} medians of definition A are below {data["threshold_db"]} dB."""
+def _qpsk_text(data: dict) -> str:
+    rows = []
+    for p in _rows(data, "qpsk"):
+        plain = next(
+            q
+            for q in _rows(data, "gate", target=p["target_db"])
+            if q["layout"] == p["layout"] and q["seed"] == p["seed"]
+        )
+        for name in DEFINITIONS:
+            for alphabet, q in (("Gaussian", plain), ("QPSK", p)):
+                c = q["compared"][name]
+                keys = ("illumination", "power", "array_gain", "loss")
+                cells = ["–"] * 4 if c is None else [_s(c["total"][k]) for k in keys]
+                rows.append([name, f"{p['target_db']:.3f}", alphabet, *cells])
+    missing = [
+        f"{key} at {p['target_db']:.3f} dB ({d['reason']})"
+        for p in _rows(data, "qpsk")
+        for key, d in p["designs"].items()
+        if not d["feasible"]
+    ]
+    head = ["definition", "target [dB]", "symbols", "illumination", "radiated power", "array gain"]
+    text = _table([*head, "loss of array gain"], rows)
+    found = ", ".join(missing) if missing else "none"
+    return f"""{text}
+
+Without an admissible design: {found}."""
+
+
+def _design_table(data: dict, part: str) -> str:
+    names = {
+        "D2/streams": "D2, streams (study)",
+        "D2/own": "D2, own",
+        "D3/streams": "D3, streams (study)",
+        "D3/own": "D3, own",
+        "D4/own": "D4, own (study)",
+        "D4 joint/own": "D4, own, joint blocks",
+        "D4/streams": "D4, streams",
+        "D4/own, best": "D4 taken for A",
+        "D4/streams, best": "D4 taken for B",
+    }
+    rows = []
+    for target in _targets(_rows(data, part)):
+        for key, label in names.items():
+            got = [p["designs"].get(key) for p in _rows(data, part, target=target)]
+            got = [d for d in got if d]
+            ok = [d for d in got if d["feasible"]]
+            if not got:
+                continue
+
+            def mid(f, ok=ok):
+                return _median([f(d) for d in ok])
+
+            factor = "/".join(f"{d['amplitude_factor']:g}" for d in ok if "amplitude_factor" in d)
+            total = [mid(lambda d, k=k: d["readings"]["total"][k]) for k in PARTS]
+            rows.append(
+                [
+                    f"{target:.3f}",
+                    label,
+                    f"{len(ok)} of {len(got)}",
+                    _p(mid(lambda d: d["sindr_measured_db"])),
+                    _p(mid(lambda d: 100 * d["evm_measured"][OWN]), 1),
+                    _p(mid(lambda d: 100 * d["evm_measured"][STREAMS]), 1),
+                    *map(_s, total),
+                    factor or "–",
+                ]
+            )
+    head = ["target [dB]", "design", "admissible", "SINDR [dB]", "error, own [%]"]
+    head += ["error, streams [%]", "illumination", "power", "array gain", "amplitude factors"]
+    return _table(head, rows)
+
+
+PARTS = ("illumination", "power", "array_gain")
+
+
+def _change(data: dict, after: str, before: str, key: str) -> list:
+    """Change of a value of a design from one definition to the other, at the points of the gate."""
+    pairs = [(p["designs"].get(after), p["designs"].get(before)) for p in _rows(data, "gate")]
+    return [
+        a["readings"]["total"][key] - b["readings"]["total"][key]
+        for a, b in pairs
+        if a and b and a["feasible"] and b["feasible"]
+    ]
 
 
 def render(data: dict) -> str:
-    threshold, rule = data["threshold_db"], 100 * data["evm_rule"]
+    rule = 100 * data["evm_rule"]
     middle, sizes, early = data["middle_of_s_case"], data["symbols"], data["first_solver"]
-    ku_ratio = data["permitted_ratio_db"][KU]
-    s_ratio = data["permitted_ratio_db"][S]
-    control = data["control"]
-    failing = data["verdict"] == "fails"
-    consequence = (
-        "By DEC-51 candidate (e) is then reduced to its term of radiated power: the texts may not "
-        "claim a loss of array gain of at least 0.5 dB over the middle targets."
-        if failing
-        else "What DEC-51 attaches to a failure of G2 does not apply."
-        if data["verdict"] == "holds"
-        else "Nothing may be built on the loss of array gain before the gate is decided."
-    )
+    ku_ratio, s_ratio = (data["permitted_ratio_db"][c] for c in (KU, S))
+    control, layouts = data["control"], len(data["layouts"])
+    made = [(key, d) for p in data["points"] for key, d in p["designs"].items() if d["feasible"]]
     long = [
         d["array_gain_long_block"] - d["readings"]["total"]["array_gain"]
-        for p in data["points"]
-        for key, d in p["designs"].items()
-        if key.startswith("D3") and d["feasible"]
+        for key, d in made
+        if key.startswith("D3")
     ]
     residual = [
         abs(c[r]["illumination"] - c[r]["power"] - c[r]["array_gain"])
@@ -869,55 +1158,52 @@ def render(data: dict) -> str:
         if c
         for r in READINGS
     ]
-    own_search = [
-        (p["compared"]["B, own search"], p["compared"]["B"]) for p in data["points"] if p["decides"]
-    ]
-    same = sum(bool(a and b) and a == b for a, b in own_search)
-    d3_change = [
-        p["designs"]["D3/own"]["readings"]["total"][k]
-        - p["designs"]["D3/streams"]["readings"]["total"][k]
-        for k in ("array_gain", "power")
-        for p in data["points"]
-        if p["case"] == KU
-        and all(p["designs"].get(f"D3/{a}", {}).get("feasible") for a in STUDY_BOTH)
-    ]
-    half = len(d3_change) // 2
-    d4_change = [
-        p["designs"]["D4/streams, best"]["readings"]["total"]["array_gain"]
-        - p["designs"]["D4/own"]["readings"]["total"]["array_gain"]
-        for p in data["points"]
-        if p["case"] == KU
-        and p["designs"].get("D4/streams, best", {}).get("feasible")
-        and p["designs"].get("D4/own", {}).get("feasible")
-    ]
+    taken = {
+        a: [
+            p["designs"][f"D4/{a}, best"]["taken"]
+            for p in _rows(data, "gate")
+            if f"D4/{a}, best" in p["designs"]
+        ]
+        for a in (OWN, STREAMS)
+    }
     mask = {
         a: [
-            p["designs"][f"D4/{a}"]["shaped_block"]["mask_margin_db"]
-            for p in data["points"]
-            if p["decides"] and p["designs"][f"D4/{a}"]["feasible"]
+            p["designs"][f"D4/{a}, best"]["shaped_block"]["mask_margin_db"]
+            for p in _rows(data, "gate")
+            if f"D4/{a}, best" in p["designs"]
         ]
-        for a in STUDY_BOTH
+        for a in (OWN, STREAMS)
     }
     now = next(
-        p["designs"][f"D4/{STREAMS}"]["readings"]["total"]
-        for p in data["points"]
-        if p["case"] == KU
-        and p["target_db"] == early["target_db"]
-        and p["seed"] == data["seeds"][0]
+        p["designs"][f"D4/{STREAMS}"]["readings"]["total"]["illumination"]
+        for p in _rows(data, "gate", target=early["target_db"])
+        if p["layout"] == "stored"
     )
+    other = _rows(data, "other case")
+    other_rows = []
+    for name in (*DEFINITIONS, "as stored"):
+        for t in _targets(other):
+            loss = _values(_rows(data, "other case", target=t), name, "loss")
+            other_rows.append(
+                [NAMES.get(name, name), f"{t:.3f}", *map(_p, loss), _p(_median(loss))]
+            )
     worst = control["largest_db"]
     within = "exactly" if worst == 0 else "not all" if worst is None else f"within {worst:.1e} dB"
+    stored_power = {n: _spread(_values(_symbols(data), n, "power")) for n in DEFINITIONS}
+    other_power = {n: _spread(_values(other, n, "power")) for n in DEFINITIONS}
     return f"""# Gate G2: array gain of D4 against D3 with one definition of the error-vector magnitude
 
-Question of DEC-51: with the error-vector magnitude defined in the same way for D3 (amplifier-aware linear precoder) and D4 (constant envelope), does D4 still lose at least {threshold} dB of array gain at the middle targets of the main Ku case? Written by `scripts/c3_gate_accounting.py` from `g2.json`; the rule is in the text of that script and was committed before the deciding run. {data["jobs"]["done"]} of {data["jobs"]["planned"]} planned jobs are done.
+Question of DEC-51: with the error-vector magnitude defined in the same way for D3 (amplifier-aware linear precoder) and D4 (constant envelope), does D4 still lose at least {data["threshold_db"]} dB of array gain at the middle targets of the main Ku case, in the median over five user layouts? Written by `scripts/c3_gate_accounting.py` from `g2.json`; the rule is in the text of that script. {data["jobs"]["done"]} of {data["jobs"]["planned"]} planned jobs are done.
 
 ## Verdict
 
 {_verdict_text(data)}
 
-{consequence}
+{_consequence(data)}
 
-{_reason_text(data)}
+{_sign_text(data)}
+
+{_earlier_text(data)}
 
 ## How the study defines the error
 
@@ -928,73 +1214,95 @@ Question of DEC-51: with the error-vector magnitude defined in the same way for 
 
 Both are relative to the power of the own symbols and without receiver noise. The SINDR counts interference, distortion and noise for every design. So the same number, {rule:g} %, was a stricter demand on D4.
 
-Two common definitions were used. **A**: everything that is no multiple of the own symbols is error; D3 (and D2) are designed and calibrated again. **B**: only what no linear combination of the streams explains is error; D4 is designed and calibrated again. The D4 of definition B is the brighter of its own search and the D4 of the study, which is admissible under B as well.
+Two common definitions were used. **A**: everything that is no multiple of the own symbols is error; D3 (and D2) are designed and calibrated again. **B**: only what no linear combination of the streams explains is error; D4 is designed and calibrated again. Under both the brightest of the admissible D4 made here is compared: under A the D4 of the study and one with jointly designed blocks, under B these two and the search under B.
 
 ## Loss of array gain that decides
 
-Array gain: total illumination of the sensing direction over total radiated power, after pulse shaping, 0 dB if all elements add in phase. Loss: array gain of D3 minus that of D4, same target, same seed. Main Ku case (`{KU}`).
+Array gain: total illumination of the sensing direction over total radiated power, after pulse shaping, 0 dB if all elements add in phase. Loss: array gain of D3 minus that of D4, same target, same layout, symbols of seed {data["seeds"][0]}. A negative value means that D4 has more array gain. Main Ku case (`{KU}`), Gaussian symbols. Entries in parentheses do not decide.
 
-{_table(["definition", "target [dB]", *map(str, data["seeds"]), "median [dB]", f"at least {threshold} dB"], _loss_rows(data, "total"))}
+{_loss_table(data)}
 
-Readings that do not decide, medians at the same three targets:
+Readings that do not decide, medians over the layouts at the same three targets:
 
 {_other_readings(data)}
 
+## The layouts
+
+The drawn layouts are those of gate G1: same rule, seed {data["layout_seed"]}. The sensing direction is at ({", ".join(_p(x) for x in data["layouts"]["stored"]["sensing_bw"])}) beamwidths from the cell centre in all of them. Array gain in dB of the two designs of definition B:
+
+{_layout_table(data)}
+
+## Radiated power, the term that is left of candidate (e)
+
+D4 minus D3 in radiated power after pulse shaping, dB, by layout. The emission rules permit the constant-envelope test signal of one element {_s(ku_ratio["shaped"])} dB more power than the Gaussian one.
+
+{_power_table(data)}
+
+Over targets and layouts the term is {_spread(_all(data, "A", "power"))} dB under A and {_spread(_all(data, "B", "power"))} dB under B; on the stored layout alone, over targets and seeds of the symbols, {stored_power["A"]} dB and {stored_power["B"]} dB. A range from the stored layout alone overstates it. It lies above the permitted-power ratio by {_spread([None if x is None else x - ku_ratio["shaped"] for x in _all(data, "B", "power")])} dB under B, so that the ratio is close to it on some layouts and far from it on others: under the error rule D3 stays below the power its drive cap permits, by an amount that depends on the layout. In S band (stored layout) the term is {other_power["A"]} dB (A) and {other_power["B"]} dB (B) against a ratio of {_s(s_ratio["shaped"])} dB.
+
 ## The difference and its two parts
 
-D4 minus D3 in dB, medians over the seeds of each quantity by itself (so that a row need not add up to the last digit). The last column is the ratio of the output powers which the leakage ratio and the mask permit to the two single-element test signals, after pulse shaping (constant envelope over Gaussian; at symbol rate {_s(ku_ratio["symbol"])} dB in Ku band and {_s(s_ratio["symbol"])} dB in S band).
+D4 minus D3 in dB. Ku band: medians over the layouts; S band: over three seeds of the symbols on the stored layout; each quantity by itself, so that a row need not add up. The last column is the ratio of the output powers which the leakage ratio and the mask permit to the two single-element test signals, after pulse shaping (at symbol rate {_s(ku_ratio["symbol"])} dB in Ku band and {_s(s_ratio["symbol"])} dB in S band).
 
-{_table(["case", "target [dB]", "definition", "illumination", "radiated power", "array gain", "permitted-power ratio"], _split_rows(data))}
+{_split_table(data)}
 
 **What is an identity.** The illumination is the radiated power times the array gain, because the array gain is defined as their quotient. That the difference splits into two terms holds for any two designs, any definition of the error and any data (largest residue here {max(residual):.0e} dB). It is no result. The same is true of the statement that a permitted-power ratio cannot be the whole difference if the array gains differ.
 
-**What is a finding** (of this scenario, one user layout, Gaussian symbols): the size and sign of the two terms.
+**What is a finding**, of this scenario and these layouts: D4 radiates more than D3 at every point ({_spread([*_all(data, "A", "power"), *_all(data, "B", "power")])} dB) and illuminates more at every point ({_spread([*_all(data, "A", "illumination"), *_all(data, "B", "illumination")])} dB). The difference in array gain ({_spread(_all(data, "A", "array_gain"))} dB under A, {_spread(_all(data, "B", "array_gain"))} dB under B) has no fixed sign.
 
-- Radiated power. In Ku band D4 radiates {_spread(_all(data, KU, "A", "power"))} dB more than D3 under A and {_spread(_all(data, KU, "B", "power"))} dB under B, while the permitted-power ratio is {_s(ku_ratio["shaped"])} dB. The ratio does not predict the term there: under the error rule D3 stays below the power its drive cap permits. In S band the term is {_spread(_all(data, S, "A", "power"))} dB (A) and {_spread(_all(data, S, "B", "power"))} dB (B) against a ratio of {_s(s_ratio["shaped"])} dB.
-- Array gain. In Ku band D4 has {_spread(_all(data, KU, "A", "array_gain"))} dB (A) and {_spread(_all(data, KU, "B", "array_gain"))} dB (B) against D3, over the targets and seeds one by one.
-- Effect of the accounting, Ku band. Counting interference for D3 changes its array gain by {_spread(d3_change[:half])} dB and its radiated power by {_spread(d3_change[half:])} dB. Not counting it for D4 changes the array gain of D4 by {_spread(d4_change)} dB.
+Effect of the accounting in Ku band, by point: counting interference for D3 changes its array gain by {_spread(_change(data, "D3/own", "D3/streams", "array_gain"))} dB and its radiated power by {_spread(_change(data, "D3/own", "D3/streams", "power"))} dB. Not counting it for D4 changes the array gain of D4 by {_spread(_change(data, "D4/streams, best", "D4/own, best", "array_gain"))} dB.
 
-## Accounting or joint blocks
+## Other symbols on the stored layout
 
-{_joint_text(data)}
+Three seeds of the Gaussian symbols on the stored layout, loss of array gain and difference in radiated power in dB. This is what the version before decided on. The values scatter less with the symbols than with the layout.
+
+{_seed_table(data)}
+
+## Accounting or search
+
+{_cause_text(data)}
+
+## QPSK
+
+Stored layout, seed {data["seeds"][0]}, D4 minus D3 in dB. D3 is made for Gaussian signals and calibrated and measured on QPSK streams, D4 is designed for QPSK symbols. It does not decide. **Outstanding:** DEC-51 asks for QPSK next to the Gaussian result; for the four drawn layouts it was not computed.
+
+{_qpsk_text(data)}
 
 ## Other case
 
-Main S case (`{S}`) at the two targets next to the middle of the common range of rates of D3 and D4 ({middle["rate"]:.2f} bit/s/Hz, {middle["sindr_db"]:.2f} dB). It does not decide. Loss of array gain in dB, seeds in the order above:
+Main S case (`{S}`) at the two targets next to the middle of the common range of rates of D3 and D4 ({middle["rate"]:.2f} bit/s/Hz, {middle["sindr_db"]:.2f} dB), stored layout, without the D4 with joint blocks under A. It does not decide, and after the result in Ku band it must not be read as a property that other layouts share. Loss of array gain in dB:
 
-{_table(["definition", "target [dB]", *map(str, data["seeds"]), "median [dB]"], [["study (unequal)" if n == "as stored" else n, f"{t:.3f}", *[_p(p["compared"][n]["total"]["loss"]) if p["compared"][n] else "–" for p in data["points"] if p["case"] == S and p["target_db"] == t], _p(_parts(data, S, t, n)["loss"])] for n in (*DEFINITIONS, "as stored") for t in _targets(data, S)])}
+{_table(["definition", "target [dB]", *map(str, data["seeds"]), "median [dB]"], other_rows)}
 
 ## The designs
 
-Medians over the seeds. "own" and "streams" name the definition a design was made under; both errors are measured on the calibration block (D4: its own blocks). Illumination, power and array gain in dB, after pulse shaping, total.
+"own" and "streams" name the definition a design was made under; both errors are measured on the calibration block (D4: its own blocks). Illumination, power and array gain in dB, after pulse shaping, total.
 
-Ku band:
+Ku band, medians over the layouts:
 
-{_table(["target [dB]", "design", "admissible", "SINDR [dB]", "error, own [%]", "error, streams [%]", "illumination", "power", "array gain", "amplitude factors"], _design_rows(data, KU))}
+{_design_table(data, "gate")}
 
-S band:
+S band, medians over the seeds, stored layout:
 
-{_table(["target [dB]", "design", "admissible", "SINDR [dB]", "error, own [%]", "error, streams [%]", "illumination", "power", "array gain", "amplitude factors"], _design_rows(data, S))}
+{_design_table(data, "other case")}
 
 D2 has no knob for interference: it can only aim higher, so under A it ends far above its target. Its row under A says what that search finds, not what a linear design blind to the amplifier could reach with a limit on interference. It takes no part in the gate.
 
 ## Control
 
-With the definitions of the study the same route gives the stored D2, D3 and D4 records of the seed {data["seeds"][0]} {within} in illumination, power and array gain, all three readings (tolerance {control["tolerance_db"]} dB): {"passed" if control["ok"] else "**not passed**"}.
+With the definitions of the study the same route gives the stored D2, D3 and D4 records of the stored layout and the seed {data["seeds"][0]} {within} in illumination, power and array gain, all three readings (tolerance {control["tolerance_db"]} dB): {"passed" if control["ok"] else "**not passed**"}.
 
 ## Limits
 
-- One user layout, one amplifier model (Rapp, s = 2), Gaussian symbols; three seeds. The gate does not cover QPSK.
+- {layouts} user layouts, one of them the stored one; one position of the sensing direction, one amplifier model (Rapp, s = 2), one seed of the symbols per layout. Five layouts show that the sign is not fixed. They do not give a distribution of the difference.
+- QPSK only on the stored layout; what DEC-51 asks for is not complete there.
 - Under B the users' interference is no error, but it stays in the SINDR. A receiver that knows only its own stream measures more than {rule:g} % for the D3 and the D4 of B; the table of the designs gives that error as well.
 - D3 and D4 are stationary points of non-convex searches. The loss compares the designs that these searches find, each chosen for its illumination, not for its array gain.
-- D4 under B designs its blocks together (one linear map for all). The D4 of the study lets its first block choose the scaling, and it is used unchanged under A. The solver of B was changed after one design had been seen. With the solver committed before the run, in which the first block chose the linear map, that design (Ku band, {early["target_db"]} dB, seed {data["seeds"][0]}) had an illumination of {_s(early["illumination_db"])} dB and a loss of {_p(early["loss_db"])} dB, but its later blocks missed their limits and it measured an error of {100 * early["evm"]:.1f} % where {rule:g} % is allowed. The present solver finds a design at the same target and seed that is admissible under the same rule and brighter ({_s(now["illumination"])} dB). The other points were not run with the first solver, so it is not known what B would have given with it. The change makes the gate harder to pass, not easier.
-- The D4 used for B came from the search under B at {same} of {len(own_search)} deciding points (elsewhere the D4 of the study is brighter or a side is missing).
-- The drive caps are those of the study for every design (test signals of one element). The reported blocks of D4 in Ku band read {_spread(mask[OWN])} dB against the emission mask as in the study and {_spread(mask[STREAMS])} dB under B. A negative value is a block that reads short. DEC-40 and DEC-45 treat such readings of single blocks as a property of the reading and state them; what they would cost was not estimated for the designs made here.
+- The D4 of the study lets its first block choose the scaling; the search under B designs its blocks together (one linear map for all). The solver of B was changed after one design had been seen. With the solver committed at the beginning, in which the first block chose the linear map, that design (stored layout, {early["target_db"]} dB, seed {data["seeds"][0]}) had an illumination of {_s(early["illumination_db"])} dB and a loss of {_p(early["loss_db"])} dB, but its later blocks missed their limits and it measured an error of {100 * early["evm"]:.1f} % where {rule:g} % is allowed. The present solver finds a design at the same point that is admissible under the same rule and brighter ({_s(now)} dB). The other points were not run with that solver. The change makes the gate harder to pass, not easier.
+- The D4 taken for A is the one with joint blocks at {taken[OWN].count("D4 joint/own")} of {len(taken[OWN])} points of the gate, else that of the study; the D4 taken for B comes from the search under B at {taken[STREAMS].count("D4/streams")} of {len(taken[STREAMS])}.
+- The drive caps are those of the study for every design (test signals of one element). The reported blocks of the D4 taken read {_spread(mask[OWN])} dB against the emission mask under A and {_spread(mask[STREAMS])} dB under B. A negative value is a block that reads short. DEC-40 and DEC-45 treat such readings of single blocks as a property of the reading and state them; what they would cost was not estimated for the designs made here.
 - The array gain of D3 is read on the reported block of {sizes["reported_block"]} symbols, as in the stored records. On its calibration block of {sizes["calibration_block"]} symbols it differs by {_spread(long)} dB.
 """
-
-
-STUDY_BOTH = (OWN, STREAMS)
 
 
 def main(argv=None) -> int:
