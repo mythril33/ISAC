@@ -70,13 +70,16 @@ cap below, which are admissible without it as well. D2 and D3 come from the unch
 functions of the study.
 
 *DC power.* The same comparison is made at a DC load of at most 0.60 for D2, D3 and ``both``, and per
-unit of DC power. *QPSK.* The final precoders are also driven by QPSK streams, unchanged. *Without
-the symmetry.* Where D3 drives opposite elements more than 1 dB apart, ``both`` is searched again
-with a level of its own for every element (:class:`Unpaired`), at the requirements its kept design
-was made for: from D3 itself with its levels, targets and received powers, from the levels of D3
-alone, and from the kept design with random changes of its levels. None of the three decides. The
-last two were added after the verdict was known (QPSK for the drawn layouts, and this check); they
-leave the designs of the comparison as they are.
+unit of DC power. *QPSK.* The final precoders are also driven by QPSK streams, unchanged. *Further
+search.* ``both`` is searched again at every point, at the requirements its kept design was made for:
+from this design, and from D3 with its targets and received powers. Where D3 drives opposite
+elements more than 1 dB apart this is repeated without the symmetry, with a level of its own for
+every element (:class:`Unpaired`): from D3, from the levels of D3 alone, and from the kept design
+with random changes of its levels. These searches limit the penalty weight that a linear design
+takes over from the one before (:class:`Renewed`); in :func:`climb` as used for the comparison it
+can only grow, which can end a search early. None of these measures decides. QPSK for the drawn
+layouts and the further search were added after the verdict was known; they leave the designs of
+the comparison as they are.
 """
 
 import argparse
@@ -932,8 +935,10 @@ def collect(points: list, state: dict) -> dict:
 # --------------------------------------------------------------------------- additions, not deciding
 
 UNEVEN_DB = 1.0  # drive of D3 at opposite elements, above which the symmetry is given up
-UNPAIRED_STEPS = 40
+FURTHER_STEPS = 40
+PENALTY_LIMIT = 50.0  # of a warm start
 CHANGE_DB = 1.5  # standard deviation of the random changes of the levels
+PAIRED_STARTS = ("kept design", "D3")
 UNPAIRED_STARTS = ("D3", "levels of D3", "kept design, levels changed")
 
 
@@ -943,7 +948,16 @@ def unevenness_db(w) -> float:
     return float(np.max(np.abs(10.0 * np.log10(p / p[::-1]))))
 
 
-class Unpaired(Linear):
+class Renewed(Linear):
+    """:class:`Linear` with a limit on the penalty weight that a warm start brings along."""
+
+    def solve(self, level, target, floor, start, warm=None, white=None, quick=False):
+        if warm is not None:
+            warm = warm[0], min(warm[1], PENALTY_LIMIT)
+        return super().solve(level, target, floor, start, warm, white, quick)
+
+
+class Unpaired(Renewed):
     """The problem of :class:`Linear` with any level per element; no ``white``.
 
     The solver of the base class works on half of the rows of a symmetric precoder. Here all rows
@@ -1014,21 +1028,21 @@ def levels_unpaired():
         names.update(natural_knobs=knobs_before, directions=directions_before)
 
 
-def unpaired_search(scn, limits, gamma_db, start: str, kept, aware, bench, seed) -> dict:
-    """``both`` without the symmetry from one start; ``kept``, ``aware``: outputs of both and D3."""
-    linear = Unpaired(scn)
-    levels = {n: np.log(np.sum(np.abs(w) ** 2, axis=1)) for n, w in (("k", kept), ("a", aware))}
+def further_search(scn, gamma_db, paired: bool, start: str, kept, aware, bench, seed) -> dict:
+    """``both`` once more from one start; ``kept``, ``aware``: outputs of its design and of D3."""
+    linear = Renewed(scn) if paired else Unpaired(scn)
     common = np.full(scn.k, gamma_db / 10.0 * np.log(10.0)), np.full(scn.k, NO_FLOOR)
-    if start == "D3":
-        w = aware
-    elif start == "levels of D3":
-        w = linear.solve(np.minimum(levels["a"], bench.top), *common, aware)[0]
+    if start in ("D3", "kept design"):
+        w = aware if start == "D3" else kept
     else:
-        change = np.random.default_rng([*seed, 1]).standard_normal(scn.n)
-        level = levels["k"] + CHANGE_DB / 10.0 * np.log(10.0) * change
-        w = linear.solve(np.minimum(level, bench.top), *common, kept)[0]
-    with levels_unpaired():
-        seen = climb(linear, bench, w, "both", UNPAIRED_STEPS)
+        w = aware if start == "levels of D3" else kept
+        level = np.log(np.sum(np.abs(w) ** 2, axis=1))
+        if start != "levels of D3":
+            change = np.random.default_rng([*seed, 1]).standard_normal(scn.n)
+            level = level + CHANGE_DB / 10.0 * np.log(10.0) * change
+        w = linear.solve(np.minimum(level, bench.top), *common, w)[0]
+    with contextlib.nullcontext() if paired else levels_unpaired():
+        seen = climb(linear, bench, w, "both", FURTHER_STEPS)
     return {
         "gs_db": _db(np.exp(seen.log_gs)),
         "meets": seen.ok,
@@ -1043,7 +1057,7 @@ def _not_there():
 
 
 def additions(points: list, stores: dict) -> list:
-    """QPSK for the layouts without it (into ``points``), and the check without the symmetry."""
+    """QPSK for the layouts without it (into ``points``), and the further search."""
     spec, rows = case()["spec"], []
     limits = exp._limits(spec)
     for p in points:
@@ -1061,16 +1075,18 @@ def additions(points: list, stores: dict) -> list:
             continue
         row = {"layout": layout, "target_db": gamma_db, "d3_uneven_db": unevenness_db(aware)}
         rows.append(row)
-        if row["d3_uneven_db"] <= UNEVEN_DB:
-            continue
         aim = 10.0 ** (rec["calibration"]["sindr_aim_db"] / 10.0)
         bench = Bench(scn, limits, aim, rec["evm"]["design_limit"])
         kept, aware = output_of(scn, kept), output_of(scn, aware)
-        row["kept_db"], row["starts"] = _db(np.exp(bench(kept).log_gs)), {}
-        for i, start in enumerate(UNPAIRED_STARTS):
-            args = scn, limits, gamma_db, start, kept, aware, bench, _job_seed(layout, gamma_db)
-            run = functools.partial(unpaired_search, *args)
-            row["starts"][start] = store(f"unpaired_{i}", lambda run=run: (run(), None))[0]
+        row["kept_db"] = _db(np.exp(bench(kept).log_gs))
+        for key, starts in (("paired", PAIRED_STARTS), ("unpaired", UNPAIRED_STARTS)):
+            if key == "unpaired" and row["d3_uneven_db"] <= UNEVEN_DB:
+                continue
+            row[key] = {}
+            for i, start in enumerate(starts):
+                args = start, kept, aware, bench, _job_seed(layout, gamma_db)
+                run = functools.partial(further_search, scn, gamma_db, key == "paired", *args)
+                row[key][start] = store(f"further_{key}_{i}", lambda run=run: (run(), None))[0]
     return rows
 
 
@@ -1183,7 +1199,7 @@ def render(data: dict) -> str:
     lines += _text_designs(points)
     lines += _text_qpsk(points)
     lines += _text_search(points)
-    lines += _text_unpaired(data)
+    lines += _text_further(data)
     lines += _text_control(data)
     lines += _text_layouts(data)
     lines += _text_limits(data)
@@ -1429,48 +1445,52 @@ def _text_qpsk(points) -> list[str]:
     return lines
 
 
-def _text_unpaired(data) -> list[str]:
-    check = data.get("unpaired")
+def _text_further(data) -> list[str]:
+    check = data.get("further")
     if not check:
         return []
-    uneven = [r for r in check["points"] if "starts" in r]
-    lines = ["## Without the symmetry of the drive", ""]
+    points, starts = check["points"], check["starts"]
+    uneven = sum("unpaired" in r for r in points)
+    lines = ["## Further search of the baseline", ""]
     lines += [
-        "The levels of the baselines are equal at elements opposite to each other about the array "
-        f"centre. D3 has no such restriction; at {len(uneven)} of {len(check['points'])} points it "
-        f"drives opposite elements more than {check['uneven_db']:g} dB apart. There the search over "
-        "users and elements was made again with a level of its own for every element. Table: "
-        "illumination minus that of the kept design with symmetric levels [dB], at the requirements "
-        "that design was made for, without a further calibration; “not met” marks a result that "
-        "misses them by more than the search accepts.",
+        "The search over users and elements, made again at the requirements its kept design was made "
+        "for, without a further calibration. Illumination minus that of the kept design [dB]; “not "
+        "met” marks a result that misses the requirements by more than the search accepts. "
+        "*Symmetric*: as in the comparison, with equal levels at elements opposite to each other "
+        f"about the array centre. D3 has no such restriction; at {uneven} of {len(points)} points it "
+        f"drives opposite elements more than {check['uneven_db']:g} dB apart. *Free*: there the "
+        "search was also made with a level of its own for every element. All of these searches limit "
+        "the penalty weight that a linear design takes over from the one before; in the search of "
+        "the comparison it can only grow, which can end a search early.",
         "",
     ]
-    starts = check["starts"]
     rows, gains = [], []
-    for r in uneven:
+    for r in points:
         row = [_layout_text(r["layout"]), f"{r['target_db']:g}", f"{r['d3_uneven_db']:.1f}"]
-        for n in starts:
-            seen = r["starts"][n]
-            gain = seen["gs_db"] - r["kept_db"]
-            if seen["meets"]:
-                gains.append((gain, r))
-            row.append(f"{_signed(gain, 3)}" + ("" if seen["meets"] else " (not met)"))
+        for key, names in starts.items():
+            for n in names:
+                seen = r.get(key, {}).get(n)
+                if seen is None:
+                    row.append("–")
+                    continue
+                gain = seen["gs_db"] - r["kept_db"]
+                if seen["meets"]:
+                    gains.append((gain, r))
+                row.append(_signed(gain, 3) + ("" if seen["meets"] else " (not met)"))
         rows.append(row)
-    head = ["Layout", "Target [dB]", "D3: largest difference [dB]", *(f"from {n}" for n in starts)]
+    head = ["Layout", "Target [dB]", "D3: opposite elements differ by at most [dB]"]
+    head += [f"symmetric, from {n}" for n in starts["paired"]]
+    head += [f"free, from {n}" for n in starts["unpaired"]]
     lines += _table(head, rows)
     if gains:
         gain, r = max(gains, key=lambda x: x[0])
-        found = (
-            "No start gave a better design than the kept one."
-            if gain <= 0.0
-            else f"The largest gain is {_signed(gain, 3)} dB ({_layout_text(r['layout'])}, "
-            f"{r['target_db']:g} dB)."
-        )
         medians = data["medians"]["illumination"].values()
         room = min(m["median_db"] - data["rule"]["least_median_db"] for m in medians)
         lines += [
-            f"{found} The smallest distance of a median to the threshold is {room:.2f} dB. The check "
-            "was added after the verdict was known, and its designs are not among the baselines.",
+            f"Largest value that meets the requirements: {_signed(gain, 3)} dB "
+            f"({_layout_text(r['layout'])}, {r['target_db']:g} dB). The smallest distance of a "
+            f"median to the threshold is {room:.2f} dB. This search was added after the verdict was "
+            "known, and its designs are not among the baselines.",
             "",
         ]
     return lines
@@ -1556,8 +1576,12 @@ def _text_layouts(data) -> list[str]:
     return lines + _table(head, rows)
 
 
-def _text_unpaired_short(data) -> str:
-    return " The section on the symmetry gives a check without it." if data.get("unpaired") else ""
+def _text_further_short(data) -> str:
+    return (
+        " The section on the further search gives a check without it."
+        if data.get("further")
+        else ""
+    )
 
 
 def _text_qpsk_limits(data) -> list[str]:
@@ -1606,7 +1630,7 @@ def _text_limits(data) -> list[str]:
         "- The uneven drive of the baselines is symmetric about the array centre, and the start "
         "from the levels of D3 takes their mean over opposite elements and not the received powers "
         "of its users. D3 is free of this restriction and uses the freedom at some points."
-        + _text_unpaired_short(data),
+        + _text_further_short(data),
         *_text_qpsk_limits(data),
         "- D3 is a stationary point as well, and is not searched harder than in the study.",
         "",
@@ -1651,7 +1675,7 @@ def _store(work: Path, layout: str, gamma_db: float, state: dict, until: float):
 
     def store(name, compute):
         part = "study_part" if name == "study" else "computation"
-        part = "additions" if name.startswith("unpaired") else part
+        part = "additions" if name.startswith("further") else part
         key = common | {part: state[part]}
         path, arrays = base / f"{name}.json", base / f"{name}.npz"
         if path.exists():
@@ -1694,22 +1718,22 @@ def main(argv=None) -> int:
         if args.work is None:
             parser.error("--work is needed to compute")
         state, until, points = code_state(), time.monotonic() + args.seconds, []
-        stores, unpaired = {}, None
+        stores, further = {}, None
         try:
             for layout in args.layouts:
                 for gamma_db in TARGETS_DB:
                     store = _store(args.work, layout, gamma_db, state, until)
                     stores[layout, gamma_db] = store
                     points.append(point_job(layout, gamma_db, store))
-            unpaired = additions(points, stores)
+            further = additions(points, stores)
         except OutOfTime:
             print("stopped for lack of time; run again to continue", flush=True)
         data = collect(points, state)
-        if unpaired is not None:
-            data["unpaired"] = {
+        if further is not None:
+            data["further"] = {
                 "uneven_db": UNEVEN_DB,
-                "starts": list(UNPAIRED_STARTS),
-                "points": unpaired,
+                "starts": {"paired": list(PAIRED_STARTS), "unpaired": list(UNPAIRED_STARTS)},
+                "points": further,
             }
         args.out.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
