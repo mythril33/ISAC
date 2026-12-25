@@ -91,7 +91,7 @@ Sayfa sayıları yargıya dayalı tahmindir; enstitünün sınırları bilinmiyo
 | 5 | Benzetim sonuçları | 16 | Var; QPSK ve G1, G2 hesapları bitmedi |
 | 6 | Ölçüm düzeneği ve yöntem | 9 | Plan ve kuru prova var; düzenek yok |
 | 7 | Ölçüm sonuçları | 9 | Yok |
-| 8 | Yankı bölümü | 5 | Yalnızca fikir var; plan ve kabul kuralı yok |
+| 8 | Yankı bölümü | 5 | Plan ve önerilen kabul kuralı var (E6); onay, kod ve kayıt yok |
 | 9 | Tartışma ve sınırlılıklar | 5 | Benzetim yarısı var |
 | 10 | Sonuç | 2 | Yok |
 | | **Toplam** | **86** | |
@@ -177,7 +177,7 @@ Bu bölümün bugün hiçbir sonucu yok. Beklenen değerler kuru provadandır (`
 
 | Kesim | Ne söyler | Dayanak | Eksik | Kim ne yapar |
 |---|---|---|---|---|
-| 8.1 Soru ve kurulum (2) | Yankı, kaydedilen yükselteç çıkışına sayısal olarak eklenir. Alıcı üç referanstan birini kullanır: ideal dalga biçimi, uydurulmuş yükselteç modeli, kaydedilen çıkış | `OZGUNLUK.md` Bölüm 4, S2; `DETECTION_MODEL.md` Bölüm 4, 5 | Plan ve kabul kuralı; ikisi de ilk ölçümden önce yazılmalı | Aday kaynak 1–5, 9 ve 10'u okur; danışman kuralı onaylar |
+| 8.1 Soru ve kurulum (2) | Yankı, kaydedilen yükselteç çıkışına sayısal olarak eklenir. Alıcı üç referanstan birini kullanır: ideal dalga biçimi, uydurulmuş yükselteç modeli, kaydedilen çıkış | `EXPERIMENT_PLAN.md` Bölüm 2, E6; `OZGUNLUK.md` Bölüm 4, S2; `DETECTION_MODEL.md` Bölüm 4, 5 | Kuralın onayı ve `EXPERIMENT_PLAN.md` Ek C'deki işlevler; ikisi de ilk ölçümden önce | Aday kaynak 1–5, 9 ve 10'u okur; danışman kuralı onaylar |
 | 8.2 Öngörü ve sonuç (2) | Tespit oranı üç sayıdan öngörülebiliyor mu: bant içi çıkış gücü, bant içi bozulma, alıcı gürültüsü? | Yok | Kayıtlar | Aday Bölüm 7'nin kayıtlarını kullanır |
 | 8.3 Sınırlar (1) | Gerçek hedef, dizi, anten ve kullanıcı yok | `OZGUNLUK.md` Bölüm 4 | – | Aday yazar |
 
@@ -266,7 +266,7 @@ Eşikler `EXPERIMENT_PLAN.md` Bölüm 2'deki sabit eşiklerdir; burada yalnızca
 | Model bu yükseltecin oranını öngörüyor | E1b: ölçülen ile öngörülen arasındaki fark en çok 0,3 dB |
 | Modelin kırpma öngörüsü tutuyor | E2: fark öngörünün ±0,2 dB içinde |
 | Belleksiz model bu bant genişliğinde yeterli | E3'ün kabul kuralı; radyo kendi tabanında yeterince iyiyse |
-| Yankı tespiti üç sayıdan öngörülebilir | Kural henüz yok; ilk ölçümden önce yazılmalı |
+| Yankı tespiti üç sayıdan öngörülebilir | E6a, E6b ve E6c (`EXPERIMENT_PLAN.md` Bölüm 2). Bunlar öneridir; ilk ölçümden önce aday ve danışman onaylamalı |
 
 E1a çürütülürse bu da sonuçtur ve öyle yazılır. Eşik sonradan değişmez.
 
@@ -316,8 +316,8 @@ Bu yüzden Bölüm 3, 4 ve 5 her iki yolda da gereklidir. Ölçüm beklenirken y
 ## 5. Yazım sırası (öneri)
 
 1. Bölüm 3 ve 4: malzemesi hazır, ölçüme bağlı değil.
-2. Bölüm 6: ölçümden önce yazılır; planda sabitlenmiş kabul kurallarını aktarır. Yalnızca yankı bölümünün kuralı
-   henüz yazılmadı.
+2. Bölüm 6: ölçümden önce yazılır; planda sabitlenmiş kabul kurallarını aktarır. Yankı bölümünün kuralı (E6)
+   önerildi, henüz onaylanmadı.
 3. Bölüm 5: G1, G2 ve QPSK hesapları bitince.
 4. Bölüm 2: okuma notları biriktikçe, 1. bloktan başlayarak.
 5. Bölüm 7 ve 8: ölçümden sonra.
@@ -440,5 +440,5 @@ Enstitünün kuralları bilinmiyor ve bu dosyada varsayılmadı.
 - [ ] Daraltılmış kapsam yeterli mi? Ölçüm olmazsa yalnızca benzetim tezi kabul edilir mi?
 - [ ] İki kapının yeni tarihleri ne olsun?
 - [ ] 7.5 (ölçülen eğriyle benzetimi yinelemek) daraltılmış kapsamda kalsın mı?
-- [ ] Yankı bölümünün kabul kuralı ne olsun?
+- [ ] Yankı bölümünün önerilen kabul kuralı ve iki doğrudan yol düzeyi uygun mu (`EXPERIMENT_PLAN.md` Bölüm 13, madde 5)?
 - [ ] 28 kaynaktan çıkarılacak ya da eklenecek olan var mı?

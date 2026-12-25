@@ -127,7 +127,8 @@ kapıyı bir kez, aynı miktarda taşıyor. 30 Haziran'a yetişme olasılığı 
 radyo, süpürme yoksa benzetim tezi; bu değişmiyor.
 
 İki ek kapı: yükselteç alınmadan beş çalışmanın okunması ve özgünlük kararı; ilk ölçümden önce yankı tespitinin
-planı ve kabul kuralı. Yankı tespiti DEC-32'deki çekirdekte var, `EXPERIMENT_PLAN.md` içinde (E1–E5) henüz yok.
+planı ve kabul kuralı. Plan ve önerilen kural 25 Aralık'ta yazıldı (`EXPERIMENT_PLAN.md` sürüm 0.5, E6); adayın ve
+danışmanın onayı ile hesap işlevleri bekliyor.
 
 ### A.5 Önce ne kesilir (birinci tahminin sırası)
 
@@ -388,6 +389,24 @@ durumu (s = 3) DC sınırıyla koşulmadı.
 
 **G3'ün sonucu.** Hiçbir metin, Ku bandında eşit DC güçte yükselteci hesaba katan tasarımın kazandırdığını söyleyemez.
 Kalabilecek tek cümle, verilmiş yükselteçler ve DC sınırı olmadan yazılandır; onu da G1 sınıyor.
+
+Bu sonuç %17,5'lik EVM sınırı içindir. %12,5'lik sınırla (16QAM) aynı DC sınırında fark üç orta hedefte 0,89 / 0,68 /
+0,44 dB'dir, ama orada D2 daha az güç çeker (DC yükü 0,53–0,56; D3'te 0,60). Eşit yük için yapılan ara değer tahmini
+farkı en çok yaklaşık 0,2 dB veriyor; kesin sayı için D3'ün D2'nin yüküyle yeniden koşulması gerekir.
+
+**Sınanan altıncı aday (f): elendi.** İddia şuydu: "Yükselteci hesaba katmak eşit DC güçte bir şey kazandırmaz;
+yalnızca kurulu gücün daha çoğunu kullanmayı sağlar." Saklanan sonuçlarla sınandı, ardından ayrı bir çürütme denemesi
+yapıldı. Ayrı makale olmamasının nedenleri:
+
+- *Büyük ölçüde modelin kendisinden geliyor.* Görüş hattında, B sınıfı yükselteçte hem DC yükü hem aydınlatma eleman
+  genliklerinin toplamına bağlıdır. EVM kuralının D2'yi durdurmadığı 38 noktanın 16'sında kazanılabilecek pay zaten
+  0,1 dB'nin altında.
+- *Genel olarak doğru değil.* Ana S durumunda düşük hedeflerde eşit DC yükünde 0,55 dB'ye, 50 derecelik hücrede 1,41 dB'ye
+  varan üstünlük kalıyor. Bu istisna zaten (b)'nin konusudur.
+- *Özü yayımlanmış görünüyor.* Peschiera ve Rottenberg (arXiv 2206.03936, 2022) görüş hattında güç tüketimi kazancının
+  yaklaşık 1, yani "kazanç yok" olduğunu bildiriyor (yalnızca ilgili bölümleri okundu; aday okumadan alıntılanmaz).
+
+Tezde koşullu bir paragraf olarak kullanılabilir.
 
 **G1 ya da G2 tutmazsa.** G1 tutmazsa (b) tezin bir bölümü olarak kalır. G2 tutmazsa (e), yayılan güç terimine iner.
 Tutmayan koşul olduğu gibi yazılır.

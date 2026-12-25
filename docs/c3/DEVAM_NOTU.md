@@ -25,6 +25,8 @@ içinde (bu nottakiler: DEC-36 … DEC-51). Adayın bakacağı sorular ve kontro
   `FORMULATION.md`, `PARAMETERS.md`, `VALIDATION.md`, `EXPERIMENT_PLAN.md` (sürüm 0.4), sorular ve makalenin elle
   yazılan bölümleri. Üretilen makale metni ve `RESULTS_NOTES.md` DEC-47 ile düzeltildi. Hiçbir raporlanan fark
   değişmedi.
+- **Deney hazırlığı ilerledi (DEC-52).** `EXPERIMENT_PLAN.md` sürüm 0.5 (yankı bölümü E6, daraltılmış kapsam),
+  `SIPARIS_OZETI.md` ve `TEZ_ISKELETI.md` yazıldı. E6'nın ölçütleri onay, işlevleri kod bekliyor.
 - **Yeniden üretilen metinlerin son tutarlılık okuması bitti (DEC-50).** Makale, sonuç metinleri, tespit raporu ve
   belgeler saklanan verilerle yeniden karşılaştırıldı; doğrulanan bulgular betiklere ve belgelere işlendi.
 - **Simge alfabesi kontrolü bitti (DEC-48), sonucu metinlere işlendi (DEC-49).** Betik `scripts/c3_alphabet_check.py`, sonuç
