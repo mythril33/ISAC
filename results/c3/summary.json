@@ -13712,24 +13712,24 @@
     "D4": {
      "qpsk": {
       "with_design": 11,
-      "rule_binds": 12,
+      "rule_binds": 11,
       "of": 12
      },
      "16qam": {
       "with_design": 10,
-      "rule_binds": 12,
+      "rule_binds": 10,
       "of": 12
      }
     },
     "D4@dc0.45": {
      "qpsk": {
       "with_design": 5,
-      "rule_binds": 6,
+      "rule_binds": 5,
       "of": 12
      },
      "16qam": {
       "with_design": 5,
-      "rule_binds": 6,
+      "rule_binds": 5,
       "of": 12
      }
     },
@@ -14529,7 +14529,7 @@
      },
      "16qam": {
       "with_design": 10,
-      "rule_binds": 11,
+      "rule_binds": 10,
       "of": 12
      }
     },
@@ -14565,7 +14565,7 @@
      },
      "16qam": {
       "with_design": 10,
-      "rule_binds": 11,
+      "rule_binds": 10,
       "of": 12
      }
     },

@@ -51359,7 +51359,7 @@
    ]
   },
   "s8_mid_p2_k4": {
-   "case": "8 \u00d7 8, 45\u00b0 cell, Rapp s = 2, K = 4",
+   "case": "8 \u00d7 8, cell at 50\u00b0 elevation, Rapp s = 2, K = 4",
    "direct_level_at_0dbi_db": 9.30277,
    "designs": [
     "D2",

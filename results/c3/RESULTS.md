@@ -1093,9 +1093,9 @@ In-band illumination after pulse shaping at a minimum rate of 0.98 bit/s/Hz, the
 
 ### Seeds and block sizes
 
-Every value after pulse shaping comes from one fixed seed (20261222); the designs are measured on blocks of different length. Ku band: D2c is searched on one block of symbols, accepted on a second block and reported from that second block, which therefore takes part in the choice; 31 of 31 points passed on it. Emission limit: D2c is searched on one block of symbols, accepted on a second block and reported from that second block, which therefore takes part in the choice; 67 of 67 points passed on it. No emission limit: D2c is searched on one block of symbols, accepted on a second block and reported from that second block, which therefore takes part in the choice; 20 of 20 points passed on it. Reference back-off 3 dB: D2c is searched on one block of symbols, accepted on a second block and reported from that second block, which therefore takes part in the choice; 11 of 11 points passed on it. Reference back-off 7 dB: D2c is searched on one block of symbols, accepted on a second block and reported from that second block, which therefore takes part in the choice; 11 of 11 points passed on it. D2 and D3 are calibrated on another block of 8 times the length of the reported one, D4 on its designed blocks. 
+Every value after pulse shaping comes from one fixed seed (20261222); the designs are measured on blocks of different length. The D2c points are counted here with and without a DC cap; the section on the emission rules counts those without a cap only. D2c is searched on one block of symbols, accepted on a second block and reported from that second block, which therefore takes part in the choice; 140 of 140 points passed on it. Points that passed, by group: Ku band 31 of 31; emission limit 67 of 67; no emission limit 20 of 20; reference back-off 3 dB 11 of 11; reference back-off 7 dB 11 of 11. D2 and D3 are calibrated on another block of 8 times the length of the reported one, D4 on its designed blocks. 
 
-The spread over seeds was measured in separate runs in the two main cases only and with few seeds. D4 was designed again with further seeds. Its in-band illumination after pulse shaping ranges over 0.22 dB at the designs that the fronts take at their low end (made for -5.79 dB in the S band and 2.44 dB in the Ku band; four seeds) and over 0.34 dB (S band) and 0.39 dB (Ku band) at the lowest targets themselves (three seeds). At these low targets the seeds keep their order from target to target, and the stored seed gave the lowest values of those run. The design of D3 hardly moves with the seed (0.02 dB at symbol rate); its value after pulse shaping moves with the one reported block (standard deviation 0.04 to 0.05 dB over 40 blocks, the stored block on the low side). With D3 and D4 both designed again, D4 - D3 after pulse shaping at the lowest common rate is at least +0.53 / +0.54 / +0.65 dB in the S band and +0.40 / +0.42 / +0.53 dB in the Ku band for three seeds: its sign and rough size hold, its second decimal does not. The stored values are kept, because replacing the seed afterwards would be a selection. At two higher targets of each main case (1.71 and 6.61 dB in the S band, 5.94 and 10.24 dB in the Ku band) the illumination of D4 ranges over 0.05 to 0.16 dB (three seeds; `alphabet/ALPHABET.md`). At the other targets, in the other cases and for the other designs the spread is not known.
+The spread over seeds was measured in separate runs in the two main cases only and with few seeds. D4 was designed again with further seeds. Its in-band illumination after pulse shaping ranges over 0.22 dB at the designs that the fronts take at their low end (made for -5.79 dB in the S band and 2.44 dB in the Ku band; four seeds) and over 0.34 dB (S band) and 0.39 dB (Ku band) at the lowest targets themselves (three seeds). At these low targets the seeds keep their order from target to target, and the stored seed gave the lowest values of those run. The design of D3 hardly moves with the seed (0.02 dB at symbol rate); its value after pulse shaping moves with the one reported block (standard deviation 0.04 to 0.05 dB over 40 blocks, the stored block on the low side). With D3 and D4 both designed again, D4 - D3 after pulse shaping at the lowest common rate is at least +0.53 / +0.54 / +0.65 dB in the S band and +0.40 / +0.42 / +0.53 dB in the Ku band for three seeds: its sign and rough size hold, its second decimal does not. The stored values are kept, because replacing the seed afterwards would be a selection. At two higher targets of each main case (1.71 and 6.61 dB in the S band, 5.94 and 10.24 dB in the Ku band) the illumination of D4 ranges over 0.05 to 0.16 dB (three seeds; `alphabet/ALPHABET.md`). At 1.71 dB, the target next to the middle rate of the S-band case, it is 0.16 dB and the stored seed gives the lowest value; at 6.61 dB the stored seed is not the lowest, and at 6.61 and 10.24 dB the order of the seeds differs from that at the low targets. At the other targets and in the other cases the spread of D4 is not known, and for D2 and D2c no spread was measured.
 
 | case | D2, D3 [symbols] | D4 [blocks × symbols] | D2c [blocks × symbols] |
 |---|---|---|---|
@@ -1702,7 +1702,7 @@ Operating points chosen for D2c. `(cap)`: the mean drive is at the overdrive cap
 | 13.47 | 5.8125 | none | 0.500 | none | 10.91 | 2.48 | nothing |
 | 14.47 | 5.46875 | none | -1.000 | none | 10.89 | 3.19 | nothing |
 
-### s8_mid_p2_k4: 8 × 8, 45° cell, Rapp s = 2, K = 4
+### s8_mid_p2_k4: 8 × 8, cell at 50° elevation, Rapp s = 2, K = 4
 
 S-band 8x8 (TR 38.821 Set-2), handheld, 3GPP margins, elevation 50 degrees, K = 4, full-beam SNR 8.2 dB. Limits: ACLR >= 24 dB, mask (3 dB) (Gaussian drive at most -0.91 dB, constant envelope at 0.89 dB output back-off, symbol-rate design value). Largest common SINDR without sensing [dB]: D0 0.03, D1 0.02, D1c -0.87, D1g -3.08, D2 -3.30, D3 -3.29, D4 -2.13.
 
@@ -2549,28 +2549,28 @@ Fronts under the 16QAM limit at symbol rate (top) and after pulse shaping (botto
 
 ![evm16qam](fig_evm16qam.png)
 
-Targets with a design, and targets at which the rule binds, as computed:
+Targets with a design, and at how many of these the rule binds, as computed:
 
-| case | design | with a design (QPSK, 17.5 %) | with a design (16QAM, 12.5 %) | rule binds (QPSK, 17.5 %) | rule binds (16QAM, 12.5 %) |
+| case | design | with a design (QPSK, 17.5 %) | with a design (16QAM, 12.5 %) | rule binds at (QPSK, 17.5 %) | rule binds at (16QAM, 12.5 %) |
 |---|---|---|---|---|---|
-| s8_nadir_p2_k4 | D2 | 11 of 12 | 11 of 12 | 6 | 9 |
-| s8_nadir_p2_k4 | D2@dc0.45 | 7 of 12 | 7 of 12 | 2 | 3 |
-| s8_nadir_p2_k4 | D2@dc0.60 | 10 of 12 | 10 of 12 | 4 | 7 |
-| s8_nadir_p2_k4 | D3 | 11 of 12 | 11 of 12 | 6 | 9 |
-| s8_nadir_p2_k4 | D3@dc0.45 | 7 of 12 | 7 of 12 | 2 | 4 |
-| s8_nadir_p2_k4 | D3@dc0.60 | 10 of 12 | 10 of 12 | 5 | 7 |
-| s8_nadir_p2_k4 | D4 | 11 of 12 | 10 of 12 | 12 | 12 |
-| s8_nadir_p2_k4 | D4@dc0.45 | 5 of 12 | 5 of 12 | 6 | 6 |
-| s8_nadir_p2_k4 | D4@dc0.60 | 7 of 12 | 7 of 12 | 7 | 7 |
-| k8_vsat_p2_k4 | D2 | 10 of 12 | 10 of 12 | 9 | 11 |
-| k8_vsat_p2_k4 | D2@dc0.45 | 7 of 12 | 7 of 12 | 1 | 1 |
-| k8_vsat_p2_k4 | D2@dc0.60 | 9 of 12 | 9 of 12 | 3 | 6 |
-| k8_vsat_p2_k4 | D3 | 10 of 12 | 10 of 12 | 9 | 11 |
-| k8_vsat_p2_k4 | D3@dc0.45 | 7 of 12 | 7 of 12 | 1 | 2 |
-| k8_vsat_p2_k4 | D3@dc0.60 | 9 of 12 | 9 of 12 | 4 | 7 |
-| k8_vsat_p2_k4 | D4 | 11 of 12 | 11 of 12 | 11 | 11 |
-| k8_vsat_p2_k4 | D4@dc0.45 | 5 of 12 | 5 of 12 | 5 | 5 |
-| k8_vsat_p2_k4 | D4@dc0.60 | 7 of 12 | 7 of 12 | 7 | 7 |
+| s8_nadir_p2_k4 | D2 | 11 of 12 | 11 of 12 | 6 of 11 | 9 of 11 |
+| s8_nadir_p2_k4 | D2@dc0.45 | 7 of 12 | 7 of 12 | 2 of 7 | 3 of 7 |
+| s8_nadir_p2_k4 | D2@dc0.60 | 10 of 12 | 10 of 12 | 4 of 10 | 7 of 10 |
+| s8_nadir_p2_k4 | D3 | 11 of 12 | 11 of 12 | 6 of 11 | 9 of 11 |
+| s8_nadir_p2_k4 | D3@dc0.45 | 7 of 12 | 7 of 12 | 2 of 7 | 4 of 7 |
+| s8_nadir_p2_k4 | D3@dc0.60 | 10 of 12 | 10 of 12 | 5 of 10 | 7 of 10 |
+| s8_nadir_p2_k4 | D4 | 11 of 12 | 10 of 12 | 11 of 11 | 10 of 10 |
+| s8_nadir_p2_k4 | D4@dc0.45 | 5 of 12 | 5 of 12 | 5 of 5 | 5 of 5 |
+| s8_nadir_p2_k4 | D4@dc0.60 | 7 of 12 | 7 of 12 | 7 of 7 | 7 of 7 |
+| k8_vsat_p2_k4 | D2 | 10 of 12 | 10 of 12 | 9 of 10 | 10 of 10 |
+| k8_vsat_p2_k4 | D2@dc0.45 | 7 of 12 | 7 of 12 | 1 of 7 | 1 of 7 |
+| k8_vsat_p2_k4 | D2@dc0.60 | 9 of 12 | 9 of 12 | 3 of 9 | 6 of 9 |
+| k8_vsat_p2_k4 | D3 | 10 of 12 | 10 of 12 | 9 of 10 | 10 of 10 |
+| k8_vsat_p2_k4 | D3@dc0.45 | 7 of 12 | 7 of 12 | 1 of 7 | 2 of 7 |
+| k8_vsat_p2_k4 | D3@dc0.60 | 9 of 12 | 9 of 12 | 4 of 9 | 7 of 9 |
+| k8_vsat_p2_k4 | D4 | 11 of 12 | 11 of 12 | 11 of 11 | 11 of 11 |
+| k8_vsat_p2_k4 | D4@dc0.45 | 5 of 12 | 5 of 12 | 5 of 5 | 5 of 5 |
+| k8_vsat_p2_k4 | D4@dc0.60 | 7 of 12 | 7 of 12 | 7 of 7 | 7 of 7 |
 
 Illumination of each front at the lowest common rate, here the lowest rate that all fronts of the case in this table cover under both limits:
 
@@ -2654,9 +2654,9 @@ Differences in illumination at equal minimum rate; before the stroke under the Q
 | k8_vsat_p2_k4 | D3 - D2 at DC 0.45 | symbol rate | 0.15 to 2.71 | 0.15 to 2.71 | 0.02 / 0.01 | 0.03 / 0.03 | 0.09 / 0.09 | 0.09 / 0.09 | 0.01 / 0.01 |
 | k8_vsat_p2_k4 | D3 - D2 at DC 0.45 | shaped | 0.15 to 2.70 | 0.15 to 2.70 | -0.05 / 0.03 | 0.04 / 0.04 | 0.09 / 0.09 | 0.09 / 0.09 | -0.06 / 0.02 |
 
-Of the 76 low, middle and end values of differences between D2, D3 and D4 that exist under both limits, 3 change the sign (QPSK and 16QAM limit): D4 - D3 per unit DC power, shaped in `s8_nadir_p2_k4`, middle (-0.19 and 0.08 dB); D3 - D2 at DC 0.45, shaped in `s8_nadir_p2_k4`, low (-0.01 and 0.25 dB); D3 - D2 at DC 0.45, shaped in `k8_vsat_p2_k4`, low (-0.05 and 0.03 dB). The differences in illumination at equal rate without a DC cap, on amplifiers of fixed size, all keep their sign. In each change listed, at least one of the two values is no larger than what the searches leave open: the shortfall of the QPSK front named in the next paragraph, or for D4 its spread over design seeds, 0.22 to 0.39 dB at low targets of these two cases (DEC-45; not measured at higher targets or with this limit). These changes do not show a different order of the designs.
+Of the 76 low, middle and end values of differences between D2, D3 and D4 that exist under both limits, 3 change the sign (QPSK and 16QAM limit): D4 - D3 per unit DC power, shaped in `s8_nadir_p2_k4`, middle (-0.19 and 0.08 dB); D3 - D2 at DC 0.45, shaped in `s8_nadir_p2_k4`, low (-0.01 and 0.25 dB); D3 - D2 at DC 0.45, shaped in `k8_vsat_p2_k4`, low (-0.05 and 0.03 dB). The differences in illumination at equal rate without a DC cap, on amplifiers of fixed size, all keep their sign. In each change listed, at least one of the two values is no larger than what the searches leave open: the shortfall of the QPSK front named in the next paragraph, or for D4 its spread over design seeds, 0.22 to 0.39 dB at low targets of these two cases (DEC-45) and 0.05 to 0.16 dB at two higher targets of each (DEC-49), measured with the QPSK limit only. These changes do not show a different order of the designs.
 
-A design that keeps the 16QAM limit keeps the QPSK limit too, so a front under the QPSK limit would lie nowhere below the one under the 16QAM limit if both searches found the best design, every value were free of scatter and the fronts were known between their stored points. After pulse shaping it lies below, at most: D3@dc0.45 in `s8_nadir_p2_k4` by 0.13 dB at 0.05 bit/s/Hz; D4 in `k8_vsat_p2_k4` by 0.12 dB at 3.74 bit/s/Hz; D3@dc0.45 in `k8_vsat_p2_k4` by 0.10 dB at 0.44 bit/s/Hz; D2@dc0.60 in `k8_vsat_p2_k4` by 0.02 dB at 2.74 bit/s/Hz (between targets only); D2@dc0.45 in `s8_nadir_p2_k4` by 0.01 dB at 0.36 bit/s/Hz (between targets only). `Between targets only`: at no common target is the QPSK front lower, so the straight line between two of its points is the cause, not the search. Changes between the two limits of this size are not resolved.
+A design that keeps the 16QAM limit keeps the QPSK limit too, so a front under the QPSK limit would lie nowhere below the one under the 16QAM limit if both searches found the best design, every value were free of scatter and the fronts were known between their stored points. After pulse shaping and at equal rate it lies below, at most: D3@dc0.45 in `s8_nadir_p2_k4` by 0.13 dB at 0.05 bit/s/Hz; D4 in `k8_vsat_p2_k4` by 0.12 dB at 3.74 bit/s/Hz and by 0.15 dB at the same target; D3@dc0.45 in `k8_vsat_p2_k4` by 0.10 dB at 0.44 bit/s/Hz; D2@dc0.60 in `k8_vsat_p2_k4` by 0.02 dB at 2.74 bit/s/Hz (between targets only); D2@dc0.45 in `s8_nadir_p2_k4` by 0.01 dB at 0.36 bit/s/Hz (between targets only). `Between targets only`: at no common target is the QPSK front lower, so the straight line between two of its points is the cause, not the search. Changes between the two limits of this size are not resolved.
 
 ## Sweep of the emission limit
 

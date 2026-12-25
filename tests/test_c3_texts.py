@@ -1395,6 +1395,9 @@ def test_the_largest_gain_of_d3_is_given_with_its_case(current):
     note = notes.largest_gain_note(r, cases)
     assert f"öbür {len(cases) - 1} durumda en çok {notes.up(rest)} dB" in note
     assert f"en düşük ortak hızda ({rate.replace('.', ',')} bit/s/Hz)" in note
+    scope = notes.largest_gain_scope(r)  # the summary names the case as well
+    assert f"tek değişkede, öbür {len(cases) - 1} durumda en çok {notes.up(rest)} dB" in scope
+    assert scope in notes._summary_text(r, size[top], len(cases))
     # the middle of the common range has its own name and rate
     g = r.gap(top, "D3 - D2")
     g["middle"] = g["low"] + 1.0
@@ -1413,6 +1416,7 @@ def test_the_largest_gain_of_d3_is_given_with_its_case(current):
     r.gap(paper.MAIN, "D3 - D2")["low"] = size[top] + 1.0
     assert "belongs to one case (" in paper.largest_text(r, cases)
     assert "bağlantı payları" not in notes.largest_gain_note(r, cases)
+    assert notes.largest_gain_scope(r) == ""
 
 
 def test_the_conclusion_names_the_baseline_that_d3_is_compared_with(current):

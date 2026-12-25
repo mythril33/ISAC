@@ -363,7 +363,7 @@ D3 minus D4 over all targets and seeds of a case [dB]. In brackets: the combinat
 
 ## What the check does not cover
 
-- Other user layouts. In the layout of both cases one user lies close to the sensing direction (beam correlation 0.66). An earlier single run over 6 layouts with QPSK symbols in D4 only, which is not repeated here, left D4 behind in 2 of them.
+- Other user layouts. In the layout of both cases one user lies close to the sensing direction (beam correlation 0.65). An earlier single run over 6 layouts with QPSK symbols in D4 only, which is not repeated here, left D4 behind in 2 of them.
 - 16QAM symbols and their own limit of 12.5 %, and any other alphabet.
 - D3 designed for QPSK: the model of the amplifier distortion inside the design and the drive cap per element hold for Gaussian signals; only the calibration against measured values was repeated, with the further search named above. A better design for QPSK may exist.
 - Multi-carrier transmission. The streams here are single-carrier. The time samples of many QPSK subcarriers are close to Gaussian, so the QPSK values cannot be carried over to an OFDM downlink without a run of their own.

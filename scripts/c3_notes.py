@@ -583,6 +583,14 @@ def ku_linear(r: cp.Results) -> str:
     return f"Ku bandındaki {len(cases)} durumda en çok {up(most)} dB"
 
 
+def largest_gain_scope(r: cp.Results) -> str:
+    """In the summary: which case the largest D3 - D2 belongs to, if that case has link margins."""
+    e = cp.largest_low_middle(r, r.cases(cp.LIMITED, "D3 - D2"))
+    if e is None or not e["margins_db"]:
+        return ""
+    return f"; bu değer bağlantı payları eklenmiş tek değişkede, öbür {e['others']} durumda en çok {up(e['others_db'])} dB"
+
+
 def _summary_text(r: cp.Results, lowmid: float, n: int) -> str:
     m = cp.MAIN
     d4s, d4c, s = r.need(m, "D4 - D3, shaped"), r.gap(m, "D4 - D2c, shaped"), cp.dc_signs(r, m)
@@ -596,7 +604,7 @@ def _summary_text(r: cp.Results, lowmid: float, n: int) -> str:
         )
         + "Yükselteç modelini eniyilemeye katan doğrusal tasarım (D3), iyi ayarlanmış sıradan "
         f"tasarıma (D2) göre simge hızı modelinde düşük ve orta hızlarda en çok {up(lowmid)} dB kazandırıyor "
-        f"({s_band(n)})"
+        f"({s_band(n)}{largest_gain_scope(r)})"
         + (f"; {ku}" if (ku := ku_linear(r)) else "")
         + ". Sertifikalı bir üst sınır (D1g), iki tasarımın da ulaştığı hızlarda daha iyi "
         "bir eniyileyicinin en çok ne ekleyebileceğini gösteriyor"

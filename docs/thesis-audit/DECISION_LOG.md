@@ -674,3 +674,17 @@ Entries DEC-08 to DEC-13 were taken on 9 and 10 Dec 2026, after a four-lens revi
 - **Correction to DEC-45.** "The seeds keep their order from target to target" holds at the low targets only; at 6.61 dB (S band) and 10.24 dB (Ku band) the order differs. The spread of D4 over three seeds is now known at two higher targets of each main case as well: 0.05 to 0.16 dB after pulse shaping (Gaussian symbols). The report texts are corrected and a test computes the range from the stored check.
 - **Deliberate-error trial.** Complete on the present code: 154 of 154 mutations caught, none survived. It ran in several parts because of a time limit on one run. It is a sample and no proof, and does not cover the report and experiment scripts.
 - **Open.** A last consistency reading of the regenerated texts; the build of the paper and the update of the slide deck; the choice of the symbol alphabet (question A12 of `docs/c3/QUESTIONS.md`) and the decisions listed in `docs/c3/TAKVIM_VE_YAYIN.md`.
+
+### DEC-50 — C3: corrections from the last consistency reading of the texts
+
+- **Decision (25 Dec 2026).** The paper draft, `RESULTS.md`, the Turkish notes, the detection texts and the documents were read once more against the stored data and the decision log, each part with a second reading of its findings: 24 findings, 22 confirmed, 2 partly, none refuted, and further points found by the second reading. What held is applied in the scripts and documents, and the texts are generated again. No design, front or detection value changes.
+- **What changed in the statements.**
+  - The case `s8_mid_p2_k4` was called "45° cell". Its cell is seen at 50° elevation (about 36° off nadir at the satellite), and it has 5.27 dB of link margins that the paper did not mention. The 16 × 16 case has another EIRP density and saturation power per element; this is now stated.
+  - The largest D3 − D2 at low and middle rates in the S band, at most 1.42 dB, belongs to that case only. The other seven cases stay at or below 1.07 dB.
+  - The conclusion of the paper read as if D3 were within 1.07 dB of the certified bound. The value is the gain of D3 over D2; the distance to the bound reaches 1.96 dB.
+  - One citation in the introduction named a communication-only work as satellite ISAC; two sentences claimed priority for works without support in the reading records. Both are corrected.
+  - The spread of D4 over seeds at higher targets (0.05 to 0.16 dB, DEC-49) replaces "not measured" in the 16QAM sections. The size below which a changed sign counts as open is 0.22 dB at the low rate and 0.16 dB elsewhere; the three sign changes listed there stay the same. The sign of D4 − D3 per unit DC power at the middle rate (−0.19 dB) stays uncertain.
+  - A receiver with user data only and no reference antenna detects D3 better than D4 in S band with Gaussian symbols, except in the two-user case at 3.70 and 8.00 dB, where D4 leads by 4.8 and 7.0 dB.
+- **Redefinition.** `evm16qam.*.targets.*.rule_binds` in `summary.json` counts only targets with a design; six values fall by one or two. In `detection.json` one case label changes. All other stored values are the same.
+- **Limits of the reading.** Listed in `docs/c3/VALIDATION.md`, Section 3.
+- **Open.** The decisions of the candidate and the advisor: weekly hours and scope, C1, publication, symbol alphabet (`docs/c3/TAKVIM_VE_YAYIN.md`; `docs/c3/QUESTIONS.md`, A6, A7, A10 and A12).
