@@ -1014,6 +1014,7 @@ def render(data: dict) -> str:
         "",
     ]
     lines += _text_mismatch(points, rule)
+    lines += _text_reading(data, targets)
     lines += _text_variants(points, targets, layouts, at)
     lines += _text_other_measures(data, targets, layouts, at)
     lines += _text_designs(points)
@@ -1025,6 +1026,49 @@ def render(data: dict) -> str:
     return "\n".join(lines).rstrip() + "\n"
 
 
+def _span(values, nd: int = 2) -> str:
+    lo, hi = (f"{x:.{nd}f}" for x in (min(values), max(values)))
+    return lo if lo == hi else f"{lo} to {hi}"
+
+
+def _text_reading(data, targets) -> list[str]:
+    """Plain numbers next to the verdict: spread, use of the freedom, and what D3 pays."""
+    pairs = []
+    for p in data["points"]:
+        c = p["compared"]["illumination"]
+        if c["only"] is None:
+            pairs.append((c, p["designs"]["D3"], p["designs"][c["best"]]))
+    if not pairs:
+        return []
+    gaps = [c["db"] for c, _, _ in pairs]
+    below = sum(g < data["rule"]["least_median_db"] for g in gaps)
+    lines = [
+        f"- Over the {len(pairs)} points with a value, D3 minus the best baseline lies between "
+        f"{_signed(min(gaps))} and {_signed(max(gaps))} dB; {below} of them are below "
+        f"{data['rule']['least_median_db']:g} dB."
+    ]
+    gained = [c["over_d2_db"] - c["db"] for c, _, _ in pairs if c["over_d2_db"] is not None]
+    if gained:
+        lines.append(
+            f"- The added freedom raises the baseline by {_span(gained)} dB over the D2 of the study."
+        )
+    power = [10.0 * np.log10(a["radiated"] / b["radiated"]) for _, a, b in pairs]
+    load = [100.0 * (a["dc_load"] / b["dc_load"] - 1.0) for _, a, b in pairs]
+    lines.append(
+        f"- Radiated power of D3 minus that of the best baseline: {_span(power)} dB. DC power that "
+        f"D3 draws in addition: {_span(load, 0)} %."
+    )
+    medians = data["medians"]
+    per_dc = ", ".join(_median_text(medians["per_dc"][t]) for t in targets)
+    capped = ", ".join(_median_text(medians["capped"][t]) for t in targets)
+    lines.append(
+        f"- Medians per unit of DC power: {per_dc} dB at {', '.join(targets)} dB; at a DC load of "
+        f"at most {data['rule']['dc_cap']:.2f}: {capped} dB. What the gate measures is a statement "
+        "on given amplifiers without a DC limit."
+    )
+    return [*lines, ""]
+
+
 def _text_mismatch(points, rule) -> list[str]:
     off = [
         (p, p["compared"]["illumination"])
@@ -1032,7 +1076,13 @@ def _text_mismatch(points, rule) -> list[str]:
         if p["compared"]["illumination"]["same_sindr"] is False
     ]
     if not off:
-        return ["The measured SINDRs of D3 and the best baseline agree within it everywhere.", ""]
+        gaps = [p["compared"]["illumination"]["sindr_gap_db"] for p in points]
+        largest = max((abs(g) for g in gaps if g is not None), default=0.0)
+        return [
+            "No point is marked: the measured SINDRs of D3 and the best baseline differ by at most "
+            f"{largest:.2f} dB.",
+            "",
+        ]
     listed = "; ".join(
         f"{_layout_text(p['layout'])}, {p['target_db']:g} dB: {_signed(c['sindr_gap_db'])} dB"
         for p, c in off
@@ -1161,8 +1211,8 @@ def _text_qpsk(points) -> list[str]:
     )
     lines += [
         f"Means over {len(points[0]['qpsk']['D3/qpsk'])} seeds of the same precoders, made for "
-        f"Gaussian streams and not calibrated again. D3 minus the best baseline made without a DC cap: {listed}. "
-        "QPSK does not decide the gate.",
+        f"Gaussian streams and not calibrated again. D3 minus the best baseline made without a DC "
+        f"cap: {listed}. QPSK does not decide the gate.",
         "",
     ]
     return lines
@@ -1260,6 +1310,8 @@ def _text_limits(data) -> list[str]:
         "or on the bench.",
         "- The search moves the knobs step by step and can stop at a local optimum; the starting "
         "points show the spread. A baseline better than the one found would lower the difference.",
+        "- A baseline here does not know, and does not measure, into which directions the "
+        "distortion of the array goes. One that did would be amplifier-aware and is not tested.",
         "- D3 is a stationary point as well, and is not searched harder than in the study.",
         "",
         f"Code: package `{data['code']['package']}`, computation `{data['code']['computation']}`, "
