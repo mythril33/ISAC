@@ -178,6 +178,59 @@ def test_search_does_not_fall_below_its_start(mode):
     assert np.all(seen.ev.p_in <= limits.p_gauss * (1 + 1e-9))
 
 
+# --- check without the symmetry
+
+
+def test_design_with_levels_of_their_own():
+    scn = gate.scenario(gate.case()["spec"], "random_1")
+    paired, free = gate.Linear(scn), gate.Unpaired(scn)
+    rng = np.random.default_rng(2)
+    data = (free.rows, rng.random(4), rng.random(4), None, np.ones(64))
+    x, d = 0.3 * rng.standard_normal((2, 128 * free.s + 1))
+    lam = rng.random(73)
+    up, down = (free._lagrangian(x + s * d, lam, 3.0, *data)[0] for s in (1e-6, -1e-6))
+    slope = free._lagrangian(x, lam, 3.0, *data)[1] @ d
+    assert (up - down) / 2e-6 == pytest.approx(slope, rel=1e-6)
+
+    def light(w):
+        return np.sum(np.abs(scn.a_target.conj() @ w) ** 2)
+
+    # the same optimum for symmetric levels, from a start that is not symmetric
+    level = np.log(0.4) + 0.2 * np.abs(np.linspace(-1.0, 1.0, 64))
+    users = np.full(4, np.log(2.0)), np.full(4, gate.NO_FLOOR)
+    begin = gate.conjugate_beams(scn, 0.2)
+    other = begin * np.exp(0.5 * rng.standard_normal((64, 1)))
+    (w, _, _), (v, _, violation) = (
+        paired.solve(level, *users, begin),
+        free.solve(level, *users, other),
+    )
+    assert violation < 1e-4
+    assert light(v) == pytest.approx(light(w), rel=1e-3)
+    # levels that differ between opposite elements are held
+    level = level + 0.5 * rng.standard_normal(64)
+    v, _, violation = free.solve(level, *users, other)
+    power = np.abs(scn.hh @ v) ** 2
+    signal = np.diag(power[:, :4])
+    assert violation < 1e-4
+    assert np.all(np.sum(np.abs(v) ** 2, axis=1) <= np.exp(level) * (1 + 1e-4))
+    assert np.all(signal >= 2.0 * (power.sum(axis=1) - signal + 1.0) * (1 - 1e-4))
+
+
+def test_symmetry_is_given_up_inside_the_context_only():
+    spec = gate.case()["spec"]
+    scn, limits = gate.scenario(spec, "stored"), gate.exp._limits(spec)
+    linear, bench = gate.Unpaired(scn), gate.Bench(scn, limits, 2.0, 0.2)
+    before = gate.natural_knobs, gate.directions
+    w = gate.conjugate_beams(scn, 0.2) * np.linspace(0.5, 1.0, 64)[:, None]
+    with gate.levels_unpaired():
+        knobs = gate.natural_knobs(linear, bench, w, "both", 0.0)
+        free, _ = gate.directions(linear, "both")
+    np.testing.assert_allclose(knobs[:64], np.log(np.sum(np.abs(w) ** 2, axis=1)))
+    assert free.shape[0] == 64
+    assert (gate.natural_knobs, gate.directions) == before
+    assert gate.unevenness_db(w) == pytest.approx(20.0 * np.log10(2.0))
+
+
 # --- stored result and text
 
 

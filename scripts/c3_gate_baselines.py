@@ -4,10 +4,10 @@
         [--layouts stored random_1 ...] [--seconds S] [--render]
 
 Question: in the main Ku case, at the three middle targets, with given amplifiers and no DC cap,
-does the amplifier-aware design D3 still illuminate at least 0.5 dB more than the best design that
-does not know the amplifier curve, once that baseline has more freedom than D2? Writes g1.json and
-G1.md; every number of the text is read from the json, and ``--render`` writes the text again
-without computing.
+does the amplifier-aware design D3 still illuminate at least 0.5 dB more than the best of the
+baselines below, which do not model the distortion of the array but have more freedom than D2?
+Writes g1.json and G1.md; every number of the text is read from the json, and ``--render`` writes
+the text again without computing.
 
 *Layouts.* Five: the stored one, and four drawn here with the seed 20261225. Rule, fixed before the
 first run on a drawn layout. The cell, the array, the terminal, the number of users (four) and the
@@ -30,14 +30,20 @@ at another target.
 
 *What a baseline knows.* It optimises a linear precoder for amplifiers without distortion, like D2:
 largest illumination for given SINDR targets and output power limits, a problem without local optima
-(:class:`Linear`). Like D2 it holds the level of every element (the compression is compensated), and
-like D2 it chooses its knobs by what the designs then measure, not by a model of the amplifier. The
-knobs of D2 are one back-off and one margin. Here they are
+(:class:`Linear`). The baselines are the designs of this one class, not all designs that could be
+made without a model of the distortion. Like D2 they use the curve of a single element: its
+compression is compensated, so that every element has the level the design asks for, and the drive
+cap is turned into an output level; ``scalar`` also reads its distortion ratio from the curve. What
+no baseline has is a model of the distortion of the array, that is of the directions it goes to.
+Like D2 a baseline chooses its knobs by what the designs then measure. The knobs of D2 are one
+back-off and one margin. Here they are
 
 * ``users``: the common back-off, and for every user a target of its own and a floor on its own
   received power;
 * ``taper``: a power limit of its own for every element, and one margin common to all users. The
-  limits are symmetric about the array centre, as is every solution of the linear problem;
+  limits are kept symmetric about the array centre, which is a restriction: D3 has none, and drives
+  opposite elements differently at some points. For symmetric limits the linear problem has a
+  symmetric solution;
 * ``scalar``: the back-off, and one distortion-to-signal ratio, read from the back-off and
   multiplied by one factor; the design treats this distortion as white over the elements, adds it to
   the noise of the users and keeps it below the error-vector rule at every user, with one margin
@@ -50,8 +56,10 @@ made again and measured, and a linear program within a trust region picks the ne
 search on measured values, with the symbol-rate evaluator of the study standing in for the
 measurement, exactly as in the back-off search of D2. ``both`` starts from the drive patterns of
 :func:`patterns`: even, outer columns, outer rows or outer ring driven at the cap, the centre
-driven at the cap, two random patterns, and the element levels of D3. The last one hands
-the baseline a result of the amplifier-aware design; it can only narrow the difference.
+driven at the cap, two random patterns, and the levels of D3. For the last one the output powers of
+D3 are averaged over opposite elements; all patterns start with the common SINDR target and without
+floors, so the received powers of D3 are not taken over. It still hands the baseline a result of the
+amplifier-aware design, which can only narrow the difference.
 
 *Calibration and measurement.* Every baseline passes the calibration of D2
 (:class:`satisac.study._Calibration`: target and error-vector rule after pulse shaping on the
@@ -62,11 +70,17 @@ cap below, which are admissible without it as well. D2 and D3 come from the unch
 functions of the study.
 
 *DC power.* The same comparison is made at a DC load of at most 0.60 for D2, D3 and ``both``, and per
-unit of DC power. *QPSK.* The final precoders of the stored layout are also driven by QPSK streams.
-Neither decides.
+unit of DC power. *QPSK.* The final precoders are also driven by QPSK streams, unchanged. *Without
+the symmetry.* Where D3 drives opposite elements more than 1 dB apart, ``both`` is searched again
+with a level of its own for every element (:class:`Unpaired`), at the requirements its kept design
+was made for: from D3 itself with its levels, targets and received powers, from the levels of D3
+alone, and from the kept design with random changes of its levels. None of the three decides. The
+last two were added after the verdict was known (QPSK for the drawn layouts, and this check); they
+leave the designs of the comparison as they are.
 """
 
 import argparse
+import contextlib
 import dataclasses
 import functools
 import hashlib
@@ -915,6 +929,151 @@ def collect(points: list, state: dict) -> dict:
     }
 
 
+# --------------------------------------------------------------------------- additions, not deciding
+
+UNEVEN_DB = 1.0  # drive of D3 at opposite elements, above which the symmetry is given up
+UNPAIRED_STEPS = 40
+CHANGE_DB = 1.5  # standard deviation of the random changes of the levels
+UNPAIRED_STARTS = ("D3", "levels of D3", "kept design, levels changed")
+
+
+def unevenness_db(w) -> float:
+    """Largest difference in power between elements opposite to each other about the centre."""
+    p = np.sum(np.abs(w) ** 2, axis=1)
+    return float(np.max(np.abs(10.0 * np.log10(p / p[::-1]))))
+
+
+class Unpaired(Linear):
+    """The problem of :class:`Linear` with any level per element; no ``white``.
+
+    The solver of the base class works on half of the rows of a symmetric precoder. Here all rows
+    take the place of that half, and the gains are complex.
+    """
+
+    def __init__(self, scn):
+        super().__init__(scn)
+        self.half = self.n
+        rows = np.vstack([self.hh, self.a.conj()])
+        self.rows = np.concatenate([rows, 1j * rows], axis=1)
+
+    def symmetric(self, w):
+        return w
+
+    def _lagrangian(self, x, lam, rho, rows, target, floor, white, power):
+        k, on = self.k, self._on
+        w = x[:-1].reshape(2 * self.n, self.s)
+        gains = rows @ w
+        p = np.abs(gains) ** 2
+        signal, sums = p[on], p.sum(axis=1)
+        noise = sums[:k] - signal + 1.0
+        squares = np.einsum("ij,ij->i", w, w)
+        g = np.concatenate(
+            [
+                [x[-1] - sums[k] / self.n**2],
+                target + np.log(noise) - np.log(signal),
+                floor - np.log(signal),
+                squares[: self.n] + squares[self.n :] - 1.0,
+            ]
+        )
+        m = np.maximum(0.0, lam + rho * g)
+        value = -x[-1] + (m @ m - lam @ lam) / (2.0 * rho)
+        weight = np.empty_like(p)
+        weight[:k] = (m[1 : k + 1] / noise)[:, None]
+        weight[on] = -(m[1 : k + 1] + m[k + 1 : 2 * k + 1]) / signal
+        weight[k] = -m[0] / self.n**2
+        row = m[2 * k + 1 :]
+        grad = (rows.conj().T @ (weight * gains)).real + np.concatenate([row, row])[:, None] * w
+        return value, np.append(2.0 * grad.ravel(), -1.0 + m[0]), g
+
+    def solve(self, level, target, floor, start, warm=None, white=None, quick=False):
+        if white is not None:
+            raise ValueError("no distortion level here")
+        level = np.concatenate([level, level[::-1]])
+        w, state, violation = super().solve(level, target, floor, start, warm, None, quick)
+        return w[: self.n], state, violation
+
+
+@contextlib.contextmanager
+def levels_unpaired():
+    """Within it :func:`climb` moves the level of every element on its own."""
+    names = globals()
+    knobs_before, directions_before = natural_knobs, directions
+
+    def knobs_of(linear, bench, w, mode, factor):
+        knobs = knobs_before(linear, bench, w, mode, factor)
+        knobs[: linear.n] = np.minimum(np.log(np.sum(np.abs(w) ** 2, axis=1)), bench.top)
+        return knobs
+
+    def all_directions(linear, mode):
+        return np.eye(linear.n + 2 * linear.k + 1)[: linear.n], directions_before(linear, mode)[1]
+
+    names.update(natural_knobs=knobs_of, directions=all_directions)
+    try:
+        yield
+    finally:
+        names.update(natural_knobs=knobs_before, directions=directions_before)
+
+
+def unpaired_search(scn, limits, gamma_db, start: str, kept, aware, bench, seed) -> dict:
+    """``both`` without the symmetry from one start; ``kept``, ``aware``: outputs of both and D3."""
+    linear = Unpaired(scn)
+    levels = {n: np.log(np.sum(np.abs(w) ** 2, axis=1)) for n, w in (("k", kept), ("a", aware))}
+    common = np.full(scn.k, gamma_db / 10.0 * np.log(10.0)), np.full(scn.k, NO_FLOOR)
+    if start == "D3":
+        w = aware
+    elif start == "levels of D3":
+        w = linear.solve(np.minimum(levels["a"], bench.top), *common, aware)[0]
+    else:
+        change = np.random.default_rng([*seed, 1]).standard_normal(scn.n)
+        level = levels["k"] + CHANGE_DB / 10.0 * np.log(10.0) * change
+        w = linear.solve(np.minimum(level, bench.top), *common, kept)[0]
+    with levels_unpaired():
+        seen = climb(linear, bench, w, "both", UNPAIRED_STEPS)
+    return {
+        "gs_db": _db(np.exp(seen.log_gs)),
+        "meets": seen.ok,
+        "least_slack": float(seen.slack.min()),
+        "uneven_db": unevenness_db(seen.w_in),
+        "linear_designs": linear.solves,
+    }
+
+
+def _not_there():
+    raise RuntimeError("a part of the comparison is missing")
+
+
+def additions(points: list, stores: dict) -> list:
+    """QPSK for the layouts without it (into ``points``), and the check without the symmetry."""
+    spec, rows = case()["spec"], []
+    limits = exp._limits(spec)
+    for p in points:
+        layout, gamma_db = p["layout"], p["target_db"]
+        store = stores[layout, gamma_db]
+        scn = scenario(spec, layout)
+        precoders = dict(store("study", _not_there)[1])
+        for name in VARIANTS:
+            precoders[name] = store(name, _not_there)[1]
+        if "qpsk" not in p:
+            values = functools.partial(qpsk_values, scn, limits, gamma_db, precoders)
+            p["qpsk"] = store("qpsk", lambda values=values: (values(), None))[0]
+        aware, kept, rec = precoders["D3"], precoders["both"], p["designs"]["both"]
+        if aware is None or kept is None:
+            continue
+        row = {"layout": layout, "target_db": gamma_db, "d3_uneven_db": unevenness_db(aware)}
+        rows.append(row)
+        if row["d3_uneven_db"] <= UNEVEN_DB:
+            continue
+        aim = 10.0 ** (rec["calibration"]["sindr_aim_db"] / 10.0)
+        bench = Bench(scn, limits, aim, rec["evm"]["design_limit"])
+        kept, aware = output_of(scn, kept), output_of(scn, aware)
+        row["kept_db"], row["starts"] = _db(np.exp(bench(kept).log_gs)), {}
+        for i, start in enumerate(UNPAIRED_STARTS):
+            args = scn, limits, gamma_db, start, kept, aware, bench, _job_seed(layout, gamma_db)
+            run = functools.partial(unpaired_search, *args)
+            row["starts"][start] = store(f"unpaired_{i}", lambda run=run: (run(), None))[0]
+    return rows
+
+
 # --------------------------------------------------------------------------- text
 
 
@@ -983,8 +1142,12 @@ def render(data: dict) -> str:
         found = ", ".join(f"{_median_text(medians[t])} dB at {t} dB" for t in targets)
         lines += [
             f"**The gate {'is ' * (gate['gate'] == 'undecided')}{gate['gate']}.** Median over the "
-            f"layouts of D3 minus the best design that does not know the amplifier curve: {found}. "
-            f"The rule asks for at least {rule['least_median_db']:g} dB at each target.",
+            f"layouts of D3 minus the best of the tested baselines, which do not model the distortion "
+            f"of the array: {found}. The rule asks for at least {rule['least_median_db']:g} dB at "
+            "each target.",
+            "",
+            "The baselines do use the curve of a single element: its compression is compensated, as "
+            "for D2, and the variant with one distortion level reads this level from the curve.",
             "",
         ]
     lines += ["## D3 minus the best baseline", ""]
@@ -1020,6 +1183,7 @@ def render(data: dict) -> str:
     lines += _text_designs(points)
     lines += _text_qpsk(points)
     lines += _text_search(points)
+    lines += _text_unpaired(data)
     lines += _text_control(data)
     lines += _text_layouts(data)
     lines += _text_limits(data)
@@ -1047,11 +1211,7 @@ def _text_reading(data, targets) -> list[str]:
         f"{_signed(min(gaps))} and {_signed(max(gaps))} dB; {below} of them are below "
         f"{data['rule']['least_median_db']:g} dB."
     ]
-    gained = [c["over_d2_db"] - c["db"] for c, _, _ in pairs if c["over_d2_db"] is not None]
-    if gained:
-        lines.append(
-            f"- The added freedom raises the baseline by {_span(gained)} dB over the D2 of the study."
-        )
+    lines += _text_gain(data["points"])
     power = [10.0 * np.log10(a["radiated"] / b["radiated"]) for _, a, b in pairs]
     load = [100.0 * (a["dc_load"] / b["dc_load"] - 1.0) for _, a, b in pairs]
     lines.append(
@@ -1067,6 +1227,34 @@ def _text_reading(data, targets) -> list[str]:
         "on given amplifiers without a DC limit."
     )
     return [*lines, ""]
+
+
+def _text_gain(points) -> list[str]:
+    """What the added freedom gives, apart from best baselines that have none of it."""
+    known = [p for p in points if p["designs"]["D2"]["feasible"]]
+    variants, over, plain = [], [], []
+    for p in known:
+        d, best = p["designs"], p["compared"]["illumination"]["best"]
+        own = best_of(d, VARIANTS)
+        if own is not None:
+            variants.append(d[own]["gs_db"] - d["D2"]["gs_db"])
+        over.append(d[best]["gs_db"] - d["D2"]["gs_db"])
+        if best.startswith("D2@") and own is not None:
+            plain.append((p, best, over[-1], variants[-1]))
+    if not variants:
+        return []
+    lines = [
+        f"- The best baseline lies {_span(over)} dB above the D2 of the study, the best variant with "
+        f"added freedom {_span(variants)} dB."
+    ]
+    for p, best, one, other in plain:
+        lines[0] += (
+            f" At one point ({_layout_text(p['layout'])}, {p['target_db']:g} dB) the best baseline "
+            f"has no added freedom: it is “{_name(best)}”, {_signed(one, 3)} dB above D2, which is "
+            "scatter of the back-off search and the calibration; the best variant with added "
+            f"freedom is at {_signed(other, 3)} dB."
+        )
+    return lines
 
 
 def _text_mismatch(points, rule) -> list[str]:
@@ -1178,43 +1366,113 @@ def _text_designs(points) -> list[str]:
     return lines
 
 
-def _text_qpsk(points) -> list[str]:
-    points = [p for p in points if "qpsk" in p]
-    if not points:
-        return []
-    lines = ["## The precoders of the stored layout with QPSK streams", ""]
-    rows, gaps = [], {}
+def _qpsk_means(point: dict) -> dict:
+    """``{design: {alphabet: means over the seeds}}`` and the best baseline without a DC cap."""
+    out = {}
+    for key, rows in point["qpsk"].items():
+        name, kind = key.split("/")
+        mean = {k: float(np.mean([r[k] for r in rows])) for k in rows[0]}
+        out.setdefault(name, {})[kind] = mean | {"gs_db": _db(mean["gs"])}
+    return out
+
+
+def _qpsk_pairs(points) -> list:
+    """``(point, means, best baseline)`` where both sides have a design."""
+    found = []
     for p in points:
-        q = p["qpsk"]
         best = best_of(p["designs"], ("D2", *VARIANTS))
+        if "qpsk" in p and best is not None and p["designs"]["D3"]["feasible"]:
+            found.append((p, _qpsk_means(p), best))
+    return found
+
+
+def _text_qpsk(points) -> list[str]:
+    pairs = _qpsk_pairs(points)
+    if not pairs:
+        return []
+    lines = ["## The precoders with QPSK streams", ""]
+    rows, gaps = [], {}
+    for p, means, best in pairs:
         for name in ("D2", *([] if best == "D2" else [best]), "D3"):
-            row = [f"{p['target_db']:g}", _name(name)]
+            row = [_layout_text(p["layout"]), f"{p['target_db']:g}", _name(name)]
             for kind in ("gaussian", "qpsk"):
-                seen = q[f"{name}/{kind}"]
-                mean = {k: float(np.mean([r[k] for r in seen])) for k in seen[0]}
-                gaps[p["target_db"], name, kind] = _db(mean["gs"])
-                row += [f"{_db(mean['gs']):.2f}", _signed(mean["sindr_excess_db"])]
-                row += [f"{100 * mean['evm']:.1f}"]
+                seen = means[name][kind]
+                row += [f"{seen['gs_db']:.2f}", _signed(seen["sindr_excess_db"])]
+                row += [f"{100 * seen['evm']:.1f}"]
             rows.append(row)
         for kind in ("gaussian", "qpsk"):
-            gaps[p["target_db"], kind] = (
-                gaps[p["target_db"], "D3", kind] - gaps[p["target_db"], best, kind]
-            )
-    head = ["Target [dB]", "Design"]
+            gap = means["D3"][kind]["gs_db"] - means[best][kind]["gs_db"]
+            gaps.setdefault((p["target_db"], kind), []).append(gap)
+    head = ["Layout", "Target [dB]", "Design"]
     for kind in ("Gaussian", "QPSK"):
         head += [f"{kind}: illumination [dB]", "SINDR excess [dB]", "EVM [%]"]
     lines += _table(head, rows)
-    listed = ", ".join(
-        f"{_signed(gaps[p['target_db'], 'qpsk'])} dB at {p['target_db']:g} dB "
-        f"({_signed(gaps[p['target_db'], 'gaussian'])} dB with Gaussian streams)"
-        for p in points
-    )
+    shown = [
+        [
+            f"{t:g}",
+            len(gaps[t, "qpsk"]),
+            _signed(float(np.median(gaps[t, "gaussian"]))),
+            _signed(float(np.median(gaps[t, "qpsk"]))),
+            f"{_signed(min(gaps[t, 'qpsk']))} to {_signed(max(gaps[t, 'qpsk']))}",
+        ]
+        for t in dict.fromkeys(p["target_db"] for p, _, _ in pairs)
+    ]
+    lines += ["D3 minus the best baseline made without a DC cap [dB]:", ""]
+    head = ["Target [dB]", "Layouts", "Gaussian: median", "QPSK: median", "QPSK: range"]
+    lines += _table(head, shown)
     lines += [
-        f"Means over {len(points[0]['qpsk']['D3/qpsk'])} seeds of the same precoders, made for "
-        f"Gaussian streams and not calibrated again. D3 minus the best baseline made without a DC "
-        f"cap: {listed}. QPSK does not decide the gate.",
+        f"Means over {len(pairs[0][0]['qpsk']['D3/qpsk'])} seeds of the same precoders, made for "
+        "Gaussian streams and not calibrated again. QPSK does not decide the gate, and its values "
+        "are an indication only; see the limits.",
         "",
     ]
+    return lines
+
+
+def _text_unpaired(data) -> list[str]:
+    check = data.get("unpaired")
+    if not check:
+        return []
+    uneven = [r for r in check["points"] if "starts" in r]
+    lines = ["## Without the symmetry of the drive", ""]
+    lines += [
+        "The levels of the baselines are equal at elements opposite to each other about the array "
+        f"centre. D3 has no such restriction; at {len(uneven)} of {len(check['points'])} points it "
+        f"drives opposite elements more than {check['uneven_db']:g} dB apart. There the search over "
+        "users and elements was made again with a level of its own for every element. Table: "
+        "illumination minus that of the kept design with symmetric levels [dB], at the requirements "
+        "that design was made for, without a further calibration; “not met” marks a result that "
+        "misses them by more than the search accepts.",
+        "",
+    ]
+    starts = check["starts"]
+    rows, gains = [], []
+    for r in uneven:
+        row = [_layout_text(r["layout"]), f"{r['target_db']:g}", f"{r['d3_uneven_db']:.1f}"]
+        for n in starts:
+            seen = r["starts"][n]
+            gain = seen["gs_db"] - r["kept_db"]
+            if seen["meets"]:
+                gains.append((gain, r))
+            row.append(f"{_signed(gain, 3)}" + ("" if seen["meets"] else " (not met)"))
+        rows.append(row)
+    head = ["Layout", "Target [dB]", "D3: largest difference [dB]", *(f"from {n}" for n in starts)]
+    lines += _table(head, rows)
+    if gains:
+        gain, r = max(gains, key=lambda x: x[0])
+        found = (
+            "No start gave a better design than the kept one."
+            if gain <= 0.0
+            else f"The largest gain is {_signed(gain, 3)} dB ({_layout_text(r['layout'])}, "
+            f"{r['target_db']:g} dB)."
+        )
+        medians = data["medians"]["illumination"].values()
+        room = min(m["median_db"] - data["rule"]["least_median_db"] for m in medians)
+        lines += [
+            f"{found} The smallest distance of a median to the threshold is {room:.2f} dB. The check "
+            "was added after the verdict was known, and its designs are not among the baselines.",
+            "",
+        ]
     return lines
 
 
@@ -1298,6 +1556,35 @@ def _text_layouts(data) -> list[str]:
     return lines + _table(head, rows)
 
 
+def _text_unpaired_short(data) -> str:
+    return " The section on the symmetry gives a check without it." if data.get("unpaired") else ""
+
+
+def _text_qpsk_limits(data) -> list[str]:
+    pairs = _qpsk_pairs(data["points"])
+    if not pairs:
+        return []
+    layouts = {p["layout"] for p, _, _ in pairs}
+    base, aware = ([m[n]["qpsk"] for _, m, n in rows] for rows in (pairs, _aware(pairs)))
+    evm = [_span([100.0 * x["evm"] for x in side], 1) for side in (base, aware)]
+    excess = [
+        f"{_signed(min(values))} to {_signed(max(values))}"
+        for values in ([x["sindr_excess_db"] for x in side] for side in (base, aware))
+    ]
+    return [
+        f"- QPSK: {len(layouts)} of {len(data['layouts'])} layouts, precoders made for Gaussian "
+        f"streams and not designed again. All of them stay inside the error-vector rule of "
+        f"{100 * data['rule']['evm_rule']:.1f} % with room they do not use (EVM {evm[0]} % for the "
+        f"best baseline, {evm[1]} % for D3) and exceed the target by different amounts "
+        f"({excess[0]} dB and {excess[1]} dB). The differences with QPSK therefore do not compare "
+        "designs at equal requirements; they are an indication only."
+    ]
+
+
+def _aware(pairs):
+    return [(p, means, "D3") for p, means, _ in pairs]
+
+
 def _text_limits(data) -> list[str]:
     return [
         "## Limits",
@@ -1310,8 +1597,17 @@ def _text_limits(data) -> list[str]:
         "or on the bench.",
         "- The search moves the knobs step by step and can stop at a local optimum; the starting "
         "points show the spread. A baseline better than the one found would lower the difference.",
+        "- The baselines are one class: precoders that maximise the illumination of amplifiers "
+        "without distortion, for given limits of the elements and given targets and floors of the "
+        "users. The result is the best found there, not a bound on every design made without a "
+        "model of the distortion.",
         "- A baseline here does not know, and does not measure, into which directions the "
         "distortion of the array goes. One that did would be amplifier-aware and is not tested.",
+        "- The uneven drive of the baselines is symmetric about the array centre, and the start "
+        "from the levels of D3 takes their mean over opposite elements and not the received powers "
+        "of its users. D3 is free of this restriction and uses the freedom at some points."
+        + _text_unpaired_short(data),
+        *_text_qpsk_limits(data),
         "- D3 is a stationary point as well, and is not searched harder than in the study.",
         "",
         f"Code: package `{data['code']['package']}`, computation `{data['code']['computation']}`, "
@@ -1329,12 +1625,15 @@ def code_state() -> dict:
     begin, end = source.index("CASE = "), source.index("# " + "-" * 75 + " collected result")
     digest = hashlib.sha256(source[begin:end].encode()).hexdigest()[:16]
     study_part = "".join(inspect.getsource(f) for f in (drawn_layouts, scenario, made_by_study))
+    begin = source.index("UNEVEN_DB = ")
+    added = source[begin : source.index("# " + "-" * 75 + " text")]
     study_part += str((CASE, TARGETS_DB, DC_CAP, LAYOUT_SEED, RADIUS_BW, MIN_SPACING_BW, LAYOUTS))
     git = functools.partial(subprocess.run, cwd=ROOT, capture_output=True, text=True, check=False)
     return {
         "commit": git(["git", "rev-parse", "HEAD"]).stdout.strip() or None,
         "package": exp._code_hash(),
         "computation": digest,
+        "additions": hashlib.sha256((digest + added).encode()).hexdigest()[:16],
         "study_part": hashlib.sha256(study_part.encode()).hexdigest()[:16],
         "python": platform.python_version(),
         **{name: version(name) for name in ("numpy", "scipy", "jax")},
@@ -1352,6 +1651,7 @@ def _store(work: Path, layout: str, gamma_db: float, state: dict, until: float):
 
     def store(name, compute):
         part = "study_part" if name == "study" else "computation"
+        part = "additions" if name.startswith("unpaired") else part
         key = common | {part: state[part]}
         path, arrays = base / f"{name}.json", base / f"{name}.npz"
         if path.exists():
@@ -1394,14 +1694,23 @@ def main(argv=None) -> int:
         if args.work is None:
             parser.error("--work is needed to compute")
         state, until, points = code_state(), time.monotonic() + args.seconds, []
+        stores, unpaired = {}, None
         try:
             for layout in args.layouts:
                 for gamma_db in TARGETS_DB:
                     store = _store(args.work, layout, gamma_db, state, until)
+                    stores[layout, gamma_db] = store
                     points.append(point_job(layout, gamma_db, store))
+            unpaired = additions(points, stores)
         except OutOfTime:
             print("stopped for lack of time; run again to continue", flush=True)
         data = collect(points, state)
+        if unpaired is not None:
+            data["unpaired"] = {
+                "uneven_db": UNEVEN_DB,
+                "starts": list(UNPAIRED_STARTS),
+                "points": unpaired,
+            }
         args.out.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
     (args.out / "G1.md").write_text(render(data))
