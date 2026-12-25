@@ -914,7 +914,9 @@ Parça tedarik süresi bilinmiyor; takvim parçalar geldiğinde başlar. Adım 0
    analizörü ya da güç ölçer)?
 3. **Yazılım.** Radyoyu hangi yazılımla süreceksiniz: UHD (Python), GNU Radio, pyadi-iio,
    MATLAB? İşletim sistemi?
-4. **Kapsam.** Yalnızca E1–E3 mü, yoksa E4 (ve Kademe 2 ile E5) de mi?
+4. **Kapsam.** Yalnızca E1–E3 mü, yoksa E4 (ve Kademe 2 ile E5) de mi? *Yanıt (DEC-51, 25 Aralık 2026):* daraltılmış
+   kapsam; E1 ve E2, E3 için tek ek örnekleme hızı ve kısa bir yankı bölümü (`TAKVIM_VE_YAYIN.md`, A.2). E4 ve E5 bu
+   kapsamda değil. Danışmanla kesinleşir. Kabul ölçütleri değişmedi; yankı bölümünün planı henüz yazılmadı.
 
 **Kontroller.**
 

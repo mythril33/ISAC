@@ -1,7 +1,7 @@
 # C3 — Sorular, kararlar ve kontrol listesi
 
-Durum: 24 Aralık 2026. Bu dosya adaya ve danışmana yöneliktir. Beş bölümü var: yanıtlanan sorular K1–K10
-(Bölüm 1), şimdi açık olan sorular (Bölüm 2), yeni sonuçlarda neye bakılacağı (Bölüm 3), genel kontrol
+Durum: 25 Aralık 2026 (DEC-51). Bu dosya adaya ve danışmana yöneliktir. Beş bölümü var: yanıtlanan sorular K1–K10
+(Bölüm 1), A1–A12 soruları (Bölüm 2; A6, A7, A10 ve A12 yanıtlandı), yeni sonuçlarda neye bakılacağı (Bölüm 3), genel kontrol
 listesi (Bölüm 4) ve bilinen zayıf noktalar (Bölüm 5). Kararların tam metni karar kaydındadır:
 `docs/thesis-audit/DECISION_LOG.md`.
 
@@ -16,22 +16,23 @@ Cephelerin düşük hız ucundaki okuma değişti (DEC-44). Bulgular raporlara v
 raporlanan fark değişmedi, karar kaydının birkaç cümlesi düzeltildi (DEC-46). Üretilen makale metni ile
 `RESULTS_NOTES.md` da düzeltildi (DEC-47). Ayrı bir kontrol, tespitte D3 ile D4'ün sırasının kullanıcı simgelerinin
 alfabesine bağlı olduğunu gösterdi (DEC-48, DEC-49; A12). Yeniden üretilen metinlerin son tutarlılık okuması bitti ve
-bulguları işlendi (DEC-50). **Sayılar yine de geçicidir:** hiçbirini siz ya da danışman henüz kontrol etmedi.
+bulguları işlendi (DEC-50). 25 Aralık'ta kapsam, C1, yayın ve simge alfabesi hakkındaki dört soru yanıtlandı (DEC-51);
+bu, saklanan hiçbir sayıyı değiştirmedi. **Sayılar yine de geçicidir:** hiçbirini siz ya da danışman henüz kontrol etmedi.
 
 ## 1. Yanıtlanan sorular (K1–K10)
 
 | Soru | Yanıt | Karar kaydı | Bundan kalan |
 |---|---|---|---|
 | K1 | Birleşik tez: deneysel çekirdek + düzeltilmiş çalışma (benzetim bölümü) + isteğe bağlı 3GPP sınır tablosu | DEC-32 | Yeni sayılar kararı değiştiriyor mu (A2) |
-| K2 | Benzetime tespit modeli eklendi; karşılaştırma eşit kullanıcı SINDR'ında | DEC-32, DEC-43 | Kayıpların türü (A3); 0,5 dB ayırma kuralı (A9); simge alfabesi (A12) |
+| K2 | Benzetime tespit modeli eklendi; karşılaştırma eşit kullanıcı SINDR'ında | DEC-32, DEC-43 | Kayıpların türü (A3); 0,5 dB ayırma kuralı (A9); simge alfabesi: yanıtlandı (A12) |
 | K3 | İki "eşit DC güç" tanımı yan yana raporlanıyor, hiçbiri asıl ilan edilmiyor | DEC-32 | Faydalı yükte hangisinin geçerli olduğu (isteğe bağlı görüş) |
 | K4 | Ana durum S bandı, 20 MHz, 24 dB; ikinci durum Ku bandı, 100 MHz, 16 dB. Yayın maskesi ve EVM sınırı da kural | DEC-32, DEC-34, DEC-36 | 16QAM duyarlılığı makalede ne kadar yer alsın (A8) |
 | K5 | Rapp modeli (s = 2 ve s = 3) örnek model olarak kalıyor; ölçülen yükselteç eğrisiyle yinelenecek | DEC-32 | Ölçüme bağlı (A4) |
 | K6 | 5 dB referans geri çekme varsayım olarak kalıyor; 3 ve 7 dB duyarlılık noktaları koşuldu | DEC-32 | — |
 | K7 | Deneysel ayak tezin çekirdeği; ölçüm planlandı, yapılmadı | DEC-28, DEC-32 | Donanım ve plan soruları (A4) |
-| K8 | Ölçümü beklemeyen, yalnızca benzetimle yayımlanabilir bir katkı aranıyor | DEC-32 | Aday seçimi (A6; `TAKVIM_VE_YAYIN.md`) |
+| K8 | Ölçümü beklemeyen, yalnızca benzetime dayanan bir makale, tezin tesliminden önce denenecek | DEC-32, DEC-51 | Kapının sonucu, aday ve gönderileceği yer (A6; `TAKVIM_VE_YAYIN.md`) |
 | K9 | Metinlere beyan eklenmeyecek; okuma düzeyi etiketleri kalıyor | DEC-33 | Kurumun kuralı (A11) |
-| K10 | C1 paralel sürüyor; issue 7 sekiz kalemlik listeye göre güncellendi; 13 ve 16 açık; PR 32 değiştirilmedi | DEC-32, DEC-33 | C1 ara versin mi (A10) |
+| K10 | C1, C3'ün ilk yükselteç süpürmesine kadar ara verdi (DEC-32'deki "paralel" yanıtının yerini aldı); issue 7 sekiz kalemlik listeye göre güncellendi; 13 ve 16 açık; PR 32 değiştirilmedi | DEC-33, DEC-51 | Süpürmeden sonra C1 (A10) |
 
 ### K1. C3 tez konusu olarak nasıl sürsün? (yanıtlandı, DEC-32)
 
@@ -41,6 +42,8 @@ bulguları işlendi (DEC-50). **Sayılar yine de geçicidir:** hiçbirini siz ya
   izinli gücü ve yankı tespiti; öngörü ölçümden önce yazılır; (2) düzeltilmiş çalışma, benzetim bölümü olarak;
   (3) isteğe bağlı olarak TS 38.108'den bir gereksinim tablosu. Gerekçe ve seçenekler: `OZGUNLUK.md`.
 - **Dikkat.** Karar eski senaryonun sayılarıyla verildi. Yeni koşuda ne değiştiği A2'de.
+- **Kapsam (DEC-51).** Birleşik tez daraltılmış kapsamla yapılacak: bir küçük yükselteç, iki ana deney, kısa bir yankı
+  bölümü, yaklaşık 25 kaynak. Danışmanla kesinleşir (A7).
 
 ### K2. Algılama ölçütü "aydınlatma" olarak kalsın mı? (yanıtlandı, DEC-32 ve DEC-43)
 
@@ -133,11 +136,11 @@ bulguları işlendi (DEC-50). **Sayılar yine de geçicidir:** hiçbirini siz ya
   içi kalite) çiftini raporlar. Tek radyonun içindeki verici–alıcı yalıtımı yetmeyebilir; ilk ölçüm budur (DEC-29).
 - **Kalan.** Donanım yanıtlarınız ve danışmanın onayı: A4. Onlar gelmeden ölçüme başlanmaz.
 
-### K8. Yayın (yanıtlandı, DEC-32)
+### K8. Yayın (yanıtlandı, DEC-32 ve DEC-51)
 
 - **Yanıt.** Ölçümü beklemeyen bir katkı bulunacak; tez birleşik kalıyor, buna ek olarak yalnızca benzetimle
-  yayımlanabilir bir katkı aranıyor. Adayların bugünkü sayılarla değerlendirmesi: `TAKVIM_VE_YAYIN.md`; seçim: A6.
-  Hedef dergi ya da konferans seçilmedi.
+  yayımlanabilir bir katkı aranıyor. DEC-51: bu makale tezin tesliminden önce denenecek. Adayların değerlendirmesi:
+  `TAKVIM_VE_YAYIN.md`; kapı ve açık kalan seçimler: A6. Aday da, hedef dergi ya da konferans da seçilmedi.
 - Makale taslağındaki "ilgili çalışmalar" bölümü çoğu özet ya da kısmi metin düzeyinde okunmuş kaynaklara
   dayanıyor. Siz tam metin okumadan hiçbir yere gönderilmemeli (A5).
 
@@ -147,22 +150,31 @@ bulguları işlendi (DEC-50). **Sayılar yine de geçicidir:** hiçbirini siz ya
   düzeyi ve kaynağı sizin okuyup okumadığınız.
 - Kurumun ya da hedef yayının kuralı araştırılmadı; bir beyan isterlerse o zaman eklenmesi gerekir (A11).
 
-### K10. C1 dönemi soruları (yanıtlandı, DEC-32 ve DEC-33)
+### K10. C1 dönemi soruları (yanıtlandı, DEC-32, DEC-33 ve DEC-51)
 
-- C1 (kod, sekiz kalemlik okuma listesi, literatür kapısı) paralel sürüyor. Issue 7'nin başlığı ve listesi
-  güncellendi; issue 13 ve 16 açık kalıyor; birleştirilmiş olan PR 32 değiştirilmedi. Paralel çalışmanın takvime
-  sığıp sığmadığı yeni bir sorudur: A10.
+- DEC-32'de C1'in (kod, sekiz kalemlik okuma listesi, literatür kapısı) paralel sürmesi seçilmişti. **DEC-51 bunu
+  değiştirdi: C1, C3'ün ilk yükselteç süpürmesine kadar ara verdi** (A10). Issue 7'nin başlığı ve listesi güncellendi;
+  issue 13 ve 16 açık kalıyor; birleştirilmiş olan PR 32 değiştirilmedi.
 
 ## 2. Açık sorular
 
-A2–A12 sizden yanıt, karar ya da okuma bekliyor; A1 bilgi içindir. Önce kararlaştırılması gerekenler:
+A6, A7, A10 ve A12 25 Aralık 2026'da yanıtlandı (DEC-51). Numaralar değişmedi; her birinin başında yanıt ve açık
+kalan yazılı:
+
+| Soru | Yanıt (DEC-51) | Açık kalan |
+|---|---|---|
+| A6 | Yalnızca benzetime dayanan makale, tezin tesliminden önce denenecek | Kapının iki koşulu (G1, G2) hesaplanıyor, G3 tutmadı; aday ve gönderileceği yer (danışmanla) |
+| A7 | Daraltılmış kapsam; dört hafta saat kaydı, sonra planın yeniden ölçeklenmesi | Kapsamın danışmanla kesinleşmesi, ölçülen saat, teslim tarihi, deneyin iki kapısının tarihleri |
+| A10 | C1, ilk yükselteç süpürmesine kadar ara verdi | Süpürmeden sonra ne olacağı |
+| A12 | Gauss ana durum olarak kalıyor; QPSK iki ana durumun 12 hedefinin hepsine ekleniyor | Koşunun sonucu; çok taşıyıcılı sinyal |
+
+Öbürleri (A2–A5, A8, A9, A11) sizden yanıt, karar ya da okuma bekliyor; A1 bilgi içindir. Önce kararlaştırılması
+gerekenler:
 
 | Karar | Bölüm |
 |---|---|
-| Takvim: yeni tahmin kabul ediliyor mu, teslim tarihi ne; deneyin iki kapısının yeni tarihleri | A7 |
-| Yalnızca benzetimle yayımlanacak katkının adayı ve zamanı (teslimden önce mi, sonra mı) | A6 |
-| Kullanıcı simgeleri: Gauss kalsın mı, QPSK'ye geçilsin mi, QPSK iki ana duruma eklensin mi | A12 |
-| C1 ara versin mi | A10 |
+| Danışmanla: daraltılmış kapsam, teslim tarihi, deneyin iki kapısının yeni tarihleri | A7 |
+| Danışmanla: makalenin adayı ve gönderileceği yer (kapının sonucundan sonra) | A6 |
 | Laboratuvar donanımı ve deney planının 13. bölümü | A4 |
 | Tespit raporunun 0,5 dB kuralı, D4'ün tohum yayılımı karşısında | A9 |
 | Kurum, kullanılan araçlar için beyan istiyor mu | A11 |
@@ -181,7 +193,7 @@ A2–A12 sizden yanıt, karar ya da okuma bekliyor; A1 bilgi içindir. Önce kar
 | D4'ün tohumdan tohuma yayılımı | Ölçüldü: cephelerin düşük uçta aldığı tasarımlarda 0,22 dB (dört tohum); en düşük hedeflerin kendisinde S bandında 0,34 dB, Ku bandında 0,39 dB (üç tohum); her ana durumun iki yüksek hedefinde 0,05–0,16 dB (üç tohum). D3'ün tasarımı 0,02 dB oynuyor. D4 − D3'ün en düşük ortak hızdaki işareti ve kaba büyüklüğü korunuyor (S en az +0,53 dB, Ku en az +0,40 dB), ikinci ondalık korunmuyor | DEC-45, DEC-49 |
 | Okumanın dayanağı (DEC-44'ün "Open" maddesi, ikinci kontrol) | Kapandı. Cephe okuması ayrı hesaplarla yinelendi; kuraldan bulunan tek sapma yukarıdaki beş hedef. D2 ya da D2c içeren her farkın düşük hız ucu bu okumaya bağlı kalıyor | DEC-46, DEC-47 |
 | Metin bulguları | Raporlara, model belgelerine, üretilen makale metnine ve `RESULTS_NOTES.md`'ye uygulandı; hiçbir raporlanan fark değişmedi | DEC-46, DEC-47 |
-| Tespit sırası kullanıcı simgelerinin alfabesine bağlı mı | Evet. Yalnızca veriyi bilen alıcıda D3'ün üstünlüğü ana S durumunda, 0 dBi'de QPSK ile kontrol edilen üç hedefin hiçbirinde kalmıyor; 10 dBi'de üç hedefin ikisinde, daha küçük kalıyor. Bundan çıkan karar: A12 | DEC-48, DEC-49 |
+| Tespit sırası kullanıcı simgelerinin alfabesine bağlı mı | Evet. Yalnızca veriyi bilen alıcıda D3'ün üstünlüğü ana S durumunda, 0 dBi'de QPSK ile kontrol edilen üç hedefin hiçbirinde kalmıyor; 10 dBi'de üç hedefin ikisinde, daha küçük kalıyor. Bundan çıkan karar verildi: A12 | DEC-48, DEC-49, DEC-51 |
 | Kasıtlı hata denemesi bugünkü kodla | Bütün liste koşuldu (24 Aralık): 154 hatanın 154'ünü testler yakaladı. Bu bir örneklemdir, kanıt değildir; rapor ve deney betiklerini kapsamaz | DEC-49; `VALIDATION.md`, Bölüm 5 |
 | 16QAM duyarlılık koşusu ve kuru provanın tam koşusu | İkisi de yapıldı; 16QAM sonuç raporunda ve makalede birer bölüm (A8, K7) | DEC-45, DEC-46 (16QAM); `results/c3/bench_dryrun.md` (kuru prova) |
 | Yeniden üretilen metinlerin son tutarlılık okuması, slaytlar ve makalenin derlemesi | Yapıldı. Doğrulanan bulgular betiklere ve belgelere işlendi; slayt destesi ve `paper.pdf` 24 Aralık'ta bugünkü sonuçlarla yenilendi. Makale ya da notlarda sayısı yazılı ama hangi durum için olduğu yazılı olmayan bir cümle görürseniz iletin | DEC-50 |
@@ -223,7 +235,7 @@ A2–A12 sizden yanıt, karar ya da okuma bekliyor; A1 bilgi içindir. Önce kar
   benzetim bölümü bu bulguyu öne çıkarsın mı, yoksa K1'deki ağırlık (deneysel çekirdek) aynen kalsın mı?
 - **Dikkat.** `OZGUNLUK.md`'deki C, D, E ve F değerlendirmeleri eski sayılara dayanıyor (başındaki nota bakın).
   Oradaki "yapılmış" kararları çalışmaların içeriğiyle ilgilidir; yeni sayılar tek başına özgünlük kanıtı değildir.
-- **Şimdilik varsayılan.** DEC-32 geçerli.
+- **Şimdilik varsayılan.** DEC-32 geçerli; kapsamı DEC-51 daralttı (A7).
 
 ### A3. Tespit bağlantısındaki kayıplar yayılma kaybı mı, işleme kaybı mı?
 
@@ -248,7 +260,9 @@ A2–A12 sizden yanıt, karar ya da okuma bekliyor; A1 bilgi içindir. Önce kar
 2. **Yardımcı parçalar.** `PARTS_LIST.md` Bölüm 2'deki Aşama 0 listesi şimdi alınsın mı? Zayıflatıcı, kablo,
    sonlandırıcı, DC kaynağı, spektrum analizörü ya da güç ölçerden hangileri var?
 3. **Yazılım.** Radyo hangi yazılımla sürülecek (UHD, GNU Radio, pyadi-iio, MATLAB), hangi işletim sisteminde?
-4. **Kapsam.** Yalnızca E1–E3 mü, yoksa E4 (ve AB sınıfı yükselteçle E5) de mi?
+4. **Kapsam.** Yalnızca E1–E3 mü, yoksa E4 (ve AB sınıfı yükselteçle E5) de mi? *DEC-51 bunu daraltılmış kapsamla
+   yanıtladı:* bir küçük yükselteç, iki ana deney (E1 ve E2), E3 için tek ek örnekleme hızı, kısa bir yankı bölümü; E4 ve
+   E5 bu kapsamda değil. Danışmanla kesinleşir (A7).
 
 Aynı bölümdeki kontrol listesini, özellikle Bölüm 2'deki kabul eşiklerini ölçümden önce okuyun: eşikler ilk
 ölçümden sonra değiştirilmez (DEC-28). Siparişten önce `PARTS_LIST.md` Bölüm 8.
@@ -282,7 +296,20 @@ Her çalışma için tek soru yeter: "C3'ün yaptığını yapıyor mu, nerede a
 için üniversite kütüphanesi gerekiyor. **Şimdilik varsayılan:** hiçbir özgünlük iddiası yazılmaz, taslak hiçbir
 yere gönderilmez.
 
-### A6. Ölçümsüz yayın katkısı: hangi aday? (danışmanla)
+### A6. Ölçümsüz yayın katkısı: hangi aday? (zamanı yanıtlandı, DEC-51; aday danışmanla)
+
+- **Yanıt (DEC-51).** Yalnızca benzetime dayanan makale, tezin **tesliminden önce** denenecek. Ek iş 87–110 saat, haftada
+  10 saatle 9–11 hafta.
+- **Kapı.** (b) ve (e) adayları için üç koşul, hesaptan önce sabitlendi (`TAKVIM_VE_YAYIN.md`, B.4):
+  - G1: D3'ün üstünlüğü daha güçlü bir D2'ye karşı kalıyor mu? Hesaplanıyor.
+  - G2: D4'ün dizi kazancı kaybı aynı hata hesabıyla kalıyor mu? Hesaplanıyor.
+  - G3: D3'ün üstünlüğü eşit DC güçte (yükselteçlerin kaynaktan çektiği güç) kalıyor mu? **Tutmadı.** Ku bandının üç orta
+    hedefinde D3 − D2, DC yükü en çok 0,60 iken 0,01 / 0,00 / 0,00 dB; sınır yokken 1,25 / 1,16 / 1,00 dB.
+- **Açık kalan (danışmanla).** Hangi aday, ya da hiçbiri; hangi dergi ya da konferans. Kapının sonucu beklenir.
+- **Göndermenin koşulları.** Alıntılanan çalışmaları tam metin okumanız (A5); danışmanın aday, iddia ve yer için onayı;
+  yayının yazar kurallarının okunması (A11).
+
+Aşağıdaki metin sorunun sorulduğu hâlidir (24 Aralık).
 
 DEC-35'te daraltılmış hâliyle sürdürülebilir bulunan dört aday vardı; hepsi "kısmen yapılmış", hiçbiri seçilmedi:
 
@@ -301,26 +328,34 @@ Bu dördü yeni koşudan önce yazıldı. `TAKVIM_VE_YAYIN.md`, Bölüm B onlar�
 bir aday ekliyor: (e) izinli güç oranının sabit zarfın üstünlüğünü ne zaman öngörmediği. **Sizden istenen, onu okuyup
 danışmanla iki şeye karar vermek:**
 
-- hangi aday, ya da hiçbiri;
-- yayın ne zaman: tezin tesliminden önce mi, sonra mı (aynı dosya, A.7). Sonraya bırakmak K8'deki yanıtınızı erteler.
+- hangi aday, ya da hiçbiri (açık);
+- yayın ne zaman: tezin tesliminden önce mi, sonra mı (yanıtlandı: önce).
 
 Adayların hepsinin sayıları Gauss simgelerledir; QPSK ile (a), (b), (c) ve (e) için neyin değiştiği aynı dosyada, B.3'te.
-Bu yüzden A12'deki karar bu seçimden önce gelir.
+A12'deki karar verildi: Gauss ana durum, QPSK yanında.
 
 Her adayın en yakın çalışmaları ve okuma düzeyleri aynı dosyanın B.1 bölümünde. (a) için belirleyici olanlar yalnızca
 özet düzeyinde okundu (Searle vd. 2024; Liu, Li, Himed 2015).
 
 **Şimdilik varsayılan.** Hiçbir aday seçilmiş sayılmaz; makale taslağı bugünkü kapsamıyla kalır.
 
-### A7. Takvim ve dalın birleştirilmesi
+### A7. Takvim ve dalın birleştirilmesi (kapsam ve saat yanıtlandı, DEC-51)
+
+- **Yanıt (DEC-51).** *Kapsam:* daraltılmış (K1). *Saat:* dört hafta boyunca gerçekten çalışılan saati yazacaksınız; plan
+  ölçülen haftalık ortalamaya göre yeniden ölçeklenecek (`SAAT_KAYDI.md`). Ölçülmüş bir değer henüz yok.
+- **Bugünkü tahmin.** Daraltılmış kapsam 73 hafta (T0'dan, 9 Aralık 2026; haftada 10 saat); teslimden önceki makaleyle
+  birlikte yaklaşık 82–84 hafta. İkincisi düz toplamdır, yeni bir benzetim değildir (`TAKVIM_VE_YAYIN.md`, A.7).
+- **Açık kalan.** Kapsamın danışmanla kesinleşmesi, danışmanın istediği teslim tarihi, deneyin iki kapısının tarihleri.
+
+Sorunun 24 Aralık'taki metni ve değişmeyen maddeler:
 
 - **Takvim (danışmanla).** `OZGUNLUK.md` ve DEC-32'deki 24–29 haftalık toplamın yerini `TAKVIM_VE_YAYIN.md` içindeki
-  tahmin aldı: eski toplam, tespit modeli ile Ku durumu eklenmeden ve C1'in paralel sürmesi kararlaştırılmadan önce
-  verilmişti. Sizden istenen: tahminin dayandığı haftalık çalışma süresi sizin için doğru mu, danışmanın istediği
-  teslim tarihi ne, süre yetmezse kapsamdan ne çıkar?
+  tahmin aldı: eski toplam, tespit modeli ile Ku durumu eklenmeden önce verilmişti. Sizden istenen: tahminin dayandığı haftalık
+  çalışma süresi sizin için doğru mu (saat kaydı gösterecek), danışmanın istediği teslim tarihi ne (açık), süre yetmezse
+  kapsamdan ne çıkar (kapsam daraltıldı)?
 - **Deneyin iki kapısı (danışmanla).** Radyo tabanı ve ilk yükselteç süpürmesi için `OZGUNLUK.md`'deki tarihler yeni
-  tahmine sığmıyor. Yeni tarih önerileri `TAKVIM_VE_YAYIN.md`, A.4'te; değişiklik karar kaydı ister. **Şimdilik
-  varsayılan:** eski tarihler değişmedi.
+  tahmine sığmıyor. Yeni tarih önerileri `TAKVIM_VE_YAYIN.md`, A.4'te; değişiklik karar kaydı ister. DEC-51 bu
+  tarihleri kararlaştırmadı. **Şimdilik varsayılan:** eski tarihler değişmedi.
 - **Dal.** Çalışma dalının `main`'e birleştirilmesi her seferinde ayrıca sorulur; onayınız olmadan yapılmaz.
 
 ### A8. 16QAM duyarlılığı makalede ne kadar yer alsın? (danışmanla)
@@ -378,14 +413,16 @@ Her adayın en yakın çalışmaları ve okuma düzeyleri aynı dosyanın B.1 b�
   aralık verilir (en doğru, ek koşu ister).
 - **Şimdilik varsayılan.** (a).
 
-### A10. C1 ara versin mi? (danışmanla)
+### A10. C1 ara versin mi? (yanıtlandı, DEC-51)
 
-- **Durum.** C1 (terminal konumlama: kod, sekiz kalemlik okuma listesi, literatür kapısı) DEC-32'ye göre C3'e paralel
-  sürüyor. İkisi aynı haftalık çalışma süresini paylaşıyor. Danışman C3'ü ilk sıraya koydu, C1'i önemli buldu ama
-  literatürünün ne kadar doymuş olduğundan emin değildi (DEC-24).
+- **Yanıt.** Evet: C1, C3'ün **ilk yükselteç süpürmesine kadar** ara verdi (aşağıdaki (b) seçeneği). Kod, raporlar ve
+  okuma listesi depoda kalıyor. Bu, DEC-32'deki "paralel sürer" maddesinin yerini aldı.
+- **Açık kalan.** Süpürmeden sonra C1'in sürüp sürmeyeceği; süpürmenin yeni tarihi de kararlaştırılmadı (A7).
+- **Soru sorulduğunda durum.** C1 (terminal konumlama: kod, sekiz kalemlik okuma listesi, literatür kapısı) DEC-32'ye
+  göre C3'e paralel sürüyordu. İkisi aynı haftalık çalışma süresini paylaşıyordu. Danışman C3'ü ilk
+  sıraya koydu, C1'i önemli buldu ama literatürünün ne kadar doymuş olduğundan emin değildi (DEC-24).
 - **Seçenekler.** (a) C1 paralel sürer; (b) C1, C3'ün belirli bir aşamasına kadar ara verir, kodu ve raporları olduğu
   gibi durur; (c) yalnızca C1'in sekiz kalemlik okuması sürer. Takvime etkisi için `TAKVIM_VE_YAYIN.md` dosyasına bakın.
-- **Şimdilik varsayılan.** (a), DEC-32 değişmedi.
 
 ### A11. Kurum, kullanılan araçlar hakkında bir beyan istiyor mu?
 
@@ -393,9 +430,20 @@ Her adayın en yakın çalışmaları ve okuma düzeyleri aynı dosyanın B.1 b�
   isterlerse eklenmesi gerekir. Bunu öğrenmek ve karar vermek size kaldı.
 - **Sizden istenen.** Enstitünün tez yazım kurallarına ve A6'da seçilecek yayının yazar kurallarına bakın; gerekirse
   danışmana sorun. Tezin teslim edilecek ilk bölümünden ve ilk gönderimden önce yanıtlanmalı.
-- **Şimdilik varsayılan.** DEC-33 geçerli.
+- **Yayın için (DEC-51).** Gönderimden önce yayının araç beyanı hakkındaki yazar kuralları okunur ve uygulanır. DEC-33
+  yalnızca depodaki metinler içindir, bir yayıncının kurallarının yerini tutmaz.
+- **Şimdilik varsayılan.** Depodaki metinler için DEC-33 geçerli.
 
-### A12. Kullanıcı simgeleri: Gauss mu, QPSK mi? (danışmanla)
+### A12. Kullanıcı simgeleri: Gauss mu, QPSK mi? (yanıtlandı, DEC-51)
+
+- **Yanıt.** Aşağıdaki (c) seçeneği: Gauss simgeler ana durum olarak kalıyor, QPSK iki ana durumun **12 hedefinin
+  hepsine** ekleniyor. Saklanan cepheler geçerli kalıyor; öbür 12 cephe QPSK sonucu almıyor.
+- **Durum.** Kalan dokuzar hedefin koşusu (`scripts/c3_alphabet_check.py --all-targets`; aynı üç tohum, aynı 0,05 dB
+  kontrol sınırı) 25 Aralık'ta sürüyordu; sonucu bu dosyada yok. Bitene kadar metinlerde üçer hedefin sonucu geçerli.
+- **Açık kalan.** Koşunun sonucunun raporlara işlenmesi. Çok taşıyıcılı (OFDM) sinyalin denetimi bu kararın içinde
+  değil; sınırlılık olarak kalıyor.
+
+Aşağıdaki metin sorunun sorulduğu hâlidir (24 Aralık).
 
 - **Neden soruluyor.** Çalışma Gauss dağılımlı kullanıcı simgeleri kullanıyor, ama hata vektörü büyüklüğü sınırı
   (%17,5) standardın QPSK için verdiği değer. Kontrol (DEC-48; `results/c3/alphabet/ALPHABET.md`; iki ana durum, üçer
@@ -434,7 +482,6 @@ Her adayın en yakın çalışmaları ve okuma düzeyleri aynı dosyanın B.1 b�
 - **Ne kontrol edilmeli.** Anlatılmak istenen sistem tek taşıyıcılı mı, OFDM mi? Tek taşıyıcılı ve QPSK ise (b) ya da
   (c) daha savunulabilir; OFDM ise asıl eksik olan QPSK değil, çok taşıyıcılı bir denetimdir ve o üç seçeneğin
   hiçbirinde yok. Tespit bölümü tezde ne kadar ağırlık taşıyacak?
-- **Şimdilik varsayılan.** (a), DEC-48.
 
 ## 3. Yeni sonuçlarda neye bakmalı
 
@@ -533,7 +580,8 @@ olması beklenir, çünkü tasarım darbe biçimlendirmeden sonraki değere gör
   D4 ayrıca her ana durumun iki yüksek hedefinde üç tohumla yapıldı: 0,05–0,16 dB (darbe biçimlendirmeden sonra;
   DEC-49). Öbür hedeflerde ve öbür 12 cephede ölçülmedi. Kullanıcı yerleşiminin etkisi ölçülmedi.
 - **Simge alfabesi.** Kullanıcı simgeleri Gauss, EVM sınırı QPSK'nin. Yalnızca veriyi bilen alıcıda D3'ün D4'e
-  üstünlüğü QPSK ile ana S durumunda 0 dBi'de kayboluyor (DEC-48, A12). QPSK iki ana durumun üçer hedefinde denendi;
+  üstünlüğü QPSK ile ana S durumunda 0 dBi'de kayboluyor (DEC-48, A12). QPSK iki ana durumun üçer hedefinde denendi,
+  kalan hedefleri hesaplanıyor (DEC-51);
   öbür yerleşimler, 16QAM ve çok taşıyıcılı sinyal o kontrolde yok.
 - **Tek taşıyıcı.** 3GPP aşağı bağlantısı CP-OFDM kullanır; sabit zarf OFDM ile bağdaşmaz. Bu, D4'ün pratikteki
   yerini sınırlar.

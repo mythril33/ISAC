@@ -5,7 +5,7 @@ direct-radiating array has its own saturating amplifier and an out-of-band emiss
 the trade-off between user rate and illumination of a sensing direction, and which transmit design should be
 used?
 
-**State on 24 Dec 2026.** The experiments have been run again completely for the present scenario (seed
+**State on 25 Dec 2026.** The experiments have been run again completely for the present scenario (seed
 20261222, finished on 24 Dec 2026, 08:48 UTC): 14 fronts in two bands, the sweep of the emission limit, the
 radiation maps, the robustness checks, the per-element comparison and the clipping baseline. The stored results
 are in `results/c3/data`, and `RESULTS.md`, `RESULTS_NOTES.md` and `detection/DETECTION.md` under `results/c3` and
@@ -43,17 +43,28 @@ are in `results/c3/data`, and `RESULTS.md`, `RESULTS_NOTES.md` and `detection/DE
 - *16QAM sensitivity.* The two main fronts were also run with the error-vector magnitude limit of 16QAM (12.5 %),
   without D2c. They are stored in `results/c3/data_evm16qam` and reported in `RESULTS.md`, "Sensitivity to the
   modulation-quality limit (16QAM, 12.5 %)", and in a section of the paper draft.
+- *Decided on 25 Dec 2026 (DEC-51).*
+  - Scope: reduced (one small amplifier, the two main experiments, a short echo section, about 25 sources); final with
+    the advisor. The hours worked are logged for four weeks and the plan is scaled to them (`SAAT_KAYDI.md`).
+  - The earlier direction C1 is paused until the first amplifier sweep.
+  - A simulation-only paper is attempted before the thesis is submitted. Reduced scope and paper together: about 82 to
+    84 weeks at 10 h a week, a plain sum and not a new simulation (`TAKVIM_VE_YAYIN.md`, A.7).
+  - Symbols: Gaussian stays the main case; QPSK is added for the two main cases at all 12 targets. The run for the
+    remaining nine targets of each case was in progress on 25 Dec; its results are not in the repository yet.
+- *Gate for the paper (DEC-51; `TAKVIM_VE_YAYIN.md`, B.4).* Three conditions, fixed before they are computed. G3 (equal DC
+  power) is known to fail from the stored fronts: with a DC load of at most 0.60, D3 − D2 is 0.01, 0.00 and 0.00 dB at the
+  three middle targets of the main Ku case, against 1.25, 1.16 and 1.00 dB without the cap. No text may claim a gain of
+  the amplifier-aware design at equal DC power in Ku band. G1 (stronger variants of D2) and G2 (the same error
+  accounting for D3 and D4) are being computed.
 - *Still open.*
-  - Whether the study stays with Gaussian user symbols, moves to QPSK or adds QPSK for the two main cases
-    (`QUESTIONS.md`, A12).
   - The search of D2c is weaker than that of D2, and the amplitude search of D4 has limits
     (`QUESTIONS.md`, A1).
-  - Decisions of the candidate and the advisor, among them the schedule and a publication from simulation alone
-    (`TAKVIM_VE_YAYIN.md`; list in `QUESTIONS.md`, Section 2).
+  - Decisions with the advisor: final scope, submission date, new dates of the two gates of the experiment, which
+    publication candidate and which venue (`TAKVIM_VE_YAYIN.md`; list in `QUESTIONS.md`, Section 2).
   - Nothing has been measured on hardware, and neither the candidate nor the advisor has checked the study.
 
 Where a text written by hand and a generated report disagree, the report and the decision log
-(`../thesis-audit/DECISION_LOG.md`, DEC-25 to DEC-50) hold; where two entries of the log disagree, the later one holds.
+(`../thesis-audit/DECISION_LOG.md`, DEC-25 to DEC-51) hold; where two entries of the log disagree, the later one holds.
 
 Every novelty statement is provisional (`OZGUNLUK.md`); the works a statement rests on carry their read
 level, and the items to check are in `QUESTIONS.md`.
@@ -68,11 +79,12 @@ level, and the items to check are in `QUESTIONS.md`.
 | 3 | `../../results/c3/RESULTS.md` | Generated tables and figures; `RESULTS_NOTES.md` next to it interprets them (Turkish) |
 | 3a | `../../results/c3/detection/DETECTION.md` | Generated detection results for a ground receiver, compared at equal user SINDR; all of it with Gaussian user symbols |
 | 3b | `../../results/c3/alphabet/ALPHABET.md` | Check of that comparison with QPSK user symbols (DEC-48): two main cases, three targets each |
-| 4 | `QUESTIONS.md` | Questions K1–K10 with their answers, what DEC-41 to DEC-50 closed, the open questions A1–A12, and the list of things to check (Turkish) |
+| 4 | `QUESTIONS.md` | Questions K1–K10 with their answers, what DEC-41 to DEC-50 closed, the questions A1–A12 (A6, A7, A10 and A12 answered by DEC-51, with what is left open), and the list of things to check (Turkish) |
 | 5 | `PARAMETERS.md` | Every number, its source and its status (standard, technical report, derived, assumption) |
 | 6 | `LITERATURE.md` | State of the art, nearest works with read levels, what was not found, reading list |
 | 6a | `OZGUNLUK.md` | Turkish assessment of the novelty of each claim, and candidate directions (basis of DEC-32). Its numbers are those of 22 Dec 2026, before the rerun, and its schedule is superseded by `TAKVIM_VE_YAYIN.md` |
-| 6b | `TAKVIM_VE_YAYIN.md` | Turkish: estimate of the schedule, and the candidates for a publication from simulation alone (K8) |
+| 6b | `TAKVIM_VE_YAYIN.md` | Turkish: estimate of the schedule, the candidates for a publication from simulation alone (K8), the decisions of DEC-51 and the gate |
+| 6c | `SAAT_KAYDI.md` | Turkish: template of the four-week log of hours, and how the plan is scaled from it |
 | 7 | `VALIDATION.md` | What is verified, by which test, and what is not |
 | 8 | `REVIEW_RESPONSE.md` | The three reviews of the specification, finding by finding, as of 22 Dec 2026 (earlier scenario), with status notes on what later decisions changed |
 | 8a | `EXPERIMENT_PLAN.md` | Turkish plan of the conducted bench measurement (DEC-28): questions E1–E5, acceptance criteria fixed before measuring, equipment, safety, steps. Nothing has been measured; expected values come from `../../results/c3/bench_dryrun.md`. Plan (version 0.4) and dry run are those of 24 Dec 2026 for the present scenario; the acceptance criteria are those of version 0.3 |
@@ -184,6 +196,7 @@ Other scripts:
 ```bash
 uv run python scripts/c3_mutation_trial.py              # all deliberate errors: some hours; or name some: pa-05,wf-01
 uv run python scripts/c3_alphabet_check.py              # QPSK check: about four hours of processor time (measured: 3.8)
+uv run python scripts/c3_alphabet_check.py --all-targets   # the same check at all 12 targets of both cases (DEC-51); time not measured yet
 uv run python scripts/c3_alphabet_check.py --render     # ALPHABET.md again from alphabet.json
 uv run python scripts/c3_bench_dryrun.py --quick        # dry run of the bench measurement, short records
 uv run python scripts/c3_bench_dryrun.py                # full dry run, tens of minutes; writes results/c3/bench_dryrun.md

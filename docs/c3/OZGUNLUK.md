@@ -12,7 +12,8 @@
 >   (DEC-48), yalnızca kullanıcı verisini bilen yer alıcısında D3 ile D4'ün tespit sırasının QPSK simgelerle değiştiğini
 >   gösterdi. Yayın adaylarına etkisi `TAKVIM_VE_YAYIN.md`, B.3'te.
 > - **Takvim geçersiz.** 24–29 haftalık toplamın yerini `TAKVIM_VE_YAYIN.md` içindeki tahmin aldı.
-> - **Karar verildi.** K1 için Bölüm 6'daki (a) seçeneği seçildi: birleşik tez (DEC-32).
+> - **Karar verildi.** K1 için Bölüm 6'daki (a) seçeneği seçildi: birleşik tez (DEC-32). Kapsam sonra daraltıldı ve C1'e
+>   ara verildi (DEC-51; 25 Aralık 2026).
 
 Bu belge iki soruyu yanıtlar: C3 çalışmasının sekiz iddiası (A–H) önceki çalışmalara göre özgün mü, ve özgün değilse hangi yöne dönülebilir?
 

@@ -1,16 +1,28 @@
 # C3: yeni takvim tahmini ve yalnızca benzetimle yayın adayları
 
-**Durum:** 24 Aralık 2026. Karar belgesi; hiçbir karar alınmış sayılmaz. Bölüm A iki ayrı tahmine (ikincisi
+**Durum:** Tahminler ve değerlendirmeler 24 Aralık 2026'nın hâliyle duruyor. 25 Aralık 2026'da adayın dört yanıtı
+karara bağlandı (DEC-51); A.7 ve B.4 bu kararları ve açık kalanları gösterir. Bölüm A iki ayrı tahmine (ikincisi
 birincisini inceleyerek yazıldı), Bölüm B beş aday çözümlemesine, üç ayrı değerlendirmeye ve onlardan sonra biten
 simge alfabesi kontrolüne (DEC-48) dayanıyor. **Saat, hafta, olasılık ve puanların hepsi yargıdır, ölçüm değildir.**
 Terimler: `OKUMA_REHBERI.md`.
 
-**Özet**
+**Kararlar (DEC-51, 25 Aralık 2026)**
+
+- Kapsam daraltıldı; danışmanla kesinleşecek. Aday dört hafta saat tutacak, plan ölçülen değere göre ölçeklenecek
+  (`SAAT_KAYDI.md`).
+- C1, C3'ün ilk yükselteç süpürmesine kadar ara verdi.
+- Yalnızca benzetime dayanan bir makale, tezin tesliminden önce denenecek. Önce bir kapı hesaplanıyor (B.4).
+- QPSK, iki ana durumun bütün hedeflerine ekleniyor; ana durum Gauss simgelerle kalıyor.
+- Daraltılmış kapsam ile makalenin süresi düz toplamla yaklaşık 82–84 hafta (haftada 10 saat; A.7). Bu yeni bir
+  benzetim değildir.
+- Kararlaştırılmayanlar: deneyin iki kapısının tarihleri, makalenin adayı, gönderileceği yer.
+
+**Özet (24 Aralık 2026)**
 
 - Birleşik tezin teslimine kadar birinci tahmin 562 saat, ikinci tahmin yaklaşık 670 saat veriyor. Haftada 10 saatle
   olası teslim sırasıyla Mart 2028 sonu ve Ağustos 2028 sonu.
 - `OZGUNLUK.md` içindeki 24–29 hafta, olası değerin yaklaşık yarısıdır (A.3).
-- Üç değerlendirme de bugün hiçbir adayı ayrı makale olarak seçmemeyi öneriyor.
+- Üç değerlendirme de o gün hiçbir adayı ayrı makale olarak seçmemeyi öneriyordu.
 - (a) adayının merkezindeki tespit iddiası bugünkü hâliyle yalnızca Gauss dağılımlı kullanıcı simgeleriyle geçerli;
   QPSK ile tutmuyor (B.3, DEC-48).
 - Önce kalan dönem sayısı ve son teslim tarihi sorulmalı.
@@ -64,7 +76,8 @@ süreleri eklenmemiştir. Takvim haftası, düşük / olası / yüksek (parantez
 | Yalnızca benzetim tezi | 44 / 56 / 72 (Ocak 2028 başı) | 31 / 40 / 51 (Eylül 2027 ortası) | – |
 
 Daraltılmış kapsam: E1 ve E2, E3 için tek ek örnekleme hızı, kısa bir yankı bölümü, yaklaşık 25 kaynak; teslimden
-önce C1 ve yayın yok. Teslimden sonra yaklaşık 4–10 hafta, jüri düzeltme isterse üç aya kadar daha eklenir.
+önce C1 ve yayın yok. Seçilen plan budur, ama makale teslimden önceye alındı; onun süresi bu satırda yok (A.7).
+Teslimden sonra yaklaşık 4–10 hafta, jüri düzeltme isterse üç aya kadar daha eklenir.
 
 **İki tahmin neden ayrılıyor?**
 
@@ -72,7 +85,7 @@ Daraltılmış kapsam: E1 ve E2, E3 için tek ek örnekleme hızı, kısa bir ya
   ikinci tahminin %10 noktasına yakındır.
 - *Beklemeler:* ikinci tahmin okumayla doldurulamayan 2 / 6 / 14 hafta ekliyor.
 - *Etkin saat:* 10 saatlik haftada 6,5 / 8,7 / 10,5 saat alıyor. Olası değer birinci tahminle aynıdır (10 × 0,87 =
-  8,7); fark yalnızca aralığın uçlarındadır. Gerçek saatler hiç kaydedilmedi.
+  8,7); fark yalnızca aralığın uçlarındadır. Gerçek saatler hiç kaydedilmedi; kayıt için `SAAT_KAYDI.md`.
 - *Toplama biçimi:* 562 saat, en olası görev değerlerinin toplamı; 670 saat, toplamın %50 noktasıdır. Görev hataları
   yukarı eğimli olduğundan ikincisi daha yüksektir (birinci tahminin ortalaması 590; aynı satırların üçgen dağılımla
   okunuşu 619).
@@ -102,7 +115,7 @@ altında.
 ### A.4 Deneyin iki kapısı
 
 İki tahminde de eski kapılar (8. ve 14. hafta) olası duruma sığmıyor. Yenileri öneridir; değişiklik karar kaydı
-ister.
+ister. **Yeni tarihler DEC-51'de kararlaştırılmadı.**
 
 | Kapı | Eski tarih (T0'dan) | Birinci tahmin | İkinci tahmin |
 |---|---|---|---|
@@ -117,6 +130,9 @@ radyo, süpürme yoksa benzetim tezi; bu değişmiyor.
 planı ve kabul kuralı. Yankı tespiti DEC-32'deki çekirdekte var, `EXPERIMENT_PLAN.md` içinde (E1–E5) henüz yok.
 
 ### A.5 Önce ne kesilir (birinci tahminin sırası)
+
+DEC-51'den sonra: 1. madde uygulandı (C1 ara verdi). 2. madde uygulanmadı: makale teslimden önce denenecek. 4. ve 5.
+maddelerin karşılığı daraltılmış kapsamın içinde.
 
 1. C1'in kapıdan sonrası (125 saat), sonra kapıya kadarı (60 saat).
 2. Yayın (87 saat): teslimden sonraya.
@@ -138,13 +154,24 @@ planı ve kabul kuralı. Yankı tespiti DEC-32'deki çekirdekte var, `EXPERIMENT
 
 ### A.7 Kararlar
 
-| Soru | Seçenekler ve sonuçları | Öneri (karar sizin) |
-|---|---|---|
-| **1. Haftada gerçekten kaç saat?** (siz) | Daraltılmış kapsam 10 / 15 / 20 saatte 73 / 52 / 42 hafta (ikinci tahmin, T0'dan). Tam kapsam 10 saatte 89 hafta; 15 ve 20 saat için ikinci tahmin değer vermiyor | Dört hafta saat tutup planı yeniden ölçeklemek |
-| **2. Tam mı, daraltılmış kapsam mı?** (danışmanla) | Tam: 89 hafta. Daraltılmış: 73 hafta. Fark 16 hafta (ikinci tahmin, 10 saat). Birinci tahminde yakın kesintiler en çok yaklaşık 27 saat (8–12 + en çok 15; burada toplandı, yankı bölümünün kısalması hariç) | Daraltılmış kapsamı şimdi seçmek |
-| **3. C1 dursun mu?** (siz; DEC-32'yi değiştirir) | Sürerse: 60–65 saat, 6–7 hafta gecikme. Durursa: C1 kapısının sonucu bekler | İlk yükselteç süpürmesine kadar durdurmak |
-| **4. Yayın ne zaman?** (danışmanla; K8 yanıtınıza dokunur) | Önce: 87 saat (birinci) ya da 110 saat (ikinci), yani 10 saatle 9–11 çalışma haftası. Sonra: teslime kadar 0 saat, ama K8'deki isteğiniz ertelenir | Teslimden sonraya bırakmak ya da benzetim bölümünün yan ürünü saymak |
-| **5. Yeni kapı tarihleri?** (danışmanla) | 15 Mart / 15 Mayıs: ikinci tahmine göre çoğunlukla zaman yetmediği için kapanır. 15 Nisan / 30 Haziran: yaklaşık 4 ve 6–7 hafta geç uyarır | İkinci tarihler; sipariş Ocak ortasına kadar |
+Son iki sütun DEC-51'e göredir (25 Aralık 2026). İkinci sütun ve öneri 24 Aralık'ta yazıldığı gibi duruyor.
+
+| Soru | Seçenekler ve sonuçları | Öneri (24 Aralık) | Karar | Açık kalan |
+|---|---|---|---|---|
+| **1. Haftada gerçekten kaç saat?** (siz) | Daraltılmış kapsam 10 / 15 / 20 saatte 73 / 52 / 42 hafta (ikinci tahmin, T0'dan). Tam kapsam 10 saatte 89 hafta; 15 ve 20 saat için ikinci tahmin değer vermiyor | Dört hafta saat tutup planı yeniden ölçeklemek | **Öyle yapılacak:** `SAAT_KAYDI.md` | Ölçülen değer; o zamana kadar haftada 10 saat varsayılıyor |
+| **2. Tam mı, daraltılmış kapsam mı?** (danışmanla) | Tam: 89 hafta. Daraltılmış: 73 hafta. Fark 16 hafta (ikinci tahmin, 10 saat). Birinci tahminde yakın kesintiler en çok yaklaşık 27 saat (8–12 + en çok 15; burada toplandı, yankı bölümünün kısalması hariç) | Daraltılmış kapsamı şimdi seçmek | **Daraltılmış kapsam:** bir küçük yükselteç, iki ana deney, kısa bir yankı bölümü, yaklaşık 25 kaynak | Danışmanla kesinleşir |
+| **3. C1 dursun mu?** (siz; DEC-32'yi değiştirir) | Sürerse: 60–65 saat, 6–7 hafta gecikme. Durursa: C1 kapısının sonucu bekler | İlk yükselteç süpürmesine kadar durdurmak | **Durdu**, ilk yükselteç süpürmesine kadar. Kod, raporlar ve okuma listesi depoda kalıyor | Süpürmeden sonra sürüp sürmeyeceği |
+| **4. Yayın ne zaman?** (danışmanla; K8 yanıtınıza dokunur) | Önce: 87 saat (birinci) ya da 110 saat (ikinci), yani 10 saatle 9–11 çalışma haftası. Sonra: teslime kadar 0 saat, ama K8'deki isteğiniz ertelenir | Teslimden sonraya bırakmak ya da benzetim bölümünün yan ürünü saymak | **Teslimden önce denenecek** (öneriden farklı) | Aday ve gönderileceği yer, danışmanla; kapının sonucu (B.4) |
+| **5. Yeni kapı tarihleri?** (danışmanla) | 15 Mart / 15 Mayıs: ikinci tahmine göre çoğunlukla zaman yetmediği için kapanır. 15 Nisan / 30 Haziran: yaklaşık 4 ve 6–7 hafta geç uyarır | İkinci tarihler; sipariş Ocak ortasına kadar | Karar yok | Hepsi; o zamana kadar eski tarihler geçerli (A.4) |
+
+**Daraltılmış kapsam ve makale birlikte: yaklaşık 82–84 hafta (düz toplam, haftada 10 saat).** Yeni bir benzetim
+yapılmadı. Hesap: daraltılmış kapsamın olası değeri 73 hafta (T0'dan, A.2); makale 87–110 saat, 10 saate bölününce
+9–11 hafta; 73 + 9 = 82, 73 + 11 = 84. T0'dan sayılınca 5–19 Temmuz 2028 eder. Dikkat edilecekler:
+
+- 73 hafta bir aralığın ortasıdır (57–94 hafta, %10 ve %90). Toplam için böyle bir aralık hesaplanmadı.
+- 9–11 hafta, hiç hafta kaybolmazsa geçerlidir. A.2'deki etkin saatle (haftada 8,7) aynı iş 10,0–12,6 hafta sürer ve
+  toplam yaklaşık 83–86 hafta olur.
+- QPSK'nin iki ana duruma eklenmesi ve kapının hesabı için tahminlerde ayrı satır yok.
 
 **Bu hafta sorulacaklar (öneri)**
 
@@ -197,6 +224,7 @@ ifadeleri geçicidir. Hafta değerleri haftada 10 saat içindir.
   yükü 0,60'ta sınırlanınca Ku'da en çok 0,43 dB kalıyor.
 - *En yakın çalışma:* Mollén vd. 2016, Kant vd. 2022, Qureshi vd. 2026 (ön baskıların tam metni); Aghdam vd. 2020
   (tam metin). Bir değerlendirme atlanmış bir çalışma ekledi: Lund öğrenci tezi, 2026 (yalnızca özet).
+- *Kapı (DEC-51):* G1 ve G3 bu aday içindir; G3 tutmadı (B.4).
 - *Ek iş:* 10–14 hafta; bir değerlendirme 12–16 diyor.
 
 **(c) Kullanıcıdaki EVM kuralı, algılama yönündeki hatayı sınırlamıyor.**
@@ -240,6 +268,7 @@ ifadeleri geçicidir. Hafta değerleri haftada 10 saat içindir.
   simge alfabesine bağlı.
 - *En yakın çalışma:* Mollén vd. 2016 (ön baskının tam metni); Brihuega vd. 2018 (arXiv tam metni); Tsinos vd. 2020
   (yalnızca özet ve bir derlemeden bölümler).
+- *Kapı (DEC-51):* G2 bu aday içindir (B.4).
 - *Ek iş:* 9–13 hafta; (b) yapılırsa ikisi tek makale olmalı.
 
 ### B.2 Üç değerlendirme
@@ -323,11 +352,50 @@ yazılıdır; ötekiler yinelenmedi.
   yerleşimde artış 1,1 dB, düşük korelasyonlu dört yerleşimde 0,1 dB içinde (yinelenmedi).
 
 Tespit sırası hakkındaki her cümle "Gauss kullanıcı simgeleriyle, bu yerleşimde" koşulunu ve QPSK sonucunu taşımalı
-(DEC-48). Çalışmanın hangi alfabeyle süreceği açık bir karardır: `QUESTIONS.md`, A12.
+(DEC-48). **Karar (DEC-51):** Gauss simgeler ana durum olarak kalıyor; QPSK iki ana durumun 12 hedefinin hepsinde
+hesaplanıyor (`QUESTIONS.md`, A12). Koşu 25 Aralık'ta sürüyordu; yukarıdaki tablo yalnızca biten üçer hedefi gösterir.
 
-### B.4 Öneriler ve seçenekler
+### B.4 Karar, kapı ve o günkü seçenekler
 
-Üç öneri alfabe kontrolü bitmeden yazıldı:
+**Karar (DEC-51, 25 Aralık 2026).** Yalnızca benzetime dayanan bir makale, tezin tesliminden önce denenecek. Hangi
+adayın geliştirileceği ve nereye gönderileceği danışmanla seçilecek. Aşağıdaki 4. seçenekteki kapı açıldı; (b) ve (e)
+için geçerlidir.
+
+**Kapı.** Koşullar hesaptan önce yazıldı ve sonuç görüldükten sonra değiştirilmez.
+
+- *Nerede:* ana Ku bandı durumunun üç orta hedefi: 2,437, 4,437 ve 5,937 dB SINDR (kullanıcıdaki sinyalin girişim,
+  bozulma ve gürültü toplamına oranı).
+- *Yerleşim:* beş kullanıcı yerleşimi: saklanan yerleşim ve önceden sabitlenen tek bir tohumdan çekilen dört yerleşim.
+- *Simge:* kararı Gauss simgeler verir; QPSK sonucu yanında yazılır.
+
+| Koşul | Ne sınanıyor | Ne zaman tutar | Durum |
+|---|---|---|---|
+| G1 | D2 yeterince güçlü bir rakip miydi? D2'ye kullanıcı başına güç ayarı, elemanlara eşit olmayan sürüş ve yalnızca tek bir bozulma düzeyi bilen bir çeşit ekleniyor | D3'ün bunların en iyisine göre aydınlatma üstünlüğü, yerleşimler üzerinden ortanca olarak, üç hedefin her birinde en az 0,5 dB ise (yükselteçler verilmiş, DC güç sınırı yok) | Hesaplanıyor; sonuç yok |
+| G2 | D4'ün kaybı yalnızca hata hesabının farkından mı geliyor? D3 ve D4 aynı biçimde tanımlanmış hata vektörü büyüklüğüyle (EVM) karşılaştırılıyor | D4, orta hedeflerde D3'e göre hâlâ en az 0,5 dB dizi kazancı (eleman sinyallerinin hedef yönünde eşevreli toplanmasından gelen kazanç) kaybediyorsa | Hesaplanıyor; sonuç yok |
+| G3 | D3'ün üstünlüğü eşit DC güçte (yükselteçlerin kaynaktan çektiği güç) kalıyor mu? | – | **Tutmadı.** Saklanan cephelerden biliniyordu |
+
+G3'ün sayıları (ana Ku durumu, D3 − D2 aydınlatma farkı, simge hızında, aynı hedefte; saklanan kayıtlardan burada
+yeniden hesaplandı). DC yükü, elemanların ortalama çıkış genliğinin doyum genliğine oranıdır:
+
+| Hedef [dB] | DC sınırı yok | DC yükü en çok 0,60 |
+|---|---|---|
+| 2,437 | 1,25 dB | 0,01 dB |
+| 4,437 | 1,16 dB | 0,00 dB |
+| 5,937 | 1,00 dB | 0,00 dB |
+
+Bu sınırla ana Ku durumunun hiçbir hedefinde fark 0,43 dB'yi geçmiyor (en büyüğü en düşük hedefte, −9,563 dB). Öbür Ku
+durumu (s = 3) DC sınırıyla koşulmadı.
+
+**G3'ün sonucu.** Hiçbir metin, Ku bandında eşit DC güçte yükselteci hesaba katan tasarımın kazandırdığını söyleyemez.
+Kalabilecek tek cümle, verilmiş yükselteçler ve DC sınırı olmadan yazılandır; onu da G1 sınıyor.
+
+**G1 ya da G2 tutmazsa.** G1 tutmazsa (b) tezin bir bölümü olarak kalır. G2 tutmazsa (e), yayılan güç terimine iner.
+Tutmayan koşul olduğu gibi yazılır.
+
+**Göndermenin koşulları.** Aday, alıntılanan çalışmaları tam metin okumuş olmalı. Danışman, seçilen makale
+konusunu, iddiayı ve yeri onaylamalı. Yayının yazar kuralları (araç beyanı dahil) okunup uygulanmalı. Bunların hiçbiri henüz yapılmadı.
+
+**Karardan önceki öneriler (24 Aralık).** Üç öneri alfabe kontrolü bitmeden yazıldı:
 
 - **I:** Şimdi hiçbiri; ileride erken bir kapının ardından (e) destekli (b). (a) bugünkü hâliyle seçilmemeli.
 - **II:** Ayrı makaleye bağlanmamalı; (a) üzerine kurulu, (c) ve (d)'yi içeren tek bir tespit çalışması, erken durma
@@ -344,7 +412,7 @@ Tespit sırası hakkındaki her cümle "Gauss kullanıcı simgeleriyle, bu yerle
 
 Bu haftalar çekirdek tezin süresinden gider.
 
-**Öneri (karar sizin ve danışmanın):** 1 ve 2'yi birlikte seçmek; (a)'yı bugünkü hâliyle aday saymamak ve tespit
+**O günkü öneri (24 Aralık).** 1 ve 2'yi birlikte seçmek; (a)'yı bugünkü hâliyle aday saymamak ve tespit
 sonucunu benzetim bölümünde Gauss koşulu ve QPSK sonucuyla birlikte vermek; 4'ün kapısını yalnızca ölçüm takvimi izin
-verirse açmak. 2 seçilirse (b) ve (e)'nin sayıları da Gauss simgelerledir (B.3); alfabe kararı (`QUESTIONS.md`, A12)
-bundan önce gelir. Bölüm A'daki iki tahminde QPSK'ye geçiş için ayrı bir satır yok.
+verirse açmak. DEC-51 bundan ayrıldı: makale teslimden önce denenecek ve kapı şimdi hesaplanıyor. (b) ve (e)'nin
+B.1'deki sayıları Gauss simgelerledir (B.3).

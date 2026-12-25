@@ -1,10 +1,20 @@
 # C3: devam notu
 
 Çalışma yarıda kesilirse buradan sürdürülür. Kararların tam metni `docs/thesis-audit/DECISION_LOG.md`
-içinde (bu nottakiler: DEC-36 … DEC-50). Adayın bakacağı sorular ve kontrol listesi `QUESTIONS.md` içinde.
+içinde (bu nottakiler: DEC-36 … DEC-51). Adayın bakacağı sorular ve kontrol listesi `QUESTIONS.md` içinde.
 
-## Durum (24 Aralık 2026, DEC-50 sonrası)
+## Durum (25 Aralık 2026, DEC-51 sonrası)
 
+- **Dört karar verildi (DEC-51, 25 Aralık).**
+  - *Kapsam:* daraltılmış birleşik tez; danışmanla kesinleşecek. Aday dört hafta saat tutacak, plan ölçülen değere göre
+    ölçeklenecek (`SAAT_KAYDI.md`). Ölçülmüş bir değer henüz yok.
+  - *C1* (terminal konumlama; önceki yön): C3'ün ilk yükselteç süpürmesine kadar ara verildi.
+  - *Yayın:* yalnızca benzetime dayanan makale teslimden önce denenecek; aday ve yer danışmanla seçilecek.
+  - *Simge alfabesi:* Gauss ana durum, QPSK iki ana durumun 12 hedefinin hepsinde.
+- **Süren hesaplar (25 Aralık).** QPSK'nin kalan dokuzar hedefi ve yayın kapısının G1 ve G2 koşulları
+  (`TAKVIM_VE_YAYIN.md`, B.4). Sonuçları bu notta yok.
+- **G3 tutmadı.** Saklanan cephelerde, ana Ku bandı durumunun üç orta hedefinde D3 − D2, DC yükü en çok 0,60 iken 0,01 /
+  0,00 / 0,00 dB; sınır yokken 1,25 / 1,16 / 1,00 dB. Ku bandında eşit DC güçte kazanç iddiası yazılmaz.
 - **Deneyler bitti.** Yeniden koşu (tohum 20261222, DEC-41 madde 1 sonrası kod) 24 Aralık 08:48 UTC'de
   "all stages done" ile tamamlandı: 14 cephe, sınır taraması, örüntü, dayanıklılık, eleman başına güç ve kırpma
   tabanı (D2c, 14 cephenin 10'unda ve sınır taramasında). Sonuçlar `results/c3/data/`, günlük
@@ -50,13 +60,16 @@ içinde (bu nottakiler: DEC-36 … DEC-50). Adayın bakacağı sorular ve kontro
 
 ## Kalan adımlar, sırasıyla
 
-Kalan adımlar adayın ve danışmanın kararlarına bağlıdır; yarım kalan bir koşu ya da okuma yok.
-
-1. **Simge alfabesi kararı** (`QUESTIONS.md`, A12). Takvim ve yayın kararlarından önce gelir.
-2. **Takvim ve yayın adayları (K8):** tahmin ve adaylar `TAKVIM_VE_YAYIN.md` içinde; kararlar adayın ve danışmanın
-   (`QUESTIONS.md`, A6, A7 ve A10).
-3. **Diğer kararlar ve kontrol listesi:** aşağıda "Adayın kararını bekleyenler" ve `QUESTIONS.md`, Bölüm 3 ve 4.
-4. **Sonuç değiştirmeyen iki küçük madde:**
+1. **QPSK koşusunu bitirmek** (`scripts/c3_alphabet_check.py --all-targets`). Gauss kontrolü saklanan kayıtları 0,05 dB
+   içinde vermeli; tutmayan nokta için tohum ya da sınır değiştirilmez. Sonra rapor bölümü ve metinler: üretilen iki
+   metin alfabeyi hâlâ açık soru diye yazıyor (`RESULTS_NOTES.md` ve `detection/DETECTION.md`; cümleler
+   `scripts/c3_notes.py` ve `scripts/c3_detection.py` içinde).
+2. **Yayın kapısı:** G1 ve G2'nin sonucu olduğu gibi yazılır, tutmasa da. Koşullar değiştirilmez.
+3. **Saat kaydı:** dört hafta (`SAAT_KAYDI.md`), sonra planın yeniden ölçeklenmesi.
+4. **Danışmanla:** kapsam, teslim tarihi, deneyin iki kapısının tarihleri, makalenin adayı ve gönderileceği yer
+   (`QUESTIONS.md`, A6 ve A7).
+5. **Diğer kararlar ve kontrol listesi:** aşağıda "Adayın kararını bekleyenler" ve `QUESTIONS.md`, Bölüm 3 ve 4.
+6. **Sonuç değiştirmeyen iki küçük madde:**
    - Sınır taramasındaki kısa okumalar tespit raporunda ve `RESULTS.md`'de var (sızıntı sınırı ya da maske
      altındaki 54 tasarımın 15'i ikisinden birinde kısa okunuyor); makale ve notlar yalnızca cepheleri sayıyor.
    - D3 − D2 farkının ortak simgelerle blok saçılması ikinci bir okumada ölçüldü (S bandında 0,04 dB, Ku bandında
@@ -113,14 +126,13 @@ Biten koşunun dosyaları sonra `results/c3/data` yerine konur; `points/` önbel
 
 ## Adayın kararını bekleyenler
 
-Her birinin ayrıntısı `QUESTIONS.md` içinde:
+Her birinin ayrıntısı `QUESTIONS.md` içinde. Simge alfabesi, C1, kapsam ve yayının zamanı DEC-51 ile yanıtlandı.
 
 - Dalın `main`'e birleştirilmesi (her seferinde ayrıca sorulur; A7).
 - Yeni sonuçların birleşik tez kararına etkisi (A2).
-- Kullanıcı simgeleri: Gauss kalması, QPSK'ye geçiş ya da QPSK'nin iki ana duruma eklenmesi (A12).
 - Laboratuvar donanımı ve deney planının 13. bölümü (A4); tam metin okunacak çalışmalar (A5).
-- Takvim ve deneyin iki kapısının tarihleri (A7), yayın adayı ve zamanı (A6): `TAKVIM_VE_YAYIN.md`.
-- C1'in ara verip vermeyeceği (A10).
+- Danışmanla: daraltılmış kapsamın kesinleşmesi, teslim tarihi, deneyin iki kapısının tarihleri (A7).
+- Danışmanla: makalenin adayı ve gönderileceği yer, kapının sonucundan sonra (A6).
 - 16QAM duyarlılığının makalede ne kadar yer alacağı (A8).
 - Tespit raporundaki 0,5 dB ayırma kuralının D4'ün tohum yayılımı karşısında yeterli olup olmadığı (A9).
 - Tespit bağlantısındaki 5 dB kaybın türü (A3).
