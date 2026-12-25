@@ -1,9 +1,9 @@
 # C3: devam notu
 
 Çalışma yarıda kesilirse buradan sürdürülür. Kararların tam metni `docs/thesis-audit/DECISION_LOG.md`
-içinde (bu nottakiler: DEC-36 … DEC-53). Adayın bakacağı sorular ve kontrol listesi `QUESTIONS.md` içinde.
+içinde (bu nottakiler: DEC-36 … DEC-56). Adayın bakacağı sorular ve kontrol listesi `QUESTIONS.md` içinde.
 
-## Durum (25 Aralık 2026, DEC-53 sonrası)
+## Durum (25 Aralık 2026, DEC-56 sonrası)
 
 - **Dört karar verildi (DEC-51, 25 Aralık).**
   - *Kapsam:* daraltılmış birleşik tez; danışmanla kesinleşecek. Aday dört hafta saat tutacak, plan ölçülen değere göre
@@ -11,8 +11,12 @@ içinde (bu nottakiler: DEC-36 … DEC-53). Adayın bakacağı sorular ve kontro
   - *C1* (terminal konumlama; önceki yön): C3'ün ilk yükselteç süpürmesine kadar ara verildi.
   - *Yayın:* yalnızca benzetime dayanan makale teslimden önce denenecek; aday ve yer danışmanla seçilecek.
   - *Simge alfabesi:* Gauss ana durum, QPSK iki ana durumun 12 hedefinin hepsinde.
-- **Süren hesaplar (25 Aralık).** Yayın kapısının G1 ve G2 koşulları (`TAKVIM_VE_YAYIN.md`, B.4). Sonuçları bu notta
-  yok.
+- **Yayın kapısı hesaplandı (DEC-56).** Beş kullanıcı yerleşimi, ana Ku durumunun üç orta hedefi, Gauss simgeleri.
+  - *G1 tuttu.* D3, kendisine en yakın rakibi (D2'nin güçlendirilmiş çeşitlerinin en iyisi) ortanca +1,50 / +1,32 /
+    +1,14 dB geçiyor; 15 noktanın hepsinde +0,97 ile +2,17 dB arasında. Ek serbestlik D2'yi en çok 0,09 dB iyileştiriyor.
+  - *G2 tutmadı.* D4'ün dizi kazancı kaybının işareti yerleşimle değişiyor. "Sabit zarf dizi kazancı kaybettirir"
+    yazılmaz. (e) adayı yayılan güç terimine indi; o terim de yerleşime ve simgeye bağlı.
+  - Betikler `scripts/c3_gate_baselines.py` ve `c3_gate_accounting.py`; sonuç `results/c3/gate/`.
 - **G3 tutmadı.** Saklanan cephelerde, ana Ku bandı durumunun üç orta hedefinde D3 − D2, DC yükü en çok 0,60 iken 0,01 /
   0,00 / 0,00 dB; sınır yokken 1,25 / 1,16 / 1,00 dB. Ku bandında eşit DC güçte kazanç iddiası yazılmaz.
 - **Deneyler bitti.** Yeniden koşu (tohum 20261222, DEC-41 madde 1 sonrası kod) 24 Aralık 08:48 UTC'de
@@ -59,7 +63,7 @@ içinde (bu nottakiler: DEC-36 … DEC-53). Adayın bakacağı sorular ve kontro
 - **16QAM duyarlılığı koşuldu ve raporlandı.** İki ana cephe, %12,5 sınırıyla: `results/c3/data_evm16qam/` (D2c yok);
   `RESULTS.md`, "Sensitivity to the modulation-quality limit (16QAM, 12.5 %)" ve `results/c3/fig_evm16qam.png`.
 - **Ölçümün kuru provası yenilendi** (`results/c3/bench_dryrun.md`, 102 denetimin 102'si geçti).
-- **Slayt destesi 24 Aralık'ta bugünkü sonuçlarla yenilendi; DEC-53'e göre kontrol edilmedi.** Betikle üretilmez; bir
+- **Slayt destesi 25 Aralık'ta DEC-53 ve DEC-56'ya göre yenilendi.** Betikle üretilmez; bir
   sayı değişirse elle güncellenir. **`paper/paper.pdf` 25 Aralık'ta DEC-53'ün metinleriyle yeniden derlendi.**
   `paper/paper.html` derlemede oluşur, depoda tutulmaz. `OZGUNLUK.md` 22 Aralık'ın değerlendirmesidir; başındaki not
   hangi sayıların eskidiğini söyler.
@@ -76,7 +80,8 @@ içinde (bu nottakiler: DEC-36 … DEC-53). Adayın bakacağı sorular ve kontro
 
 ## Kalan adımlar, sırasıyla
 
-1. **Yayın kapısı:** G1 ve G2'nin sonucu olduğu gibi yazılır, tutmasa da. Koşullar değiştirilmez.
+1. **Makale:** konu ve yer danışmanla seçilir (`docs/danisman/MAKALE_SECIM_NOTU.md`). Önce aday, en yakın dört çalışmayı
+   tam metin okur.
 2. **Saat kaydı:** dört hafta (`SAAT_KAYDI.md`), sonra planın yeniden ölçeklenmesi.
 3. **Danışmanla:** kapsam, teslim tarihi, deneyin iki kapısının tarihleri, makalenin adayı ve gönderileceği yer
    (`QUESTIONS.md`, A6 ve A7).

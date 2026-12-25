@@ -10,7 +10,7 @@ the supervisor has checked it. Results of the study are not repeated here; they 
 
 The tests are in `tests/test_satisac_*.py` (model, designs, search, waveform, detection, bench) and
 `tests/test_c3_*.py` (reports and texts). The CI runs the whole suite on Python 3.12 and 3.13 (`uv run pytest`).
-Number of test cases as collected by `pytest --collect-only -q`, 850 in all; a parametrised test function counts
+Number of test cases as collected by `pytest --collect-only -q`, 898 in all; a parametrised test function counts
 once per parameter set:
 
 | File | Cases | File | Cases |
@@ -24,7 +24,8 @@ once per parameter set:
 | `test_satisac_link.py` | 5 | `test_c3_detection.py` | 94 |
 | `test_satisac_pa.py` | 17 | `test_c3_report.py` | 186 |
 | `test_c3_alphabet_check.py` | 9 | `test_c3_texts.py` | 130 |
-| `test_satisac_echo.py` | 64 | | |
+| `test_satisac_echo.py` | 64 | `test_c3_gate_baselines.py` | 24 |
+| `test_c3_gate_accounting.py` | 24 | | |
 
 The table names the test functions behind the main claims; it is not a complete list of the tests.
 
@@ -173,8 +174,14 @@ seeds each. D3 and D4 are compared at 11 targets in S band and 10 in Ku band; at
   to 0.3 dB, so the two are not told apart. The firm statement at these seven targets is that D3 does not lead.
 - *One extension after a first look at the result.* At 7.44 dB in Ku band the search of D3 for QPSK was extended
   (DEC-53). It favours D3 and changed no other target.
-- *Not covered.* The other 12 fronts, other user layouts, 16QAM, multi-carrier signals, D2c, a D3 designed for QPSK from
+- *Not covered.* The other 12 fronts, other user layouts (in detection), 16QAM, multi-carrier signals, D2c, a D3 designed for QPSK from
   the start.
+
+**Other user layouts (DEC-56).** Checked in the main Ku case only, at 2.437, 4.437 and 5.937 dB, on the stored layout
+and four drawn ones, with Gaussian symbols: the order D4 above D3 above D2 in illumination holds at all 15 points
+(D4 minus D3 +0.58 to +2.17 dB after pulse shaping, D3 minus D2 +1.0 to +2.2 dB). The sign of the difference in array
+gain between D4 and D3 does not hold. Neither the S band nor any other target was checked
+(`results/c3/gate/G1.md`, `G2.md`).
 
 **Sensitivity to the 16QAM limit (12.5 %).** The two main fronts were run with it (`results/c3/data_evm16qam/`, no D2c).
 For the differences at equal rate, without a DC cap and with amplifiers of fixed size, the order of the designs does not

@@ -88,7 +88,7 @@ Sayfa sayıları yargıya dayalı tahmindir; enstitünün sınırları bilinmiyo
 | 2 | Kuramsal temel ve önceki çalışmalar | 14 | Okuma kayıtları var; aday okumadı |
 | 3 | Sistem modeli | 11 | Var |
 | 4 | Tasarımlar ve üst sınırlar | 9 | Var |
-| 5 | Benzetim sonuçları | 16 | Var; G1 ve G2 hesapları bitmedi |
+| 5 | Benzetim sonuçları | 16 | Var |
 | 6 | Ölçüm düzeneği ve yöntem | 9 | Plan ve kuru prova var; düzenek yok |
 | 7 | Ölçüm sonuçları | 9 | Yok |
 | 8 | Yankı bölümü | 5 | Plan, önerilen kabul kuralı, kod ve kuru prova var (E6); onay ve kayıt yok |
@@ -133,8 +133,8 @@ Bütün bölümler için ortak iş: metni aday yazar. Depodaki belgeler malzemed
 
 | Kesim | Ne söyler | Dayanak | Eksik | Kim ne yapar |
 |---|---|---|---|---|
-| 4.1 D0, D1, D2 ve D2c (3) | İdeal tasarımlardan geri çekilmiş ve kırpılmış tasarıma | `FORMULATION.md` Bölüm 4; `docs/c3/paper/sections_designs.md` | D2'nin yeterince güçlü bir rakip olup olmadığı (G1) | Hesap sürüyor; aday sonucu inceler |
-| 4.2 D3 ve D4 (3) | Yükselteci hesaba katan ve sabit zarflı tasarımlar; aramanın sınırları | `FORMULATION.md` Bölüm 4, 8 | İki tasarımda aynı EVM tanımı (G2) | Aday kaynak 17, 18 ve 19'u okur |
+| 4.1 D0, D1, D2 ve D2c (3) | İdeal tasarımlardan geri çekilmiş ve kırpılmış tasarıma | `FORMULATION.md` Bölüm 4; `docs/c3/paper/sections_designs.md` | – (D2'nin yeterince güçlü bir rakip olduğu sınandı: G1 tuttu, `results/c3/gate/G1.md`) | Aday sonucu inceler |
+| 4.2 D3 ve D4 (3) | Yükselteci hesaba katan ve sabit zarflı tasarımlar; aramanın sınırları | `FORMULATION.md` Bölüm 4, 8 | – (iki tasarımda aynı EVM tanımıyla karşılaştırma: `results/c3/gate/G2.md`) | Aday kaynak 17, 18 ve 19'u okur |
 | 4.3 Üst sınırlar (2) | D1c ve D1g neyi sınırlar, neyi sınırlamaz? | `FORMULATION.md` Bölüm 4; `docs/c3/paper/sections_designs.md` | Kanıtın adayca izlenmesi | Aday kanıtı adım adım kontrol eder |
 | 4.4 Doğrulama (1) | Hangi iddiayı hangi test sınıyor? | `VALIDATION.md` Bölüm 1–5 | Adayın kendi koşusu | Aday testleri bir kez çalıştırır |
 
@@ -145,8 +145,8 @@ Her tablo ve cümle simge türünü yazar. Aksi yazılmadıkça simgeler Gauss d
 | Kesim | Ne söyler | Dayanak | Eksik | Kim ne yapar |
 |---|---|---|---|---|
 | 5.1 İzinli çıkış gücü (2) | Aynı yayın kuralı iki sinyal ailesine farklı güç bırakır | `results/c3/RESULTS.md`, "Output power that the emission rules permit"; `results/c3/RESULTS_NOTES.md` B1 | – | Aday bir değeri yeniden hesaplar |
-| 5.2 Yükselteci hesaba katmanın kazancı (3) | D3 ile D2'nin farkı, iki bantta | `results/c3/RESULTS.md`; `results/c3/fig_fronts_shaped.png`; `results/c3/fig_ku.png` | G1 sonucu | Aday sonucu inceler |
-| 5.3 Sabit zarf, geri çekme ve kırpma (3) | D4, D3 ve D2c'nin farkları, iki bantta | `results/c3/RESULTS_NOTES.md` B3, B4, B7; `results/c3/fig_variants.png` | G2 sonucu | Aday sonucu inceler |
+| 5.2 Yükselteci hesaba katmanın kazancı (3) | D3 ile D2'nin farkı, iki bantta | `results/c3/RESULTS.md`; `results/c3/fig_fronts_shaped.png`; `results/c3/fig_ku.png`; `results/c3/gate/G1.md` | – | Aday sonucu inceler |
+| 5.3 Sabit zarf, geri çekme ve kırpma (3) | D4, D3 ve D2c'nin farkları, iki bantta | `results/c3/RESULTS_NOTES.md` B3, B4, B7; `results/c3/fig_variants.png`; `results/c3/gate/G2.md` | – | Aday sonucu inceler |
 | 5.4 Eşit DC güç (2) | Sıralama değişir; iki tanım yan yana verilir | `results/c3/fig_dc.png`; `results/c3/fig_ku_dc.png`; `results/c3/RESULTS_NOTES.md` B5 | – | Aday iki tanımın farkını kendi cümlesiyle yazar |
 | 5.5 Duyarlılık (2) | Sızıntı sınırı, doyum gücü, 16QAM sınırı ve QPSK | `results/c3/fig_limits_shaped.png`; `results/c3/fig_evm16qam.png`; `results/c3/RESULTS_NOTES.md` B6, B8, B9; `results/c3/alphabet/ALPHABET.md` | – | Aday sonucu inceler |
 | 5.6 Yerdeki alıcıda tespit (3) | Aydınlatma farkı tespite aynen geçmez; sonuç simgeye, kullanıcı sayısına, alıcının uyduya doğru kazancına ve referans antenine bağlıdır | `DETECTION_MODEL.md`; `results/c3/detection/DETECTION.md`; `results/c3/alphabet/ALPHABET.md` | OFDM hesaplanmadı | Aday kaynak 5 ve 10'u okur |
@@ -212,8 +212,9 @@ eşit hızda değil, aynı kullanıcı SINDR hedefi için yapılmış tasarımla
 |---|---|---|
 | Ana S durumunda aynı sızıntı ve maske kuralları sabit zarflı sinyale daha çok ortalama çıkış gücü bırakıyor | 1,84 dB; Ku'da 0,26 dB. Yalnızca sızıntı oranı ve maske uygulanır; EVM kuralı bu iki deneme sinyaline uygulanmaz (Ku'daki Gauss deneme sinyali %35 ile onu aşar) | `results/c3/summary.json`, `permitted_power`; `PARAMETERS.md` 1.3 |
 | Ana S durumunda yükselteci hesaba katmak orta ve yüksek hızda az kazandırıyor | D3 − D2 simge hızında: +1,06 / +0,22 / +0,20 dB | `results/c3/RESULTS.md` |
-| Ku'da aynı fark başta ve ortada daha büyük. G1 sonucu gelene kadar "D2'nin denenen biçimine göre" diye yazılır | +1,40 / +1,17 / +0,16 dB | `results/c3/RESULTS.md` |
-| Sabit zarflı tasarım, darbe biçimlendirmeden sonra D3'ten daha çok aydınlatıyor | D4 − D3: S'de +0,53 / +0,94 / +2,66 dB; Ku'da +0,40 / +0,73 / +2,02 dB. EVM iki tasarımda farklı tanımlı: D4'ünki kullanıcılar arası girişimi de sayar. G2 sonucu gelene kadar bu not yazılır | `results/c3/RESULTS.md` |
+| Ku'da aynı fark başta ve ortada daha büyük | +1,40 / +1,17 / +0,16 dB | `results/c3/RESULTS.md` |
+| Ku'nun üç orta hedefinde bu fark, D2'nin denenen güçlendirilmiş çeşitlerine karşı ve beş kullanıcı yerleşiminde de kalıyor. "Denenen rakiplerin en iyisine göre" ve "DC sınırı yok" koşuluyla yazılır (G1, DEC-56) | Hedef 2,44 / 4,44 / 5,94 dB: ortanca +1,50 / +1,32 / +1,14 dB; 15 noktada +0,97 … +2,17 dB. D3 bunun için %23–46 daha çok DC gücü çekiyor | `results/c3/gate/G1.md` |
+| Sabit zarflı tasarım, darbe biçimlendirmeden sonra D3'ten daha çok aydınlatıyor | D4 − D3: S'de +0,53 / +0,94 / +2,66 dB; Ku'da +0,40 / +0,73 / +2,02 dB. EVM iki tasarımda farklı tanımlı: D4'ünki kullanıcılar arası girişimi de sayar. Tanım eşitlenince de Ku'nun üç orta hedefinde ve beş yerleşimde D4 daha çok aydınlatıyor (+0,75 … +2,18 dB; Gauss, `results/c3/gate/G2.md`) | `results/c3/RESULTS.md` |
 | Kırpma ve süzme S'de farkın bir bölümünü yüksek hızda kapatıyor | D4 − D2c: S'de +1,52 / +1,14 / +0,52 dB; Ku'da +1,70 / +1,79 / +2,12 dB. Yalnızca S'deki son değer kırpılmış bir sinyalle karşılaştırır; öbürlerinde D2c kırpmasızdır. Kırpma Ku'da hiçbir hızda kazandırmıyor | `results/c3/RESULTS.md`; `results/c3/RESULTS_NOTES.md` B4, B7 |
 | Eşit DC güçte sıra değişiyor: ana S durumunda düşük ve orta hızda D4, D3'ün gerisinde. İki tanım yan yana verilir; hiçbiri ana tanım değildir (DEC-32, K3) | D4 − D3, darbe biçimlendirmeden sonra, düşük / orta hız. Yükselteçler aynı, DC yükü en çok 0,60: −1,77 / −2,26 dB. Yükselteçler dalga biçimine göre boyutlanırsa iki kestirim var: birim DC güç başına −0,65 / −0,19 dB, gürültüyle sınırlı bağlantıda −0,65 / −0,47 dB. −0,19 dB'nin işareti kesin değil. Yüksek hızda ikinci tanım için ne değer ne işaret yazılır | `results/c3/RESULTS.md`; `results/c3/RESULTS_NOTES.md` B5; DC yasası varsayımdır |
 | Yerdeki alıcıda tespit sırası aydınlatma sırasından ayrılabiliyor. Sıra simgeye, kullanıcı sayısına, alıcının uyduya doğru kazancına ve referans antenine bağlı | Aşağıdaki dört satır. Sayılar tespit oranının farkıdır, aynı SINDR hedefinde. Alıcı yalnızca kullanıcı verisini bilir, referans anteni yoktur. 0,5 dB'den küçük fark ayırt edilmez | `DETECTION_MODEL.md` Bölüm 9, 10; `results/c3/alphabet/ALPHABET.md` |
@@ -253,6 +254,7 @@ kural D4'ü içermeyen farklara (D3 − D2 gibi) ve izinli güç oranına uygula
 | D1g her iletim biçimi için geçerlidir | Yalnızca Gauss sinyalli doğrusal tasarımlar için geçerlidir |
 | Sabit zarfın üstünlüğü 2,4 dB'dir | Eski senaryonun sayısıdır. `OZGUNLUK.md` içindeki C–F sayıları kullanılmaz |
 | D4 ile D3'ün farkı izinli güç farkına eşittir | Eşit değil; EVM kuralı ve dizi kazancı da etkiler |
+| Sabit zarf dizi kazancı kaybettirir | Kayıp yalnızca saklanan yerleşimde belirgin; beş yerleşimde işareti değişiyor. G2 tutmadı (DEC-56) |
 | Zhang vd. 2026 ve You vd. 2022, az kazanç bulgusunu destekler | Koşulları farklı; `OZGUNLUK.md` Bölüm 3 bu kullanımı dışarıda bırakıyor; Zhang vd. için ayrıca `docs/c3/literature/records/zhang2026.check.md` |
 | Ölçüm modeli doğruladı | Ölçüm yok |
 | Uydu yükselteci, eleman bağlaşımı, yükselteçler arası fark ya da yayılan örüntü ölçüldü | Düzenek tek küçük yükselteçle ve kabloyla çalışır; bunları ölçemez (`EXPERIMENT_PLAN.md` Bölüm 1) |
@@ -306,7 +308,7 @@ Metin farkları şunlardır:
 - "Ölçtük", "doğrulandı", "gerçek yükselteçte" yazılmaz. Kuru provanın sayıları ölçüm gibi sunulmaz.
 - Katkı, ortak bir modelle yapılmış dikkatli ve yinelenebilir bir karşılaştırmadır. Özgünlüğü zayıftır
   (`OZGUNLUK.md` Bölüm 6). Danışmanın bunu yeterli bulup bulmayacağı bilinmiyor; şimdi sorulmalı.
-- G1 ve G2'nin sonuçları daha çok önem kazanır, çünkü 5.2 ve 5.3 onlara dayanır.
+- G1 ve G2'nin sonuçları (DEC-56) daha çok önem kazanır, çünkü 5.2 ve 5.3 onlara dayanır.
 - Süre tahmini: haftada 10 saatle 44 / 56 / 72 hafta (%10 / %50 / %90). Daraltılmış kapsamda bu değer 57 / 73 / 94
   haftadır. İkisi de T0'dan (9 Aralık 2026) sayılır ve yargıya dayanır (`TAKVIM_VE_YAYIN.md`, A.2).
 - **Bu haftaların içinde makale yok.** Makale teslimden önce denenecek (DEC-51) ve 87–110 saat, yani haftada 10 saatle
@@ -320,7 +322,7 @@ Bu yüzden Bölüm 3, 4 ve 5 her iki yolda da gereklidir. Ölçüm beklenirken y
 1. Bölüm 3 ve 4: malzemesi hazır, ölçüme bağlı değil.
 2. Bölüm 6: ölçümden önce yazılır; planda sabitlenmiş kabul kurallarını aktarır. Yankı bölümünün kuralı (E6)
    önerildi, henüz onaylanmadı.
-3. Bölüm 5: G1 ve G2 hesapları bitince. QPSK sonucu hazır (DEC-53).
+3. Bölüm 5: malzemesi hazır (QPSK: DEC-53; G1 ve G2: DEC-56).
 4. Bölüm 2: okuma notları biriktikçe, 1. bloktan başlayarak.
 5. Bölüm 7 ve 8: ölçümden sonra.
 6. Bölüm 9, 1 ve 10: en son.

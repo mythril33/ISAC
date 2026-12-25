@@ -61,8 +61,10 @@ are in `results/c3/data`, and `RESULTS.md`, `RESULTS_NOTES.md` and `detection/DE
 - *Gate for the paper (DEC-51; `TAKVIM_VE_YAYIN.md`, B.4).* Three conditions, fixed before they are computed. G3 (equal DC
   power) is known to fail from the stored fronts: with a DC load of at most 0.60, D3 − D2 is 0.01, 0.00 and 0.00 dB at the
   three middle targets of the main Ku case, against 1.25, 1.16 and 1.00 dB without the cap. No text may claim a gain of
-  the amplifier-aware design at equal DC power in Ku band. G1 (stronger variants of D2) and G2 (the same error
-  accounting for D3 and D4) are being computed.
+  the amplifier-aware design at equal DC power in Ku band. G1 (stronger variants of D2) holds: the median of D3 minus
+  the best of them over five user layouts is 1.50, 1.32 and 1.14 dB. G2 (the same error accounting for D3 and D4) fails:
+  the loss of array gain of D4 changes its sign with the layout, so no text may claim that a constant envelope costs array
+  gain (DEC-56; `results/c3/gate/G1.md`, `G2.md`).
 - *Still open.*
   - The search of D2c is weaker than that of D2, and the amplitude search of D4 has limits
     (`QUESTIONS.md`, A1).
@@ -71,7 +73,7 @@ are in `results/c3/data`, and `RESULTS.md`, `RESULTS_NOTES.md` and `detection/DE
   - Nothing has been measured on hardware, and neither the candidate nor the advisor has checked the study.
 
 Where a text written by hand and a generated report disagree, the report and the decision log
-(`../thesis-audit/DECISION_LOG.md`, DEC-25 to DEC-53) hold; where two entries of the log disagree, the later one holds.
+(`../thesis-audit/DECISION_LOG.md`, DEC-25 to DEC-56) hold; where two entries of the log disagree, the later one holds.
 
 Every novelty statement is provisional (`OZGUNLUK.md`); the works a statement rests on carry their read
 level, and the items to check are in `QUESTIONS.md`.
@@ -91,6 +93,7 @@ level, and the items to check are in `QUESTIONS.md`.
 | 6 | `LITERATURE.md` | State of the art, nearest works with read levels, what was not found, reading list |
 | 6a | `OZGUNLUK.md` | Turkish assessment of the novelty of each claim, and candidate directions (basis of DEC-32). Its numbers are those of 22 Dec 2026, before the rerun, and its schedule is superseded by `TAKVIM_VE_YAYIN.md` |
 | 6b | `TAKVIM_VE_YAYIN.md` | Turkish: estimate of the schedule, the candidates for a publication from simulation alone (K8), the decisions of DEC-51 and the gate |
+| 6b2 | `../../results/c3/gate/G1.md`, `G2.md` | Results of the gate of DEC-51: stronger rivals for D3, and one error accounting for D3 and D4 (DEC-56); `../danisman/MAKALE_SECIM_NOTU.md` is the one-page note for the advisor (Turkish) |
 | 6c | `SAAT_KAYDI.md` | Turkish: template of the four-week log of hours, and how the plan is scaled from it |
 | 6d | `TEZ_ISKELETI.md` | Turkish: outline of the master's thesis at the reduced scope of DEC-51, for discussion with the advisor: chapters with their sources in this repository, what the thesis may and may not claim, the version without a measurement, and 28 sources in four reading blocks. The candidate has read none of them yet |
 | 7 | `VALIDATION.md` | What is verified, by which test, and what is not |
@@ -132,6 +135,7 @@ second pass of the optimisation review).
 | `scripts/c3_bench_dryrun.py` | Dry run of the measurement on simulated captures: expected values, precision, what the radio must deliver; writes `results/c3/bench_dryrun.md` |
 | `src/satisac/post/echo.py`, `scripts/c3_echo.py` | Echo part of the measurement (E6): sensing record and detection ratio from a capture of one amplifier, a numerical echo that checks the formula, the acceptance criteria; the script writes the prediction before the sweeps (`predict`, never overwrites a file) and compares the captures with it (`judge`) |
 | `scripts/c3_echo_dryrun.py` | Dry run of E6 on simulated captures, without and with faults of the chain; writes `ECHO_DRYRUN.md` (Turkish) and `echo_dryrun.json` in `results/c3/echo` |
+| `scripts/c3_gate_baselines.py`, `scripts/c3_gate_accounting.py` | The two computed conditions of the gate of DEC-51 (G1, G2) on five user layouts; write `results/c3/gate/` |
 | `scripts/c3_bench_levels.py` | Level plan of the bench measurement from an amplifier's data-sheet numbers: drive, attenuation, required isolation, warnings (arithmetic only) |
 | `scripts/c3_mutation_trial.py` | Deliberate errors applied to a temporary copy of the package, to see whether the tests notice (154 errors) |
 

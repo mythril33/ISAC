@@ -228,7 +228,7 @@ ifadeleri geçicidir. Hafta değerleri haftada 10 saat içindir.
   (tam metin). Bir değerlendirme atlanmış bir çalışma ekledi: Lund öğrenci tezi, 2026 (yalnızca özet).
 - *QPSK ile (B.3):* Ku'da düşük ve orta hedeflerde kazanç kalıyor: kapının üç hedefinde (2,44 / 4,44 / 5,94 dB) en az
   2,17 / 1,05 / 1,09 dB. Daha yüksek Ku hedeflerinde düzenli değil. S'de 1,71 dB ve üstünde kazanç yok.
-- *Kapı (DEC-51):* G1 ve G3 bu aday içindir; G3 tutmadı (B.4).
+- *Kapı (DEC-51, DEC-56):* G1 tuttu, G3 tutmadı (B.4). Aday, dar bir örnek çalışma olarak ayakta kaldı.
 - *Ek iş:* 10–14 hafta; bir değerlendirme 12–16 diyor.
 
 **(c) Kullanıcıdaki EVM kuralı, algılama yönündeki hatayı sınırlamıyor.**
@@ -279,7 +279,8 @@ ifadeleri geçicidir. Hafta değerleri haftada 10 saat içindir.
   simge alfabesine bağlı.
 - *En yakın çalışma:* Mollén vd. 2016 (ön baskının tam metni); Brihuega vd. 2018 (arXiv tam metni); Tsinos vd. 2020
   (yalnızca özet ve bir derlemeden bölümler).
-- *Kapı (DEC-51):* G2 bu aday içindir (B.4).
+- *Kapı (DEC-51, DEC-56):* G2 tutmadı (B.4). Aday yayılan güç terimine indi ve tek başına makale taşımıyor. Yukarıdaki
+  "dizi kazancı kaybı" saklanan yerleşime özgüdür.
 - *Ek iş:* 9–13 hafta; (b) yapılırsa ikisi tek makale olmalı.
 
 ### B.2 Üç değerlendirme
@@ -403,8 +404,8 @@ için geçerlidir.
 
 | Koşul | Ne sınanıyor | Ne zaman tutar | Durum |
 |---|---|---|---|
-| G1 | D2 yeterince güçlü bir rakip miydi? D2'ye kullanıcı başına güç ayarı, elemanlara eşit olmayan sürüş ve yalnızca tek bir bozulma düzeyi bilen bir çeşit ekleniyor | D3'ün bunların en iyisine göre aydınlatma üstünlüğü, yerleşimler üzerinden ortanca olarak, üç hedefin her birinde en az 0,5 dB ise (yükselteçler verilmiş, DC güç sınırı yok) | Hesaplanıyor; sonuç yok |
-| G2 | D4'ün kaybı yalnızca hata hesabının farkından mı geliyor? D3 ve D4 aynı biçimde tanımlanmış hata vektörü büyüklüğüyle (EVM) karşılaştırılıyor | D4, orta hedeflerde D3'e göre hâlâ en az 0,5 dB dizi kazancı (eleman sinyallerinin hedef yönünde eşevreli toplanmasından gelen kazanç) kaybediyorsa | Hesaplanıyor; sonuç yok |
+| G1 | D2 yeterince güçlü bir rakip miydi? D2'ye kullanıcı başına güç ayarı, elemanlara eşit olmayan sürüş ve yalnızca tek bir bozulma düzeyi bilen bir çeşit ekleniyor | D3'ün bunların en iyisine göre aydınlatma üstünlüğü, yerleşimler üzerinden ortanca olarak, üç hedefin her birinde en az 0,5 dB ise (yükselteçler verilmiş, DC güç sınırı yok) | **Tuttu:** +1,50 / +1,32 / +1,14 dB |
+| G2 | D4'ün kaybı yalnızca hata hesabının farkından mı geliyor? D3 ve D4 aynı biçimde tanımlanmış hata vektörü büyüklüğüyle (EVM) karşılaştırılıyor | D4, orta hedeflerde D3'e göre hâlâ en az 0,5 dB dizi kazancı (eleman sinyallerinin hedef yönünde eşevreli toplanmasından gelen kazanç) kaybediyorsa | **Tutmadı:** ortanca kayıp, girişim hata sayılınca 0,06 / −0,15 / −0,11 dB, sayılmayınca −0,16 / −0,05 / −0,27 dB |
 | G3 | D3'ün üstünlüğü eşit DC güçte (yükselteçlerin kaynaktan çektiği güç) kalıyor mu? | – | **Tutmadı.** Saklanan cephelerden biliniyordu |
 
 G3'ün sayıları (ana Ku durumu, D3 − D2 aydınlatma farkı, simge hızında, aynı hedefte; saklanan kayıtlardan burada
@@ -420,11 +421,27 @@ Bu sınırla ana Ku durumunun hiçbir hedefinde fark 0,43 dB'yi geçmiyor (en b�
 durumu (s = 3) DC sınırıyla koşulmadı.
 
 **G3'ün sonucu.** Hiçbir metin, Ku bandında eşit DC güçte yükselteci hesaba katan tasarımın kazandırdığını söyleyemez.
-Kalabilecek tek cümle, verilmiş yükselteçler ve DC sınırı olmadan yazılandır; onu da G1 sınıyor.
+Kalabilecek tek cümle, verilmiş yükselteçler ve DC sınırı olmadan yazılandır; o cümleyi G1 destekliyor.
 
 Bu sonuç %17,5'lik EVM sınırı içindir. %12,5'lik sınırla (16QAM) aynı DC sınırında fark üç orta hedefte 0,89 / 0,68 /
 0,44 dB'dir, ama orada D2 daha az güç çeker (DC yükü 0,53–0,56; D3'te 0,60). Eşit yük için yapılan ara değer tahmini
 farkı en çok yaklaşık 0,2 dB veriyor; kesin sayı için D3'ün D2'nin yüküyle yeniden koşulması gerekir.
+
+**G1 ve G2'nin sonucu (DEC-56).** Betikler `scripts/c3_gate_baselines.py` ve `scripts/c3_gate_accounting.py`; raporlar
+`results/c3/gate/G1.md` ve `G2.md`. Aşağıdaki sayılar üç hedefte (2,437 / 4,437 / 5,937 dB) beş yerleşimin ortancasıdır.
+
+- *G1 tuttu.* D3, denenen D2 çeşitlerinin en iyisinden +1,50 / +1,32 / +1,14 dB daha çok aydınlatıyor. 15 noktanın
+  hepsinde fark +0,97 ile +2,17 dB arasında. Eklenen serbestlikler D2'yi en çok 0,09 dB iyileştirdi. Bu cümlenin iki
+  koşulu var: yükselteçler verilmiş, DC gücüne sınır yok. D3 %23–46 daha çok DC gücü çekiyor; birim DC gücü başına
+  kazanç +0,17 / +0,10 / +0,09 dB. QPSK ile, tasarımlar QPSK'ye göre yenilenmeden: +1,64 / +1,29 / +1,04 dB.
+- *G2 tutmadı.* D4'ün dizi kazancı kaybı, girişim iki tasarımda da hata sayılınca 0,06 / −0,15 / −0,11 dB, ikisinde de
+  sayılmayınca −0,16 / −0,05 / −0,27 dB. İşaret yerleşimle değişiyor: 15 noktanın 8'inde (öbür tanımla 9'unda) dizi
+  kazancı D4'te daha yüksek. Hiçbir metin sabit zarfın dizi kazancı kaybettirdiğini söyleyemez.
+- *Kalan güç terimi de sabit değil.* D4, D3'ten yerleşime ve hedefe göre +0,36 ile +1,74 dB daha çok güç yayıyor
+  (Gauss). QPSK ile, saklanan yerleşimde, fark −0,33 ile +0,14 dB arasında; çekilen dört yerleşimin QPSK hesabı
+  sürüyor ve karara girmiyor.
+- *Yan sonuç.* Üç hedefte ve beş yerleşimde aydınlatma sırası değişmedi: D4, D3'ten +0,58 ile +2,17 dB (çalışmanın kendi
+  tanımlarıyla), D3 de D2'den +1,0 ile +2,2 dB önde (Gauss).
 
 **Sınanan altıncı aday (f): elendi.** İddia şuydu: "Yükselteci hesaba katmak eşit DC güçte bir şey kazandırmaz;
 yalnızca kurulu gücün daha çoğunu kullanmayı sağlar." Saklanan sonuçlarla sınandı, ardından ayrı bir çürütme denemesi
@@ -440,8 +457,8 @@ yapıldı. Ayrı makale olmamasının nedenleri:
 
 Tezde koşullu bir paragraf olarak kullanılabilir.
 
-**G1 ya da G2 tutmazsa.** G1 tutmazsa (b) tezin bir bölümü olarak kalır. G2 tutmazsa (e), yayılan güç terimine iner.
-Tutmayan koşul olduğu gibi yazılır.
+**Önceden yazılan sonuçlar.** G1 tutmazsa (b) tezin bir bölümü olarak kalacaktı; tuttu. G2 tutmazsa (e), yayılan güç
+terimine inecekti; tutmadı ve indi. Tutmayan koşul olduğu gibi yazılır.
 
 **Göndermenin koşulları.** Aday, alıntılanan çalışmaları tam metin okumuş olmalı. Danışman, seçilen makale
 konusunu, iddiayı ve yeri onaylamalı. Yayının yazar kuralları (araç beyanı dahil) okunup uygulanmalı. Bunların hiçbiri henüz yapılmadı.
@@ -465,5 +482,5 @@ Bu haftalar çekirdek tezin süresinden gider.
 
 **O günkü öneri (24 Aralık).** 1 ve 2'yi birlikte seçmek; (a)'yı bugünkü hâliyle aday saymamak ve tespit
 sonucunu benzetim bölümünde Gauss koşulu ve QPSK sonucuyla birlikte vermek; 4'ün kapısını yalnızca ölçüm takvimi izin
-verirse açmak. DEC-51 bundan ayrıldı: makale teslimden önce denenecek ve kapı şimdi hesaplanıyor. (b) ve (e)'nin
+verirse açmak. DEC-51 bundan ayrıldı: makale teslimden önce denenecek ve kapı hesaplandı. (b) ve (e)'nin
 B.1'deki sayıları Gauss simgelerledir (B.3).

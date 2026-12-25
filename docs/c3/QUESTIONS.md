@@ -165,7 +165,7 @@ kalan yazılı:
 
 | Soru | Yanıt (DEC-51) | Açık kalan |
 |---|---|---|
-| A6 | Yalnızca benzetime dayanan makale, tezin tesliminden önce denenecek | Kapının iki koşulu (G1, G2) hesaplanıyor, G3 tutmadı; aday ve gönderileceği yer (danışmanla) |
+| A6 | Yalnızca benzetime dayanan makale, tezin tesliminden önce denenecek | Kapı hesaplandı (DEC-56): G1 tuttu, G2 ve G3 tutmadı. Konu ve gönderileceği yer (danışmanla) |
 | A7 | Daraltılmış kapsam; dört hafta saat kaydı, sonra planın yeniden ölçeklenmesi | Kapsamın danışmanla kesinleşmesi, ölçülen saat, teslim tarihi, deneyin iki kapısının tarihleri |
 | A10 | C1, ilk yükselteç süpürmesine kadar ara verdi | Süpürmeden sonra ne olacağı |
 | A12 | Gauss ana durum olarak kalıyor; QPSK iki ana durumun 12 hedefinin hepsine ekleniyor | Koşu bitti (DEC-53); çok taşıyıcılı sinyal |
@@ -303,11 +303,14 @@ yere gönderilmez.
 - **Yanıt (DEC-51).** Yalnızca benzetime dayanan makale, tezin **tesliminden önce** denenecek. Ek iş 87–110 saat, haftada
   10 saatle 9–11 hafta.
 - **Kapı.** (b) ve (e) adayları için üç koşul, hesaptan önce sabitlendi (`TAKVIM_VE_YAYIN.md`, B.4):
-  - G1: D3'ün üstünlüğü daha güçlü bir D2'ye karşı kalıyor mu? Hesaplanıyor.
-  - G2: D4'ün dizi kazancı kaybı aynı hata hesabıyla kalıyor mu? Hesaplanıyor.
+  - G1: D3'ün üstünlüğü daha güçlü bir D2'ye karşı kalıyor mu? **Tuttu.** Beş yerleşimin ortancası, üç orta Ku
+    hedefinde +1,50 / +1,32 / +1,14 dB (sınır 0,5 dB; `results/c3/gate/G1.md`).
+  - G2: D4'ün dizi kazancı kaybı aynı hata hesabıyla kalıyor mu? **Tutmadı.** Ortanca kayıp iki hesapta da en çok
+    0,06 dB ve işareti yerleşimle değişiyor (`results/c3/gate/G2.md`).
   - G3: D3'ün üstünlüğü eşit DC güçte (yükselteçlerin kaynaktan çektiği güç) kalıyor mu? **Tutmadı.** Ku bandının üç orta
     hedefinde D3 − D2, DC yükü en çok 0,60 iken 0,01 / 0,00 / 0,00 dB; sınır yokken 1,25 / 1,16 / 1,00 dB.
-- **Açık kalan (danışmanla).** Hangi aday, ya da hiçbiri; hangi dergi ya da konferans. Kapının sonucu beklenir.
+- **Açık kalan (danışmanla).** Hangi aday, ya da hiçbiri; hangi dergi ya da konferans. Seçenekler ve öneri tek sayfada:
+  `docs/danisman/MAKALE_SECIM_NOTU.md`.
 - **Göndermenin koşulları.** Alıntılanan çalışmaları tam metin okumanız (A5); danışmanın aday, iddia ve yer için onayı;
   yayının yazar kurallarının okunması (A11).
 
@@ -597,7 +600,9 @@ olması beklenir, çünkü tasarım darbe biçimlendirmeden sonraki değere gör
   D4 ayrıca iki ana durumun karşılaştırılan bütün hedeflerinde üç tohumla yapıldı. Bunların 0 dB'nin üstündekilerinde,
   cephenin aldığı tasarımda 0,05–0,21 dB; Ku 4,44 dB'nin kendi tasarımlarında 0,37 dB; S −2,79 ve −0,29 dB'de 0,19 ve
   0,17 dB (darbe biçimlendirmeden sonra; DEC-53 verisi).
-  Öbür 12 cephede ölçülmedi. Kullanıcı yerleşiminin etkisi ölçülmedi.
+  Öbür 12 cephede ölçülmedi. Kullanıcı yerleşiminin etkisine yalnızca ana Ku durumunun üç orta hedefinde, beş
+  yerleşimle bakıldı (DEC-56): D3 − D2 ve D4 − D3 aydınlatma farklarının işareti hiçbirinde değişmedi, büyüklükleri
+  değişti; dizi kazancı farkının işareti değişti. S bandında yerleşimin etkisi ölçülmedi.
 - **Simge alfabesi.** Kullanıcı simgeleri Gauss, EVM sınırı QPSK'nin. Yalnızca veriyi bilen ve referans anteni olmayan
   alıcıda D3'ün D4'e üstünlüğü QPSK ile ana S durumunda 0 dBi'de 11 hedefin hepsinde kayboluyor (DEC-53, A12). QPSK iki
   ana durumda denendi; öbür 12 cephe, öbür yerleşimler, D2c, 16QAM ve çok taşıyıcılı sinyal o kontrolde yok.
