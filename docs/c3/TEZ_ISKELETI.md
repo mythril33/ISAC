@@ -27,6 +27,11 @@ kesinleşir. Buradaki başlıklar, bölümler ve sayfa sayıları öneridir.
 | EVM | Hata vektörü büyüklüğü: alınan simgenin olması gereken yerden sapması |
 | SDR | Yararlı sinyal gücünün bozulma gücüne oranı |
 | SINDR | Kullanıcıdaki yararlı gücün girişim, bozulma ve gürültü toplamına oranı |
+| Hedef | Tasarımın her kullanıcıya vermesi istenen en düşük SINDR; dB ile yazılır |
+| Ortak hız aralığı | Karşılaştırılan iki tasarımın ikisinin de ulaştığı kullanıcı hızları |
+| Tespit oranı | Yerdeki alıcının yankıyı bildiği sinyalle ilişkilendirdikten sonraki sinyal-gürültü oranı |
+| Referans anteni | Yerdeki alıcıda uyduya bakan ek anten; gönderilen sinyalin bir kopyasını kaydeder |
+| Ön kodlama | Kullanıcı simgelerini elemanlara dağıtan ağırlıklar; bunu yapan kısma ön kodlayıcı denir |
 | Aydınlatma | Dizinin algılama yönüne gönderdiği güç. Çalışmanın algılama ölçütü budur |
 | DC güç | Yükselteçlerin güç kaynağından çektiği doğru akım gücü |
 | DC yükü | Elemanların ortalama çıkış genliğinin doyum genliğine oranı |
@@ -34,6 +39,11 @@ kesinleşir. Buradaki başlıklar, bölümler ve sayfa sayıları öneridir.
 | OFDM | Veriyi çok sayıda alt taşıyıcıya bölen dalga biçimi; 3GPP aşağı bağlantısı bunu kullanır |
 | dB, dBi | Oranların logaritmik birimi; dBi, anten kazancının her yöne eşit yayan antene göre değeridir |
 | Darbe biçimlendirme | Simgeleri bant sınırlı gerçek dalga biçimine çeviren süzme |
+| Simge hızında | Sonucun, simge başına tek örnekli tasarım modelindeki değeri |
+| Darbe biçimlendirmeden sonra | Aynı sonucun, süzülüp yükselteçten geçirilmiş dalga biçiminde ölçülen değeri; asıl karşılaştırma budur |
+| Geri çekme | Yükselteci doyumun altında çalıştırmak; doyum gücü ile ortalama çıkış gücü arasındaki fark, dB |
+| Kırpma ve süzme | Sinyalin tepelerini kesmek, sonra kesmenin yaydığı bant dışı gücü süzmek |
+| Ön bozma | Yükseltecin bozmasını önceden ters yönde ekleyerek azaltmak; bu tezde yapılmaz |
 | Tohum | Rastgele sayı üretecinin başlangıç değeri; başka tohum, başka simgeler demektir |
 | Kuru prova | Ölçüm zincirinin benzetilmiş kayıtlarla denenmesi; ölçüm değildir |
 | Rapp modeli | Bellek içermeyen bir yükselteç doyma modeli; s, doymanın keskinliğidir |
@@ -45,7 +55,11 @@ kesinleşir. Buradaki başlıklar, bölümler ve sayfa sayıları öneridir.
 | E1, E2, E3 | Ölçümün üç sorusu (`EXPERIMENT_PLAN.md`, Bölüm 2) |
 | G1, G2, G3 | Yalnızca benzetime dayanan makalenin üç kapısı (`TAKVIM_VE_YAYIN.md`, B.4) |
 | DEC-n | `docs/thesis-audit/DECISION_LOG.md` içindeki karar kaydı |
+| K3, K5, A11 | `QUESTIONS.md` içindeki soruların numaraları |
+| S2 | Ölçüm ve yankı bölümünün dayandığı yön (`OZGUNLUK.md`, Bölüm 4) |
+| T0 | Süre tahmininin başlangıcı: 9 Aralık 2026 |
 | DOI, arXiv | Makalenin kalıcı numarası; ön baskı arşivi |
+| Crossref, OpenAlex | Makale künyelerinin açık veri tabanları |
 
 ## 1. Başlık ve soru
 
@@ -100,7 +114,7 @@ Bütün bölümler için ortak iş: metni aday yazar. Depodaki belgeler malzemed
 | Kesim | Ne söyler | Dayanak | Eksik | Kim ne yapar |
 |---|---|---|---|---|
 | 2.1 Dizi, ön kodlama ve ISAC ödünleşimi (3) | Hız ile aydınlatma arasındaki ödünleşim nasıl tanımlanır? | `OKUMA_REHBERI.md` Bölüm 2; `FORMULATION.md` 3.1, 3.4, 3.5 | Kuram metni | Aday kaynak 23 ve 24'ü okur |
-| 2.2 Doyan yükselteç ve bozulma (3) | Rapp modeli; çıkışı yararlı sinyal ve ilişkisiz bozulma diye ayırmak | `FORMULATION.md` 3.2, 3.3; `docs/c3/literature/L3_pa_nonlinearity_bussgang_arrays.md` | Elle türetim | Aday kaynak 7'yi okur, türetimi kendisi yapar |
+| 2.2 Doyan yükselteç ve bozulma (3) | Rapp modeli; çıkışı yararlı sinyal ve ilişkisiz bozulma diye ayırmak | `FORMULATION.md` 3.2, 3.3; `docs/c3/literature/L3_pa_nonlinearity_bussgang_arrays.md` | Elle türetim | Aday kaynak 7 ve 28'i okur, türetimi kendisi yapar |
 | 2.3 Yayın kuralları (2) | Sızıntı oranı, maske ve EVM ne ister, neyi sınırlar? | `PARAMETERS.md` Bölüm 1, 4; `docs/c3/literature/L5_parameters_and_standards.md` | Tabloların aday tarafından açılması | Aday kaynak 6'yı okur |
 | 2.4 Tepe gücü düşük sinyaller (2) | Kırpma ve sabit zarf neden daha çok güce izin verir, ne kaybettirir? | `docs/c3/literature/L2_isac_papc_constant_modulus.md`; `docs/c3/paper/sections_related.md` | – | Aday kaynak 8, 14, 15, 18, 19 ve 20'yi okur |
 | 2.5 En yakın çalışmalar (4) | Karşılaştırma tablosu: yükselteç var mı, neyi eşit tutuyor, ölçüm var mı? | `LITERATURE.md` Bölüm 3, 5; `OZGUNLUK.md` Bölüm 3; `docs/c3/literature/records/` | Tablo, adayın okuma notlarından yeniden kurulmalı | Aday kaynak 1–5, 11–13, 15–17, 21, 22 ve 26'yı okur |
@@ -110,10 +124,10 @@ Bütün bölümler için ortak iş: metni aday yazar. Depodaki belgeler malzemed
 | Kesim | Ne söyler | Dayanak | Eksik | Kim ne yapar |
 |---|---|---|---|---|
 | 3.1 Dizi, kullanıcılar, algılama yönü (2) | Geometri ve kanal | `FORMULATION.md` 3.1; `docs/c3/paper/sections_model.md` 2.1 | Geometri şekli | Aday şekli çizer |
-| 3.2 Yükselteç, sürüş sınırı, DC güç (3) | Eleman başına doyum; sızıntı ve maskeden çıkan sürüş sınırı; DC güç yasası | `FORMULATION.md` 3.2; `docs/c3/paper/sections_model.md` 2.2 | DC yasası varsayımdır, öyle yazılır | Aday bir noktayı elle hesaplar |
+| 3.2 Yükselteç, sürüş sınırı, DC güç (3) | Eleman başına doyum; sızıntı ve maskeden çıkan sürüş sınırı; DC güç yasası | `FORMULATION.md` 3.2; `docs/c3/paper/sections_model.md` 2.2; `PARAMETERS.md` 1.3 | DC yasası varsayımdır, öyle yazılır. s = 2 de varsayımdır; kaynağı yok | Aday bir noktayı elle hesaplar |
 | 3.3 Ölçütler (2) | SINDR, hız ve aydınlatma | `FORMULATION.md` 3.3–3.5 | – | Aday bağıntıları türetir |
 | 3.4 Darbe biçimlendirme sonrası (2) | Tasarım simge hızında yapılır, sonuç dalga biçiminde ölçülür | `FORMULATION.md` 3.6 | – | Aday `VALIDATION.md` Bölüm 1'i inceler |
-| 3.5 İki durum ve parametreler (2) | S bandı: 20 MHz, en az 24 dB. Ku bandı: 100 MHz, en az 16 dB | `PARAMETERS.md` Bölüm 1–3; `docs/c3/paper/sections_model.md` 2.7 | Kontrol listesi doldurulmadı (`PARAMETERS.md` Bölüm 5) | Aday kaynak 6 ve 25'ten her sayıyı karşılaştırır |
+| 3.5 İki durum ve parametreler (2) | S bandı: 20 MHz, en az 24 dB. Ku bandı: 100 MHz, en az 16 dB | `PARAMETERS.md` Bölüm 1–3; `docs/c3/paper/sections_model.md` 2.7 | Kontrol listesi doldurulmadı (`PARAMETERS.md` Bölüm 5) | Aday S bandını kaynak 6 ve 25, Ku bandını kaynak 6 ve 27 ile karşılaştırır. Yol geometrisini elle hesaplar; alıntı gerekirse TR 38.811 (yedek) |
 
 ### Bölüm 4. Tasarımlar ve üst sınırlar (9 sayfa)
 
@@ -135,7 +149,7 @@ Her tablo ve cümle simge türünü yazar. Aksi yazılmadıkça simgeler Gauss d
 | 5.3 Sabit zarf, geri çekme ve kırpma (3) | D4, D3 ve D2c'nin farkları, iki bantta | `results/c3/RESULTS_NOTES.md` B3, B4, B7; `results/c3/fig_variants.png` | G2 sonucu | Aday sonucu inceler |
 | 5.4 Eşit DC güç (2) | Sıralama değişir; iki tanım yan yana verilir | `results/c3/fig_dc.png`; `results/c3/fig_ku_dc.png`; `results/c3/RESULTS_NOTES.md` B5 | – | Aday iki tanımın farkını kendi cümlesiyle yazar |
 | 5.5 Duyarlılık (2) | Sızıntı sınırı, doyum gücü, 16QAM sınırı ve QPSK | `results/c3/fig_limits_shaped.png`; `results/c3/fig_evm16qam.png`; `results/c3/RESULTS_NOTES.md` B6, B8, B9 | QPSK için 12 hedefin tamamı | Hesap sürüyor |
-| 5.6 Yerdeki alıcıda tespit (3) | Aydınlatma farkı tespite aynen geçmez; sonuç simgeye ve kullanıcı sayısına bağlıdır | `DETECTION_MODEL.md`; `results/c3/detection/DETECTION.md`; `results/c3/alphabet/ALPHABET.md` | OFDM hesaplanmadı | Aday kaynak 5 ve 10'u okur |
+| 5.6 Yerdeki alıcıda tespit (3) | Aydınlatma farkı tespite aynen geçmez; sonuç simgeye, kullanıcı sayısına, alıcının uyduya doğru kazancına ve referans antenine bağlıdır | `DETECTION_MODEL.md`; `results/c3/detection/DETECTION.md`; `results/c3/alphabet/ALPHABET.md` | OFDM hesaplanmadı | Aday kaynak 5 ve 10'u okur |
 | 5.7 Özet tablo (1) | Hangi cümle hangi koşulda geçerli? | Bu dosyanın 3. bölümü | – | Aday yazar |
 
 ### Bölüm 6. Ölçüm düzeneği ve yöntem (9 sayfa)
@@ -181,8 +195,8 @@ Bu bölümün bugün hiçbir sonucu yok. Beklenen değerler kuru provadandır (`
 | Ek | Sayfa | Dayanak |
 |---|---|---|
 | A. Üst sınırın kanıtı | 3 | `docs/c3/paper/sections_designs.md`; `FORMULATION.md` Bölüm 4 |
-| B. Parametre tablosu ve kaynakları | 3 | `PARAMETERS.md` |
-| C. Öbür S ve Ku durumlarının şekilleri | 4 | `results/c3/RESULTS.md` |
+| B. Parametre tablosu ve kaynakları | 3 | `PARAMETERS.md`; kaynak 6, 25, 27, 28; gerekirse yedeklerden TR 38.811 ve R1-167297 |
+| C. Öbür S ve Ku durumlarının şekilleri | 4 | `results/c3/RESULTS.md`; s = 3 durumları konursa kaynağı R1-167297 (yedek) |
 | D. Kodun, verinin ve ölçüm kayıtlarının yeri | 2 | `README.md`; `EXPERIMENT_PLAN.md` Bölüm 8 |
 
 ## 3. Tez ne diyebilir, ne diyemez
@@ -191,22 +205,36 @@ Bu bölümün bugün hiçbir sonucu yok. Beklenen değerler kuru provadandır (`
 
 Bu cümleler benzetime aittir. Her biri "bu modelde", "saklanan durumlarda" ve "Gauss simgelerle" koşuluyla yazılır.
 Farklar eşit kullanıcı hızında, yükselteçler verilmişken ve DC sınırı yokken okunur; başka bir koşul varsa yanında
-yazılıdır. Üç değer sırasıyla ortak hız aralığının başı, ortası ve sonudur.
+yazılıdır. Üç değer sırasıyla ortak hız aralığının başı, ortası ve sonudur. **Tespit satırları başka okunur:** onlar
+eşit hızda değil, aynı kullanıcı SINDR hedefi için yapılmış tasarımları karşılaştırır (DEC-43).
 
 | Cümle | Sayı | Yer |
 |---|---|---|
-| Ana S durumunda aynı yayın kuralları sabit zarflı sinyale daha çok ortalama çıkış gücü bırakıyor | 1,84 dB; Ku'da 0,26 dB | `results/c3/summary.json`, `permitted_power` |
+| Ana S durumunda aynı sızıntı ve maske kuralları sabit zarflı sinyale daha çok ortalama çıkış gücü bırakıyor | 1,84 dB; Ku'da 0,26 dB. Yalnızca sızıntı oranı ve maske uygulanır; EVM kuralı bu iki deneme sinyaline uygulanmaz (Ku'daki Gauss deneme sinyali %35 ile onu aşar) | `results/c3/summary.json`, `permitted_power`; `PARAMETERS.md` 1.3 |
 | Ana S durumunda yükselteci hesaba katmak orta ve yüksek hızda az kazandırıyor | D3 − D2 simge hızında: +1,06 / +0,22 / +0,20 dB | `results/c3/RESULTS.md` |
 | Ku'da aynı fark başta ve ortada daha büyük. G1 sonucu gelene kadar "D2'nin denenen biçimine göre" diye yazılır | +1,40 / +1,17 / +0,16 dB | `results/c3/RESULTS.md` |
-| Sabit zarflı tasarım, darbe biçimlendirmeden sonra D3'ten daha çok aydınlatıyor | D4 − D3: S'de +0,53 / +0,94 / +2,66 dB; Ku'da +0,40 / +0,73 / +2,02 dB | `results/c3/RESULTS.md` |
-| Kırpma ve süzme S'de farkın bir bölümünü yüksek hızda kapatıyor | D4 − D2c: S'de +1,52 / +1,14 / +0,52 dB; Ku'da +1,70 / +1,79 / +2,12 dB | `results/c3/RESULTS.md` |
-| Eşit DC güçte sıra değişiyor: ana S durumunda düşük ve orta hızda D4, D3'ün gerisinde | DC yükü en çok 0,60 iken −1,77 ve −2,26 dB (darbe biçimlendirme sonrası) | `results/c3/RESULTS.md`; DC yasası varsayımdır |
-| Yerdeki alıcıda tespit sırası aydınlatma sırasından ayrılabiliyor; simgeye ve kullanıcı sayısına bağlı | Aşağıdaki iki satır | `results/c3/alphabet/ALPHABET.md` |
-| – S'de, uyduya 0 dBi kazançla bakan alıcı yalnızca kullanıcı verisini biliyorsa, üç hedefte de | Gauss ile D3 önde (1,4–3,9 dB); QPSK ile D3 hiçbirinde önde değil (−1,3 … −0,5 dB) | DEC-48 |
-| – İki kullanıcılı S durumunda, aynı alıcıda (3,70 ve 8,00 dB hedeflerinde) | Gauss ile de D4 önde: 4,8 ve 7,0 dB; QPSK ile bakılmadı | `DETECTION_MODEL.md` Bölüm 9 |
+| Sabit zarflı tasarım, darbe biçimlendirmeden sonra D3'ten daha çok aydınlatıyor | D4 − D3: S'de +0,53 / +0,94 / +2,66 dB; Ku'da +0,40 / +0,73 / +2,02 dB. EVM iki tasarımda farklı tanımlı: D4'ünki kullanıcılar arası girişimi de sayar. G2 sonucu gelene kadar bu not yazılır | `results/c3/RESULTS.md` |
+| Kırpma ve süzme S'de farkın bir bölümünü yüksek hızda kapatıyor | D4 − D2c: S'de +1,52 / +1,14 / +0,52 dB; Ku'da +1,70 / +1,79 / +2,12 dB. Yalnızca S'deki son değer kırpılmış bir sinyalle karşılaştırır; öbürlerinde D2c kırpmasızdır. Kırpma Ku'da hiçbir hızda kazandırmıyor | `results/c3/RESULTS.md`; `results/c3/RESULTS_NOTES.md` B4, B7 |
+| Eşit DC güçte sıra değişiyor: ana S durumunda düşük ve orta hızda D4, D3'ün gerisinde. İki tanım yan yana verilir; hiçbiri ana tanım değildir (DEC-32, K3) | D4 − D3, darbe biçimlendirmeden sonra, düşük / orta hız. Yükselteçler aynı, DC yükü en çok 0,60: −1,77 / −2,26 dB. Yükselteçler dalga biçimine göre boyutlanırsa iki kestirim var: birim DC güç başına −0,65 / −0,19 dB, gürültüyle sınırlı bağlantıda −0,65 / −0,47 dB. −0,19 dB'nin işareti kesin değil. Yüksek hızda ikinci tanım için ne değer ne işaret yazılır | `results/c3/RESULTS.md`; `results/c3/RESULTS_NOTES.md` B5; DC yasası varsayımdır |
+| Yerdeki alıcıda tespit sırası aydınlatma sırasından ayrılabiliyor. Sıra simgeye, kullanıcı sayısına, alıcının uyduya doğru kazancına ve referans antenine bağlı | Aşağıdaki dört satır. Sayılar tespit oranının farkıdır, aynı SINDR hedefinde. Alıcı yalnızca kullanıcı verisini bilir, referans anteni yoktur. 0,5 dB'den küçük fark ayırt edilmez | `DETECTION_MODEL.md` Bölüm 9, 10; `results/c3/alphabet/ALPHABET.md` |
+| – S bandı, uyduya doğru 0 dBi, kontrol edilen üç hedef (−14,79 / 1,71 / 6,61 dB) | Gauss ile D3 üçünde de önde (1,4–3,9 dB); QPSK ile D3 hiçbirinde önde değil (D3 − D4: −1,3 … −0,5 dB) | DEC-48 |
+| – S bandı, uyduya doğru 10 dBi, aynı üç hedef | Gauss ile D3 üçünde de önde (6,2–8,4 dB). QPSK ile D3 1,71 ve 6,61 dB'de önde (1,5–2,4 dB); −14,79 dB'de ayırt edilmiyor | DEC-48, DEC-49 |
+| – Ku bandı, 0 ve 10 dBi, üç hedef (−9,56 / 5,94 / 10,24 dB) | Sıra neredeyse hiç dönmüyor: D3 yalnızca Gauss ile ve en düşük hedefte önde (0,6–1,0 dB); QPSK ile hiçbirinde önde değil | DEC-48 |
+| – İki kullanıcılı S durumu, 0 dBi (3,70 ve 8,00 dB hedefleri) | Gauss ile de D4 önde: 4,8 ve 7,0 dB; QPSK ile bakılmadı | `DETECTION_MODEL.md` Bölüm 9 |
 
-Tohum etkisi de yazılır: D4'ün aydınlatması düşük hedeflerde tohumdan tohuma 0,22–0,39 dB oynuyor (DEC-45). Bundan
-küçük farklar sonuç diye yazılmaz.
+Referans anteni eklenince sıra yeniden değişebilir. Bunun için yeterli tek bir kazanç değeri yazılmaz; rapor onu her
+hedef için ayrı verir (`results/c3/detection/DETECTION.md`).
+
+**Tohum etkisi** de yazılır (DEC-45, DEC-49). Aksi yazılmadıkça değerler darbe biçimlendirmeden sonraki
+aydınlatma içindir. Yalnızca birkaç hedefte bakıldı:
+
+- **D4, düşük hedefler:** değer tohumdan tohuma 0,22–0,39 dB oynuyor.
+- **D4, daha yüksek ikişer hedef** (S'de 1,71 ve 6,61 dB, Ku'da 5,94 ve 10,24 dB): 0,05–0,16 dB.
+- **D3:** tasarım tohumla neredeyse değişmiyor (simge hızında 0,02 dB). Ölçülen değeri bloktan bloğa 0,04–0,05 dB
+  oynuyor (standart sapma).
+
+D4'ü içeren bir fark, yakınındaki hedefte görülen yayılımdan küçükse ya da ona yakınsa işareti kesin sayılmaz. Bu
+kural D4'ü içermeyen farklara (D3 − D2 gibi) ve izinli güç oranına uygulanmaz.
 
 ### 3.2 Söylenemeyecekler
 
@@ -214,9 +242,9 @@ küçük farklar sonuç diye yazılmaz.
 |---|---|
 | Herhangi bir öncelik ya da yenilik sözü | Sekiz iddianın hiçbiri tek başına katkı taşımıyor; yedisi büyük ölçüde yapılmış, sınır küçük bir adım (`OZGUNLUK.md` Bölüm 3) |
 | Ku'da, eşit DC güçte yükselteci hesaba katan tasarım kazandırır | Üç orta hedefte (2,437 / 4,437 / 5,937 dB) fark 0,01 / 0,00 / 0,00 dB; hiçbir Ku hedefinde 0,43 dB'yi geçmiyor. G3 tutmadı (DEC-51) |
-| D3, D4'ten iyi tespit eder (koşulsuz) | Sıra simgeye ve kullanıcı sayısına bağlı (DEC-48). Cümle "Gauss simgelerle" koşulunu, QPSK sonucunu ve iki kullanıcılı istisnayı taşımalı |
+| D3, D4'ten iyi tespit eder (koşulsuz) | Sıra simgeye, kullanıcı sayısına, alıcının uyduya doğru kazancına ve referans antenine bağlı (DEC-48, DEC-50). Cümle "Gauss simgelerle", "yalnızca kullanıcı verisini bilen alıcı" ve "referans anteni yok" koşullarını taşımalı; kazancı (0 ya da 10 dBi), QPSK sonucunu, iki kullanıcılı istisnayı ve Ku'da sıranın neredeyse dönmediğini de yazmalı |
 | QPSK sonucu 3GPP aşağı bağlantısı için de geçerlidir | O bağlantı OFDM'dir; zaman örnekleri Gauss'a yakındır. OFDM için tespit hesaplanmadı (`DETECTION_MODEL.md` Bölüm 11) |
-| Yayın sınırı altında kazanılacak bir şey kalmıyor | Uzaklığın bir bölümü EVM kuralının bedelidir; sınırlar bu kuralı bilmez (`FORMULATION.md` Bölüm 8) |
+| Yayın sınırı altında kazanılacak bir şey kalmıyor | Kazanç görülüyor. Ana S durumunda D3, D2'ye 0,20–1,06 dB ekliyor; kırpma aralığın sonunda 2,28 dB ekliyor (`results/c3/RESULTS_NOTES.md` B2, B4). Üst sınıra kalan uzaklık da bütünüyle kazanılabilir sayılmaz: bir bölümü EVM kuralının bedelidir, sınırlar bu kuralı bilmez |
 | Yükselteç yayın sınırında neredeyse doğrusaldır | Ana durumda sıkışma ve bozulma belirgin (`OZGUNLUK.md` Bölüm 3) |
 | Sonucu ön kodlayıcı değil yayın sınırı belirler (yeni bulgu gibi) | Benzer sonuç Mollén vd. 2016'da var (kaynak 14) |
 | Bozulma baskın değilken yükselteci hesaba katmak gereksizdir (kendi bulgumuz gibi) | Benzer sonuç Aghdam vd. 2020'de var (kaynak 17) |
@@ -249,8 +277,13 @@ E1a çürütülürse bu da sonuçtur ve öyle yazılır. Eşik sonradan değişm
 
 | Ne olur | Tez ne olur |
 |---|---|
-| Radyo tek başına 34 dB vermez ya da yalıtım yetmez | İki radyoya geçilir; iskelet değişmez |
+| Okunan beş çalışmadan (Blok 1) biri çekirdek sonucu zaten içeriyor | Yükselteç sipariş edilmez. Ölçümün sorusu danışmanla yeniden seçilir; seçilemezse yalnızca benzetim tezi (aşağıda). Bu bir öneridir; dayanağı `OZGUNLUK.md` Bölüm 4'teki S2 durdurma ölçütleridir |
+| Radyo tek başına 34 dB vermez ya da yalıtım yetmez | İki radyo denenir, ama bu hazır bir yol değildir. İki radyonun saatleri ayrıdır; ortak bir 10 MHz referans ya da analizde iki saat düzeltmesi gerekir. Düzeltmeler henüz yazılmadı; biri tamamlanmadan ölçülmez (`EXPERIMENT_PLAN.md` 4.5). Kapı tarihine kadar bu da yetmezse yalnızca benzetim tezi |
 | Süpürme var, E1a çürür ya da "kısmi" çıkar | İskelet değişmez. Bölüm 7 bunu yazar, Bölüm 9 nedenini tartışır |
+| E1a tek tekrardan sonra da "belirsiz" | Üçüncü koşu yapılmaz. Bölüm 7 "belirsiz" yazar; sorunun ikinci cümlesi yanıtsız kalır ve Bölüm 10 bunu söyler |
+| E1b tutmaz: ölçülen oran öngörüden 0,3 dB'den çok ayrılır | Model bu yükselteç için yanlış öngörüyor. Bölüm 7 bunu yazar. 7.5 ölçülen eğriyi kullanır. 9.1 benzetimin geçerlilik cümlesini daraltır |
+| E2 tutmaz | Güç farkı öngörünün dışındaysa kırpma öngörüsü bu yükselteçte tutmamıştır; yazılır. Kalite farkı 10 dB'den küçükse yükselteç hakkında bir şey söylenmez; önce zincirdeki yankı ve hata aranır |
+| E3 sınırı aşılır | Bu bir bulgudur: belleksiz model o bant genişliğinde eksiktir. 7.5'in ölçülen eğrisi de belleksizdir; bu sınırla okunur ve 9.1 bunu yazar |
 | E1 ve E2 var, yankı bölümü yetişmez | Bölüm 8 çıkar; tespit yalnızca 5.6'da kalır |
 | Kapı tarihinde yükselteç süpürmesi yok | Yalnızca benzetim tezi (aşağıda) |
 
@@ -261,7 +294,7 @@ E1a çürütülürse bu da sonuçtur ve öyle yazılır. Eşik sonradan değişm
 | 1–4 | Aynı; ölçüm sorusu çıkar | 40 |
 | 5 Benzetim sonuçları | Tespit kesimi ayrı bölüme taşınır | 13 |
 | 6 (yeni) Yerdeki alıcıda tespit | `DETECTION_MODEL.md` ve `results/c3/detection/DETECTION.md` ayrıntısıyla; QPSK sonucu | 8 |
-| 7 (yeni) Yükselteç eğrisine duyarlılık | Rapp s = 2 ve 3; doyum gücü. Faz kayması yalnızca izinli güç oranı için var (kuru prova) | 4 |
+| 7 (yeni) Yükselteç eğrisine duyarlılık | Rapp s = 2 ve 3 (s = 3 için kaynak: R1-167297, yedeklerde); doyum gücü. Faz kayması yalnızca izinli güç oranı için var (kuru prova) | 4 |
 | 8 (yeni) Önerilen ölçüm | Plan ve kuru prova. "Yapılmadı" diye açıkça yazılır | 5 |
 | 9–10 Tartışma ve sonuç | Ölçüm eksikliği ana sınırlılık olur | 7 |
 | **Toplam** | | **77** |
@@ -273,14 +306,18 @@ Metin farkları şunlardır:
   (`OZGUNLUK.md` Bölüm 6). Danışmanın bunu yeterli bulup bulmayacağı bilinmiyor; şimdi sorulmalı.
 - G1 ve G2'nin sonuçları daha çok önem kazanır, çünkü 5.2 ve 5.3 onlara dayanır.
 - Süre tahmini: haftada 10 saatle 44 / 56 / 72 hafta (%10 / %50 / %90). Daraltılmış kapsamda bu değer 57 / 73 / 94
-  haftadır. İkisi de yargıya dayanır (`TAKVIM_VE_YAYIN.md`, A.2).
+  haftadır. İkisi de T0'dan (9 Aralık 2026) sayılır ve yargıya dayanır (`TAKVIM_VE_YAYIN.md`, A.2).
+- **Bu haftaların içinde makale yok.** Makale teslimden önce denenecek (DEC-51) ve 87–110 saat, yani haftada 10 saatle
+  9–11 hafta ekler. Daraltılmış kapsam düz toplamla yaklaşık 82–84 hafta olur; bu toplam için aralık hesaplanmadı
+  (`TAKVIM_VE_YAYIN.md`, A.7). Makale korunursa yalnızca benzetim tezine de aynı 9–11 hafta eklenir.
 
 Bu yüzden Bölüm 3, 4 ve 5 her iki yolda da gereklidir. Ölçüm beklenirken yazılabilirler.
 
 ## 5. Yazım sırası (öneri)
 
 1. Bölüm 3 ve 4: malzemesi hazır, ölçüme bağlı değil.
-2. Bölüm 6: ölçümden önce yazılır; kabul kurallarını dondurur.
+2. Bölüm 6: ölçümden önce yazılır; planda sabitlenmiş kabul kurallarını aktarır. Yalnızca yankı bölümünün kuralı
+   henüz yazılmadı.
 3. Bölüm 5: G1, G2 ve QPSK hesapları bitince.
 4. Bölüm 2: okuma notları biriktikçe, 1. bloktan başlayarak.
 5. Bölüm 7 ve 8: ölçümden sonra.
@@ -288,11 +325,14 @@ Bu yüzden Bölüm 3, 4 ve 5 her iki yolda da gereklidir. Ölçüm beklenirken y
 
 Teslimden önce denenecek makale, Bölüm 3–5'in bir parçasını kullanır. Hangi parça olduğu danışmanla seçilecek.
 
-## 6. Tezi taşıyan 26 kaynak
+## 6. Tezi taşıyan 28 kaynak
 
 **Okuma durumu.** Aday bu kaynakların hiçbirini henüz okumadı. Tablodaki okuma düzeyi, depodaki kayıtların neye
 dayandığını söyler; adayın okuması değildir. **Bir kaynak ancak aday okuduktan sonra alıntılanır.** Okunmayan kaynak
 tezden çıkar.
+
+DEC-51 yaklaşık 25 kaynak diyor. 28'in dördü 3GPP belgesidir (6, 25, 27, 28); bunların yalnızca kullanılan
+tabloları ve ekleri okunur. Kesin sayı danışmanla seçilir.
 
 - **Tam:** açık metnin tamamı kayda geçti. "Ön baskı" yazıyorsa okunan arXiv sürümüdür; sayfa ve bağıntı numaraları
   dergi sürümünde farklı olabilir.
@@ -307,7 +347,7 @@ iskeletin bölümleridir.
 ### Blok 1. Yükselteç alınmadan önce (5 kaynak)
 
 Bu blok bir kapıdır: beşi okunmadan ve özgünlük kararı verilmeden yükselteç sipariş edilmez (`TAKVIM_VE_YAYIN.md`, A.4).
-Biri çekirdek sonucu içeriyorsa ölçümün sorusu değişir.
+Biri çekirdek sonucu içeriyorsa ne olacağı bu dosyanın 4. bölümündeki tablodadır.
 
 | No | Künye | Tanıtıcı | Düzey | Bölüm | Okurken yanıtlanacak tek soru |
 |---|---|---|---|---|---|
@@ -324,7 +364,7 @@ Erişim: OpenAlex kaydına göre 3 numara açık erişimlidir, 2 ve 5 numaranın
 
 | No | Künye | Tanıtıcı | Düzey | Bölüm | Okurken yanıtlanacak tek soru |
 |---|---|---|---|---|---|
-| 6 | 3GPP, "NR; Satellite Access Node radio transmission and reception", TS 38.108 V20.0.0, 2026 | 3GPP TS 38.108 | Kısmen (maddeler `docs/c3/literature/L5.bib` içinde) | 2.3, 3.5, 6 | 24 dB, 16 dB ve %17,5 değerleri hangi tabloda, hangi bant genişliği ve uydu sınıfı için yazıyor? |
+| 6 | 3GPP, "NR; Satellite Access Node radio transmission and reception", TS 38.108. Kod V19.3.0'ı izler; künyesi kayıtlı sürüm V20.0.0 (2026) | 3GPP TS 38.108 | Kısmen (V20.0.0 maddeleri `docs/c3/literature/L5.bib`, V19.3.0 tabloları `PARAMETERS.md` Bölüm 6 içinde) | 2.3, 3.5, 6 | 24 dB, 16 dB ve %17,5 değerleri hangi tabloda, hangi bant genişliği ve uydu sınıfı için yazıyor? V19.3.0 kontrol edilir, V20.0.0'da fark varsa not edilir |
 | 7 | Demir, Björnson, "The Bussgang Decomposition of Nonlinear Systems: Basic Theory and MIMO Extensions", IEEE Signal Processing Magazine 38(1), 131–136, 2021 | DOI 10.1109/MSP.2020.3025538; arXiv 2005.01597 | Tam (ön baskı) | 2.2, 3.3, 7.1 | Bozulmanın girişle ilişkisiz olması için hangi varsayım gerekiyor, sabit zarflı sinyalde ne değişiyor? |
 | 8 | Duan, Fan, Yi, Yang, Xu, Wang, You, "Transfer Learning-Enabled Distortion Compensation for Amplitude-Phase-Time Block Modulation-Based Nonlinear Single-Carrier Wireless Communications", ön baskı, 2026 | arXiv 2608.08554 | Tam | 2.4, 7.3 | Ölçülen yükselteçte kırpma tek başına, ön bozma olmadan, eşit sızıntıda kaç dB kazandırıyor? |
 | 9 | Gourar, Medjahdi, Clavier, Gizzini, Sondi, "On the Ambiguity Function of OFDM-based ISAC Signals Under Non-Ideal Power Amplifiers", ön baskı, 2025 | arXiv 2512.09803 | Tam | 8 | Bozulma tespitte ne zaman gürültü gibi davranıyor, alıcı neyi bilirse bu değişir? |
@@ -346,7 +386,7 @@ Erişim: OpenAlex kaydına göre 3 numara açık erişimlidir, 2 ve 5 numaranın
 | 20 | Brihuega, Anttila, Valkama, "Performance Comparison of Constant Envelope and Zero-Forcing Precoders in Multiuser Massive MIMO", WCNC 2018 | DOI 10.1109/wcnc.2018.8377384; arXiv 1804.02224 | Tam (ön baskı) | 2.4, 5.3 | Yükselteçten geçince sabit zarfın üstünlüğü hangi koşulda kalıyor? |
 | 21 | Larsson, Van der Perre, "Out-of-Band Radiation From Antenna Arrays Clarified", IEEE Wireless Communications Letters 7(4), 610–613, 2018 | DOI 10.1109/LWC.2018.2802519; arXiv 1802.02475 | Tam (ön baskı) | 2.5, 5.1 | Bozulma hangi durumda kullanıcı yönüne toplanır, hangi durumda dağılır? |
 
-### Blok 4. Giriş, arka plan ve parametreler (5 kaynak)
+### Blok 4. Giriş, arka plan ve parametreler (7 kaynak)
 
 | No | Künye | Tanıtıcı | Düzey | Bölüm | Okurken yanıtlanacak tek soru |
 |---|---|---|---|---|---|
@@ -355,8 +395,13 @@ Erişim: OpenAlex kaydına göre 3 numara açık erişimlidir, 2 ve 5 numaranın
 | 24 | Yin, Clerckx, "Rate-Splitting Multiple Access for Dual-Functional Radar-Communication Satellite Systems", WCNC 2022 | DOI 10.1109/wcnc51071.2022.9771644; arXiv 2203.14067 | Tam (ön baskı) | 1.1, 2.1 | Eleman başına güç kısıtı eşitlik mi eşitsizlik mi, neden konmuş? |
 | 25 | 3GPP, "Solutions for NR to support non-terrestrial networks (NTN)", TR 38.821 V16.2.0, 2023 | 3GPP TR 38.821 | Kısmen (maddeler `docs/c3/literature/L5.bib` içinde) | 1.1, 3.5 | Bağlantı bütçesindeki uydu gücü ve alıcı değerleri hangi tablodan geliyor? |
 | 26 | B. Li vd., "Hardware Impairments in ISAC Systems: A Comprehensive Survey", IEEE Communications Surveys & Tutorials 28, 7315–7353, 2026 | DOI 10.1109/comst.2026.3733082 | Özet | 1.1, 2.5 | Yükselteç doğrusalsızlığı olan bir uydu ISAC tasarımı sayıyor mu? |
+| 27 | 3GPP, "Solutions for NR to support non-terrestrial networks (NTN): Non-terrestrial networks (NTN) related RF and co-existence aspects", TR 38.863 V20.0.0, 2026 | 3GPP TR 38.863 | Kısmen (maddeler `docs/c3/literature/L5.bib` içinde) | 3.5, Ek B | Ku bandının uydu güç yoğunluğu (7 dBW/MHz), terminal kazancı (34,3 dBi) ve gürültü sayısı (2,5 dB) hangi tabloda yazıyor? |
+| 28 | 3GPP, "Study on new radio access technology: Radio Frequency (RF) and co-existence aspects", TR 38.803 V14.5.0, 2026 | 3GPP TR 38.803 | Kısmen (Ek A, Rapp, Saleh ve Ghorbani modelleri) | 2.2, 3.2 | Rapp bağıntısı nasıl yazılıyor; belge bir s değeri veriyor mu, modelin sınırları için ne diyor? |
 
-Depodaki düzeylerin dökümü: 14 tam, 2 kısmen, 10 özet.
+Depodaki düzeylerin dökümü: 14 tam, 4 kısmen, 10 özet.
+
+28 numara modelin biçimini verir, sayısını vermez: depodaki kayda göre metinde sayısal Rapp katsayısı yok
+(`docs/c3/literature/L5_parameters_and_standards.md`). Ana durumun s = 2 değeri bu yüzden kaynaksız bir varsayımdır.
 
 ### Yedekler
 
@@ -364,7 +409,9 @@ Bunlar listeye girmedi. Danışman isterse ya da metin gerektirirse eklenir. Ada
 
 | Çalışma | Tanıtıcı | Düzey | Ne zaman gerekir |
 |---|---|---|---|
-| Rapp 1991 (yükselteç modelinin kaynağı) | DOI yok; künye `docs/c3/literature/L3.bib` | Metin açılmadı | Model kendi kaynağıyla anılacaksa |
+| 3GPP, "Study on New Radio (NR) to support non-terrestrial networks", TR 38.811 V15.4.0, 2020 | 3GPP TR 38.811; künye `docs/c3/literature/L5.bib` | Kısmen | Yol uzunluğu ve yol kaybı elle türetilmez, alıntılanırsa |
+| Nokia ve Alcatel-Lucent Shanghai Bell, "PA assumptions for NR; Email discussion summary", 2016 | 3GPP R1-167297; künye `docs/c3/literature/L5.bib` | Tam | Tezde s = 3 ile bir sonuç kalırsa (Ek C ya da yalnızca benzetim tezinin 7. bölümü): 3 değeri yerdeki bir baz istasyonu için oradadır |
+| Rapp 1991 (modelin özgün yayını) | DOI yok; künye `docs/c3/literature/L3.bib` | Metin açılmadı | 28 numaranın yanında özgün yayın da anılacaksa |
 | Dong, Akan 2026, "Distortion is Not Noise", IEEE Wireless Communications Letters | DOI 10.1109/lwc.2026.3697114; arXiv 2603.10958 | Tam (ön baskı) | Yankı bölümü bilinen bozulmayı tartışırsa |
 | Mollén, Gustavsson, Eriksson, Larsson 2018, IEEE Trans. Wireless Communications | DOI 10.1109/twc.2018.2861872; arXiv 1711.02439 | Tam (ön baskı) | Bozulmanın yönü ayrı bir kesim olursa |
 | Jee, Kwon, Park 2020, IEEE Trans. Vehicular Technology | DOI 10.1109/tvt.2020.3026752 | Özet | Savunma hazırlığında |
@@ -394,4 +441,4 @@ Enstitünün kuralları bilinmiyor ve bu dosyada varsayılmadı.
 - [ ] İki kapının yeni tarihleri ne olsun?
 - [ ] 7.5 (ölçülen eğriyle benzetimi yinelemek) daraltılmış kapsamda kalsın mı?
 - [ ] Yankı bölümünün kabul kuralı ne olsun?
-- [ ] 26 kaynaktan çıkarılacak ya da eklenecek olan var mı?
+- [ ] 28 kaynaktan çıkarılacak ya da eklenecek olan var mı?
