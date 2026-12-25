@@ -1,0 +1,7020 @@
+{
+ "gate": "G2",
+ "verdict": "fails",
+ "deciding_reading": "total",
+ "readings": {
+  "total": {
+   "definitions": {
+    "A": {
+     "targets": {
+      "2.437": {
+       "loss_db": [
+        0.7705715130270119,
+        0.6759318769204674,
+        0.5685638167750033
+       ],
+       "median_db": 0.6759318769204674,
+       "holds": true
+      },
+      "4.437": {
+       "loss_db": [
+        1.0439413296018818,
+        0.738755531135463,
+        0.9227583066971596
+       ],
+       "median_db": 0.9227583066971596,
+       "holds": true
+      },
+      "5.937": {
+       "loss_db": [
+        0.5622593125303776,
+        0.5605780652522669,
+        0.3907663477436498
+       ],
+       "median_db": 0.5605780652522669,
+       "holds": true
+      }
+     },
+     "verdict": "holds"
+    },
+    "B": {
+     "targets": {
+      "2.437": {
+       "loss_db": [
+        0.40069906393682664,
+        0.37193458658811585,
+        0.2983501912543327
+       ],
+       "median_db": 0.37193458658811585,
+       "holds": false
+      },
+      "4.437": {
+       "loss_db": [
+        0.5028947580701923,
+        0.428658403629131,
+        0.34890678394333907
+       ],
+       "median_db": 0.428658403629131,
+       "holds": false
+      },
+      "5.937": {
+       "loss_db": [
+        0.3674060387109819,
+        0.33119612951811206,
+        0.1697261110701591
+       ],
+       "median_db": 0.33119612951811206,
+       "holds": false
+      }
+     },
+     "verdict": "fails"
+    }
+   },
+   "threshold_db": 0.5,
+   "verdict": "fails",
+   "as stored": {
+    "targets": {
+     "2.437": {
+      "loss_db": [
+       0.7631455596240615,
+       0.6628003355028822,
+       0.559989543311459
+      ],
+      "median_db": 0.6628003355028822,
+      "holds": true
+     },
+     "4.437": {
+      "loss_db": [
+       1.0110443960703455,
+       0.6951063919614446,
+       0.8836956524273423
+      ],
+      "median_db": 0.8836956524273423,
+      "holds": true
+     },
+     "5.937": {
+      "loss_db": [
+       0.5598665907331704,
+       0.5534098511716343,
+       0.35062035398056723
+      ],
+      "median_db": 0.5534098511716343,
+      "holds": true
+     }
+    },
+    "verdict": "holds"
+   }
+  },
+  "in_band": {
+   "definitions": {
+    "A": {
+     "targets": {
+      "2.437": {
+       "loss_db": [
+        0.7564408813670447,
+        0.6642979913370171,
+        0.5505062587306342
+       ],
+       "median_db": 0.6642979913370171,
+       "holds": true
+      },
+      "4.437": {
+       "loss_db": [
+        1.0740015854515652,
+        0.7711168434009892,
+        0.9500597824072989
+       ],
+       "median_db": 0.9500597824072989,
+       "holds": true
+      },
+      "5.937": {
+       "loss_db": [
+        0.5837899277931031,
+        0.586901320939768,
+        0.40989477743977454
+       ],
+       "median_db": 0.5837899277931031,
+       "holds": true
+      }
+     },
+     "verdict": "holds"
+    },
+    "B": {
+     "targets": {
+      "2.437": {
+       "loss_db": [
+        0.372996267227536,
+        0.3486310687251146,
+        0.27299381258314237
+       ],
+       "median_db": 0.3486310687251146,
+       "holds": false
+      },
+      "4.437": {
+       "loss_db": [
+        0.5165352708274509,
+        0.44698944002372754,
+        0.36453115781990597
+       ],
+       "median_db": 0.44698944002372754,
+       "holds": false
+      },
+      "5.937": {
+       "loss_db": [
+        0.38190275652616235,
+        0.3519294015455192,
+        0.1829577746236306
+       ],
+       "median_db": 0.3519294015455192,
+       "holds": false
+      }
+     },
+     "verdict": "fails"
+    }
+   },
+   "threshold_db": 0.5,
+   "verdict": "fails",
+   "as stored": {
+    "targets": {
+     "2.437": {
+      "loss_db": [
+       0.7376329338991243,
+       0.641517658744827,
+       0.5328261193597059
+      ],
+      "median_db": 0.641517658744827,
+      "holds": true
+     },
+     "4.437": {
+      "loss_db": [
+       1.0289305531491966,
+       0.717122603622169,
+       0.9011302412212157
+      ],
+      "median_db": 0.9011302412212157,
+      "holds": true
+     },
+     "5.937": {
+      "loss_db": [
+       0.5765500521200688,
+       0.575852312572128,
+       0.36201954715413986
+      ],
+      "median_db": 0.575852312572128,
+      "holds": true
+     }
+    },
+    "verdict": "holds"
+   }
+  },
+  "symbol": {
+   "definitions": {
+    "A": {
+     "targets": {
+      "2.437": {
+       "loss_db": [
+        0.7363355377319536,
+        0.5733736133710869,
+        0.5237256658208398
+       ],
+       "median_db": 0.5733736133710869,
+       "holds": true
+      },
+      "4.437": {
+       "loss_db": [
+        0.9604382242712461,
+        0.5671437261207897,
+        0.8256466033026244
+       ],
+       "median_db": 0.8256466033026244,
+       "holds": true
+      },
+      "5.937": {
+       "loss_db": [
+        0.46107841627818313,
+        0.3627914480198564,
+        0.2751120692815281
+       ],
+       "median_db": 0.3627914480198564,
+       "holds": false
+      }
+     },
+     "verdict": "fails"
+    },
+    "B": {
+     "targets": {
+      "2.437": {
+       "loss_db": [
+        0.3748148521115129,
+        0.28452720459891934,
+        0.25492846272111014
+       ],
+       "median_db": 0.28452720459891934,
+       "holds": false
+      },
+      "4.437": {
+       "loss_db": [
+        0.42655192223502314,
+        0.28005320212668816,
+        0.24849932472489678
+       ],
+       "median_db": 0.28005320212668816,
+       "holds": false
+      },
+      "5.937": {
+       "loss_db": [
+        0.2779108274398028,
+        0.1534870152994503,
+        0.05400825314737734
+       ],
+       "median_db": 0.1534870152994503,
+       "holds": false
+      }
+     },
+     "verdict": "fails"
+    }
+   },
+   "threshold_db": 0.5,
+   "verdict": "fails",
+   "as stored": {
+    "targets": {
+     "2.437": {
+      "loss_db": [
+       0.7337491832282295,
+       0.5637615671677194,
+       0.5156353446411648
+      ],
+      "median_db": 0.5637615671677194,
+      "holds": true
+     },
+     "4.437": {
+      "loss_db": [
+       0.9326364864593644,
+       0.5306351188943808,
+       0.7881685164168784
+      ],
+      "median_db": 0.7881685164168784,
+      "holds": true
+     },
+     "5.937": {
+      "loss_db": [
+       0.4628207118718799,
+       0.36272936257717103,
+       0.23729018515824252
+      ],
+      "median_db": 0.36272936257717103,
+      "holds": false
+     }
+    },
+    "verdict": "fails"
+   }
+  }
+ },
+ "control": {
+  "rows": [
+   [
+    "k8_vsat_p2_k4",
+    2.437,
+    "D2",
+    0.0
+   ],
+   [
+    "k8_vsat_p2_k4",
+    2.437,
+    "D3",
+    0.0
+   ],
+   [
+    "k8_vsat_p2_k4",
+    2.437,
+    "D4",
+    0.0
+   ],
+   [
+    "k8_vsat_p2_k4",
+    4.437,
+    "D2",
+    0.0
+   ],
+   [
+    "k8_vsat_p2_k4",
+    4.437,
+    "D3",
+    0.0
+   ],
+   [
+    "k8_vsat_p2_k4",
+    4.437,
+    "D4",
+    0.0
+   ],
+   [
+    "k8_vsat_p2_k4",
+    5.937,
+    "D2",
+    0.0
+   ],
+   [
+    "k8_vsat_p2_k4",
+    5.937,
+    "D3",
+    0.0
+   ],
+   [
+    "k8_vsat_p2_k4",
+    5.937,
+    "D4",
+    0.0
+   ],
+   [
+    "s8_nadir_p2_k4",
+    1.713,
+    "D2",
+    0.0
+   ],
+   [
+    "s8_nadir_p2_k4",
+    1.713,
+    "D3",
+    0.0
+   ],
+   [
+    "s8_nadir_p2_k4",
+    1.713,
+    "D4",
+    0.0
+   ],
+   [
+    "s8_nadir_p2_k4",
+    -0.287,
+    "D2",
+    0.0
+   ],
+   [
+    "s8_nadir_p2_k4",
+    -0.287,
+    "D3",
+    0.0
+   ],
+   [
+    "s8_nadir_p2_k4",
+    -0.287,
+    "D4",
+    0.0
+   ]
+  ],
+  "largest_db": 0.0,
+  "tolerance_db": 0.05,
+  "ok": true
+ },
+ "permitted_ratio_db": {
+  "k8_vsat_p2_k4": {
+   "shaped": 0.2574628966155696,
+   "symbol": 0.3760285069707344
+  },
+  "s8_nadir_p2_k4": {
+   "shaped": 1.839914115282971,
+   "symbol": 2.2335860873484488
+  }
+ },
+ "jobs": {
+  "planned": 69,
+  "done": 69
+ },
+ "seconds": 10660.742829163,
+ "code": {
+  "package": "017415c61774799d",
+  "computation": {
+   "d4/own": "2c4b5518cd2fc1d7",
+   "d4/streams": "2c011477b6fda751",
+   "d4 joint/own": "61ecc30bb1a616ad",
+   "linear/own": "c3a3c6a11dfeaf11",
+   "linear/streams": "5e55068b4043c6be"
+  },
+  "commit": "a1ce7bf4d5b04c8521edc4a2422f7954b28acdd7"
+ },
+ "seeds": [
+  20261222,
+  20261301,
+  20261302
+ ],
+ "threshold_db": 0.5,
+ "evm_rule": 0.175,
+ "symbols": {
+  "reported_block": 2048,
+  "calibration_block": 16384
+ },
+ "middle_of_s_case": {
+  "rate": 1.262320926860814,
+  "sindr_db": 1.4575977878288406
+ },
+ "first_solver": {
+  "target_db": 2.437,
+  "illumination_db": -2.466,
+  "loss_db": 0.693,
+  "evm": 0.1506
+ },
+ "points": [
+  {
+   "case": "k8_vsat_p2_k4",
+   "target_db": 2.437,
+   "seed": 20261222,
+   "designs": {
+    "D2/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 1.3753112607574849,
+     "sindr_measured_db": 10.112661525908523,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 51.572911041000225,
+     "admissible_trials": 2,
+     "evm_limit": 0.19839828705719648,
+     "evm_model": 0.19827801720867652,
+     "evm_calibration": 0.171886868295819,
+     "evm_rule": 0.175,
+     "at_drive_limit": 0.0,
+     "readings": {
+      "total": {
+       "illumination": -6.290415148143862,
+       "power": -2.0238063272195994,
+       "array_gain": -4.2666088209242625
+      },
+      "in_band": {
+       "illumination": -6.333889067209357,
+       "power": -2.0238063272195994,
+       "array_gain": -4.310082739989758
+      },
+      "symbol": {
+       "illumination": -6.254545231858381,
+       "power": -2.003830925789119,
+       "array_gain": -4.250714306069262
+      }
+     },
+     "evm_measured": {
+      "own": 0.171886868295819,
+      "streams": 0.15910338061918655
+     },
+     "shaped_block": {
+      "min_sindr_db": 10.007672130912761,
+      "aclr_db": 20.625388371911725,
+      "mask_margin_db": 7.785334943751392
+     },
+     "array_gain_long_block": -4.23998997892524
+    },
+    "D3/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 2.4146362145390534,
+     "sindr_measured_db": 2.503018623702072,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 81.32212990199969,
+     "admissible_trials": 1,
+     "evm_limit": 0.20937828803188868,
+     "evm_model": 0.20937832945206858,
+     "evm_calibration": 0.17177716441804775,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 0.125,
+     "readings": {
+      "total": {
+       "illumination": -3.256963589667859,
+       "power": -2.0561257117051333,
+       "array_gain": -1.2008378779627256
+      },
+      "in_band": {
+       "illumination": -3.3484961503983426,
+       "power": -2.0561257117051333,
+       "array_gain": -1.2923704386932093
+      },
+      "symbol": {
+       "illumination": -3.212430391331686,
+       "power": -2.021970547563084,
+       "array_gain": -1.1904598437686023
+      }
+     },
+     "evm_measured": {
+      "own": 0.17177716441804775,
+      "streams": 0.1709168761885913
+     },
+     "shaped_block": {
+      "min_sindr_db": 2.4623075166804096,
+      "aclr_db": 19.020456555754244,
+      "mask_margin_db": 5.548476022921758
+     },
+     "array_gain_long_block": -1.1883849722967916
+    },
+    "D2/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 2.403491269038994,
+     "sindr_measured_db": 2.628523241984758,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 37.20120378700085,
+     "admissible_trials": 1,
+     "evm_limit": 0.20789691274882796,
+     "evm_model": 0.2078857569068755,
+     "evm_calibration": 0.17276802464340887,
+     "evm_rule": 0.175,
+     "at_drive_limit": 0.0,
+     "readings": {
+      "total": {
+       "illumination": -4.340098845234292,
+       "power": -3.8224879366661044,
+       "array_gain": -0.5176109085681873
+      },
+      "in_band": {
+       "illumination": -4.370183306819343,
+       "power": -3.8224879366661044,
+       "array_gain": -0.5476953701532388
+      },
+      "symbol": {
+       "illumination": -4.314088875830444,
+       "power": -3.797373933749502,
+       "array_gain": -0.5167149420809416
+      }
+     },
+     "evm_measured": {
+      "own": 0.6892393676435411,
+      "streams": 0.17276802464340887
+     },
+     "shaped_block": {
+      "min_sindr_db": 2.592908627985295,
+      "aclr_db": 25.137152932275324,
+      "mask_margin_db": 11.545487219305366
+     },
+     "array_gain_long_block": -0.5165510488859839
+    },
+    "D3/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 2.3762800562050534,
+     "sindr_measured_db": 2.4712830306063744,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 75.13070212399998,
+     "admissible_trials": 1,
+     "evm_limit": 0.2120025059673369,
+     "evm_model": 0.21200251323677158,
+     "evm_calibration": 0.17256564344226658,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 0.28125,
+     "readings": {
+      "total": {
+       "illumination": -3.1208786626105276,
+       "power": -1.9126148312448517,
+       "array_gain": -1.208263831365676
+      },
+      "in_band": {
+       "illumination": -3.2237932174059813,
+       "power": -1.9126148312448517,
+       "array_gain": -1.3111783861611297
+      },
+      "symbol": {
+       "illumination": -3.067119009298161,
+       "power": -1.8740728110258345,
+       "array_gain": -1.1930461982723264
+      }
+     },
+     "evm_measured": {
+      "own": 0.3351407892068633,
+      "streams": 0.17256564344226658
+     },
+     "shaped_block": {
+      "min_sindr_db": 2.4463804054698426,
+      "aclr_db": 18.42724331208261,
+      "mask_margin_db": 4.661697360685086
+     },
+     "array_gain_long_block": -1.1909421280611472
+    },
+    "D4/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 3.1072449868666383,
+     "sindr_measured_db": 2.477600207965629,
+     "in_window": true,
+     "designs": 12,
+     "seconds": 256.77934560999984,
+     "admissible_trials": 7,
+     "evm_limit": 0.08791601364974282,
+     "evm_model": 0.08791594894625099,
+     "evm_calibration": 0.1723157576499895,
+     "evm_rule": 0.175,
+     "amplitude_factor": 0.975,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.536376051848746,
+       "power": -0.5649666608590086,
+       "array_gain": -1.9714093909897374
+      },
+      "in_band": {
+       "illumination": -2.6137779809192625,
+       "power": -0.5649666608590086,
+       "array_gain": -2.048811320060254
+      },
+      "symbol": {
+       "illumination": -2.173234540503362,
+       "power": -0.24643915900280614,
+       "array_gain": -1.9267953815005558
+      }
+     },
+     "evm_measured": {
+      "own": 0.1723157576499895,
+      "streams": 0.16403690492951362
+     },
+     "shaped_block": {
+      "min_sindr_db": 2.4776002079656285,
+      "aclr_db": 19.975036167213684,
+      "mask_margin_db": 2.4818573581727463
+     },
+     "block_illumination": [
+      -2.2473711045555635,
+      -2.146260271930091,
+      -2.127032016804117
+     ]
+    },
+    "D4/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 3.072447759081689,
+     "sindr_measured_db": 2.4753001882607175,
+     "in_window": true,
+     "designs": 14,
+     "seconds": 398.02618219600026,
+     "admissible_trials": 8,
+     "evm_limit": 0.10058896504833707,
+     "evm_model": 0.10058912327733106,
+     "evm_calibration": 0.17238184563526476,
+     "evm_rule": 0.175,
+     "amplitude_factor": 0.975,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.165182246091952,
+       "power": -0.5562193507894493,
+       "array_gain": -1.6089628953025026
+      },
+      "in_band": {
+       "illumination": -2.240394004178115,
+       "power": -0.5562193507894493,
+       "array_gain": -1.6841746533886657
+      },
+      "symbol": {
+       "illumination": -1.8143002093866454,
+       "power": -0.24643915900280614,
+       "array_gain": -1.5678610503838393
+      }
+     },
+     "evm_measured": {
+      "own": 0.6181930781438861,
+      "streams": 0.17238184563526476
+     },
+     "shaped_block": {
+      "min_sindr_db": 2.475300188260717,
+      "aclr_db": 20.068734084303586,
+      "mask_margin_db": 1.3245814991396934
+     },
+     "block_illumination": [
+      -1.8143002093866454
+     ]
+    },
+    "D4 joint/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 3.1045488353154544,
+     "sindr_measured_db": 2.477744878673645,
+     "in_window": true,
+     "designs": 12,
+     "seconds": 216.69753739299995,
+     "admissible_trials": 7,
+     "evm_limit": 0.08853044637876659,
+     "evm_model": 0.08853039830357289,
+     "evm_calibration": 0.17227495901167822,
+     "evm_rule": 0.175,
+     "amplitude_factor": 0.975,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.5029452728883834,
+       "power": -0.5653328770362008,
+       "array_gain": -1.9376123958521827
+      },
+      "in_band": {
+       "illumination": -2.579437070148445,
+       "power": -0.5653328770362008,
+       "array_gain": -2.014104193112244
+      },
+      "symbol": {
+       "illumination": -2.137382384306294,
+       "power": -0.24643915900280614,
+       "array_gain": -1.890943225303488
+      }
+     },
+     "evm_measured": {
+      "own": 0.17227495901167822,
+      "streams": 0.16373055826701544
+     },
+     "shaped_block": {
+      "min_sindr_db": 2.4777448786736445,
+      "aclr_db": 19.971816214271694,
+      "mask_margin_db": 2.4978608886850537
+     },
+     "block_illumination": [
+      -2.137382384306294
+     ]
+    },
+    "D4/streams, best": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 3.072447759081689,
+     "sindr_measured_db": 2.4753001882607175,
+     "in_window": true,
+     "designs": 14,
+     "seconds": 398.02618219600026,
+     "admissible_trials": 8,
+     "evm_limit": 0.10058896504833707,
+     "evm_model": 0.10058912327733106,
+     "evm_calibration": 0.17238184563526476,
+     "evm_rule": 0.175,
+     "amplitude_factor": 0.975,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.165182246091952,
+       "power": -0.5562193507894493,
+       "array_gain": -1.6089628953025026
+      },
+      "in_band": {
+       "illumination": -2.240394004178115,
+       "power": -0.5562193507894493,
+       "array_gain": -1.6841746533886657
+      },
+      "symbol": {
+       "illumination": -1.8143002093866454,
+       "power": -0.24643915900280614,
+       "array_gain": -1.5678610503838393
+      }
+     },
+     "evm_measured": {
+      "own": 0.6181930781438861,
+      "streams": 0.17238184563526476
+     },
+     "shaped_block": {
+      "min_sindr_db": 2.475300188260717,
+      "aclr_db": 20.068734084303586,
+      "mask_margin_db": 1.3245814991396934
+     },
+     "block_illumination": [
+      -1.8143002093866454
+     ],
+     "taken": "own search"
+    }
+   },
+   "decides": true,
+   "compared": {
+    "as stored": {
+     "total": {
+      "illumination": 0.5845026107617817,
+      "power": 1.3476481703858432,
+      "array_gain": -0.7631455596240615,
+      "loss": 0.7631455596240615
+     },
+     "in_band": {
+      "illumination": 0.6100152364867188,
+      "power": 1.3476481703858432,
+      "array_gain": -0.7376329338991243,
+      "loss": 0.7376329338991243
+     },
+     "symbol": {
+      "illumination": 0.8938844687947989,
+      "power": 1.6276336520230283,
+      "array_gain": -0.7337491832282295,
+      "loss": 0.7337491832282295
+     }
+    },
+    "A": {
+     "total": {
+      "illumination": 0.7205875378191129,
+      "power": 1.4911590508461248,
+      "array_gain": -0.7705715130270119,
+      "loss": 0.7705715130270119
+     },
+     "in_band": {
+      "illumination": 0.7347181694790801,
+      "power": 1.4911590508461248,
+      "array_gain": -0.7564408813670447,
+      "loss": 0.7564408813670447
+     },
+     "symbol": {
+      "illumination": 1.039195850828324,
+      "power": 1.7755313885602777,
+      "array_gain": -0.7363355377319536,
+      "loss": 0.7363355377319536
+     }
+    },
+    "B": {
+     "total": {
+      "illumination": 0.9556964165185757,
+      "power": 1.3563954804554024,
+      "array_gain": -0.40069906393682664,
+      "loss": 0.40069906393682664
+     },
+     "in_band": {
+      "illumination": 0.9833992132278664,
+      "power": 1.3563954804554024,
+      "array_gain": -0.372996267227536,
+      "loss": 0.372996267227536
+     },
+     "symbol": {
+      "illumination": 1.2528187999115155,
+      "power": 1.6276336520230283,
+      "array_gain": -0.3748148521115129,
+      "loss": 0.3748148521115129
+     }
+    },
+    "B, own search": {
+     "total": {
+      "illumination": 0.9556964165185757,
+      "power": 1.3563954804554024,
+      "array_gain": -0.40069906393682664,
+      "loss": 0.40069906393682664
+     },
+     "in_band": {
+      "illumination": 0.9833992132278664,
+      "power": 1.3563954804554024,
+      "array_gain": -0.372996267227536,
+      "loss": 0.372996267227536
+     },
+     "symbol": {
+      "illumination": 1.2528187999115155,
+      "power": 1.6276336520230283,
+      "array_gain": -0.3748148521115129,
+      "loss": 0.3748148521115129
+     }
+    },
+    "A, joint": {
+     "total": {
+      "illumination": 0.7540183167794754,
+      "power": 1.4907928346689325,
+      "array_gain": -0.7367745178894571,
+      "loss": 0.7367745178894571
+     },
+     "in_band": {
+      "illumination": 0.7690590802498978,
+      "power": 1.4907928346689325,
+      "array_gain": -0.7217337544190348,
+      "loss": 0.7217337544190348
+     },
+     "symbol": {
+      "illumination": 1.075048007025392,
+      "power": 1.7755313885602777,
+      "array_gain": -0.7004833815348857,
+      "loss": 0.7004833815348857
+     }
+    }
+   }
+  },
+  {
+   "case": "k8_vsat_p2_k4",
+   "target_db": 2.437,
+   "seed": 20261301,
+   "designs": {
+    "D2/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 1.3553821755386495,
+     "sindr_measured_db": 10.10150520820429,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 42.79470049500014,
+     "admissible_trials": 2,
+     "evm_limit": 0.20017519655976915,
+     "evm_model": 0.20015125031710648,
+     "evm_calibration": 0.17256438139482594,
+     "evm_rule": 0.175,
+     "at_drive_limit": 0.0,
+     "readings": {
+      "total": {
+       "illumination": -6.085691835960915,
+       "power": -2.0197787408204104,
+       "array_gain": -4.065913095140505
+      },
+      "in_band": {
+       "illumination": -6.128480751833494,
+       "power": -2.0197787408204104,
+       "array_gain": -4.108702011013083
+      },
+      "symbol": {
+       "illumination": -6.217634207554714,
+       "power": -2.00383090320506,
+       "array_gain": -4.213803304349654
+      }
+     },
+     "evm_measured": {
+      "own": 0.17256438139482594,
+      "streams": 0.1597329088054165
+     },
+     "shaped_block": {
+      "min_sindr_db": 9.891142117302211,
+      "aclr_db": 20.709702238333033,
+      "mask_margin_db": 7.786915597989287
+     },
+     "array_gain_long_block": -4.219329831082385
+    },
+    "D3/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 2.425344429536543,
+     "sindr_measured_db": 2.503898236563953,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 75.00136516899965,
+     "admissible_trials": 1,
+     "evm_limit": 0.2089796908464792,
+     "evm_model": 0.2089797416530674,
+     "evm_calibration": 0.17232834769932345,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 0.125,
+     "readings": {
+      "total": {
+       "illumination": -3.1448333196563816,
+       "power": -1.9982458760417166,
+       "array_gain": -1.146587443614665
+      },
+      "in_band": {
+       "illumination": -3.2339290785146475,
+       "power": -1.9982458760417166,
+       "array_gain": -1.235683202472931
+      },
+      "symbol": {
+       "illumination": -3.2195093711337885,
+       "power": -2.025873185581247,
+       "array_gain": -1.1936361855525415
+      }
+     },
+     "evm_measured": {
+      "own": 0.17232834769932345,
+      "streams": 0.17210372377549316
+     },
+     "shaped_block": {
+      "min_sindr_db": 2.2456969836494176,
+      "aclr_db": 19.185992576396647,
+      "mask_margin_db": 5.294989797832276
+     },
+     "array_gain_long_block": -1.1964439346237925
+    },
+    "D2/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 2.3893002875509493,
+     "sindr_measured_db": 2.9086225707593516,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 37.08015475100001,
+     "admissible_trials": 1,
+     "evm_limit": 0.2059466594020472,
+     "evm_model": 0.20592423811139313,
+     "evm_calibration": 0.17255086131770384,
+     "evm_rule": 0.175,
+     "at_drive_limit": 0.0,
+     "readings": {
+      "total": {
+       "illumination": -4.349450159006617,
+       "power": -3.802583328855438,
+       "array_gain": -0.546866830151179
+      },
+      "in_band": {
+       "illumination": -4.37849358591733,
+       "power": -3.802583328855438,
+       "array_gain": -0.5759102570618926
+      },
+      "symbol": {
+       "illumination": -4.355498133524569,
+       "power": -3.7973739365795636,
+       "array_gain": -0.5581241969450055
+      }
+     },
+     "evm_measured": {
+      "own": 0.6662621238961751,
+      "streams": 0.17255086131770384
+     },
+     "shaped_block": {
+      "min_sindr_db": 2.7360095598178873,
+      "aclr_db": 25.241292969061814,
+      "mask_margin_db": 11.520237796828908
+     },
+     "array_gain_long_block": -0.5602244598986719
+    },
+    "D3/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 2.383445732647361,
+     "sindr_measured_db": 2.4705852930417636,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 73.83930235600019,
+     "admissible_trials": 1,
+     "evm_limit": 0.21002442734678087,
+     "evm_model": 0.2100244335220947,
+     "evm_calibration": 0.17278909278988502,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 0.28125,
+     "readings": {
+      "total": {
+       "illumination": -3.0316492652534563,
+       "power": -1.871930280221206,
+       "array_gain": -1.1597189850322502
+      },
+      "in_band": {
+       "illumination": -3.130393815286327,
+       "power": -1.871930280221206,
+       "array_gain": -1.258463535065121
+      },
+      "symbol": {
+       "illumination": -3.0970518352299923,
+       "power": -1.8938036034740833,
+       "array_gain": -1.203248231755909
+      }
+     },
+     "evm_measured": {
+      "own": 0.33161833879745034,
+      "streams": 0.17278909278988502
+     },
+     "shaped_block": {
+      "min_sindr_db": 2.1582499601868705,
+      "aclr_db": 18.623448722223113,
+      "mask_margin_db": 4.633986601268724
+     },
+     "array_gain_long_block": -1.2067013854355229
+    },
+    "D4/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 3.1520563998632367,
+     "sindr_measured_db": 2.4543166172578514,
+     "in_window": true,
+     "designs": 12,
+     "seconds": 226.7095590430008,
+     "admissible_trials": 7,
+     "evm_limit": 0.09157189563183459,
+     "evm_model": 0.09398089125094282,
+     "evm_calibration": 0.17174262945118898,
+     "evm_rule": 0.175,
+     "amplitude_factor": 0.975,
+     "converged": false,
+     "readings": {
+      "total": {
+       "illumination": -2.390931341164024,
+       "power": -0.5684120206288913,
+       "array_gain": -1.8225193205351324
+      },
+      "in_band": {
+       "illumination": -2.4683932144388394,
+       "power": -0.5684120206288913,
+       "array_gain": -1.899981193809948
+      },
+      "symbol": {
+       "illumination": -2.0134489579264345,
+       "power": -0.24643915900280614,
+       "array_gain": -1.7670097989236284
+      }
+     },
+     "evm_measured": {
+      "own": 0.17174262945118898,
+      "streams": 0.1692427017189179
+     },
+     "shaped_block": {
+      "min_sindr_db": 2.4543166172578514,
+      "aclr_db": 20.060708922671097,
+      "mask_margin_db": 0.5969636673632301
+     },
+     "block_illumination": [
+      -1.9437187512829677,
+      -2.2262137730607647,
+      -1.8782318462744583
+     ]
+    },
+    "D4/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 3.1316923915768786,
+     "sindr_measured_db": 2.479666697575734,
+     "in_window": true,
+     "designs": 18,
+     "seconds": 458.3670413640002,
+     "admissible_trials": 9,
+     "evm_limit": 0.10709072098792047,
+     "evm_model": 0.10709098812857425,
+     "evm_calibration": 0.1720213872458891,
+     "evm_rule": 0.175,
+     "amplitude_factor": 0.975,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.0898794193413144,
+       "power": -0.5582258477209483,
+       "array_gain": -1.531653571620366
+      },
+      "in_band": {
+       "illumination": -2.165320451511184,
+       "power": -0.5582258477209483,
+       "array_gain": -1.6070946037902356
+      },
+      "symbol": {
+       "illumination": -1.7342145953576344,
+       "power": -0.24643915900280614,
+       "array_gain": -1.4877754363548283
+      }
+     },
+     "evm_measured": {
+      "own": 0.4780279210857202,
+      "streams": 0.1720213872458891
+     },
+     "shaped_block": {
+      "min_sindr_db": 2.479666697575734,
+      "aclr_db": 20.071754797073442,
+      "mask_margin_db": 1.4654581846372388
+     },
+     "block_illumination": [
+      -1.7342145953576344
+     ]
+    },
+    "D4 joint/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 3.156029769014921,
+     "sindr_measured_db": 2.4768005189151703,
+     "in_window": true,
+     "designs": 12,
+     "seconds": 206.54864965200068,
+     "admissible_trials": 7,
+     "evm_limit": 0.0928335958365555,
+     "evm_model": 0.09283361312502933,
+     "evm_calibration": 0.17237271517016511,
+     "evm_rule": 0.175,
+     "amplitude_factor": 0.975,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.350379827122515,
+       "power": -0.5684552530257481,
+       "array_gain": -1.781924574096767
+      },
+      "in_band": {
+       "illumination": -2.428498661534248,
+       "power": -0.5684552530257481,
+       "array_gain": -1.8600434085085
+      },
+      "symbol": {
+       "illumination": -1.9736669429328142,
+       "power": -0.24643915900280614,
+       "array_gain": -1.727227783930008
+      }
+     },
+     "evm_measured": {
+      "own": 0.17237271517016511,
+      "streams": 0.16689584304727528
+     },
+     "shaped_block": {
+      "min_sindr_db": 2.47680051891517,
+      "aclr_db": 20.062436699886476,
+      "mask_margin_db": 0.5806063707751399
+     },
+     "block_illumination": [
+      -1.9736669429328142
+     ]
+    },
+    "D4/streams, best": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 3.1316923915768786,
+     "sindr_measured_db": 2.479666697575734,
+     "in_window": true,
+     "designs": 18,
+     "seconds": 458.3670413640002,
+     "admissible_trials": 9,
+     "evm_limit": 0.10709072098792047,
+     "evm_model": 0.10709098812857425,
+     "evm_calibration": 0.1720213872458891,
+     "evm_rule": 0.175,
+     "amplitude_factor": 0.975,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.0898794193413144,
+       "power": -0.5582258477209483,
+       "array_gain": -1.531653571620366
+      },
+      "in_band": {
+       "illumination": -2.165320451511184,
+       "power": -0.5582258477209483,
+       "array_gain": -1.6070946037902356
+      },
+      "symbol": {
+       "illumination": -1.7342145953576344,
+       "power": -0.24643915900280614,
+       "array_gain": -1.4877754363548283
+      }
+     },
+     "evm_measured": {
+      "own": 0.4780279210857202,
+      "streams": 0.1720213872458891
+     },
+     "shaped_block": {
+      "min_sindr_db": 2.479666697575734,
+      "aclr_db": 20.071754797073442,
+      "mask_margin_db": 1.4654581846372388
+     },
+     "block_illumination": [
+      -1.7342145953576344
+     ],
+     "taken": "own search"
+    }
+   },
+   "decides": true,
+   "compared": {
+    "as stored": {
+     "total": {
+      "illumination": 0.6407179240894325,
+      "power": 1.3035182595923147,
+      "array_gain": -0.6628003355028822,
+      "loss": 0.6628003355028822
+     },
+     "in_band": {
+      "illumination": 0.6620006008474877,
+      "power": 1.3035182595923147,
+      "array_gain": -0.641517658744827,
+      "loss": 0.641517658744827
+     },
+     "symbol": {
+      "illumination": 1.0836028773035578,
+      "power": 1.6473644444712772,
+      "array_gain": -0.5637615671677194,
+      "loss": 0.5637615671677194
+     }
+    },
+    "A": {
+     "total": {
+      "illumination": 0.7539019784923577,
+      "power": 1.4298338554128254,
+      "array_gain": -0.6759318769204674,
+      "loss": 0.6759318769204674
+     },
+     "in_band": {
+      "illumination": 0.7655358640758081,
+      "power": 1.4298338554128254,
+      "array_gain": -0.6642979913370171,
+      "loss": 0.6642979913370171
+     },
+     "symbol": {
+      "illumination": 1.206060413207354,
+      "power": 1.779434026578441,
+      "array_gain": -0.5733736133710869,
+      "loss": 0.5733736133710869
+     }
+    },
+    "B": {
+     "total": {
+      "illumination": 0.941769845912142,
+      "power": 1.3137044325002578,
+      "array_gain": -0.37193458658811585,
+      "loss": 0.37193458658811585
+     },
+     "in_band": {
+      "illumination": 0.9650733637751432,
+      "power": 1.3137044325002578,
+      "array_gain": -0.3486310687251146,
+      "loss": 0.3486310687251146
+     },
+     "symbol": {
+      "illumination": 1.3628372398723578,
+      "power": 1.6473644444712772,
+      "array_gain": -0.28452720459891934,
+      "loss": 0.28452720459891934
+     }
+    },
+    "B, own search": {
+     "total": {
+      "illumination": 0.941769845912142,
+      "power": 1.3137044325002578,
+      "array_gain": -0.37193458658811585,
+      "loss": 0.37193458658811585
+     },
+     "in_band": {
+      "illumination": 0.9650733637751432,
+      "power": 1.3137044325002578,
+      "array_gain": -0.3486310687251146,
+      "loss": 0.3486310687251146
+     },
+     "symbol": {
+      "illumination": 1.3628372398723578,
+      "power": 1.6473644444712772,
+      "array_gain": -0.28452720459891934,
+      "loss": 0.28452720459891934
+     }
+    },
+    "A, joint": {
+     "total": {
+      "illumination": 0.7944534925338664,
+      "power": 1.4297906230159685,
+      "array_gain": -0.635337130482102,
+      "loss": 0.635337130482102
+     },
+     "in_band": {
+      "illumination": 0.8054304169803994,
+      "power": 1.4297906230159685,
+      "array_gain": -0.6243602060355691,
+      "loss": 0.6243602060355691
+     },
+     "symbol": {
+      "illumination": 1.2458424282009744,
+      "power": 1.779434026578441,
+      "array_gain": -0.5335915983774666,
+      "loss": 0.5335915983774666
+     }
+    }
+   }
+  },
+  {
+   "case": "k8_vsat_p2_k4",
+   "target_db": 2.437,
+   "seed": 20261302,
+   "designs": {
+    "D2/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 1.4005844979181268,
+     "sindr_measured_db": 10.111642955324774,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 47.42402248200051,
+     "admissible_trials": 2,
+     "evm_limit": 0.19728310329396329,
+     "evm_model": 0.19722174630555694,
+     "evm_calibration": 0.17179182499439155,
+     "evm_rule": 0.175,
+     "at_drive_limit": 0.0,
+     "readings": {
+      "total": {
+       "illumination": -6.227025334129525,
+       "power": -1.981356131184674,
+       "array_gain": -4.2456692029448515
+      },
+      "in_band": {
+       "illumination": -6.271473431740531,
+       "power": -1.981356131184674,
+       "array_gain": -4.290117300555857
+      },
+      "symbol": {
+       "illumination": -6.275602160998689,
+       "power": -2.0038309221940303,
+       "array_gain": -4.271771238804659
+      }
+     },
+     "evm_measured": {
+      "own": 0.17179182499439155,
+      "streams": 0.16076966905787926
+     },
+     "shaped_block": {
+      "min_sindr_db": 10.096513660232926,
+      "aclr_db": 20.623362063033916,
+      "mask_margin_db": 7.713900486787386
+     },
+     "array_gain_long_block": -4.268559797953585
+    },
+    "D3/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 2.4322338510829704,
+     "sindr_measured_db": 2.4993156358694244,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 80.99192288000086,
+     "admissible_trials": 1,
+     "evm_limit": 0.20734199155209784,
+     "evm_model": 0.20734201754977305,
+     "evm_calibration": 0.1723306509334611,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 0.125,
+     "readings": {
+      "total": {
+       "illumination": -3.219431558010623,
+       "power": -2.019472494059615,
+       "array_gain": -1.1999590639510083
+      },
+      "in_band": {
+       "illumination": -3.309952876463428,
+       "power": -2.019472494059615,
+       "array_gain": -1.2904803824038131
+      },
+      "symbol": {
+       "illumination": -3.2463552426091664,
+       "power": -2.0450542982288504,
+       "array_gain": -1.201300944380316
+      }
+     },
+     "evm_measured": {
+      "own": 0.1723306509334611,
+      "streams": 0.17181348454823542
+     },
+     "shaped_block": {
+      "min_sindr_db": 2.4634430687966278,
+      "aclr_db": 19.129480307494166,
+      "mask_margin_db": 5.572042105440115
+     },
+     "array_gain_long_block": -1.1993754450748133
+    },
+    "D2/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 2.4172983102426504,
+     "sindr_measured_db": 2.6970327141798616,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 34.85600567599977,
+     "admissible_trials": 1,
+     "evm_limit": 0.20729084175682672,
+     "evm_model": 0.2072778940034695,
+     "evm_calibration": 0.17260666863103877,
+     "evm_rule": 0.175,
+     "at_drive_limit": 0.0,
+     "readings": {
+      "total": {
+       "illumination": -4.234587390464671,
+       "power": -3.715880433895322,
+       "array_gain": -0.5187069565693485
+      },
+      "in_band": {
+       "illumination": -4.265046361341637,
+       "power": -3.715880433895322,
+       "array_gain": -0.5491659274463152
+      },
+      "symbol": {
+       "illumination": -4.326855672777044,
+       "power": -3.797373929552017,
+       "array_gain": -0.529481743225027
+      }
+     },
+     "evm_measured": {
+      "own": 0.6830067191464925,
+      "streams": 0.17260666863103877
+     },
+     "shaped_block": {
+      "min_sindr_db": 2.6574526429655694,
+      "aclr_db": 25.011694868530864,
+      "mask_margin_db": 11.505344611081819
+     },
+     "array_gain_long_block": -0.5274315104224843
+    },
+    "D3/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 2.402854642032651,
+     "sindr_measured_db": 2.468529754432024,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 81.59226596000008,
+     "admissible_trials": 1,
+     "evm_limit": 0.2093217490657023,
+     "evm_model": 0.2093217872203221,
+     "evm_calibration": 0.17265591298490574,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 0.28125,
+     "readings": {
+      "total": {
+       "illumination": -3.08609444241839,
+       "power": -1.8775611050038374,
+       "array_gain": -1.2085333374145526
+      },
+      "in_band": {
+       "illumination": -3.185721626778579,
+       "power": -1.8775611050038374,
+       "array_gain": -1.3081605217747414
+      },
+      "symbol": {
+       "illumination": -3.1089860909826506,
+       "power": -1.8995948254226596,
+       "array_gain": -1.209391265559991
+      }
+     },
+     "evm_measured": {
+      "own": 0.3336342271710049,
+      "streams": 0.17265591298490574
+     },
+     "shaped_block": {
+      "min_sindr_db": 2.414694852646039,
+      "aclr_db": 18.5790218293933,
+      "mask_margin_db": 5.003751795643588
+     },
+     "array_gain_long_block": -1.2066545829119186
+    },
+    "D4/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 3.1024869790917413,
+     "sindr_measured_db": 2.4784357244951836,
+     "in_window": true,
+     "designs": 10,
+     "seconds": 236.3268639329999,
+     "admissible_trials": 6,
+     "evm_limit": 0.08452674870133707,
+     "evm_model": 0.08452402142618881,
+     "evm_calibration": 0.17223734630801313,
+     "evm_rule": 0.175,
+     "amplitude_factor": 0.975,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.3229936477307014,
+       "power": -0.5544707670046899,
+       "array_gain": -1.7685228807260116
+      },
+      "in_band": {
+       "illumination": -2.395457408139137,
+       "power": -0.5544707670046899,
+       "array_gain": -1.8409866411344473
+      },
+      "symbol": {
+       "illumination": -1.9714657692039619,
+       "power": -0.24643915900280614,
+       "array_gain": -1.7250266102011558
+      }
+     },
+     "evm_measured": {
+      "own": 0.17223734630801313,
+      "streams": 0.16313154274407876
+     },
+     "shaped_block": {
+      "min_sindr_db": 2.478435724495183,
+      "aclr_db": 20.199495471062136,
+      "mask_margin_db": 1.8257743552988046
+     },
+     "block_illumination": [
+      -2.016226718173701,
+      -1.9366179411092446,
+      -1.9619331780921927
+     ]
+    },
+    "D4/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 3.1303289646180277,
+     "sindr_measured_db": 2.476917895928196,
+     "in_window": true,
+     "designs": 17,
+     "seconds": 474.335251601,
+     "admissible_trials": 9,
+     "evm_limit": 0.10105219342991725,
+     "evm_model": 0.10105231970140015,
+     "evm_calibration": 0.17238792458619248,
+     "evm_rule": 0.175,
+     "amplitude_factor": 0.975,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.0679052275182617,
+       "power": -0.5610216988493764,
+       "array_gain": -1.5068835286688853
+      },
+      "in_band": {
+       "illumination": -2.14217603320726,
+       "power": -0.5610216988493764,
+       "array_gain": -1.5811543343578838
+      },
+      "symbol": {
+       "illumination": -1.7107588872839072,
+       "power": -0.24643915900280614,
+       "array_gain": -1.4643197282811011
+      }
+     },
+     "evm_measured": {
+      "own": 0.44730701358943764,
+      "streams": 0.17238792458619248
+     },
+     "shaped_block": {
+      "min_sindr_db": 2.4769178959281963,
+      "aclr_db": 20.08102737973261,
+      "mask_margin_db": 1.3542292437067047
+     },
+     "block_illumination": [
+      -1.7107588872839072
+     ]
+    },
+    "D4 joint/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 3.1021794887783645,
+     "sindr_measured_db": 2.4777188384163438,
+     "in_window": true,
+     "designs": 10,
+     "seconds": 130.3332880500002,
+     "admissible_trials": 6,
+     "evm_limit": 0.08430589907642293,
+     "evm_model": 0.08430586551663223,
+     "evm_calibration": 0.17222118637935663,
+     "evm_rule": 0.175,
+     "amplitude_factor": 0.975,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.320595245442418,
+       "power": -0.554835875647844,
+       "array_gain": -1.765759369794574
+      },
+      "in_band": {
+       "illumination": -2.392740814131048,
+       "power": -0.554835875647844,
+       "array_gain": -1.8379049384832042
+      },
+      "symbol": {
+       "illumination": -1.968438900952329,
+       "power": -0.24643915900280614,
+       "array_gain": -1.721999741949523
+      }
+     },
+     "evm_measured": {
+      "own": 0.17222118637935663,
+      "streams": 0.16413937243899235
+     },
+     "shaped_block": {
+      "min_sindr_db": 2.4777188384163433,
+      "aclr_db": 20.196900381576075,
+      "mask_margin_db": 1.7559631835327494
+     },
+     "block_illumination": [
+      -1.968438900952329
+     ]
+    },
+    "D4/streams, best": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 3.1303289646180277,
+     "sindr_measured_db": 2.476917895928196,
+     "in_window": true,
+     "designs": 17,
+     "seconds": 474.335251601,
+     "admissible_trials": 9,
+     "evm_limit": 0.10105219342991725,
+     "evm_model": 0.10105231970140015,
+     "evm_calibration": 0.17238792458619248,
+     "evm_rule": 0.175,
+     "amplitude_factor": 0.975,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.0679052275182617,
+       "power": -0.5610216988493764,
+       "array_gain": -1.5068835286688853
+      },
+      "in_band": {
+       "illumination": -2.14217603320726,
+       "power": -0.5610216988493764,
+       "array_gain": -1.5811543343578838
+      },
+      "symbol": {
+       "illumination": -1.7107588872839072,
+       "power": -0.24643915900280614,
+       "array_gain": -1.4643197282811011
+      }
+     },
+     "evm_measured": {
+      "own": 0.44730701358943764,
+      "streams": 0.17238792458619248
+     },
+     "shaped_block": {
+      "min_sindr_db": 2.4769178959281963,
+      "aclr_db": 20.08102737973261,
+      "mask_margin_db": 1.3542292437067047
+     },
+     "block_illumination": [
+      -1.7107588872839072
+     ],
+     "taken": "own search"
+    }
+   },
+   "decides": true,
+   "compared": {
+    "as stored": {
+     "total": {
+      "illumination": 0.7631007946876887,
+      "power": 1.3230903379991474,
+      "array_gain": -0.559989543311459,
+      "loss": 0.559989543311459
+     },
+     "in_band": {
+      "illumination": 0.7902642186394417,
+      "power": 1.3230903379991474,
+      "array_gain": -0.5328261193597059,
+      "loss": 0.5328261193597059
+     },
+     "symbol": {
+      "illumination": 1.1375203217786887,
+      "power": 1.6531556664198535,
+      "array_gain": -0.5156353446411648,
+      "loss": 0.5156353446411648
+     }
+    },
+    "A": {
+     "total": {
+      "illumination": 0.8964379102799218,
+      "power": 1.4650017270549252,
+      "array_gain": -0.5685638167750033,
+      "loss": 0.5685638167750033
+     },
+     "in_band": {
+      "illumination": 0.914495468324291,
+      "power": 1.4650017270549252,
+      "array_gain": -0.5505062587306342,
+      "loss": 0.5505062587306342
+     },
+     "symbol": {
+      "illumination": 1.2748894734052045,
+      "power": 1.7986151392260443,
+      "array_gain": -0.5237256658208398,
+      "loss": 0.5237256658208398
+     }
+    },
+    "B": {
+     "total": {
+      "illumination": 1.0181892149001284,
+      "power": 1.316539406154461,
+      "array_gain": -0.2983501912543327,
+      "loss": 0.2983501912543327
+     },
+     "in_band": {
+      "illumination": 1.0435455935713187,
+      "power": 1.316539406154461,
+      "array_gain": -0.27299381258314237,
+      "loss": 0.27299381258314237
+     },
+     "symbol": {
+      "illumination": 1.3982272036987433,
+      "power": 1.6531556664198535,
+      "array_gain": -0.25492846272111014,
+      "loss": 0.25492846272111014
+     }
+    },
+    "B, own search": {
+     "total": {
+      "illumination": 1.0181892149001284,
+      "power": 1.316539406154461,
+      "array_gain": -0.2983501912543327,
+      "loss": 0.2983501912543327
+     },
+     "in_band": {
+      "illumination": 1.0435455935713187,
+      "power": 1.316539406154461,
+      "array_gain": -0.27299381258314237,
+      "loss": 0.27299381258314237
+     },
+     "symbol": {
+      "illumination": 1.3982272036987433,
+      "power": 1.6531556664198535,
+      "array_gain": -0.25492846272111014,
+      "loss": 0.25492846272111014
+     }
+    },
+    "A, joint": {
+     "total": {
+      "illumination": 0.8988363125682053,
+      "power": 1.464636618411771,
+      "array_gain": -0.5658003058435657,
+      "loss": 0.5658003058435657
+     },
+     "in_band": {
+      "illumination": 0.9172120623323798,
+      "power": 1.464636618411771,
+      "array_gain": -0.5474245560793911,
+      "loss": 0.5474245560793911
+     },
+     "symbol": {
+      "illumination": 1.2779163416568373,
+      "power": 1.7986151392260443,
+      "array_gain": -0.520698797569207,
+      "loss": 0.520698797569207
+     }
+    }
+   }
+  },
+  {
+   "case": "k8_vsat_p2_k4",
+   "target_db": 4.437,
+   "seed": 20261222,
+   "designs": {
+    "D2/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 3.32701850418598,
+     "sindr_measured_db": 10.10170928814927,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 53.84743383000023,
+     "admissible_trials": 2,
+     "evm_limit": 0.19923419903070233,
+     "evm_model": 0.19921628899759972,
+     "evm_calibration": 0.17295418434033713,
+     "evm_rule": 0.175,
+     "at_drive_limit": 0.0,
+     "readings": {
+      "total": {
+       "illumination": -6.27182346047372,
+       "power": -2.023794486537084,
+       "array_gain": -4.248028973936636
+      },
+      "in_band": {
+       "illumination": -6.315294961465035,
+       "power": -2.023794486537084,
+       "array_gain": -4.291500474927951
+      },
+      "symbol": {
+       "illumination": -6.235991442026936,
+       "power": -2.0038309099968417,
+       "array_gain": -4.232160532030095
+      }
+     },
+     "evm_measured": {
+      "own": 0.17295418434033713,
+      "streams": 0.15929398882703838
+     },
+     "shaped_block": {
+      "min_sindr_db": 9.996795206785418,
+      "aclr_db": 20.62493701306286,
+      "mask_margin_db": 7.784116819976953
+     },
+     "array_gain_long_block": -4.221472937779962
+    },
+    "D3/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 4.370335596071275,
+     "sindr_measured_db": 4.522036828847248,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 96.94457031799993,
+     "admissible_trials": 1,
+     "evm_limit": 0.20959828429697755,
+     "evm_model": 0.20959832607015577,
+     "evm_calibration": 0.1718176748829835,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 0.15625,
+     "readings": {
+      "total": {
+       "illumination": -3.4256095170749905,
+       "power": -1.8920992394735194,
+       "array_gain": -1.533510277601471
+      },
+      "in_band": {
+       "illumination": -3.5175500370575796,
+       "power": -1.8920992394735194,
+       "array_gain": -1.6254507975840602
+      },
+      "symbol": {
+       "illumination": -3.383239387423772,
+       "power": -1.8612708469965187,
+       "array_gain": -1.5219685404272532
+      }
+     },
+     "evm_measured": {
+      "own": 0.1718176748829835,
+      "streams": 0.17070221530276417
+     },
+     "shaped_block": {
+      "min_sindr_db": 4.475940964363309,
+      "aclr_db": 18.797964575551912,
+      "mask_margin_db": 5.435568453935247
+     },
+     "array_gain_long_block": -1.5187598518593775
+    },
+    "D2/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 4.340653066351007,
+     "sindr_measured_db": 4.860731561845325,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 51.77916104100041,
+     "admissible_trials": 1,
+     "evm_limit": 0.20743934456239868,
+     "evm_model": 0.207413418181382,
+     "evm_calibration": 0.17270792089892176,
+     "evm_rule": 0.175,
+     "at_drive_limit": 0.0,
+     "readings": {
+      "total": {
+       "illumination": -4.4604662736323135,
+       "power": -3.5250151157788205,
+       "array_gain": -0.935451157853493
+      },
+      "in_band": {
+       "illumination": -4.491426814260037,
+       "power": -3.5250151157788205,
+       "array_gain": -0.9664116984812163
+      },
+      "symbol": {
+       "illumination": -4.4255975516332215,
+       "power": -3.494363790317954,
+       "array_gain": -0.9312337613152675
+      }
+     },
+     "evm_measured": {
+      "own": 0.5117726765599951,
+      "streams": 0.17270792089892176
+     },
+     "shaped_block": {
+      "min_sindr_db": 4.830903915005018,
+      "aclr_db": 24.331239034492135,
+      "mask_margin_db": 10.92928459747957
+     },
+     "array_gain_long_block": -0.9304400541743196
+    },
+    "D3/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 4.322913996440925,
+     "sindr_measured_db": 4.478520566117442,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 79.15478648799944,
+     "admissible_trials": 1,
+     "evm_limit": 0.21165829568320219,
+     "evm_model": 0.21165829849398685,
+     "evm_calibration": 0.17269383448235295,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 0.28125,
+     "readings": {
+      "total": {
+       "illumination": -3.319769846530576,
+       "power": -1.7533626353975684,
+       "array_gain": -1.5664072111330074
+      },
+      "in_band": {
+       "illumination": -3.4238844652839973,
+       "power": -1.7533626353975684,
+       "array_gain": -1.6705218298864288
+      },
+      "symbol": {
+       "illumination": -3.267220761496711,
+       "power": -1.717450483257576,
+       "array_gain": -1.549770278239135
+      }
+     },
+     "evm_measured": {
+      "own": 0.2540623776810367,
+      "streams": 0.17269383448235295
+     },
+     "shaped_block": {
+      "min_sindr_db": 4.462173751302705,
+      "aclr_db": 18.329792643073088,
+      "mask_margin_db": 4.675485760114313
+     },
+     "array_gain_long_block": -1.5466887740150783
+    },
+    "D4/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 5.182530765691361,
+     "sindr_measured_db": 4.4697296821619545,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 158.23170731499977,
+     "admissible_trials": 1,
+     "evm_limit": 0.049643999999999994,
+     "evm_model": 0.04964393826378085,
+     "evm_calibration": 0.17473529491943687,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.7311118895252102,
+       "power": -0.15366028232185716,
+       "array_gain": -2.577451607203353
+      },
+      "in_band": {
+       "illumination": -2.8531126653574828,
+       "power": -0.15366028232185716,
+       "array_gain": -2.6994523830356254
+      },
+      "symbol": {
+       "illumination": -2.508938237672041,
+       "power": -0.026531472973541706,
+       "array_gain": -2.4824067646984993
+      }
+     },
+     "evm_measured": {
+      "own": 0.17473529491943687,
+      "streams": 0.17172155572772108
+     },
+     "shaped_block": {
+      "min_sindr_db": 4.4697296821619545,
+      "aclr_db": 17.55907408860571,
+      "mask_margin_db": -0.35342467142462297
+     },
+     "block_illumination": [
+      -2.5738391003898857,
+      -2.4915600287980775,
+      -2.4621854885978394
+     ]
+    },
+    "D4/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 5.1464527267737905,
+     "sindr_measured_db": 4.4768757194574675,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 152.41372338199926,
+     "admissible_trials": 1,
+     "evm_limit": 0.06841515970439972,
+     "evm_model": 0.06841522291869925,
+     "evm_calibration": 0.1728460540384574,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.220726309622144,
+       "power": -0.15142434041894415,
+       "array_gain": -2.0693019692031998
+      },
+      "in_band": {
+       "illumination": -2.338481441132824,
+       "power": -0.15142434041894415,
+       "array_gain": -2.1870571007138797
+      },
+      "symbol": {
+       "illumination": -2.0028536734477,
+       "power": -0.026531472973541706,
+       "array_gain": -1.976322200474158
+      }
+     },
+     "evm_measured": {
+      "own": 0.5215586227168576,
+      "streams": 0.1728460540384574
+     },
+     "shaped_block": {
+      "min_sindr_db": 4.4768757194574675,
+      "aclr_db": 17.57521957289297,
+      "mask_margin_db": -0.9768355041294008
+     },
+     "block_illumination": [
+      -2.0028536734477
+     ]
+    },
+    "D4 joint/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 5.176576579860918,
+     "sindr_measured_db": 4.472047137963297,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 140.00103806100014,
+     "admissible_trials": 1,
+     "evm_limit": 0.05309570828670292,
+     "evm_model": 0.05309572259799958,
+     "evm_calibration": 0.17447945912912347,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.6540438371687425,
+       "power": -0.15395963375456578,
+       "array_gain": -2.500084203414177
+      },
+      "in_band": {
+       "illumination": -2.7745323309665486,
+       "power": -0.15395963375456578,
+       "array_gain": -2.620572697211983
+      },
+      "symbol": {
+       "illumination": -2.4284074977766164,
+       "power": -0.026531472973541706,
+       "array_gain": -2.401876024803075
+      }
+     },
+     "evm_measured": {
+      "own": 0.17447945912912347,
+      "streams": 0.17235602361745453
+     },
+     "shaped_block": {
+      "min_sindr_db": 4.472047137963297,
+      "aclr_db": 17.553143917431964,
+      "mask_margin_db": -0.3347224976191647
+     },
+     "block_illumination": [
+      -2.4284074977766164
+     ]
+    },
+    "D4/streams, best": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 5.1464527267737905,
+     "sindr_measured_db": 4.4768757194574675,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 152.41372338199926,
+     "admissible_trials": 1,
+     "evm_limit": 0.06841515970439972,
+     "evm_model": 0.06841522291869925,
+     "evm_calibration": 0.1728460540384574,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.220726309622144,
+       "power": -0.15142434041894415,
+       "array_gain": -2.0693019692031998
+      },
+      "in_band": {
+       "illumination": -2.338481441132824,
+       "power": -0.15142434041894415,
+       "array_gain": -2.1870571007138797
+      },
+      "symbol": {
+       "illumination": -2.0028536734477,
+       "power": -0.026531472973541706,
+       "array_gain": -1.976322200474158
+      }
+     },
+     "evm_measured": {
+      "own": 0.5215586227168576,
+      "streams": 0.1728460540384574
+     },
+     "shaped_block": {
+      "min_sindr_db": 4.4768757194574675,
+      "aclr_db": 17.57521957289297,
+      "mask_margin_db": -0.9768355041294008
+     },
+     "block_illumination": [
+      -2.0028536734477
+     ],
+     "taken": "own search"
+    }
+   },
+   "decides": true,
+   "compared": {
+    "as stored": {
+     "total": {
+      "illumination": 0.5886579570053656,
+      "power": 1.5997023530757113,
+      "array_gain": -1.0110443960703455,
+      "loss": 1.0110443960703455
+     },
+     "in_band": {
+      "illumination": 0.5707717999265145,
+      "power": 1.5997023530757113,
+      "array_gain": -1.0289305531491966,
+      "loss": 1.0289305531491966
+     },
+     "symbol": {
+      "illumination": 0.7582825238246702,
+      "power": 1.6909190102840344,
+      "array_gain": -0.9326364864593644,
+      "loss": 0.9326364864593644
+     }
+    },
+    "A": {
+     "total": {
+      "illumination": 0.6944976275497803,
+      "power": 1.7384389571516623,
+      "array_gain": -1.0439413296018818,
+      "loss": 1.0439413296018818
+     },
+     "in_band": {
+      "illumination": 0.6644373717000969,
+      "power": 1.7384389571516623,
+      "array_gain": -1.0740015854515652,
+      "loss": 1.0740015854515652
+     },
+     "symbol": {
+      "illumination": 0.874301149751731,
+      "power": 1.834739374022977,
+      "array_gain": -0.9604382242712461,
+      "loss": 0.9604382242712461
+     }
+    },
+    "B": {
+     "total": {
+      "illumination": 1.099043536908432,
+      "power": 1.6019382949786243,
+      "array_gain": -0.5028947580701923,
+      "loss": 0.5028947580701923
+     },
+     "in_band": {
+      "illumination": 1.0854030241511734,
+      "power": 1.6019382949786243,
+      "array_gain": -0.5165352708274509,
+      "loss": 0.5165352708274509
+     },
+     "symbol": {
+      "illumination": 1.2643670880490112,
+      "power": 1.6909190102840344,
+      "array_gain": -0.42655192223502314,
+      "loss": 0.42655192223502314
+     }
+    },
+    "B, own search": {
+     "total": {
+      "illumination": 1.099043536908432,
+      "power": 1.6019382949786243,
+      "array_gain": -0.5028947580701923,
+      "loss": 0.5028947580701923
+     },
+     "in_band": {
+      "illumination": 1.0854030241511734,
+      "power": 1.6019382949786243,
+      "array_gain": -0.5165352708274509,
+      "loss": 0.5165352708274509
+     },
+     "symbol": {
+      "illumination": 1.2643670880490112,
+      "power": 1.6909190102840344,
+      "array_gain": -0.42655192223502314,
+      "loss": 0.42655192223502314
+     }
+    },
+    "A, joint": {
+     "total": {
+      "illumination": 0.771565679906248,
+      "power": 1.7381396057189535,
+      "array_gain": -0.9665739258127057,
+      "loss": 0.9665739258127057
+     },
+     "in_band": {
+      "illumination": 0.743017706091031,
+      "power": 1.7381396057189535,
+      "array_gain": -0.9951218996279227,
+      "loss": 0.9951218996279227
+     },
+     "symbol": {
+      "illumination": 0.9548318896471555,
+      "power": 1.834739374022977,
+      "array_gain": -0.8799074843758217,
+      "loss": 0.8799074843758217
+     }
+    }
+   }
+  },
+  {
+   "case": "k8_vsat_p2_k4",
+   "target_db": 4.437,
+   "seed": 20261301,
+   "designs": {
+    "D2/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 3.3347322180180483,
+     "sindr_measured_db": 10.086254231342785,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 39.373286646999986,
+     "admissible_trials": 2,
+     "evm_limit": 0.20145755042590616,
+     "evm_model": 0.20143985241107187,
+     "evm_calibration": 0.1740266933004453,
+     "evm_rule": 0.175,
+     "at_drive_limit": 0.0,
+     "readings": {
+      "total": {
+       "illumination": -6.061311450024633,
+       "power": -2.0196314042346173,
+       "array_gain": -4.041680045790015
+      },
+      "in_band": {
+       "illumination": -6.104097027003511,
+       "power": -2.0196314042346173,
+       "array_gain": -4.084465622768894
+      },
+      "symbol": {
+       "illumination": -6.192527235269112,
+       "power": -2.0038309255095306,
+       "array_gain": -4.188696309759582
+      }
+     },
+     "evm_measured": {
+      "own": 0.1740266933004453,
+      "streams": 0.16000680166143627
+     },
+     "shaped_block": {
+      "min_sindr_db": 9.87627848003467,
+      "aclr_db": 20.70983379740028,
+      "mask_margin_db": 7.785336593044198
+     },
+     "array_gain_long_block": -4.194281571485093
+    },
+    "D3/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 4.379665214728253,
+     "sindr_measured_db": 4.522772519929456,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 72.91020805400058,
+     "admissible_trials": 1,
+     "evm_limit": 0.20882372297810922,
+     "evm_model": 0.2088239069385885,
+     "evm_calibration": 0.17212128207265526,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 0.15625,
+     "readings": {
+      "total": {
+       "illumination": -3.317536064009794,
+       "power": -1.8526451894605205,
+       "array_gain": -1.4648908745492735
+      },
+      "in_band": {
+       "illumination": -3.4064615501969255,
+       "power": -1.8526451894605205,
+       "array_gain": -1.553816360736405
+      },
+      "symbol": {
+       "illumination": -3.3967509576209363,
+       "power": -1.870615294950112,
+       "array_gain": -1.5261356626708242
+      }
+     },
+     "evm_measured": {
+      "own": 0.17212128207265526,
+      "streams": 0.17207187917568198
+     },
+     "shaped_block": {
+      "min_sindr_db": 4.270505527264946,
+      "aclr_db": 18.983046587057174,
+      "mask_margin_db": 5.1229697507398875
+     },
+     "array_gain_long_block": -1.5293268326188585
+    },
+    "D2/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 4.329568470791714,
+     "sindr_measured_db": 4.467957458626077,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 42.094353790999776,
+     "admissible_trials": 1,
+     "evm_limit": 0.20617866030809393,
+     "evm_model": 0.20517944913543518,
+     "evm_calibration": 0.17173613200275095,
+     "evm_rule": 0.175,
+     "at_drive_limit": 0.0,
+     "readings": {
+      "total": {
+       "illumination": -4.4114344511010115,
+       "power": -3.590770266927805,
+       "array_gain": -0.8206641841732063
+      },
+      "in_band": {
+       "illumination": -4.441085878203936,
+       "power": -3.590770266927805,
+       "array_gain": -0.8503156112761312
+      },
+      "symbol": {
+       "illumination": -4.438758271214352,
+       "power": -3.5957964443782906,
+       "array_gain": -0.8429618268360617
+      }
+     },
+     "evm_measured": {
+      "own": 0.5409532496273546,
+      "streams": 0.17173613200275095
+     },
+     "shaped_block": {
+      "min_sindr_db": 4.300140999104485,
+      "aclr_db": 24.722893089602636,
+      "mask_margin_db": 11.150503253045187
+     },
+     "array_gain_long_block": -0.8460838957160872
+    },
+    "D3/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 4.3279282504452254,
+     "sindr_measured_db": 4.478011805859632,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 66.8566899110001,
+     "admissible_trials": 1,
+     "evm_limit": 0.2090454443095612,
+     "evm_model": 0.2090454478553513,
+     "evm_calibration": 0.1726476609657998,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 0.28125,
+     "readings": {
+      "total": {
+       "illumination": -3.2415645858135536,
+       "power": -1.7330245720902617,
+       "array_gain": -1.5085400137232918
+      },
+      "in_band": {
+       "illumination": -3.340835172605487,
+       "power": -1.7330245720902617,
+       "array_gain": -1.6078106005152253
+      },
+      "symbol": {
+       "illumination": -3.3074286228028167,
+       "power": -1.7447843529055835,
+       "array_gain": -1.5626442698972332
+      }
+     },
+     "evm_measured": {
+      "own": 0.25320817418149266,
+      "streams": 0.1726476609657998
+     },
+     "shaped_block": {
+      "min_sindr_db": 4.200266753853797,
+      "aclr_db": 18.535945669807123,
+      "mask_margin_db": 4.6328298874186835
+     },
+     "array_gain_long_block": -1.5663099460447711
+    },
+    "D4/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 5.205861049014416,
+     "sindr_measured_db": 4.451407465079177,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 120.95148075700035,
+     "admissible_trials": 1,
+     "evm_limit": 0.06746729656287606,
+     "evm_model": 0.07446150891275219,
+     "evm_calibration": 0.17374370320591723,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": false,
+     "readings": {
+      "total": {
+       "illumination": -2.3597062614464352,
+       "power": -0.1560598557616988,
+       "array_gain": -2.2036464056847365
+      },
+      "in_band": {
+       "illumination": -2.480993059899093,
+       "power": -0.1560598557616988,
+       "array_gain": -2.3249332041373942
+      },
+      "symbol": {
+       "illumination": -2.1198108617651554,
+       "power": -0.026531472973541706,
+       "array_gain": -2.093279388791614
+      }
+     },
+     "evm_measured": {
+      "own": 0.17374370320591723,
+      "streams": 0.17266579863105386
+     },
+     "shaped_block": {
+      "min_sindr_db": 4.451407465079177,
+      "aclr_db": 17.662430732484506,
+      "mask_margin_db": -1.8683811832068766
+     },
+     "block_illumination": [
+      -2.0677282462024795,
+      -2.288265668840018,
+      -2.0084182651442206
+     ]
+    },
+    "D4/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 5.196970793837334,
+     "sindr_measured_db": 4.473503337412785,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 149.4775788679999,
+     "admissible_trials": 1,
+     "evm_limit": 0.08274,
+     "evm_model": 0.08274005789946559,
+     "evm_calibration": 0.17394844117589203,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.08883021438944,
+       "power": -0.1516317970370173,
+       "array_gain": -1.9371984173524228
+      },
+      "in_band": {
+       "illumination": -2.20643183757597,
+       "power": -0.1516317970370173,
+       "array_gain": -2.054800040538953
+      },
+      "symbol": {
+       "illumination": -1.869228944997463,
+       "power": -0.026531472973541706,
+       "array_gain": -1.8426974720239213
+      }
+     },
+     "evm_measured": {
+      "own": 0.4165460228996111,
+      "streams": 0.17394844117589203
+     },
+     "shaped_block": {
+      "min_sindr_db": 4.473503337412785,
+      "aclr_db": 17.662149659595222,
+      "mask_margin_db": -1.5459038956756892
+     },
+     "block_illumination": [
+      -1.869228944997463
+     ]
+    },
+    "D4 joint/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 5.2088640713586845,
+     "sindr_measured_db": 4.47754908236354,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 122.35994226999901,
+     "admissible_trials": 1,
+     "evm_limit": 0.06367846043148315,
+     "evm_model": 0.0636778071606655,
+     "evm_calibration": 0.17291726443647623,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.399080371480158,
+       "power": -0.15637095169037277,
+       "array_gain": -2.242709419789785
+      },
+      "in_band": {
+       "illumination": -2.5220098633205867,
+       "power": -0.15637095169037277,
+       "array_gain": -2.365638911630214
+      },
+      "symbol": {
+       "illumination": -2.1603997067654386,
+       "power": -0.026531472973541706,
+       "array_gain": -2.133868233791897
+      }
+     },
+     "evm_measured": {
+      "own": 0.17291726443647623,
+      "streams": 0.1707105450758608
+     },
+     "shaped_block": {
+      "min_sindr_db": 4.47754908236354,
+      "aclr_db": 17.671417729150797,
+      "mask_margin_db": -1.8780471889757386
+     },
+     "block_illumination": [
+      -2.1603997067654386
+     ]
+    },
+    "D4/streams, best": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 5.196970793837334,
+     "sindr_measured_db": 4.473503337412785,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 149.4775788679999,
+     "admissible_trials": 1,
+     "evm_limit": 0.08274,
+     "evm_model": 0.08274005789946559,
+     "evm_calibration": 0.17394844117589203,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.08883021438944,
+       "power": -0.1516317970370173,
+       "array_gain": -1.9371984173524228
+      },
+      "in_band": {
+       "illumination": -2.20643183757597,
+       "power": -0.1516317970370173,
+       "array_gain": -2.054800040538953
+      },
+      "symbol": {
+       "illumination": -1.869228944997463,
+       "power": -0.026531472973541706,
+       "array_gain": -1.8426974720239213
+      }
+     },
+     "evm_measured": {
+      "own": 0.4165460228996111,
+      "streams": 0.17394844117589203
+     },
+     "shaped_block": {
+      "min_sindr_db": 4.473503337412785,
+      "aclr_db": 17.662149659595222,
+      "mask_margin_db": -1.5459038956756892
+     },
+     "block_illumination": [
+      -1.869228944997463
+     ],
+     "taken": "own search"
+    }
+   },
+   "decides": true,
+   "compared": {
+    "as stored": {
+     "total": {
+      "illumination": 0.8818583243671183,
+      "power": 1.576964716328563,
+      "array_gain": -0.6951063919614446,
+      "loss": 0.6951063919614446
+     },
+     "in_band": {
+      "illumination": 0.859842112706394,
+      "power": 1.576964716328563,
+      "array_gain": -0.717122603622169,
+      "loss": 0.717122603622169
+     },
+     "symbol": {
+      "illumination": 1.1876177610376613,
+      "power": 1.7182528799320418,
+      "array_gain": -0.5306351188943808,
+      "loss": 0.5306351188943808
+     }
+    },
+    "A": {
+     "total": {
+      "illumination": 0.9578298025633587,
+      "power": 1.6965853336988217,
+      "array_gain": -0.738755531135463,
+      "loss": 0.738755531135463
+     },
+     "in_band": {
+      "illumination": 0.9254684902978325,
+      "power": 1.6965853336988217,
+      "array_gain": -0.7711168434009892,
+      "loss": 0.7711168434009892
+     },
+     "symbol": {
+      "illumination": 1.2769400958557808,
+      "power": 1.8440838219765703,
+      "array_gain": -0.5671437261207897,
+      "loss": 0.5671437261207897
+     }
+    },
+    "B": {
+     "total": {
+      "illumination": 1.1527343714241134,
+      "power": 1.5813927750532444,
+      "array_gain": -0.428658403629131,
+      "loss": 0.428658403629131
+     },
+     "in_band": {
+      "illumination": 1.1344033350295168,
+      "power": 1.5813927750532444,
+      "array_gain": -0.44698944002372754,
+      "loss": 0.44698944002372754
+     },
+     "symbol": {
+      "illumination": 1.4381996778053536,
+      "power": 1.7182528799320418,
+      "array_gain": -0.28005320212668816,
+      "loss": 0.28005320212668816
+     }
+    },
+    "B, own search": {
+     "total": {
+      "illumination": 1.1527343714241134,
+      "power": 1.5813927750532444,
+      "array_gain": -0.428658403629131,
+      "loss": 0.428658403629131
+     },
+     "in_band": {
+      "illumination": 1.1344033350295168,
+      "power": 1.5813927750532444,
+      "array_gain": -0.44698944002372754,
+      "loss": 0.44698944002372754
+     },
+     "symbol": {
+      "illumination": 1.4381996778053536,
+      "power": 1.7182528799320418,
+      "array_gain": -0.28005320212668816,
+      "loss": 0.28005320212668816
+     }
+    },
+    "A, joint": {
+     "total": {
+      "illumination": 0.9184556925296361,
+      "power": 1.6962742377701476,
+      "array_gain": -0.7778185452405117,
+      "loss": 0.7778185452405117
+     },
+     "in_band": {
+      "illumination": 0.8844516868763388,
+      "power": 1.6962742377701476,
+      "array_gain": -0.8118225508938091,
+      "loss": 0.8118225508938091
+     },
+     "symbol": {
+      "illumination": 1.2363512508554977,
+      "power": 1.8440838219765703,
+      "array_gain": -0.6077325711210728,
+      "loss": 0.6077325711210728
+     }
+    }
+   }
+  },
+  {
+   "case": "k8_vsat_p2_k4",
+   "target_db": 4.437,
+   "seed": 20261302,
+   "designs": {
+    "D2/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 3.38106565419226,
+     "sindr_measured_db": 10.072145068821644,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 39.08414477699989,
+     "admissible_trials": 2,
+     "evm_limit": 0.19638684049673016,
+     "evm_model": 0.19636292243794307,
+     "evm_calibration": 0.17248962509643953,
+     "evm_rule": 0.175,
+     "at_drive_limit": 0.0,
+     "readings": {
+      "total": {
+       "illumination": -6.267797307311508,
+       "power": -2.0927774035958553,
+       "array_gain": -4.175019903715652
+      },
+      "in_band": {
+       "illumination": -6.309734328572083,
+       "power": -2.0927774035958553,
+       "array_gain": -4.216956924976228
+      },
+      "symbol": {
+       "illumination": -6.317523731826489,
+       "power": -2.116675708901282,
+       "array_gain": -4.200848022925207
+      }
+     },
+     "evm_measured": {
+      "own": 0.17248962509643953,
+      "streams": 0.1567935729343819
+     },
+     "shaped_block": {
+      "min_sindr_db": 10.05295444159662,
+      "aclr_db": 20.910592860087142,
+      "mask_margin_db": 7.9994408809415685
+     },
+     "array_gain_long_block": -4.19777072504151
+    },
+    "D3/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 4.387720037433613,
+     "sindr_measured_db": 4.518543619317545,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 75.38165986999957,
+     "admissible_trials": 1,
+     "evm_limit": 0.20730148104846566,
+     "evm_model": 0.2073015841175118,
+     "evm_calibration": 0.17222452898584126,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 0.15625,
+     "readings": {
+      "total": {
+       "illumination": -3.3939841827081363,
+       "power": -1.8658171340473513,
+       "array_gain": -1.528167048660785
+      },
+      "in_band": {
+       "illumination": -3.4841798825575747,
+       "power": -1.8658171340473513,
+       "array_gain": -1.6183627485102234
+      },
+      "symbol": {
+       "illumination": -3.4222125438491275,
+       "power": -1.8899991124124618,
+       "array_gain": -1.5322134314366658
+      }
+     },
+     "evm_measured": {
+      "own": 0.17222452898584126,
+      "streams": 0.1717708946984555
+     },
+     "shaped_block": {
+      "min_sindr_db": 4.473178195563322,
+      "aclr_db": 18.935034146150063,
+      "mask_margin_db": 5.405647269316219
+     },
+     "array_gain_long_block": -1.5298040093248653
+    },
+    "D2/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 4.35732612180044,
+     "sindr_measured_db": 4.873623646744674,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 31.95041535100063,
+     "admissible_trials": 1,
+     "evm_limit": 0.20701631112753788,
+     "evm_model": 0.20699043483113627,
+     "evm_calibration": 0.17281689397992994,
+     "evm_rule": 0.175,
+     "at_drive_limit": 0.0,
+     "readings": {
+      "total": {
+       "illumination": -4.351098706724034,
+       "power": -3.426967503671885,
+       "array_gain": -0.9241312030521494
+      },
+      "in_band": {
+       "illumination": -4.382607692778857,
+       "power": -3.426967503671885,
+       "array_gain": -0.9556401891069717
+      },
+      "symbol": {
+       "illumination": -4.434976964710861,
+       "power": -3.4943637817028677,
+       "array_gain": -0.9406131830079936
+      }
+     },
+     "evm_measured": {
+      "own": 0.5105681510924712,
+      "streams": 0.17281689397992994
+     },
+     "shaped_block": {
+      "min_sindr_db": 4.821786579273471,
+      "aclr_db": 24.235982914035475,
+      "mask_margin_db": 11.052531925443159
+     },
+     "array_gain_long_block": -0.9375557654757469
+    },
+    "D3/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 4.351272919357793,
+     "sindr_measured_db": 4.4758171235195805,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 64.1995358990007,
+     "admissible_trials": 1,
+     "evm_limit": 0.20867217348221928,
+     "evm_model": 0.20867217808343727,
+     "evm_calibration": 0.17251397142345853,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 0.28125,
+     "readings": {
+      "total": {
+       "illumination": -3.2938013706925204,
+       "power": -1.726571667761918,
+       "array_gain": -1.5672297029306024
+      },
+      "in_band": {
+       "illumination": -3.393863957458225,
+       "power": -1.726571667761918,
+       "array_gain": -1.6672922896963067
+      },
+      "symbol": {
+       "illumination": -3.316324354165045,
+       "power": -1.7466328358426333,
+       "array_gain": -1.5696915183224118
+      }
+     },
+     "evm_measured": {
+      "own": 0.25491548203067843,
+      "streams": 0.17251397142345853
+     },
+     "shaped_block": {
+      "min_sindr_db": 4.418422592255903,
+      "aclr_db": 18.49248377483023,
+      "mask_margin_db": 5.030281171378888
+     },
+     "array_gain_long_block": -1.5661347158908558
+    },
+    "D4/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 5.190828149043362,
+     "sindr_measured_db": 4.474682813712208,
+     "in_window": true,
+     "designs": 5,
+     "seconds": 153.75031137299993,
+     "admissible_trials": 1,
+     "evm_limit": 0.03358964231746424,
+     "evm_model": 0.0335893684010121,
+     "evm_calibration": 0.17266498926473442,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.602081275251105,
+       "power": -0.15115591989316057,
+       "array_gain": -2.4509253553579446
+      },
+      "in_band": {
+       "illumination": -2.719578450810683,
+       "power": -0.15115591989316057,
+       "array_gain": -2.5684225309175224
+      },
+      "symbol": {
+       "illumination": -2.3843915077128317,
+       "power": -0.026531472973541706,
+       "array_gain": -2.35786003473929
+      }
+     },
+     "evm_measured": {
+      "own": 0.17266498926473442,
+      "streams": 0.17092419238431916
+     },
+     "shaped_block": {
+      "min_sindr_db": 4.474682813712209,
+      "aclr_db": 17.79277937267117,
+      "mask_margin_db": -0.8658793012963599
+     },
+     "block_illumination": [
+      -2.446112542590872,
+      -2.3507337808275084,
+      -2.356982149338026
+     ]
+    },
+    "D4/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 5.18429427111394,
+     "sindr_measured_db": 4.470005407640709,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 183.8025505229998,
+     "admissible_trials": 1,
+     "evm_limit": 0.0761208,
+     "evm_model": 0.07612089584697666,
+     "evm_calibration": 0.1723939522719111,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.06792739740683,
+       "power": -0.15179091053288885,
+       "array_gain": -1.9161364868739414
+      },
+      "in_band": {
+       "illumination": -2.1836143580491014,
+       "power": -0.15179091053288885,
+       "array_gain": -2.0318234475162127
+      },
+      "symbol": {
+       "illumination": -1.8447223160208504,
+       "power": -0.026531472973541706,
+       "array_gain": -1.8181908430473086
+      }
+     },
+     "evm_measured": {
+      "own": 0.4213127227757823,
+      "streams": 0.1723939522719111
+     },
+     "shaped_block": {
+      "min_sindr_db": 4.470005407640708,
+      "aclr_db": 17.70514658328073,
+      "mask_margin_db": -1.272925768696087
+     },
+     "block_illumination": [
+      -1.8447223160208504
+     ]
+    },
+    "D4 joint/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 5.192134164291401,
+     "sindr_measured_db": 4.475528093157593,
+     "in_window": true,
+     "designs": 5,
+     "seconds": 120.52353477299948,
+     "admissible_trials": 1,
+     "evm_limit": 0.037059835208440785,
+     "evm_model": 0.03705983957593223,
+     "evm_calibration": 0.1724475788880075,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.543296160105842,
+       "power": -0.15084547841459983,
+       "array_gain": -2.3924506816912423
+      },
+      "in_band": {
+       "illumination": -2.659114865492906,
+       "power": -0.15084547841459983,
+       "array_gain": -2.508269387078306
+      },
+      "symbol": {
+       "illumination": -2.324451555345914,
+       "power": -0.026531472973541706,
+       "array_gain": -2.2979200823723724
+      }
+     },
+     "evm_measured": {
+      "own": 0.1724475788880075,
+      "streams": 0.17106452485680648
+     },
+     "shaped_block": {
+      "min_sindr_db": 4.475528093157593,
+      "aclr_db": 17.800418651977584,
+      "mask_margin_db": -0.8648375048654504
+     },
+     "block_illumination": [
+      -2.324451555345914
+     ]
+    },
+    "D4/streams, best": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 5.18429427111394,
+     "sindr_measured_db": 4.470005407640709,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 183.8025505229998,
+     "admissible_trials": 1,
+     "evm_limit": 0.0761208,
+     "evm_model": 0.07612089584697666,
+     "evm_calibration": 0.1723939522719111,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.06792739740683,
+       "power": -0.15179091053288885,
+       "array_gain": -1.9161364868739414
+      },
+      "in_band": {
+       "illumination": -2.1836143580491014,
+       "power": -0.15179091053288885,
+       "array_gain": -2.0318234475162127
+      },
+      "symbol": {
+       "illumination": -1.8447223160208504,
+       "power": -0.026531472973541706,
+       "array_gain": -1.8181908430473086
+      }
+     },
+     "evm_measured": {
+      "own": 0.4213127227757823,
+      "streams": 0.1723939522719111
+     },
+     "shaped_block": {
+      "min_sindr_db": 4.470005407640708,
+      "aclr_db": 17.70514658328073,
+      "mask_margin_db": -1.272925768696087
+     },
+     "block_illumination": [
+      -1.8447223160208504
+     ],
+     "taken": "own search"
+    }
+   },
+   "decides": true,
+   "compared": {
+    "as stored": {
+     "total": {
+      "illumination": 0.6917200954414153,
+      "power": 1.5754157478687576,
+      "array_gain": -0.8836956524273423,
+      "loss": 0.8836956524273423
+     },
+     "in_band": {
+      "illumination": 0.6742855066475419,
+      "power": 1.5754157478687576,
+      "array_gain": -0.9011302412212157,
+      "loss": 0.9011302412212157
+     },
+     "symbol": {
+      "illumination": 0.9319328464522134,
+      "power": 1.7201013628690915,
+      "array_gain": -0.7881685164168784,
+      "loss": 0.7881685164168784
+     }
+    },
+    "A": {
+     "total": {
+      "illumination": 0.7919029074570312,
+      "power": 1.7146612141541908,
+      "array_gain": -0.9227583066971596,
+      "loss": 0.9227583066971596
+     },
+     "in_band": {
+      "illumination": 0.7646014317468919,
+      "power": 1.7146612141541908,
+      "array_gain": -0.9500597824072989,
+      "loss": 0.9500597824072989
+     },
+     "symbol": {
+      "illumination": 1.0378210361362958,
+      "power": 1.86346763943892,
+      "array_gain": -0.8256466033026244,
+      "loss": 0.8256466033026244
+     }
+    },
+    "B": {
+     "total": {
+      "illumination": 1.2258739732856903,
+      "power": 1.5747807572290293,
+      "array_gain": -0.34890678394333907,
+      "loss": 0.34890678394333907
+     },
+     "in_band": {
+      "illumination": 1.2102495994091234,
+      "power": 1.5747807572290293,
+      "array_gain": -0.36453115781990597,
+      "loss": 0.36453115781990597
+     },
+     "symbol": {
+      "illumination": 1.4716020381441948,
+      "power": 1.7201013628690915,
+      "array_gain": -0.24849932472489678,
+      "loss": 0.24849932472489678
+     }
+    },
+    "B, own search": {
+     "total": {
+      "illumination": 1.2258739732856903,
+      "power": 1.5747807572290293,
+      "array_gain": -0.34890678394333907,
+      "loss": 0.34890678394333907
+     },
+     "in_band": {
+      "illumination": 1.2102495994091234,
+      "power": 1.5747807572290293,
+      "array_gain": -0.36453115781990597,
+      "loss": 0.36453115781990597
+     },
+     "symbol": {
+      "illumination": 1.4716020381441948,
+      "power": 1.7201013628690915,
+      "array_gain": -0.24849932472489678,
+      "loss": 0.24849932472489678
+     }
+    },
+    "A, joint": {
+     "total": {
+      "illumination": 0.8506880226022941,
+      "power": 1.7149716556327514,
+      "array_gain": -0.8642836330304573,
+      "loss": 0.8642836330304573
+     },
+     "in_band": {
+      "illumination": 0.8250650170646687,
+      "power": 1.7149716556327514,
+      "array_gain": -0.8899066385680827,
+      "loss": 0.8899066385680827
+     },
+     "symbol": {
+      "illumination": 1.0977609885032136,
+      "power": 1.86346763943892,
+      "array_gain": -0.7657066509357067,
+      "loss": 0.7657066509357067
+     }
+    }
+   }
+  },
+  {
+   "case": "k8_vsat_p2_k4",
+   "target_db": 5.937,
+   "seed": 20261222,
+   "designs": {
+    "D2/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 4.8496039367682595,
+     "sindr_measured_db": 10.122797756576865,
+     "in_window": true,
+     "designs": 2,
+     "seconds": 36.020573582,
+     "admissible_trials": 1,
+     "evm_limit": 0.19744968486648812,
+     "evm_model": 0.19740815643264223,
+     "evm_calibration": 0.17089557536538744,
+     "evm_rule": 0.175,
+     "at_drive_limit": 0.0,
+     "readings": {
+      "total": {
+       "illumination": -6.307779946508072,
+       "power": -2.0238182689129607,
+       "array_gain": -4.283961677595111
+      },
+      "in_band": {
+       "illumination": -6.3512569361064575,
+       "power": -2.0238182689129607,
+       "array_gain": -4.327438667193497
+      },
+      "symbol": {
+       "illumination": -6.271872074073213,
+       "power": -2.0038309241904404,
+       "array_gain": -4.268041149882772
+      }
+     },
+     "evm_measured": {
+      "own": 0.17089557536538744,
+      "streams": 0.15892777210354075
+     },
+     "shaped_block": {
+      "min_sindr_db": 10.017741690647227,
+      "aclr_db": 20.625807464759582,
+      "mask_margin_db": 7.786469352214175
+     },
+     "array_gain_long_block": -4.25728270509495
+    },
+    "D3/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 5.749513725844418,
+     "sindr_measured_db": 5.973889801295837,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 96.2359004939999,
+     "admissible_trials": 2,
+     "evm_limit": 0.2096350322446282,
+     "evm_model": 0.2096350340816901,
+     "evm_calibration": 0.1718803673161243,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 0.1875,
+     "readings": {
+      "total": {
+       "illumination": -3.65088214601931,
+       "power": -1.8003913705339665,
+       "array_gain": -1.8504907754853437
+      },
+      "in_band": {
+       "illumination": -3.738722265901427,
+       "power": -1.8003913705339665,
+       "array_gain": -1.9383308953674607
+      },
+      "symbol": {
+       "illumination": -3.6092090802416967,
+       "power": -1.771703143420245,
+       "array_gain": -1.8375059368214517
+      }
+     },
+     "evm_measured": {
+      "own": 0.1718803673161243,
+      "streams": 0.17110206178350856
+     },
+     "shaped_block": {
+      "min_sindr_db": 5.917296144646973,
+      "aclr_db": 18.78656525099621,
+      "mask_margin_db": 5.544459278212692
+     },
+     "array_gain_long_block": -1.8332899486252896
+    },
+    "D2/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 5.784493465520791,
+     "sindr_measured_db": 5.986456059916624,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 37.25677954100047,
+     "admissible_trials": 1,
+     "evm_limit": 0.207358218080605,
+     "evm_model": 0.20564830726874017,
+     "evm_calibration": 0.1711144351507771,
+     "evm_rule": 0.175,
+     "at_drive_limit": 0.0,
+     "readings": {
+      "total": {
+       "illumination": -4.5831779752314175,
+       "power": -3.3210396627969323,
+       "array_gain": -1.2621383124344852
+      },
+      "in_band": {
+       "illumination": -4.614599449597504,
+       "power": -3.3210396627969323,
+       "array_gain": -1.293559786800572
+      },
+      "symbol": {
+       "illumination": -4.54540552586038,
+       "power": -3.2900592123297185,
+       "array_gain": -1.2553463135306613
+      }
+     },
+     "evm_measured": {
+      "own": 0.43492346050929226,
+      "streams": 0.1711144351507771
+     },
+     "shaped_block": {
+      "min_sindr_db": 5.959001449447541,
+      "aclr_db": 23.816223631171862,
+      "mask_margin_db": 10.53236432278984
+     },
+     "array_gain_long_block": -1.253871529499738
+    },
+    "D3/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 5.759409885422119,
+     "sindr_measured_db": 5.986760813138686,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 73.69907822200003,
+     "admissible_trials": 1,
+     "evm_limit": 0.21039314535930545,
+     "evm_model": 0.210393274982945,
+     "evm_calibration": 0.17240731704216836,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 0.21875,
+     "readings": {
+      "total": {
+       "illumination": -3.5901639267481205,
+       "power": -1.7372804294655695,
+       "array_gain": -1.852883497282551
+      },
+      "in_band": {
+       "illumination": -3.6828512005060645,
+       "power": -1.7372804294655695,
+       "array_gain": -1.945570771040495
+      },
+      "symbol": {
+       "illumination": -3.5408306506627523,
+       "power": -1.7050670094349973,
+       "array_gain": -1.835763641227755
+      }
+     },
+     "evm_measured": {
+      "own": 0.23298864228228297,
+      "streams": 0.17240731704216836
+     },
+     "shaped_block": {
+      "min_sindr_db": 5.942894133378961,
+      "aclr_db": 18.573866872598565,
+      "mask_margin_db": 5.179294693994905
+     },
+     "array_gain_long_block": -1.831629065739171
+    },
+    "D4/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 6.722735152972665,
+     "sindr_measured_db": 5.977767050821981,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 121.3876167389999,
+     "admissible_trials": 2,
+     "evm_limit": 0.0974276417293329,
+     "evm_model": 0.09742701011489235,
+     "evm_calibration": 0.1725810725054942,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.565937416615593,
+       "power": -0.15318732859987175,
+       "array_gain": -2.4127500880157213
+      },
+      "in_band": {
+       "illumination": -2.6753081517604356,
+       "power": -0.15318732859987175,
+       "array_gain": -2.522120823160564
+      },
+      "symbol": {
+       "illumination": -2.3251158260731764,
+       "power": -0.026531472973541706,
+       "array_gain": -2.298584353099635
+      }
+     },
+     "evm_measured": {
+      "own": 0.1725810725054942,
+      "streams": 0.17224512162242828
+     },
+     "shaped_block": {
+      "min_sindr_db": 5.977767050821981,
+      "aclr_db": 17.568034368696118,
+      "mask_margin_db": -0.2888096186113316
+     },
+     "block_illumination": [
+      -2.38407322811198,
+      -2.3247362026180074,
+      -2.2673226941799003
+     ]
+    },
+    "D4/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 6.727287725069499,
+     "sindr_measured_db": 5.991569534693268,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 113.92310954799996,
+     "admissible_trials": 1,
+     "evm_limit": 0.09365493284946155,
+     "evm_model": 0.0936550204981324,
+     "evm_calibration": 0.16983901417640834,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.3707054319526772,
+       "power": -0.15041589595914448,
+       "array_gain": -2.220289535993533
+      },
+      "in_band": {
+       "illumination": -2.4778894235258018,
+       "power": -0.15041589595914448,
+       "array_gain": -2.3274735275666574
+      },
+      "symbol": {
+       "illumination": -2.1402059416410992,
+       "power": -0.026531472973541706,
+       "array_gain": -2.1136744686675577
+      }
+     },
+     "evm_measured": {
+      "own": 0.42559154470869326,
+      "streams": 0.16983901417640834
+     },
+     "shaped_block": {
+      "min_sindr_db": 5.991569534693268,
+      "aclr_db": 17.58925675105237,
+      "mask_margin_db": -0.7899981662189077
+     },
+     "block_illumination": [
+      -2.1402059416410992
+     ]
+    },
+    "D4 joint/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 6.716046894899572,
+     "sindr_measured_db": 5.9771371000887905,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 135.44642903400018,
+     "admissible_trials": 2,
+     "evm_limit": 0.0973357070406616,
+     "evm_model": 0.09733543992740515,
+     "evm_calibration": 0.17161438628733802,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.549511144105498,
+       "power": -0.15329332391399847,
+       "array_gain": -2.3962178201914996
+      },
+      "in_band": {
+       "illumination": -2.658084023450786,
+       "power": -0.15329332391399847,
+       "array_gain": -2.5047906995367875
+      },
+      "symbol": {
+       "illumination": -2.307164613453748,
+       "power": -0.026531472973541706,
+       "array_gain": -2.2806331404802065
+      }
+     },
+     "evm_measured": {
+      "own": 0.17161438628733802,
+      "streams": 0.1709269486356086
+     },
+     "shaped_block": {
+      "min_sindr_db": 5.97713710008879,
+      "aclr_db": 17.56518801153678,
+      "mask_margin_db": -0.27064726084162416
+     },
+     "block_illumination": [
+      -2.307164613453748
+     ]
+    },
+    "D4/streams, best": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 6.727287725069499,
+     "sindr_measured_db": 5.991569534693268,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 113.92310954799996,
+     "admissible_trials": 1,
+     "evm_limit": 0.09365493284946155,
+     "evm_model": 0.0936550204981324,
+     "evm_calibration": 0.16983901417640834,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.3707054319526772,
+       "power": -0.15041589595914448,
+       "array_gain": -2.220289535993533
+      },
+      "in_band": {
+       "illumination": -2.4778894235258018,
+       "power": -0.15041589595914448,
+       "array_gain": -2.3274735275666574
+      },
+      "symbol": {
+       "illumination": -2.1402059416410992,
+       "power": -0.026531472973541706,
+       "array_gain": -2.1136744686675577
+      }
+     },
+     "evm_measured": {
+      "own": 0.42559154470869326,
+      "streams": 0.16983901417640834
+     },
+     "shaped_block": {
+      "min_sindr_db": 5.991569534693268,
+      "aclr_db": 17.58925675105237,
+      "mask_margin_db": -0.7899981662189077
+     },
+     "block_illumination": [
+      -2.1402059416410992
+     ],
+     "taken": "own search"
+    }
+   },
+   "decides": true,
+   "compared": {
+    "as stored": {
+     "total": {
+      "illumination": 1.0242265101325274,
+      "power": 1.5840931008656978,
+      "array_gain": -0.5598665907331704,
+      "loss": 0.5598665907331704
+     },
+     "in_band": {
+      "illumination": 1.007543048745629,
+      "power": 1.5840931008656978,
+      "array_gain": -0.5765500521200688,
+      "loss": 0.5765500521200688
+     },
+     "symbol": {
+      "illumination": 1.215714824589576,
+      "power": 1.6785355364614556,
+      "array_gain": -0.4628207118718799,
+      "loss": 0.4628207118718799
+     }
+    },
+    "A": {
+     "total": {
+      "illumination": 1.0849447294037171,
+      "power": 1.6472040419340948,
+      "array_gain": -0.5622593125303776,
+      "loss": 0.5622593125303776
+     },
+     "in_band": {
+      "illumination": 1.0634141141409916,
+      "power": 1.6472040419340948,
+      "array_gain": -0.5837899277931031,
+      "loss": 0.5837899277931031
+     },
+     "symbol": {
+      "illumination": 1.2840932541685204,
+      "power": 1.7451716704467033,
+      "array_gain": -0.46107841627818313,
+      "loss": 0.46107841627818313
+     }
+    },
+    "B": {
+     "total": {
+      "illumination": 1.2194584947954432,
+      "power": 1.586864533506425,
+      "array_gain": -0.3674060387109819,
+      "loss": 0.3674060387109819
+     },
+     "in_band": {
+      "illumination": 1.2049617769802627,
+      "power": 1.586864533506425,
+      "array_gain": -0.38190275652616235,
+      "loss": 0.38190275652616235
+     },
+     "symbol": {
+      "illumination": 1.400624709021653,
+      "power": 1.6785355364614556,
+      "array_gain": -0.2779108274398028,
+      "loss": 0.2779108274398028
+     }
+    },
+    "B, own search": {
+     "total": {
+      "illumination": 1.2194584947954432,
+      "power": 1.586864533506425,
+      "array_gain": -0.3674060387109819,
+      "loss": 0.3674060387109819
+     },
+     "in_band": {
+      "illumination": 1.2049617769802627,
+      "power": 1.586864533506425,
+      "array_gain": -0.38190275652616235,
+      "loss": 0.38190275652616235
+     },
+     "symbol": {
+      "illumination": 1.400624709021653,
+      "power": 1.6785355364614556,
+      "array_gain": -0.2779108274398028,
+      "loss": 0.2779108274398028
+     }
+    },
+    "A, joint": {
+     "total": {
+      "illumination": 1.101371001913812,
+      "power": 1.647098046619968,
+      "array_gain": -0.545727044706156,
+      "loss": 0.545727044706156
+     },
+     "in_band": {
+      "illumination": 1.0806382424506413,
+      "power": 1.647098046619968,
+      "array_gain": -0.5664598041693267,
+      "loss": 0.5664598041693267
+     },
+     "symbol": {
+      "illumination": 1.3020444667879487,
+      "power": 1.7451716704467033,
+      "array_gain": -0.4431272036587548,
+      "loss": 0.4431272036587548
+     }
+    }
+   }
+  },
+  {
+   "case": "k8_vsat_p2_k4",
+   "target_db": 5.937,
+   "seed": 20261301,
+   "designs": {
+    "D2/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 4.868245231232526,
+     "sindr_measured_db": 10.130250644901277,
+     "in_window": true,
+     "designs": 2,
+     "seconds": 25.61502673599989,
+     "admissible_trials": 1,
+     "evm_limit": 0.19773648647921094,
+     "evm_model": 0.19771206835238675,
+     "evm_calibration": 0.16978712689349224,
+     "evm_rule": 0.175,
+     "at_drive_limit": 0.0,
+     "readings": {
+      "total": {
+       "illumination": -6.132456698997474,
+       "power": -2.0200578309270036,
+       "array_gain": -4.1123988680704695
+      },
+      "in_band": {
+       "illumination": -6.175256652098479,
+       "power": -2.0200578309270036,
+       "array_gain": -4.155198821171476
+      },
+      "symbol": {
+       "illumination": -6.265804050118991,
+       "power": -2.0038309280828646,
+       "array_gain": -4.261973122036126
+      }
+     },
+     "evm_measured": {
+      "own": 0.16978712689349224,
+      "streams": 0.15922059997768012
+     },
+     "shaped_block": {
+      "min_sindr_db": 9.919130727538274,
+      "aclr_db": 20.709447457800625,
+      "mask_margin_db": 7.789916921271731
+     },
+     "array_gain_long_block": -4.267383931030498
+    },
+    "D3/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 5.761326067357478,
+     "sindr_measured_db": 5.973756686306919,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 85.69401242200001,
+     "admissible_trials": 2,
+     "evm_limit": 0.20923265083331058,
+     "evm_model": 0.20923267724212427,
+     "evm_calibration": 0.17230506067523904,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 0.1875,
+     "readings": {
+      "total": {
+       "illumination": -3.5326854804119208,
+       "power": -1.7654250086102141,
+       "array_gain": -1.7672604718017066
+      },
+      "in_band": {
+       "illumination": -3.6176465057828304,
+       "power": -1.7654250086102141,
+       "array_gain": -1.8522214971726163
+      },
+      "symbol": {
+       "illumination": -3.6178813248324664,
+       "power": -1.7755704923609827,
+       "array_gain": -1.8423108324714836
+      }
+     },
+     "evm_measured": {
+      "own": 0.17230506067523904,
+      "streams": 0.172255001414556
+     },
+     "shaped_block": {
+      "min_sindr_db": 5.72918479387877,
+      "aclr_db": 18.97287223960184,
+      "mask_margin_db": 5.180502451650167
+     },
+     "array_gain_long_block": -1.8458123711358772
+    },
+    "D2/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 5.777327772849942,
+     "sindr_measured_db": 5.980446929840531,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 27.7520369519998,
+     "admissible_trials": 1,
+     "evm_limit": 0.2064468392839273,
+     "evm_model": 0.20577914660765945,
+     "evm_calibration": 0.1718607685574014,
+     "evm_rule": 0.175,
+     "at_drive_limit": 0.0,
+     "readings": {
+      "total": {
+       "illumination": -4.495197081911561,
+       "power": -3.28198455929357,
+       "array_gain": -1.213212522617991
+      },
+      "in_band": {
+       "illumination": -4.526302229989384,
+       "power": -3.28198455929357,
+       "array_gain": -1.2443176706958141
+      },
+      "symbol": {
+       "illumination": -4.542340128192387,
+       "power": -3.290059213405759,
+       "array_gain": -1.2522809147866276
+      }
+     },
+     "evm_measured": {
+      "own": 0.43536500927982746,
+      "streams": 0.1718607685574014
+     },
+     "shaped_block": {
+      "min_sindr_db": 5.816103440983884,
+      "aclr_db": 23.948754574902257,
+      "mask_margin_db": 10.5725201370625
+     },
+     "array_gain_long_block": -1.2566955763996752
+    },
+    "D3/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 5.769992043656279,
+     "sindr_measured_db": 5.988316301218532,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 60.37230570199972,
+     "admissible_trials": 1,
+     "evm_limit": 0.20922439284078284,
+     "evm_model": 0.20922440086841942,
+     "evm_calibration": 0.17248725781352403,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 0.21875,
+     "readings": {
+      "total": {
+       "illumination": -3.4863041087103532,
+       "power": -1.711875422828014,
+       "array_gain": -1.7744286858823393
+      },
+      "in_band": {
+       "illumination": -3.5751459283682703,
+       "power": -1.711875422828014,
+       "array_gain": -1.8632705055402563
+      },
+      "symbol": {
+       "illumination": -3.561050664296639,
+       "power": -1.7186777463824698,
+       "array_gain": -1.842372917914169
+      }
+     },
+     "evm_measured": {
+      "own": 0.23268454264081184,
+      "streams": 0.17248725781352403
+     },
+     "shaped_block": {
+      "min_sindr_db": 5.732892676692329,
+      "aclr_db": 18.779568934394664,
+      "mask_margin_db": 4.995836972523023
+     },
+     "array_gain_long_block": -1.8465726309392536
+    },
+    "D4/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 6.743432244148106,
+     "sindr_measured_db": 5.954808104330345,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 136.6231947419992,
+     "admissible_trials": 2,
+     "evm_limit": 0.0980316616724893,
+     "evm_model": 0.09854268690033231,
+     "evm_calibration": 0.17208147365735166,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": false,
+     "readings": {
+      "total": {
+       "illumination": -2.482914168561805,
+       "power": -0.15507563150783144,
+       "array_gain": -2.3278385370539736
+      },
+      "in_band": {
+       "illumination": -2.5941984496202157,
+       "power": -0.15507563150783144,
+       "array_gain": -2.4391228181123843
+      },
+      "symbol": {
+       "illumination": -2.2316337534648816,
+       "power": -0.026531472973541706,
+       "array_gain": -2.20510228049134
+      }
+     },
+     "evm_measured": {
+      "own": 0.17208147365735166,
+      "streams": 0.17114038636735862
+     },
+     "shaped_block": {
+      "min_sindr_db": 5.954808104330345,
+      "aclr_db": 17.661108508108143,
+      "mask_margin_db": -1.6304396182888077
+     },
+     "block_illumination": [
+      -2.1331172628945576,
+      -2.509883015012941,
+      -2.0649915108998003
+     ]
+    },
+    "D4/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 6.731328717012431,
+     "sindr_measured_db": 5.9788997928858105,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 116.08325465899998,
+     "admissible_trials": 2,
+     "evm_limit": 0.10395677934347831,
+     "evm_model": 0.103957099824305,
+     "evm_calibration": 0.1726069524570371,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.258520031673083,
+       "power": -0.15289521627263192,
+       "array_gain": -2.1056248154004513
+      },
+      "in_band": {
+       "illumination": -2.3680951233584073,
+       "power": -0.15289521627263192,
+       "array_gain": -2.2151999070857755
+      },
+      "symbol": {
+       "illumination": -2.022391406187161,
+       "power": -0.026531472973541706,
+       "array_gain": -1.9958599332136193
+      }
+     },
+     "evm_measured": {
+      "own": 0.3712257590887339,
+      "streams": 0.1726069524570371
+     },
+     "shaped_block": {
+      "min_sindr_db": 5.9788997928858105,
+      "aclr_db": 17.673035694943103,
+      "mask_margin_db": -1.5224399023352433
+     },
+     "block_illumination": [
+      -2.022391406187161
+     ]
+    },
+    "D4 joint/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 6.749121058085362,
+     "sindr_measured_db": 5.9789409410644145,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 95.41573079799855,
+     "admissible_trials": 2,
+     "evm_limit": 0.09866688709334274,
+     "evm_model": 0.09866705150963552,
+     "evm_calibration": 0.17237851497946025,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.4215729533089223,
+       "power": -0.1549048155991505,
+       "array_gain": -2.2666681377097717
+      },
+      "in_band": {
+       "illumination": -2.533621219068868,
+       "power": -0.1549048155991505,
+       "array_gain": -2.3787164034697175
+      },
+      "symbol": {
+       "illumination": -2.170515750759919,
+       "power": -0.026531472973541706,
+       "array_gain": -2.1439842777863776
+      }
+     },
+     "evm_measured": {
+      "own": 0.17237851497946025,
+      "streams": 0.1715566311570213
+     },
+     "shaped_block": {
+      "min_sindr_db": 5.978940941064414,
+      "aclr_db": 17.68302209507404,
+      "mask_margin_db": -1.6387558365151431
+     },
+     "block_illumination": [
+      -2.170515750759919
+     ]
+    },
+    "D4/streams, best": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 6.731328717012431,
+     "sindr_measured_db": 5.9788997928858105,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 116.08325465899998,
+     "admissible_trials": 2,
+     "evm_limit": 0.10395677934347831,
+     "evm_model": 0.103957099824305,
+     "evm_calibration": 0.1726069524570371,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.258520031673083,
+       "power": -0.15289521627263192,
+       "array_gain": -2.1056248154004513
+      },
+      "in_band": {
+       "illumination": -2.3680951233584073,
+       "power": -0.15289521627263192,
+       "array_gain": -2.2151999070857755
+      },
+      "symbol": {
+       "illumination": -2.022391406187161,
+       "power": -0.026531472973541706,
+       "array_gain": -1.9958599332136193
+      }
+     },
+     "evm_measured": {
+      "own": 0.3712257590887339,
+      "streams": 0.1726069524570371
+     },
+     "shaped_block": {
+      "min_sindr_db": 5.9788997928858105,
+      "aclr_db": 17.673035694943103,
+      "mask_margin_db": -1.5224399023352433
+     },
+     "block_illumination": [
+      -2.022391406187161
+     ],
+     "taken": "own search"
+    }
+   },
+   "decides": true,
+   "compared": {
+    "as stored": {
+     "total": {
+      "illumination": 1.0033899401485482,
+      "power": 1.5567997913201825,
+      "array_gain": -0.5534098511716343,
+      "loss": 0.5534098511716343
+     },
+     "in_band": {
+      "illumination": 0.9809474787480545,
+      "power": 1.5567997913201825,
+      "array_gain": -0.575852312572128,
+      "loss": 0.575852312572128
+     },
+     "symbol": {
+      "illumination": 1.3294169108317573,
+      "power": 1.692146273408928,
+      "array_gain": -0.36272936257717103,
+      "loss": 0.36272936257717103
+     }
+    },
+    "A": {
+     "total": {
+      "illumination": 1.0497713118501157,
+      "power": 1.6103493771023827,
+      "array_gain": -0.5605780652522669,
+      "loss": 0.5605780652522669
+     },
+     "in_band": {
+      "illumination": 1.0234480561626147,
+      "power": 1.6103493771023827,
+      "array_gain": -0.586901320939768,
+      "loss": 0.586901320939768
+     },
+     "symbol": {
+      "illumination": 1.3862475713675848,
+      "power": 1.749039019387441,
+      "array_gain": -0.3627914480198564,
+      "loss": 0.3627914480198564
+     }
+    },
+    "B": {
+     "total": {
+      "illumination": 1.22778407703727,
+      "power": 1.5589802065553822,
+      "array_gain": -0.33119612951811206,
+      "loss": 0.33119612951811206
+     },
+     "in_band": {
+      "illumination": 1.207050805009863,
+      "power": 1.5589802065553822,
+      "array_gain": -0.3519294015455192,
+      "loss": 0.3519294015455192
+     },
+     "symbol": {
+      "illumination": 1.5386592581094778,
+      "power": 1.692146273408928,
+      "array_gain": -0.1534870152994503,
+      "loss": 0.1534870152994503
+     }
+    },
+    "B, own search": {
+     "total": {
+      "illumination": 1.22778407703727,
+      "power": 1.5589802065553822,
+      "array_gain": -0.33119612951811206,
+      "loss": 0.33119612951811206
+     },
+     "in_band": {
+      "illumination": 1.207050805009863,
+      "power": 1.5589802065553822,
+      "array_gain": -0.3519294015455192,
+      "loss": 0.3519294015455192
+     },
+     "symbol": {
+      "illumination": 1.5386592581094778,
+      "power": 1.692146273408928,
+      "array_gain": -0.1534870152994503,
+      "loss": 0.1534870152994503
+     }
+    },
+    "A, joint": {
+     "total": {
+      "illumination": 1.1111125271029985,
+      "power": 1.6105201930110635,
+      "array_gain": -0.49940766590806507,
+      "loss": 0.49940766590806507
+     },
+     "in_band": {
+      "illumination": 1.0840252867139624,
+      "power": 1.6105201930110635,
+      "array_gain": -0.5264949062971012,
+      "loss": 0.5264949062971012
+     },
+     "symbol": {
+      "illumination": 1.4473655740725473,
+      "power": 1.749039019387441,
+      "array_gain": -0.30167344531489393,
+      "loss": 0.30167344531489393
+     }
+    }
+   }
+  },
+  {
+   "case": "k8_vsat_p2_k4",
+   "target_db": 5.937,
+   "seed": 20261302,
+   "designs": {
+    "D2/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 4.895898320761463,
+     "sindr_measured_db": 10.072110625559697,
+     "in_window": true,
+     "designs": 2,
+     "seconds": 27.2140704680005,
+     "admissible_trials": 1,
+     "evm_limit": 0.19637793187577193,
+     "evm_model": 0.19636595679624558,
+     "evm_calibration": 0.1724930674696728,
+     "evm_rule": 0.175,
+     "at_drive_limit": 0.0,
+     "readings": {
+      "total": {
+       "illumination": -6.267739580926751,
+       "power": -2.092777161179647,
+       "array_gain": -4.174962419747104
+      },
+      "in_band": {
+       "illumination": -6.309676603005613,
+       "power": -2.092777161179647,
+       "array_gain": -4.216899441825966
+      },
+      "symbol": {
+       "illumination": -6.317466370454826,
+       "power": -2.116675706000781,
+       "array_gain": -4.200790664454045
+      }
+     },
+     "evm_measured": {
+      "own": 0.1724930674696728,
+      "streams": 0.1567941646553784
+     },
+     "shaped_block": {
+      "min_sindr_db": 10.052916925897064,
+      "aclr_db": 20.910591670536224,
+      "mask_margin_db": 7.999440325006384
+     },
+     "array_gain_long_block": -4.197713322896387
+    },
+    "D3/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 5.836235715602659,
+     "sindr_measured_db": 6.034520662005595,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 71.5198103849998,
+     "admissible_trials": 1,
+     "evm_limit": 0.20733215897965304,
+     "evm_model": 0.20733216239605634,
+     "evm_calibration": 0.1721130750447629,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 0.1875,
+     "readings": {
+      "total": {
+       "illumination": -3.6324626156770403,
+       "power": -1.7675237101877952,
+       "array_gain": -1.8649389054892451
+      },
+      "in_band": {
+       "illumination": -3.7185275160189297,
+       "power": -1.7675237101877952,
+       "array_gain": -1.9510038058311345
+      },
+      "symbol": {
+       "illumination": -3.6631514688255273,
+       "power": -1.7915134628370657,
+       "array_gain": -1.8716380059884616
+      }
+     },
+     "evm_measured": {
+      "own": 0.1721130750447629,
+      "streams": 0.17158348864530254
+     },
+     "shaped_block": {
+      "min_sindr_db": 5.976809215207637,
+      "aclr_db": 18.929790450589515,
+      "mask_margin_db": 5.593144520865511
+     },
+     "array_gain_long_block": -1.8689041015376098
+    },
+    "D2/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 5.805999594726821,
+     "sindr_measured_db": 5.981978761589414,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 30.699416919000214,
+     "admissible_trials": 1,
+     "evm_limit": 0.2066605926428956,
+     "evm_model": 0.20532148748368995,
+     "evm_calibration": 0.17155129684933634,
+     "evm_rule": 0.175,
+     "at_drive_limit": 0.0,
+     "readings": {
+      "total": {
+       "illumination": -4.475276646974025,
+       "power": -3.231329204825479,
+       "array_gain": -1.2439474421485457
+      },
+      "in_band": {
+       "illumination": -4.507379216946355,
+       "power": -3.231329204825479,
+       "array_gain": -1.2760500121208764
+      },
+      "symbol": {
+       "illumination": -4.553078581170146,
+       "power": -3.2900592142817193,
+       "array_gain": -1.2630193668884266
+      }
+     },
+     "evm_measured": {
+      "own": 0.4347699317968006,
+      "streams": 0.17155129684933634
+     },
+     "shaped_block": {
+      "min_sindr_db": 5.925345634878493,
+      "aclr_db": 23.732405373472197,
+      "mask_margin_db": 10.717686612792487
+     },
+     "array_gain_long_block": -1.2595231515953857
+    },
+    "D3/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 5.788450124308942,
+     "sindr_measured_db": 5.985056718468766,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 66.99239269399914,
+     "admissible_trials": 1,
+     "evm_limit": 0.2088447640269828,
+     "evm_model": 0.20884476725125314,
+     "evm_calibration": 0.1724854860458953,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 0.25,
+     "readings": {
+      "total": {
+       "illumination": -3.547111075001836,
+       "power": -1.6420261757495083,
+       "array_gain": -1.9050848992523277
+      },
+      "in_band": {
+       "illumination": -3.6409052118662775,
+       "power": -1.6420261757495083,
+       "array_gain": -1.9988790361167692
+      },
+      "symbol": {
+       "illumination": -3.5708859439444347,
+       "power": -1.6614260538326875,
+       "array_gain": -1.9094598901117472
+      }
+     },
+     "evm_measured": {
+      "own": 0.2669315487893566,
+      "streams": 0.1724854860458953
+     },
+     "shaped_block": {
+      "min_sindr_db": 5.932225502931133,
+      "aclr_db": 18.57436128943802,
+      "mask_margin_db": 5.228242932292538
+     },
+     "array_gain_long_block": -1.9055375055058705
+    },
+    "D4/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 6.718501097674294,
+     "sindr_measured_db": 5.9759232525853285,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 126.42482400800145,
+     "admissible_trials": 2,
+     "evm_limit": 0.09188776540952835,
+     "evm_model": 0.09188459744095774,
+     "evm_calibration": 0.17249175513965906,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.4064656368424076,
+       "power": -0.15076038360951272,
+       "array_gain": -2.255705253232895
+      },
+      "in_band": {
+       "illumination": -2.5116589668804217,
+       "power": -0.15076038360951272,
+       "array_gain": -2.360898583270909
+      },
+      "symbol": {
+       "illumination": -2.1732815482435313,
+       "power": -0.026531472973541706,
+       "array_gain": -2.1467500752699897
+      }
+     },
+     "evm_measured": {
+      "own": 0.17249175513965906,
+      "streams": 0.16419348898708475
+     },
+     "shaped_block": {
+      "min_sindr_db": 5.975923252585328,
+      "aclr_db": 17.77760862221617,
+      "mask_margin_db": -0.8564689439399249
+     },
+     "block_illumination": [
+      -2.2332511236546075,
+      -2.136978851597885,
+      -2.1502401970101426
+     ]
+    },
+    "D4/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 6.708569867420237,
+     "sindr_measured_db": 5.979368594713982,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 101.75061268599893,
+     "admissible_trials": 2,
+     "evm_limit": 0.10377997655423404,
+     "evm_model": 0.1037799819754231,
+     "evm_calibration": 0.1724971139134305,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.227035373128933,
+       "power": -0.15222436280644625,
+       "array_gain": -2.074811010322487
+      },
+      "in_band": {
+       "illumination": -2.334061173546846,
+       "power": -0.15222436280644625,
+       "array_gain": -2.1818368107404
+      },
+      "symbol": {
+       "illumination": -1.9899996162326663,
+       "power": -0.026531472973541706,
+       "array_gain": -1.9634681432591246
+      }
+     },
+     "evm_measured": {
+      "own": 0.372781311957951,
+      "streams": 0.1724971139134305
+     },
+     "shaped_block": {
+      "min_sindr_db": 5.979368594713982,
+      "aclr_db": 17.70718351499004,
+      "mask_margin_db": -1.1706213652377713
+     },
+     "block_illumination": [
+      -1.9899996162326663
+     ]
+    },
+    "D4 joint/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 6.71752101519321,
+     "sindr_measured_db": 5.976428071545786,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 84.50978993900026,
+     "admissible_trials": 2,
+     "evm_limit": 0.0927598642064205,
+     "evm_model": 0.09275973290924965,
+     "evm_calibration": 0.17255228146153243,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.3943664200744825,
+       "power": -0.15064607287297965,
+       "array_gain": -2.243720347201503
+      },
+      "in_band": {
+       "illumination": -2.498742137035885,
+       "power": -0.15064607287297965,
+       "array_gain": -2.348096064162905
+      },
+      "symbol": {
+       "illumination": -2.160648735911269,
+       "power": -0.026531472973541706,
+       "array_gain": -2.1341172629377274
+      }
+     },
+     "evm_measured": {
+      "own": 0.17255228146153243,
+      "streams": 0.16535609968514592
+     },
+     "shaped_block": {
+      "min_sindr_db": 5.976428071545785,
+      "aclr_db": 17.77711735860977,
+      "mask_margin_db": -0.8580550321552582
+     },
+     "block_illumination": [
+      -2.160648735911269
+     ]
+    },
+    "D4/streams, best": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 6.708569867420237,
+     "sindr_measured_db": 5.979368594713982,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 101.75061268599893,
+     "admissible_trials": 2,
+     "evm_limit": 0.10377997655423404,
+     "evm_model": 0.1037799819754231,
+     "evm_calibration": 0.1724971139134305,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.227035373128933,
+       "power": -0.15222436280644625,
+       "array_gain": -2.074811010322487
+      },
+      "in_band": {
+       "illumination": -2.334061173546846,
+       "power": -0.15222436280644625,
+       "array_gain": -2.1818368107404
+      },
+      "symbol": {
+       "illumination": -1.9899996162326663,
+       "power": -0.026531472973541706,
+       "array_gain": -1.9634681432591246
+      }
+     },
+     "evm_measured": {
+      "own": 0.372781311957951,
+      "streams": 0.1724971139134305
+     },
+     "shaped_block": {
+      "min_sindr_db": 5.979368594713982,
+      "aclr_db": 17.70718351499004,
+      "mask_margin_db": -1.1706213652377713
+     },
+     "block_illumination": [
+      -1.9899996162326663
+     ],
+     "taken": "own search"
+    }
+   },
+   "decides": true,
+   "compared": {
+    "as stored": {
+     "total": {
+      "illumination": 1.1406454381594284,
+      "power": 1.4912657921399957,
+      "array_gain": -0.35062035398056723,
+      "loss": 0.35062035398056723
+     },
+     "in_band": {
+      "illumination": 1.1292462449858558,
+      "power": 1.4912657921399957,
+      "array_gain": -0.36201954715413986,
+      "loss": 0.36201954715413986
+     },
+     "symbol": {
+      "illumination": 1.3976043957009034,
+      "power": 1.6348945808591457,
+      "array_gain": -0.23729018515824252,
+      "loss": 0.23729018515824252
+     }
+    },
+    "A": {
+     "total": {
+      "illumination": 1.2259969788346328,
+      "power": 1.6167633265782824,
+      "array_gain": -0.3907663477436498,
+      "loss": 0.3907663477436498
+     },
+     "in_band": {
+      "illumination": 1.206868549138508,
+      "power": 1.6167633265782824,
+      "array_gain": -0.40989477743977454,
+      "loss": 0.40989477743977454
+     },
+     "symbol": {
+      "illumination": 1.489869920581996,
+      "power": 1.764981989863524,
+      "array_gain": -0.2751120692815281,
+      "loss": 0.2751120692815281
+     }
+    },
+    "B": {
+     "total": {
+      "illumination": 1.320075701872903,
+      "power": 1.4898018129430621,
+      "array_gain": -0.1697261110701591,
+      "loss": 0.1697261110701591
+     },
+     "in_band": {
+      "illumination": 1.3068440383194315,
+      "power": 1.4898018129430621,
+      "array_gain": -0.1829577746236306,
+      "loss": 0.1829577746236306
+     },
+     "symbol": {
+      "illumination": 1.5808863277117684,
+      "power": 1.6348945808591457,
+      "array_gain": -0.05400825314737734,
+      "loss": 0.05400825314737734
+     }
+    },
+    "B, own search": {
+     "total": {
+      "illumination": 1.320075701872903,
+      "power": 1.4898018129430621,
+      "array_gain": -0.1697261110701591,
+      "loss": 0.1697261110701591
+     },
+     "in_band": {
+      "illumination": 1.3068440383194315,
+      "power": 1.4898018129430621,
+      "array_gain": -0.1829577746236306,
+      "loss": 0.1829577746236306
+     },
+     "symbol": {
+      "illumination": 1.5808863277117684,
+      "power": 1.6348945808591457,
+      "array_gain": -0.05400825314737734,
+      "loss": 0.05400825314737734
+     }
+    },
+    "A, joint": {
+     "total": {
+      "illumination": 1.2380961956025578,
+      "power": 1.6168776373148155,
+      "array_gain": -0.3787814417122577,
+      "loss": 0.3787814417122577
+     },
+     "in_band": {
+      "illumination": 1.2197853789830448,
+      "power": 1.6168776373148155,
+      "array_gain": -0.39709225833177064,
+      "loss": 0.39709225833177064
+     },
+     "symbol": {
+      "illumination": 1.5025027329142584,
+      "power": 1.764981989863524,
+      "array_gain": -0.26247925694926577,
+      "loss": 0.26247925694926577
+     }
+    }
+   }
+  },
+  {
+   "case": "s8_nadir_p2_k4",
+   "target_db": 1.713,
+   "seed": 20261222,
+   "designs": {
+    "D2/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 1.6688703688507789,
+     "sindr_measured_db": 6.079361805462806,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 25.97533920299975,
+     "admissible_trials": 2,
+     "evm_limit": 0.186952053830421,
+     "evm_model": 0.18685806224400972,
+     "evm_calibration": 0.17231151359816738,
+     "evm_rule": 0.175,
+     "at_drive_limit": 1.0,
+     "readings": {
+      "total": {
+       "illumination": -7.452587932278445,
+       "power": -3.1502230927762516,
+       "array_gain": -4.302364839502193
+      },
+      "in_band": {
+       "illumination": -7.4762543827125905,
+       "power": -3.1502230927762516,
+       "array_gain": -4.3260312899363385
+      },
+      "symbol": {
+       "illumination": -7.416384199474867,
+       "power": -3.1260720848433,
+       "array_gain": -4.290312114631567
+      }
+     },
+     "evm_measured": {
+      "own": 0.17231151359816738,
+      "streams": 0.11729459143673322
+     },
+     "shaped_block": {
+      "min_sindr_db": 6.020367224430613,
+      "aclr_db": 24.02747665740927,
+      "mask_margin_db": 11.013837902564527
+     },
+     "array_gain_long_block": -4.2837751623054015
+    },
+    "D3/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 1.7067419983076675,
+     "sindr_measured_db": 1.7615586341087714,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 72.77002430299945,
+     "admissible_trials": 2,
+     "evm_limit": 0.19339382238639072,
+     "evm_model": 0.1933938498775986,
+     "evm_calibration": 0.17225505941336822,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 1.0,
+     "readings": {
+      "total": {
+       "illumination": -4.5935279587066065,
+       "power": -3.169833805824145,
+       "array_gain": -1.4236941528824616
+      },
+      "in_band": {
+       "illumination": -4.628005223573878,
+       "power": -3.169833805824145,
+       "array_gain": -1.4581714177497327
+      },
+      "symbol": {
+       "illumination": -4.539408397047649,
+       "power": -3.1260709951163648,
+       "array_gain": -1.413337401931284
+      }
+     },
+     "evm_measured": {
+      "own": 0.17225505941336822,
+      "streams": 0.16019574248571813
+     },
+     "shaped_block": {
+      "min_sindr_db": 1.723187075663576,
+      "aclr_db": 23.945779706206096,
+      "mask_margin_db": 10.459028036597372
+     },
+     "array_gain_long_block": -1.4110122903096376
+    },
+    "D2/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 1.6688703688507789,
+     "sindr_measured_db": 1.929126845882416,
+     "in_window": true,
+     "designs": 2,
+     "seconds": 9.315170875001058,
+     "admissible_trials": 1,
+     "evm_limit": 0.20846730157051332,
+     "evm_model": 0.20843315450484762,
+     "evm_calibration": 0.1725490568642319,
+     "evm_rule": 0.175,
+     "at_drive_limit": 0.0,
+     "readings": {
+      "total": {
+       "illumination": -4.533364682522878,
+       "power": -3.354773136955052,
+       "array_gain": -1.178591545567826
+      },
+      "in_band": {
+       "illumination": -4.565214129037139,
+       "power": -3.354773136955052,
+       "array_gain": -1.2104409920820873
+      },
+      "symbol": {
+       "illumination": -4.509509169620995,
+       "power": -3.3320654933302567,
+       "array_gain": -1.1774436762907383
+      }
+     },
+     "evm_measured": {
+      "own": 0.6781150466275714,
+      "streams": 0.1725490568642319
+     },
+     "shaped_block": {
+      "min_sindr_db": 1.8900286034542995,
+      "aclr_db": 24.51620588623061,
+      "mask_margin_db": 10.85642443968863
+     },
+     "array_gain_long_block": -1.176697018099083
+    },
+    "D3/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 1.6760790137446253,
+     "sindr_measured_db": 1.7378114559728894,
+     "in_window": true,
+     "designs": 2,
+     "seconds": 42.09362005100047,
+     "admissible_trials": 1,
+     "evm_limit": 0.20843283419759995,
+     "evm_model": 0.2084328468443082,
+     "evm_calibration": 0.17375963661414787,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 1.0,
+     "readings": {
+      "total": {
+       "illumination": -4.340934778836764,
+       "power": -3.153172449382839,
+       "array_gain": -1.1877623294539248
+      },
+      "in_band": {
+       "illumination": -4.377685392445484,
+       "power": -3.153172449382839,
+       "array_gain": -1.2245129430626447
+      },
+      "symbol": {
+       "illumination": -4.308691004873318,
+       "power": -3.126070988470517,
+       "array_gain": -1.1826200164028013
+      }
+     },
+     "evm_measured": {
+      "own": 0.7087092858332196,
+      "streams": 0.17375963661414787
+     },
+     "shaped_block": {
+      "min_sindr_db": 1.7153204532314725,
+      "aclr_db": 24.01536911728506,
+      "mask_margin_db": 10.3256778924941
+     },
+     "array_gain_long_block": -1.1814808795737362
+    },
+    "D4/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 2.2808451865026105,
+     "sindr_measured_db": 1.7540457025608958,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 131.28748598200036,
+     "admissible_trials": 2,
+     "evm_limit": 0.15006815840461407,
+     "evm_model": 0.15006771709745165,
+     "evm_calibration": 0.1724133904847623,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -3.4127927526330444,
+       "power": -1.3027007684203242,
+       "array_gain": -2.11009198421272
+      },
+      "in_band": {
+       "illumination": -3.4431266334851482,
+       "power": -1.3027007684203242,
+       "array_gain": -2.140425865064824
+      },
+      "symbol": {
+       "illumination": -2.9718501579403833,
+       "power": -0.8924848986444823,
+       "array_gain": -2.079365259295901
+      }
+     },
+     "evm_measured": {
+      "own": 0.1724133904847623,
+      "streams": 0.17152601553458174
+     },
+     "shaped_block": {
+      "min_sindr_db": 1.7540457025608955,
+      "aclr_db": 23.95552349496706,
+      "mask_margin_db": 7.028565056463499
+     },
+     "block_illumination": [
+      -3.009189598820769,
+      -3.0027319754020567,
+      -2.9044246153615734
+     ]
+    },
+    "D4/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 2.268689846423504,
+     "sindr_measured_db": 1.754310185420742,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 209.9495867400001,
+     "admissible_trials": 2,
+     "evm_limit": 0.1492480374509593,
+     "evm_model": 0.14924829535907264,
+     "evm_calibration": 0.17236462063097888,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -3.2500624725228495,
+       "power": -1.298813440404729,
+       "array_gain": -1.9512490321181206
+      },
+      "in_band": {
+       "illumination": -3.280372098592623,
+       "power": -1.298813440404729,
+       "array_gain": -1.981558658187894
+      },
+      "symbol": {
+       "illumination": -2.8135603158926683,
+       "power": -0.8924848986444823,
+       "array_gain": -1.9210754172481859
+      }
+     },
+     "evm_measured": {
+      "own": 0.5268505157626565,
+      "streams": 0.17236462063097888
+     },
+     "shaped_block": {
+      "min_sindr_db": 1.7543101854207421,
+      "aclr_db": 23.905777203703494,
+      "mask_margin_db": 6.563882015810485
+     },
+     "block_illumination": [
+      -2.8135603158926683
+     ]
+    },
+    "D4/streams, best": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 2.268689846423504,
+     "sindr_measured_db": 1.754310185420742,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 209.9495867400001,
+     "admissible_trials": 2,
+     "evm_limit": 0.1492480374509593,
+     "evm_model": 0.14924829535907264,
+     "evm_calibration": 0.17236462063097888,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -3.2500624725228495,
+       "power": -1.298813440404729,
+       "array_gain": -1.9512490321181206
+      },
+      "in_band": {
+       "illumination": -3.280372098592623,
+       "power": -1.298813440404729,
+       "array_gain": -1.981558658187894
+      },
+      "symbol": {
+       "illumination": -2.8135603158926683,
+       "power": -0.8924848986444823,
+       "array_gain": -1.9210754172481859
+      }
+     },
+     "evm_measured": {
+      "own": 0.5268505157626565,
+      "streams": 0.17236462063097888
+     },
+     "shaped_block": {
+      "min_sindr_db": 1.7543101854207421,
+      "aclr_db": 23.905777203703494,
+      "mask_margin_db": 6.563882015810485
+     },
+     "block_illumination": [
+      -2.8135603158926683
+     ],
+     "taken": "own search"
+    }
+   },
+   "decides": false,
+   "compared": {
+    "as stored": {
+     "total": {
+      "illumination": 0.9281420262037194,
+      "power": 1.8504716809625148,
+      "array_gain": -0.9223296547587951,
+      "loss": 0.9223296547587951
+     },
+     "in_band": {
+      "illumination": 0.9345587589603355,
+      "power": 1.8504716809625148,
+      "array_gain": -0.9159129220021791,
+      "loss": 0.9159129220021791
+     },
+     "symbol": {
+      "illumination": 1.336840846932935,
+      "power": 2.2335860898260345,
+      "array_gain": -0.8967452428930995,
+      "loss": 0.8967452428930995
+     }
+    },
+    "A": {
+     "total": {
+      "illumination": 1.180735206073562,
+      "power": 1.8671330374038206,
+      "array_gain": -0.6863978313302583,
+      "loss": 0.6863978313302583
+     },
+     "in_band": {
+      "illumination": 1.1848785900887293,
+      "power": 1.8671330374038206,
+      "array_gain": -0.6822544473150911,
+      "loss": 0.6822544473150911
+     },
+     "symbol": {
+      "illumination": 1.5675582391072655,
+      "power": 2.2335860964718823,
+      "array_gain": -0.6660278573646168,
+      "loss": 0.6660278573646168
+     }
+    },
+    "B": {
+     "total": {
+      "illumination": 1.0908723063139143,
+      "power": 1.8543590089781101,
+      "array_gain": -0.7634867026641958,
+      "loss": 0.7634867026641958
+     },
+     "in_band": {
+      "illumination": 1.097313293852861,
+      "power": 1.8543590089781101,
+      "array_gain": -0.7570457151252492,
+      "loss": 0.7570457151252492
+     },
+     "symbol": {
+      "illumination": 1.49513068898065,
+      "power": 2.2335860898260345,
+      "array_gain": -0.7384554008453845,
+      "loss": 0.7384554008453845
+     }
+    },
+    "B, own search": {
+     "total": {
+      "illumination": 1.0908723063139143,
+      "power": 1.8543590089781101,
+      "array_gain": -0.7634867026641958,
+      "loss": 0.7634867026641958
+     },
+     "in_band": {
+      "illumination": 1.097313293852861,
+      "power": 1.8543590089781101,
+      "array_gain": -0.7570457151252492,
+      "loss": 0.7570457151252492
+     },
+     "symbol": {
+      "illumination": 1.49513068898065,
+      "power": 2.2335860898260345,
+      "array_gain": -0.7384554008453845,
+      "loss": 0.7384554008453845
+     }
+    },
+    "A, joint": null
+   }
+  },
+  {
+   "case": "s8_nadir_p2_k4",
+   "target_db": 1.713,
+   "seed": 20261301,
+   "designs": {
+    "D2/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 1.6569033533185689,
+     "sindr_measured_db": 6.0856265372174825,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 21.300389124000503,
+     "admissible_trials": 2,
+     "evm_limit": 0.1881539397413281,
+     "evm_model": 0.18810087213705418,
+     "evm_calibration": 0.17234988186019481,
+     "evm_rule": 0.175,
+     "at_drive_limit": 1.0,
+     "readings": {
+      "total": {
+       "illumination": -7.280677039243449,
+       "power": -3.147166867315257,
+       "array_gain": -4.133510171928192
+      },
+      "in_band": {
+       "illumination": -7.3043660787480995,
+       "power": -3.147166867315257,
+       "array_gain": -4.157199211432843
+      },
+      "symbol": {
+       "illumination": -7.405769424069577,
+       "power": -3.126072083593176,
+       "array_gain": -4.279697340476401
+      }
+     },
+     "evm_measured": {
+      "own": 0.17234988186019481,
+      "streams": 0.11743112237963425
+     },
+     "shaped_block": {
+      "min_sindr_db": 5.852074379975887,
+      "aclr_db": 24.07106411252486,
+      "mask_margin_db": 11.072319966395098
+     },
+     "array_gain_long_block": -4.284116524417415
+    },
+    "D3/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 1.7068682860256517,
+     "sindr_measured_db": 1.7612522388478913,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 59.77642597600061,
+     "admissible_trials": 2,
+     "evm_limit": 0.19425461328768703,
+     "evm_model": 0.1942547283808803,
+     "evm_calibration": 0.17194657418314505,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 1.0,
+     "readings": {
+      "total": {
+       "illumination": -4.443265819640062,
+       "power": -3.0936766804316065,
+       "array_gain": -1.3495891392084554
+      },
+      "in_band": {
+       "illumination": -4.478281187304302,
+       "power": -3.0936766804316065,
+       "array_gain": -1.3846045068726953
+      },
+      "symbol": {
+       "illumination": -4.530364876999703,
+       "power": -3.1260708613708377,
+       "array_gain": -1.404294015628865
+      }
+     },
+     "evm_measured": {
+      "own": 0.17194657418314505,
+      "streams": 0.16160457918830656
+     },
+     "shaped_block": {
+      "min_sindr_db": 1.517010554833774,
+      "aclr_db": 24.012142758151356,
+      "mask_margin_db": 10.558212901529531
+     },
+     "array_gain_long_block": -1.4078967477530613
+    },
+    "D2/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 1.6569033533185689,
+     "sindr_measured_db": 2.0629935673832227,
+     "in_window": true,
+     "designs": 2,
+     "seconds": 8.227150390999668,
+     "admissible_trials": 1,
+     "evm_limit": 0.20658057163125246,
+     "evm_model": 0.20657559021309657,
+     "evm_calibration": 0.17267926598029498,
+     "evm_rule": 0.175,
+     "at_drive_limit": 0.0,
+     "readings": {
+      "total": {
+       "illumination": -4.545372605046861,
+       "power": -3.350570845060566,
+       "array_gain": -1.1948017599862952
+      },
+      "in_band": {
+       "illumination": -4.576040512377348,
+       "power": -3.350570845060566,
+       "array_gain": -1.2254696673167826
+      },
+      "symbol": {
+       "illumination": -4.55238657216188,
+       "power": -3.3320654923536726,
+       "array_gain": -1.2203210798082074
+      }
+     },
+     "evm_measured": {
+      "own": 0.6660510640934031,
+      "streams": 0.17267926598029498
+     },
+     "shaped_block": {
+      "min_sindr_db": 1.8882420490048888,
+      "aclr_db": 24.559739332673733,
+      "mask_margin_db": 11.234099273207251
+     },
+     "array_gain_long_block": -1.2246043813132919
+    },
+    "D3/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 1.6847076411108353,
+     "sindr_measured_db": 1.7455007522014618,
+     "in_window": true,
+     "designs": 2,
+     "seconds": 37.04863591100002,
+     "admissible_trials": 1,
+     "evm_limit": 0.20657435904720248,
+     "evm_model": 0.2065743842688964,
+     "evm_calibration": 0.1723797328481004,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 1.0,
+     "readings": {
+      "total": {
+       "illumination": -4.334616645141808,
+       "power": -3.1514249113487205,
+       "array_gain": -1.1831917337930875
+      },
+      "in_band": {
+       "illumination": -4.370769908196047,
+       "power": -3.1514249113487205,
+       "array_gain": -1.219344996847327
+      },
+      "symbol": {
+       "illumination": -4.32673341653332,
+       "power": -3.1260709918456486,
+       "array_gain": -1.2006624246876711
+      }
+     },
+     "evm_measured": {
+      "own": 0.7086787366306719,
+      "streams": 0.1723797328481004
+     },
+     "shaped_block": {
+      "min_sindr_db": 1.5760983075672481,
+      "aclr_db": 24.02936442538012,
+      "mask_margin_db": 10.750507848852589
+     },
+     "array_gain_long_block": -1.2046996827091783
+    },
+    "D4/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 2.3109014581150076,
+     "sindr_measured_db": 1.7531857396783321,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 87.72206932300105,
+     "admissible_trials": 2,
+     "evm_limit": 0.14857736213119413,
+     "evm_model": 0.14857714947724607,
+     "evm_calibration": 0.1723982000701065,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -3.3228725971522777,
+       "power": -1.3054835850617528,
+       "array_gain": -2.0173890120905247
+      },
+      "in_band": {
+       "illumination": -3.353759322749739,
+       "power": -1.3054835850617528,
+       "array_gain": -2.0482757376879865
+      },
+      "symbol": {
+       "illumination": -2.873988259239904,
+       "power": -0.8924848986444823,
+       "array_gain": -1.9815033605954215
+      }
+     },
+     "evm_measured": {
+      "own": 0.1723982000701065,
+      "streams": 0.17170273490415447
+     },
+     "shaped_block": {
+      "min_sindr_db": 1.7531857396783324,
+      "aclr_db": 23.973812819574842,
+      "mask_margin_db": 6.123464317817749
+     },
+     "block_illumination": [
+      -2.8484657904961392,
+      -3.0018850943578155,
+      -2.774697637603967
+     ]
+    },
+    "D4/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 2.292190538771485,
+     "sindr_measured_db": 1.7520399883774787,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 149.5139399890013,
+     "admissible_trials": 2,
+     "evm_limit": 0.1509602587102526,
+     "evm_model": 0.15096037775231694,
+     "evm_calibration": 0.17235540529057916,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -3.1927485373577733,
+       "power": -1.3010914779927383,
+       "array_gain": -1.891657059365035
+      },
+      "in_band": {
+       "illumination": -3.223288114173142,
+       "power": -1.3010914779927383,
+       "array_gain": -1.922196636180404
+      },
+      "symbol": {
+       "illumination": -2.753566973056198,
+       "power": -0.8924848986444823,
+       "array_gain": -1.8610820744117156
+      }
+     },
+     "evm_measured": {
+      "own": 0.3673487671822191,
+      "streams": 0.17235540529057916
+     },
+     "shaped_block": {
+      "min_sindr_db": 1.7520399883774782,
+      "aclr_db": 23.950883789942363,
+      "mask_margin_db": 5.754731706801675
+     },
+     "block_illumination": [
+      -2.753566973056198
+     ]
+    },
+    "D4/streams, best": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 2.292190538771485,
+     "sindr_measured_db": 1.7520399883774787,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 149.5139399890013,
+     "admissible_trials": 2,
+     "evm_limit": 0.1509602587102526,
+     "evm_model": 0.15096037775231694,
+     "evm_calibration": 0.17235540529057916,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -3.1927485373577733,
+       "power": -1.3010914779927383,
+       "array_gain": -1.891657059365035
+      },
+      "in_band": {
+       "illumination": -3.223288114173142,
+       "power": -1.3010914779927383,
+       "array_gain": -1.922196636180404
+      },
+      "symbol": {
+       "illumination": -2.753566973056198,
+       "power": -0.8924848986444823,
+       "array_gain": -1.8610820744117156
+      }
+     },
+     "evm_measured": {
+      "own": 0.3673487671822191,
+      "streams": 0.17235540529057916
+     },
+     "shaped_block": {
+      "min_sindr_db": 1.7520399883774782,
+      "aclr_db": 23.950883789942363,
+      "mask_margin_db": 5.754731706801675
+     },
+     "block_illumination": [
+      -2.753566973056198
+     ],
+     "taken": "own search"
+    }
+   },
+   "decides": false,
+   "compared": {
+    "as stored": {
+     "total": {
+      "illumination": 1.0117440479895303,
+      "power": 1.8459413262869677,
+      "array_gain": -0.8341972782974372,
+      "loss": 0.8341972782974372
+     },
+     "in_band": {
+      "illumination": 1.0170105854463083,
+      "power": 1.8459413262869677,
+      "array_gain": -0.8289307408406597,
+      "loss": 0.8289307408406597
+     },
+     "symbol": {
+      "illumination": 1.4527451572934158,
+      "power": 2.233586093201166,
+      "array_gain": -0.7808409359077504,
+      "loss": 0.7808409359077504
+     }
+    },
+    "A": {
+     "total": {
+      "illumination": 1.1203932224877842,
+      "power": 1.7881930953698537,
+      "array_gain": -0.6677998728820693,
+      "loss": 0.6677998728820693
+     },
+     "in_band": {
+      "illumination": 1.1245218645545627,
+      "power": 1.7881930953698537,
+      "array_gain": -0.6636712308152912,
+      "loss": 0.6636712308152912
+     },
+     "symbol": {
+      "illumination": 1.6563766177597987,
+      "power": 2.2335859627263552,
+      "array_gain": -0.5772093449665565,
+      "loss": 0.5772093449665565
+     }
+    },
+    "B": {
+     "total": {
+      "illumination": 1.1418681077840347,
+      "power": 1.8503334333559822,
+      "array_gain": -0.7084653255719475,
+      "loss": 0.7084653255719475
+     },
+     "in_band": {
+      "illumination": 1.1474817940229052,
+      "power": 1.8503334333559822,
+      "array_gain": -0.702851639333077,
+      "loss": 0.702851639333077
+     },
+     "symbol": {
+      "illumination": 1.5731664434771218,
+      "power": 2.233586093201166,
+      "array_gain": -0.6604196497240444,
+      "loss": 0.6604196497240444
+     }
+    },
+    "B, own search": {
+     "total": {
+      "illumination": 1.1418681077840347,
+      "power": 1.8503334333559822,
+      "array_gain": -0.7084653255719475,
+      "loss": 0.7084653255719475
+     },
+     "in_band": {
+      "illumination": 1.1474817940229052,
+      "power": 1.8503334333559822,
+      "array_gain": -0.702851639333077,
+      "loss": 0.702851639333077
+     },
+     "symbol": {
+      "illumination": 1.5731664434771218,
+      "power": 2.233586093201166,
+      "array_gain": -0.6604196497240444,
+      "loss": 0.6604196497240444
+     }
+    },
+    "A, joint": null
+   }
+  },
+  {
+   "case": "s8_nadir_p2_k4",
+   "target_db": 1.713,
+   "seed": 20261302,
+   "designs": {
+    "D2/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 1.686276725698761,
+     "sindr_measured_db": 6.081738016481316,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 42.28415437900003,
+     "admissible_trials": 2,
+     "evm_limit": 0.18606882266956137,
+     "evm_model": 0.1859496569532602,
+     "evm_calibration": 0.17228970770107033,
+     "evm_rule": 0.175,
+     "at_drive_limit": 1.0,
+     "readings": {
+      "total": {
+       "illumination": -7.3639972779846214,
+       "power": -3.091189569877217,
+       "array_gain": -4.272807708107404
+      },
+      "in_band": {
+       "illumination": -7.388724073581686,
+       "power": -3.091189569877217,
+       "array_gain": -4.297534503704469
+      },
+      "symbol": {
+       "illumination": -7.424180715556972,
+       "power": -3.1260720812749296,
+       "array_gain": -4.298108634282042
+      }
+     },
+     "evm_measured": {
+      "own": 0.17228970770107033,
+      "streams": 0.11876934103172354
+     },
+     "shaped_block": {
+      "min_sindr_db": 6.075712658471844,
+      "aclr_db": 23.94754797321028,
+      "mask_margin_db": 10.995097943707549
+     },
+     "array_gain_long_block": -4.2962700575296
+    },
+    "D3/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 1.721772990126714,
+     "sindr_measured_db": 1.7590793749388713,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 91.0272984369999,
+     "admissible_trials": 2,
+     "evm_limit": 0.1931194534789681,
+     "evm_model": 0.19311946782249537,
+     "evm_calibration": 0.1721407817449147,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 1.0,
+     "readings": {
+      "total": {
+       "illumination": -4.493639756262661,
+       "power": -3.084605345613378,
+       "array_gain": -1.4090344106492831
+      },
+      "in_band": {
+       "illumination": -4.5293792953750724,
+       "power": -3.084605345613378,
+       "array_gain": -1.4447739497616943
+      },
+      "symbol": {
+       "illumination": -4.545341772488969,
+       "power": -3.126070972405246,
+       "array_gain": -1.4192708000837233
+      }
+     },
+     "evm_measured": {
+      "own": 0.1721407817449147,
+      "streams": 0.1615527912137193
+     },
+     "shaped_block": {
+      "min_sindr_db": 1.7305327615946262,
+      "aclr_db": 23.793221334210468,
+      "mask_margin_db": 10.698311420283627
+     },
+     "array_gain_long_block": -1.4169689268976735
+    },
+    "D2/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 1.686276725698761,
+     "sindr_measured_db": 1.9514954430196454,
+     "in_window": true,
+     "designs": 2,
+     "seconds": 18.25754250999995,
+     "admissible_trials": 1,
+     "evm_limit": 0.20788413099104752,
+     "evm_model": 0.20785040609018363,
+     "evm_calibration": 0.17269716872710122,
+     "evm_rule": 0.175,
+     "at_drive_limit": 0.0,
+     "readings": {
+      "total": {
+       "illumination": -4.438078387693735,
+       "power": -3.2681208162178415,
+       "array_gain": -1.1699575714758934
+      },
+      "in_band": {
+       "illumination": -4.470451516123381,
+       "power": -3.2681208162178415,
+       "array_gain": -1.2023306999055396
+      },
+      "symbol": {
+       "illumination": -4.522888683140666,
+       "power": -3.332065494584968,
+       "array_gain": -1.1908231885556977
+      }
+     },
+     "evm_measured": {
+      "own": 0.6757132449903941,
+      "streams": 0.17269716872710122
+     },
+     "shaped_block": {
+      "min_sindr_db": 1.9177181034098791,
+      "aclr_db": 24.355572881618265,
+      "mask_margin_db": 11.007614174872979
+     },
+     "array_gain_long_block": -1.1868317371359725
+    },
+    "D3/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 1.693263514880106,
+     "sindr_measured_db": 1.7332342571049935,
+     "in_window": true,
+     "designs": 2,
+     "seconds": 56.106613401999994,
+     "admissible_trials": 1,
+     "evm_limit": 0.20789724484650152,
+     "evm_model": 0.20789724239743929,
+     "evm_calibration": 0.17359443800419386,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 1.0,
+     "readings": {
+      "total": {
+       "illumination": -4.241782829757398,
+       "power": -3.0679341826340916,
+       "array_gain": -1.173848647123306
+      },
+      "in_band": {
+       "illumination": -4.279380303791152,
+       "power": -3.0679341826340916,
+       "array_gain": -1.2114461211570604
+      },
+      "symbol": {
+       "illumination": -4.316933882910366,
+       "power": -3.12607097960335,
+       "array_gain": -1.190862903307016
+      }
+     },
+     "evm_measured": {
+      "own": 0.7084872941130829,
+      "streams": 0.17359443800419386
+     },
+     "shaped_block": {
+      "min_sindr_db": 1.7047112390324863,
+      "aclr_db": 23.873044491794907,
+      "mask_margin_db": 10.486045988963552
+     },
+     "array_gain_long_block": -1.1869622647497575
+    },
+    "D4/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 2.265928126660217,
+     "sindr_measured_db": 1.7535688346434435,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 132.69329598799993,
+     "admissible_trials": 2,
+     "evm_limit": 0.1512997339686455,
+     "evm_model": 0.15129358277921495,
+     "evm_calibration": 0.17241546751816084,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -3.251973399152402,
+       "power": -1.292673418710624,
+       "array_gain": -1.9592999804417779
+      },
+      "in_band": {
+       "illumination": -3.2804784189800555,
+       "power": -1.292673418710624,
+       "array_gain": -1.9878050002694316
+      },
+      "symbol": {
+       "illumination": -2.826387529045599,
+       "power": -0.8924848986444823,
+       "array_gain": -1.9339026304011164
+      }
+     },
+     "evm_measured": {
+      "own": 0.17241546751816084,
+      "streams": 0.16741363178179383
+     },
+     "shaped_block": {
+      "min_sindr_db": 1.753568834643443,
+      "aclr_db": 24.041975456677513,
+      "mask_margin_db": 7.038264228873839
+     },
+     "block_illumination": [
+      -2.8709975103359286,
+      -2.8000890887287144,
+      -2.808421317176129
+     ]
+    },
+    "D4/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 2.286734715050704,
+     "sindr_measured_db": 1.7547751502053748,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 260.85205068000005,
+     "admissible_trials": 2,
+     "evm_limit": 0.15152486300213408,
+     "evm_model": 0.15152486529472267,
+     "evm_calibration": 0.1724848778820838,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -3.178218369323959,
+       "power": -1.2984484112138326,
+       "array_gain": -1.8797699581101266
+      },
+      "in_band": {
+       "illumination": -3.207865322253238,
+       "power": -1.2984484112138326,
+       "array_gain": -1.9094169110394053
+      },
+      "symbol": {
+       "illumination": -2.7435747647357167,
+       "power": -0.8924848986444823,
+       "array_gain": -1.8510898660912343
+      }
+     },
+     "evm_measured": {
+      "own": 0.36008006507944296,
+      "streams": 0.1724848778820838
+     },
+     "shaped_block": {
+      "min_sindr_db": 1.7547751502053743,
+      "aclr_db": 23.99311222791081,
+      "mask_margin_db": 6.925052955939901
+     },
+     "block_illumination": [
+      -2.7435747647357167
+     ]
+    },
+    "D4/streams, best": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 2.286734715050704,
+     "sindr_measured_db": 1.7547751502053748,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 260.85205068000005,
+     "admissible_trials": 2,
+     "evm_limit": 0.15152486300213408,
+     "evm_model": 0.15152486529472267,
+     "evm_calibration": 0.1724848778820838,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -3.178218369323959,
+       "power": -1.2984484112138326,
+       "array_gain": -1.8797699581101266
+      },
+      "in_band": {
+       "illumination": -3.207865322253238,
+       "power": -1.2984484112138326,
+       "array_gain": -1.9094169110394053
+      },
+      "symbol": {
+       "illumination": -2.7435747647357167,
+       "power": -0.8924848986444823,
+       "array_gain": -1.8510898660912343
+      }
+     },
+     "evm_measured": {
+      "own": 0.36008006507944296,
+      "streams": 0.1724848778820838
+     },
+     "shaped_block": {
+      "min_sindr_db": 1.7547751502053743,
+      "aclr_db": 23.99311222791081,
+      "mask_margin_db": 6.925052955939901
+     },
+     "block_illumination": [
+      -2.7435747647357167
+     ],
+     "taken": "own search"
+    }
+   },
+   "decides": false,
+   "compared": {
+    "as stored": {
+     "total": {
+      "illumination": 0.9898094306049958,
+      "power": 1.7752607639234677,
+      "array_gain": -0.7854513333184718,
+      "loss": 0.7854513333184718
+     },
+     "in_band": {
+      "illumination": 0.9989018848110964,
+      "power": 1.7752607639234677,
+      "array_gain": -0.7763588791123712,
+      "loss": 0.7763588791123712
+     },
+     "symbol": {
+      "illumination": 1.490546353864767,
+      "power": 2.2335860809588675,
+      "array_gain": -0.7430397270941005,
+      "loss": 0.7430397270941005
+     }
+    },
+    "A": {
+     "total": {
+      "illumination": 1.2416663571102595,
+      "power": 1.7919319269027543,
+      "array_gain": -0.5502655697924947,
+      "loss": 0.5502655697924947
+     },
+     "in_band": {
+      "illumination": 1.248900876395017,
+      "power": 1.7919319269027543,
+      "array_gain": -0.5430310505077374,
+      "loss": 0.5430310505077374
+     },
+     "symbol": {
+      "illumination": 1.7189542434433704,
+      "power": 2.2335860737607636,
+      "array_gain": -0.5146318303173931,
+      "loss": 0.5146318303173931
+     }
+    },
+    "B": {
+     "total": {
+      "illumination": 1.0635644604334384,
+      "power": 1.769485771420259,
+      "array_gain": -0.7059213109868205,
+      "loss": 0.7059213109868205
+     },
+     "in_band": {
+      "illumination": 1.0715149815379141,
+      "power": 1.769485771420259,
+      "array_gain": -0.6979707898823448,
+      "loss": 0.6979707898823448
+     },
+     "symbol": {
+      "illumination": 1.5733591181746491,
+      "power": 2.2335860809588675,
+      "array_gain": -0.6602269627842183,
+      "loss": 0.6602269627842183
+     }
+    },
+    "B, own search": {
+     "total": {
+      "illumination": 1.0635644604334384,
+      "power": 1.769485771420259,
+      "array_gain": -0.7059213109868205,
+      "loss": 0.7059213109868205
+     },
+     "in_band": {
+      "illumination": 1.0715149815379141,
+      "power": 1.769485771420259,
+      "array_gain": -0.6979707898823448,
+      "loss": 0.6979707898823448
+     },
+     "symbol": {
+      "illumination": 1.5733591181746491,
+      "power": 2.2335860809588675,
+      "array_gain": -0.6602269627842183,
+      "loss": 0.6602269627842183
+     }
+    },
+    "A, joint": null
+   }
+  },
+  {
+   "case": "s8_nadir_p2_k4",
+   "target_db": -0.287,
+   "seed": 20261222,
+   "designs": {
+    "D2/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": -0.3088683175648602,
+     "sindr_measured_db": 6.079148943233289,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 30.38041803699889,
+     "admissible_trials": 2,
+     "evm_limit": 0.18692597273895484,
+     "evm_model": 0.18690397099288542,
+     "evm_calibration": 0.17236085678723648,
+     "evm_rule": 0.175,
+     "at_drive_limit": 1.0,
+     "readings": {
+      "total": {
+       "illumination": -7.452189857601168,
+       "power": -3.150222105493948,
+       "array_gain": -4.3019677521072195
+      },
+      "in_band": {
+       "illumination": -7.475856280188433,
+       "power": -3.150222105493948,
+       "array_gain": -4.325634174694485
+      },
+      "symbol": {
+       "illumination": -7.415989395679872,
+       "power": -3.126072083393851,
+       "array_gain": -4.28991731228602
+      }
+     },
+     "evm_measured": {
+      "own": 0.17236085678723648,
+      "streams": 0.11729753777544344
+     },
+     "shaped_block": {
+      "min_sindr_db": 6.0201555845761785,
+      "aclr_db": 24.02747053791929,
+      "mask_margin_db": 11.013816185204737
+     },
+     "array_gain_long_block": -4.283380894916515
+    },
+    "D3/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": -0.2695167959533446,
+     "sindr_measured_db": -0.2420864478495003,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 100.75627629900009,
+     "admissible_trials": 2,
+     "evm_limit": 0.19635572664617537,
+     "evm_model": 0.19635575136678676,
+     "evm_calibration": 0.17206526372523306,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 1.0,
+     "readings": {
+      "total": {
+       "illumination": -4.238372673757836,
+       "power": -3.1751956778970154,
+       "array_gain": -1.0631769958608208
+      },
+      "in_band": {
+       "illumination": -4.278463283728487,
+       "power": -3.1751956778970154,
+       "array_gain": -1.1032676058314719
+      },
+      "symbol": {
+       "illumination": -4.183129011552081,
+       "power": -3.126070975625039,
+       "array_gain": -1.0570580359270423
+      }
+     },
+     "evm_measured": {
+      "own": 0.17206526372523306,
+      "streams": 0.16245602701869544
+     },
+     "shaped_block": {
+      "min_sindr_db": -0.2810668771400163,
+      "aclr_db": 23.931086938116334,
+      "mask_margin_db": 10.357770808693514
+     },
+     "array_gain_long_block": -1.055363387389356
+    },
+    "D2/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": -0.3088683175648602,
+     "sindr_measured_db": 0.21828079625368885,
+     "in_window": true,
+     "designs": 2,
+     "seconds": 14.469033052000668,
+     "admissible_trials": 1,
+     "evm_limit": 0.20807665086960048,
+     "evm_model": 0.2080622042507343,
+     "evm_calibration": 0.17300803087808186,
+     "evm_rule": 0.175,
+     "at_drive_limit": 0.0,
+     "readings": {
+      "total": {
+       "illumination": -4.417948902037468,
+       "power": -3.6545117771224866,
+       "array_gain": -0.7634371249149812
+      },
+      "in_band": {
+       "illumination": -4.44836873062619,
+       "power": -3.6545117771224866,
+       "array_gain": -0.7938569535037034
+      },
+      "symbol": {
+       "illumination": -4.402131972231196,
+       "power": -3.637214071693533,
+       "array_gain": -0.7649179005376627
+      }
+     },
+     "evm_measured": {
+      "own": 0.8623400637155404,
+      "streams": 0.17300803087808186
+     },
+     "shaped_block": {
+      "min_sindr_db": 0.1709671417789525,
+      "aclr_db": 25.351799399211682,
+      "mask_margin_db": 11.532396047612197
+     },
+     "array_gain_long_block": -0.7648851555381389
+    },
+    "D3/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": -0.29526806139838296,
+     "sindr_measured_db": -0.2691104858054856,
+     "in_window": true,
+     "designs": 2,
+     "seconds": 55.04904963000081,
+     "admissible_trials": 1,
+     "evm_limit": 0.2080556856802198,
+     "evm_model": 0.20805572869431643,
+     "evm_calibration": 0.1732461046207364,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 1.0,
+     "readings": {
+      "total": {
+       "illumination": -4.037759739076976,
+       "power": -3.16881151871765,
+       "array_gain": -0.868948220359326
+      },
+      "in_band": {
+       "illumination": -4.079284612095436,
+       "power": -3.16881151871765,
+       "array_gain": -0.910473093377786
+      },
+      "symbol": {
+       "illumination": -3.9853888765922454,
+       "power": -3.1260710526382574,
+       "array_gain": -0.859317823953988
+      }
+     },
+     "evm_measured": {
+      "own": 0.7312898754561097,
+      "streams": 0.1732461046207364
+     },
+     "shaped_block": {
+      "min_sindr_db": -0.2778606255253746,
+      "aclr_db": 24.027826001358186,
+      "mask_margin_db": 10.079673546239162
+     },
+     "array_gain_long_block": -0.8582279655403129
+    },
+    "D4/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 0.2817864115563638,
+     "sindr_measured_db": -0.2460309188572773,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 120.90904374999991,
+     "admissible_trials": 2,
+     "evm_limit": 0.14367203046919252,
+     "evm_model": 0.1436720206851897,
+     "evm_calibration": 0.1720857846523233,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -3.084363415994289,
+       "power": -1.3040160270328491,
+       "array_gain": -1.7803473889614398
+      },
+      "in_band": {
+       "illumination": -3.1177438573460927,
+       "power": -1.3040160270328491,
+       "array_gain": -1.8137278303132436
+      },
+      "symbol": {
+       "illumination": -2.6467445667398284,
+       "power": -0.8924848986444823,
+       "array_gain": -1.754259668095346
+      }
+     },
+     "evm_measured": {
+      "own": 0.1720857846523233,
+      "streams": 0.171461437733181
+     },
+     "shaped_block": {
+      "min_sindr_db": -0.24603091885727746,
+      "aclr_db": 23.955643467725835,
+      "mask_margin_db": 6.952458788909862
+     },
+     "block_illumination": [
+      -2.701621260740385,
+      -2.655595743292227,
+      -2.583828894360121
+     ]
+    },
+    "D4/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 0.2599526283569416,
+     "sindr_measured_db": -0.24687285795214817,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 143.6647303209993,
+     "admissible_trials": 2,
+     "evm_limit": 0.14442904739873652,
+     "evm_model": 0.14442931946446286,
+     "evm_calibration": 0.17363539049074345,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.8893893338582832,
+       "power": -1.2986940299102838,
+       "array_gain": -1.5906953039479994
+      },
+      "in_band": {
+       "illumination": -2.922540381204532,
+       "power": -1.2986940299102838,
+       "array_gain": -1.6238463512942483
+      },
+      "symbol": {
+       "illumination": -2.4595586919114485,
+       "power": -0.8924848986444823,
+       "array_gain": -1.567073793266966
+      }
+     },
+     "evm_measured": {
+      "own": 0.5543863925466875,
+      "streams": 0.17363539049074345
+     },
+     "shaped_block": {
+      "min_sindr_db": -0.24687285795214856,
+      "aclr_db": 23.891109378631047,
+      "mask_margin_db": 6.315334699421925
+     },
+     "block_illumination": [
+      -2.4595586919114485
+     ]
+    },
+    "D4/streams, best": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 0.2599526283569416,
+     "sindr_measured_db": -0.24687285795214817,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 143.6647303209993,
+     "admissible_trials": 2,
+     "evm_limit": 0.14442904739873652,
+     "evm_model": 0.14442931946446286,
+     "evm_calibration": 0.17363539049074345,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.8893893338582832,
+       "power": -1.2986940299102838,
+       "array_gain": -1.5906953039479994
+      },
+      "in_band": {
+       "illumination": -2.922540381204532,
+       "power": -1.2986940299102838,
+       "array_gain": -1.6238463512942483
+      },
+      "symbol": {
+       "illumination": -2.4595586919114485,
+       "power": -0.8924848986444823,
+       "array_gain": -1.567073793266966
+      }
+     },
+     "evm_measured": {
+      "own": 0.5543863925466875,
+      "streams": 0.17363539049074345
+     },
+     "shaped_block": {
+      "min_sindr_db": -0.24687285795214856,
+      "aclr_db": 23.891109378631047,
+      "mask_margin_db": 6.315334699421925
+     },
+     "block_illumination": [
+      -2.4595586919114485
+     ],
+     "taken": "own search"
+    }
+   },
+   "decides": false,
+   "compared": {
+    "as stored": {
+     "total": {
+      "illumination": 0.953396323082687,
+      "power": 1.8647954916848009,
+      "array_gain": -0.9113991686021139,
+      "loss": 0.9113991686021139
+     },
+     "in_band": {
+      "illumination": 0.9615407547493433,
+      "power": 1.8647954916848009,
+      "array_gain": -0.9032547369354575,
+      "loss": 0.9032547369354575
+     },
+     "symbol": {
+      "illumination": 1.338644309852417,
+      "power": 2.233586153993775,
+      "array_gain": -0.8949418441413579,
+      "loss": 0.8949418441413579
+     }
+    },
+    "A": {
+     "total": {
+      "illumination": 1.1540092577635472,
+      "power": 1.8711796508641663,
+      "array_gain": -0.717170393100619,
+      "loss": 0.717170393100619
+     },
+     "in_band": {
+      "illumination": 1.1607194263823946,
+      "power": 1.8711796508641663,
+      "array_gain": -0.7104602244817717,
+      "loss": 0.7104602244817717
+     },
+     "symbol": {
+      "illumination": 1.5363844448122528,
+      "power": 2.2335860769805564,
+      "array_gain": -0.6972016321683037,
+      "loss": 0.6972016321683037
+     }
+    },
+    "B": {
+     "total": {
+      "illumination": 1.1483704052186927,
+      "power": 1.8701174888073662,
+      "array_gain": -0.7217470835886735,
+      "loss": 0.7217470835886735
+     },
+     "in_band": {
+      "illumination": 1.156744230890904,
+      "power": 1.8701174888073662,
+      "array_gain": -0.7133732579164622,
+      "loss": 0.7133732579164622
+     },
+     "symbol": {
+      "illumination": 1.525830184680797,
+      "power": 2.233586153993775,
+      "array_gain": -0.707755969312978,
+      "loss": 0.707755969312978
+     }
+    },
+    "B, own search": {
+     "total": {
+      "illumination": 1.1483704052186927,
+      "power": 1.8701174888073662,
+      "array_gain": -0.7217470835886735,
+      "loss": 0.7217470835886735
+     },
+     "in_band": {
+      "illumination": 1.156744230890904,
+      "power": 1.8701174888073662,
+      "array_gain": -0.7133732579164622,
+      "loss": 0.7133732579164622
+     },
+     "symbol": {
+      "illumination": 1.525830184680797,
+      "power": 2.233586153993775,
+      "array_gain": -0.707755969312978,
+      "loss": 0.707755969312978
+     }
+    },
+    "A, joint": null
+   }
+  },
+  {
+   "case": "s8_nadir_p2_k4",
+   "target_db": -0.287,
+   "seed": 20261301,
+   "designs": {
+    "D2/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": -0.3217832824767064,
+     "sindr_measured_db": 6.084880945389324,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 25.80421907300115,
+     "admissible_trials": 2,
+     "evm_limit": 0.18828338451304705,
+     "evm_model": 0.18826125520605913,
+     "evm_calibration": 0.17252292102368233,
+     "evm_rule": 0.175,
+     "at_drive_limit": 1.0,
+     "readings": {
+      "total": {
+       "illumination": -7.27936389415193,
+       "power": -3.1471612411051004,
+       "array_gain": -4.13220265304683
+      },
+      "in_band": {
+       "illumination": -7.303052686873665,
+       "power": -3.1471612411051004,
+       "array_gain": -4.155891445768564
+      },
+      "symbol": {
+       "illumination": -7.404402702516899,
+       "power": -3.126072083691494,
+       "array_gain": -4.2783306188254056
+      }
+     },
+     "evm_measured": {
+      "own": 0.17252292102368233,
+      "streams": 0.11744176261957731
+     },
+     "shaped_block": {
+      "min_sindr_db": 5.85134395193942,
+      "aclr_db": 24.071080295036733,
+      "mask_margin_db": 11.07230302110854
+     },
+     "array_gain_long_block": -4.282752600953947
+    },
+    "D3/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": -0.26744166920635337,
+     "sindr_measured_db": -0.24087666114357037,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 75.08768937399873,
+     "admissible_trials": 2,
+     "evm_limit": 0.19706582113229726,
+     "evm_model": 0.19706585321324954,
+     "evm_calibration": 0.1715733937966044,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 1.0,
+     "readings": {
+      "total": {
+       "illumination": -4.0947687226914,
+       "power": -3.0824197528990167,
+       "array_gain": -1.0123489697923835
+      },
+      "in_band": {
+       "illumination": -4.1353942210188945,
+       "power": -3.0824197528990167,
+       "array_gain": -1.0529744681198778
+      },
+      "symbol": {
+       "illumination": -4.177174842661044,
+       "power": -3.126071008856788,
+       "array_gain": -1.0511038338042562
+      }
+     },
+     "evm_measured": {
+      "own": 0.1715733937966044,
+      "streams": 0.16388955121922597
+     },
+     "shaped_block": {
+      "min_sindr_db": -0.49206975000383296,
+      "aclr_db": 23.990178664147848,
+      "mask_margin_db": 10.370230383503687
+     },
+     "array_gain_long_block": -1.0538161321948563
+    },
+    "D2/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": -0.3217832824767064,
+     "sindr_measured_db": -0.28473274525916076,
+     "in_window": true,
+     "designs": 2,
+     "seconds": 10.10780809300013,
+     "admissible_trials": 1,
+     "evm_limit": 0.20669816669421698,
+     "evm_model": 0.205925201088841,
+     "evm_calibration": 0.17259093146580265,
+     "evm_rule": 0.175,
+     "at_drive_limit": 0.0,
+     "readings": {
+      "total": {
+       "illumination": -4.445510722398206,
+       "power": -3.777212549056872,
+       "array_gain": -0.6682981733413338
+      },
+      "in_band": {
+       "illumination": -4.474137689441664,
+       "power": -3.777212549056872,
+       "array_gain": -0.6969251403847916
+      },
+      "symbol": {
+       "illumination": -4.412871899737051,
+       "power": -3.7380367291019736,
+       "array_gain": -0.6748351706350775
+      }
+     },
+     "evm_measured": {
+      "own": 0.9246715465170834,
+      "streams": 0.17259093146580265
+     },
+     "shaped_block": {
+      "min_sindr_db": -0.45473911246186605,
+      "aclr_db": 25.578175842969078,
+      "mask_margin_db": 12.071964799984404
+     },
+     "array_gain_long_block": -0.6771448269538469
+    },
+    "D3/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": -0.2992107111347526,
+     "sindr_measured_db": -0.2625249235733233,
+     "in_window": true,
+     "designs": 2,
+     "seconds": 30.6250770000006,
+     "admissible_trials": 1,
+     "evm_limit": 0.20670296732424784,
+     "evm_model": 0.2067029704735885,
+     "evm_calibration": 0.1723160508351729,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 1.0,
+     "readings": {
+      "total": {
+       "illumination": -4.007164034226681,
+       "power": -3.1470247284133404,
+       "array_gain": -0.8601393058133411
+      },
+      "in_band": {
+       "illumination": -4.048264443962894,
+       "power": -3.1470247284133404,
+       "array_gain": -0.9012397155495533
+      },
+      "symbol": {
+       "illumination": -3.995907707815593,
+       "power": -3.1260709847567436,
+       "array_gain": -0.8698367230588495
+      }
+     },
+     "evm_measured": {
+      "own": 0.7211125486229037,
+      "streams": 0.1723160508351729
+     },
+     "shaped_block": {
+      "min_sindr_db": -0.4494879898347384,
+      "aclr_db": 24.06140932577241,
+      "mask_margin_db": 10.51090716844701
+     },
+     "array_gain_long_block": -0.8725280175077805
+    },
+    "D4/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 0.32209492852570604,
+     "sindr_measured_db": -0.24100868428682243,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 149.274852394,
+     "admissible_trials": 1,
+     "evm_limit": 0.14254302187384632,
+     "evm_model": 0.14254219229066206,
+     "evm_calibration": 0.1732864092095794,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.99180791236421,
+       "power": -1.3071024044913384,
+       "array_gain": -1.6847055078728717
+      },
+      "in_band": {
+       "illumination": -3.0255664947601972,
+       "power": -1.3071024044913384,
+       "array_gain": -1.7184640902688588
+      },
+      "symbol": {
+       "illumination": -2.5456230227957715,
+       "power": -0.8924848986444823,
+       "array_gain": -1.653138124151289
+      }
+     },
+     "evm_measured": {
+      "own": 0.1732864092095794,
+      "streams": 0.17290784658261674
+     },
+     "shaped_block": {
+      "min_sindr_db": -0.2410086842868228,
+      "aclr_db": 23.976994868880055,
+      "mask_margin_db": 5.881694817418843
+     },
+     "block_illumination": [
+      -2.5226081850411077,
+      -2.672342253290983,
+      -2.4449856619312347
+     ]
+    },
+    "D4/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 0.295002721805852,
+     "sindr_measured_db": -0.24448972515414497,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 207.659272617,
+     "admissible_trials": 2,
+     "evm_limit": 0.14699893355502092,
+     "evm_model": 0.1469989762189877,
+     "evm_calibration": 0.17412848181003604,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.8292355006242826,
+       "power": -1.2990310575653552,
+       "array_gain": -1.5302044430589274
+      },
+      "in_band": {
+       "illumination": -2.8625023456460963,
+       "power": -1.2990310575653552,
+       "array_gain": -1.563471288080741
+      },
+      "symbol": {
+       "illumination": -2.396104020338724,
+       "power": -0.8924848986444823,
+       "array_gain": -1.5036191216942414
+      }
+     },
+     "evm_measured": {
+      "own": 0.39069099474470265,
+      "streams": 0.17412848181003604
+     },
+     "shaped_block": {
+      "min_sindr_db": -0.24448972515414447,
+      "aclr_db": 23.958614310075703,
+      "mask_margin_db": 5.728727262669036
+     },
+     "block_illumination": [
+      -2.396104020338724
+     ]
+    },
+    "D4/streams, best": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 0.295002721805852,
+     "sindr_measured_db": -0.24448972515414497,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 207.659272617,
+     "admissible_trials": 2,
+     "evm_limit": 0.14699893355502092,
+     "evm_model": 0.1469989762189877,
+     "evm_calibration": 0.17412848181003604,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.8292355006242826,
+       "power": -1.2990310575653552,
+       "array_gain": -1.5302044430589274
+      },
+      "in_band": {
+       "illumination": -2.8625023456460963,
+       "power": -1.2990310575653552,
+       "array_gain": -1.563471288080741
+      },
+      "symbol": {
+       "illumination": -2.396104020338724,
+       "power": -0.8924848986444823,
+       "array_gain": -1.5036191216942414
+      }
+     },
+     "evm_measured": {
+      "own": 0.39069099474470265,
+      "streams": 0.17412848181003604
+     },
+     "shaped_block": {
+      "min_sindr_db": -0.24448972515414447,
+      "aclr_db": 23.958614310075703,
+      "mask_margin_db": 5.728727262669036
+     },
+     "block_illumination": [
+      -2.396104020338724
+     ],
+     "taken": "own search"
+    }
+   },
+   "decides": false,
+   "compared": {
+    "as stored": {
+     "total": {
+      "illumination": 1.0153561218624714,
+      "power": 1.839922323922002,
+      "array_gain": -0.8245662020595306,
+      "loss": 0.8245662020595306
+     },
+     "in_band": {
+      "illumination": 1.0226979492026964,
+      "power": 1.839922323922002,
+      "array_gain": -0.8172243747193055,
+      "loss": 0.8172243747193055
+     },
+     "symbol": {
+      "illumination": 1.4502846850198217,
+      "power": 2.233586086112261,
+      "array_gain": -0.7833014010924395,
+      "loss": 0.7833014010924395
+     }
+    },
+    "A": {
+     "total": {
+      "illumination": 1.1029608103271902,
+      "power": 1.7753173484076783,
+      "array_gain": -0.6723565380804881,
+      "loss": 0.6723565380804881
+     },
+     "in_band": {
+      "illumination": 1.1098277262586973,
+      "power": 1.7753173484076783,
+      "array_gain": -0.665489622148981,
+      "loss": 0.665489622148981
+     },
+     "symbol": {
+      "illumination": 1.6315518198652725,
+      "power": 2.2335861102123054,
+      "array_gain": -0.6020342903470328,
+      "loss": 0.6020342903470328
+     }
+    },
+    "B": {
+     "total": {
+      "illumination": 1.1779285336023988,
+      "power": 1.8479936708479852,
+      "array_gain": -0.6700651372455864,
+      "loss": 0.6700651372455864
+     },
+     "in_band": {
+      "illumination": 1.1857620983167974,
+      "power": 1.8479936708479852,
+      "array_gain": -0.6622315725311878,
+      "loss": 0.6622315725311878
+     },
+     "symbol": {
+      "illumination": 1.5998036874768693,
+      "power": 2.233586086112261,
+      "array_gain": -0.6337823986353919,
+      "loss": 0.6337823986353919
+     }
+    },
+    "B, own search": {
+     "total": {
+      "illumination": 1.1779285336023988,
+      "power": 1.8479936708479852,
+      "array_gain": -0.6700651372455864,
+      "loss": 0.6700651372455864
+     },
+     "in_band": {
+      "illumination": 1.1857620983167974,
+      "power": 1.8479936708479852,
+      "array_gain": -0.6622315725311878,
+      "loss": 0.6622315725311878
+     },
+     "symbol": {
+      "illumination": 1.5998036874768693,
+      "power": 2.233586086112261,
+      "array_gain": -0.6337823986353919,
+      "loss": 0.6337823986353919
+     }
+    },
+    "A, joint": null
+   }
+  },
+  {
+   "case": "s8_nadir_p2_k4",
+   "target_db": -0.287,
+   "seed": 20261302,
+   "designs": {
+    "D2/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": -0.28913661556679565,
+     "sindr_measured_db": 6.081401565213834,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 35.69982561799998,
+     "admissible_trials": 2,
+     "evm_limit": 0.1860415684484583,
+     "evm_model": 0.1860207608766825,
+     "evm_calibration": 0.17236639868181078,
+     "evm_rule": 0.175,
+     "at_drive_limit": 1.0,
+     "readings": {
+      "total": {
+       "illumination": -7.3633796830122735,
+       "power": -3.091186844025742,
+       "array_gain": -4.272192838986531
+      },
+      "in_band": {
+       "illumination": -7.3881065306509,
+       "power": -3.091186844025742,
+       "array_gain": -4.2969196866251576
+      },
+      "symbol": {
+       "illumination": -7.423568369460015,
+       "power": -3.126072094237624,
+       "array_gain": -4.297496275222391
+      }
+     },
+     "evm_measured": {
+      "own": 0.17236639868181078,
+      "streams": 0.1187737692228558
+     },
+     "shaped_block": {
+      "min_sindr_db": 6.0753715950704485,
+      "aclr_db": 23.94752474839087,
+      "mask_margin_db": 10.99509396284585
+     },
+     "array_gain_long_block": -4.295656938418276
+    },
+    "D3/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": -0.25613134112600866,
+     "sindr_measured_db": -0.24431187214594355,
+     "in_window": true,
+     "designs": 3,
+     "seconds": 80.45617447099994,
+     "admissible_trials": 2,
+     "evm_limit": 0.19641694566416154,
+     "evm_model": 0.1964169471274913,
+     "evm_calibration": 0.1720251832077364,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 1.0,
+     "readings": {
+      "total": {
+       "illumination": -4.136234121535311,
+       "power": -3.0855786141496244,
+       "array_gain": -1.0506555073856862
+      },
+      "in_band": {
+       "illumination": -4.177831512272833,
+       "power": -3.0855786141496244,
+       "array_gain": -1.092252898123209
+      },
+      "symbol": {
+       "illumination": -4.1844251736134,
+       "power": -3.1260710018171487,
+       "array_gain": -1.0583541717962515
+      }
+     },
+     "evm_measured": {
+      "own": 0.1720251832077364,
+      "streams": 0.16438579922441457
+     },
+     "shaped_block": {
+      "min_sindr_db": -0.2693385308899503,
+      "aclr_db": 23.74141737913758,
+      "mask_margin_db": 10.532521846168702
+     },
+     "array_gain_long_block": -1.056837345330603
+    },
+    "D2/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": -0.28913661556679565,
+     "sindr_measured_db": 0.18923005293410217,
+     "in_window": true,
+     "designs": 2,
+     "seconds": 13.02070447799997,
+     "admissible_trials": 1,
+     "evm_limit": 0.2081933054608827,
+     "evm_model": 0.2081805609525838,
+     "evm_calibration": 0.17325593887487975,
+     "evm_rule": 0.175,
+     "at_drive_limit": 0.0,
+     "readings": {
+      "total": {
+       "illumination": -4.3113425257947435,
+       "power": -3.563157075112619,
+       "array_gain": -0.7481854506821244
+      },
+      "in_band": {
+       "illumination": -4.342455148724438,
+       "power": -3.563157075112619,
+       "array_gain": -0.7792980736118191
+      },
+      "symbol": {
+       "illumination": -4.399531363737942,
+       "power": -3.6372140715418633,
+       "array_gain": -0.7623172921960784
+      }
+     },
+     "evm_measured": {
+      "own": 0.8653642272544805,
+      "streams": 0.17325593887487975
+     },
+     "shaped_block": {
+      "min_sindr_db": 0.1637284953299159,
+      "aclr_db": 25.140525623325782,
+      "mask_margin_db": 11.540967215024017
+     },
+     "array_gain_long_block": -0.7595123031451272
+    },
+    "D3/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": -0.28089936766564394,
+     "sindr_measured_db": -0.27619739792530457,
+     "in_window": true,
+     "designs": 2,
+     "seconds": 41.83561631099997,
+     "admissible_trials": 1,
+     "evm_limit": 0.20822564703659097,
+     "evm_model": 0.20822570336669957,
+     "evm_calibration": 0.17361883871986644,
+     "evm_rule": 0.175,
+     "taken": "D3",
+     "at_drive_limit": 1.0,
+     "readings": {
+      "total": {
+       "illumination": -3.929726547049008,
+       "power": -3.076221800858545,
+       "array_gain": -0.8535047461904628
+      },
+      "in_band": {
+       "illumination": -3.9719477504479843,
+       "power": -3.076221800858545,
+       "array_gain": -0.8957259495894392
+      },
+      "symbol": {
+       "illumination": -3.9858839425095036,
+       "power": -3.126070915557564,
+       "array_gain": -0.8598130269519397
+      }
+     },
+     "evm_measured": {
+      "own": 0.722153117969477,
+      "streams": 0.17361883871986644
+     },
+     "shaped_block": {
+      "min_sindr_db": -0.29683706155018164,
+      "aclr_db": 23.929733058214726,
+      "mask_margin_db": 10.24482143210784
+     },
+     "array_gain_long_block": -0.8569551411283598
+    },
+    "D4/own": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 0.2723171078580921,
+     "sindr_measured_db": -0.24553181787934003,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 121.67596133200004,
+     "admissible_trials": 2,
+     "evm_limit": 0.14335131375232749,
+     "evm_model": 0.1433445013802618,
+     "evm_calibration": 0.17239639040341673,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.9157552366725636,
+       "power": -1.2916587384878868,
+       "array_gain": -1.6240964981846768
+      },
+      "in_band": {
+       "illumination": -2.946793129598355,
+       "power": -1.2916587384878868,
+       "array_gain": -1.6551343911104683
+      },
+      "symbol": {
+       "illumination": -2.494840109746529,
+       "power": -0.8924848986444823,
+       "array_gain": -1.6023552111020467
+      }
+     },
+     "evm_measured": {
+      "own": 0.17239639040341673,
+      "streams": 0.16601225534942765
+     },
+     "shaped_block": {
+      "min_sindr_db": -0.24553181787933953,
+      "aclr_db": 24.0514841331488,
+      "mask_margin_db": 6.8895325925311965
+     },
+     "block_illumination": [
+      -2.5361361894694117,
+      -2.4659353900334473,
+      -2.4827576914312712
+     ]
+    },
+    "D4/streams": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 0.2931588495810265,
+     "sindr_measured_db": -0.24547444606173746,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 239.33353604399986,
+     "admissible_trials": 2,
+     "evm_limit": 0.14420398236144039,
+     "evm_model": 0.14420456097896966,
+     "evm_calibration": 0.17241711373516352,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.810852899637281,
+       "power": -1.298506399083152,
+       "array_gain": -1.5123465005541288
+      },
+      "in_band": {
+       "illumination": -2.8432790736436013,
+       "power": -1.298506399083152,
+       "array_gain": -1.5447726745604493
+      },
+      "symbol": {
+       "illumination": -2.3802550322954885,
+       "power": -0.8924848986444823,
+       "array_gain": -1.487770133651006
+      }
+     },
+     "evm_measured": {
+      "own": 0.3765686796354532,
+      "streams": 0.17241711373516352
+     },
+     "shaped_block": {
+      "min_sindr_db": -0.2454744460617379,
+      "aclr_db": 23.975729277274116,
+      "mask_margin_db": 6.858546230795465
+     },
+     "block_illumination": [
+      -2.3802550322954885
+     ]
+    },
+    "D4/streams, best": {
+     "feasible": true,
+     "reason": null,
+     "sindr_aim_db": 0.2931588495810265,
+     "sindr_measured_db": -0.24547444606173746,
+     "in_window": true,
+     "designs": 4,
+     "seconds": 239.33353604399986,
+     "admissible_trials": 2,
+     "evm_limit": 0.14420398236144039,
+     "evm_model": 0.14420456097896966,
+     "evm_calibration": 0.17241711373516352,
+     "evm_rule": 0.175,
+     "amplitude_factor": 1.0,
+     "converged": true,
+     "readings": {
+      "total": {
+       "illumination": -2.810852899637281,
+       "power": -1.298506399083152,
+       "array_gain": -1.5123465005541288
+      },
+      "in_band": {
+       "illumination": -2.8432790736436013,
+       "power": -1.298506399083152,
+       "array_gain": -1.5447726745604493
+      },
+      "symbol": {
+       "illumination": -2.3802550322954885,
+       "power": -0.8924848986444823,
+       "array_gain": -1.487770133651006
+      }
+     },
+     "evm_measured": {
+      "own": 0.3765686796354532,
+      "streams": 0.17241711373516352
+     },
+     "shaped_block": {
+      "min_sindr_db": -0.2454744460617379,
+      "aclr_db": 23.975729277274116,
+      "mask_margin_db": 6.858546230795465
+     },
+     "block_illumination": [
+      -2.3802550322954885
+     ],
+     "taken": "own search"
+    }
+   },
+   "decides": false,
+   "compared": {
+    "as stored": {
+     "total": {
+      "illumination": 1.0139713103764443,
+      "power": 1.7845630623706583,
+      "array_gain": -0.770591751994214,
+      "loss": 0.770591751994214
+     },
+     "in_band": {
+      "illumination": 1.0251546208496292,
+      "power": 1.7845630623706583,
+      "array_gain": -0.7594084415210292,
+      "loss": 0.7594084415210292
+     },
+     "symbol": {
+      "illumination": 1.4910438327629745,
+      "power": 2.2335860169130815,
+      "array_gain": -0.742542184150107,
+      "loss": 0.742542184150107
+     }
+    },
+    "A": {
+     "total": {
+      "illumination": 1.220478884862747,
+      "power": 1.7939198756617376,
+      "array_gain": -0.5734409907989906,
+      "loss": 0.5734409907989906
+     },
+     "in_band": {
+      "illumination": 1.2310383826744782,
+      "power": 1.7939198756617376,
+      "array_gain": -0.5628814929872594,
+      "loss": 0.5628814929872594
+     },
+     "symbol": {
+      "illumination": 1.689585063866871,
+      "power": 2.2335861031726663,
+      "array_gain": -0.5440010393057952,
+      "loss": 0.5440010393057952
+     }
+    },
+    "B": {
+     "total": {
+      "illumination": 1.1188736474117271,
+      "power": 1.7777154017753931,
+      "array_gain": -0.658841754363666,
+      "loss": 0.658841754363666
+     },
+     "in_band": {
+      "illumination": 1.128668676804383,
+      "power": 1.7777154017753931,
+      "array_gain": -0.6490467249710101,
+      "loss": 0.6490467249710101
+     },
+     "symbol": {
+      "illumination": 1.605628910214015,
+      "power": 2.2335860169130815,
+      "array_gain": -0.6279571066990663,
+      "loss": 0.6279571066990663
+     }
+    },
+    "B, own search": {
+     "total": {
+      "illumination": 1.1188736474117271,
+      "power": 1.7777154017753931,
+      "array_gain": -0.658841754363666,
+      "loss": 0.658841754363666
+     },
+     "in_band": {
+      "illumination": 1.128668676804383,
+      "power": 1.7777154017753931,
+      "array_gain": -0.6490467249710101,
+      "loss": 0.6490467249710101
+     },
+     "symbol": {
+      "illumination": 1.605628910214015,
+      "power": 2.2335860169130815,
+      "array_gain": -0.6279571066990663,
+      "loss": 0.6279571066990663
+     }
+    },
+    "A, joint": null
+   }
+  }
+ ]
+}

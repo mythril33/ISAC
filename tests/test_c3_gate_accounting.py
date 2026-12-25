@@ -161,10 +161,61 @@ def test_array_gain_of_one_beam_is_zero_decibel():
 
 def test_the_plan_covers_the_gate():
     jobs = gate.plan()
-    assert len(jobs) == len(set(jobs.values())) == 4 * 3 * 5
+    deciding = [j for j in jobs.values() if j[0] in gate.WORKERS]
+    assert len(deciding) == len(set(deciding)) == 4 * 3 * 5
+    assert len(jobs) == len(deciding) + 3 * 3  # joint blocks at the deciding points, for the cause
     targets = {(j[1], j[2]) for j in jobs.values()}
     assert {("k8_vsat_p2_k4", t) for t in (2.437, 4.437, 5.937)} <= targets
     for case, target in targets:
         front = json.loads((ROOT / f"results/c3/data/front_{case}.json").read_text())
         assert any(abs(p["gamma_db"] - target) < 1e-3 for p in front["points"])
         assert front["spec"]["key"] in scenarios.REFERENCE
+
+
+@pytest.fixture(scope="module")
+def stored():
+    return json.loads((STORED / "g2.json").read_text())
+
+
+def test_the_stored_result_is_complete_and_made_with_this_code(stored):
+    assert stored["jobs"] == {"planned": len(gate.plan()), "done": len(gate.plan())}
+    assert stored["control"]["ok"] and stored["control"]["largest_db"] <= gate.CONTROL_TOL_DB
+    assert stored["code"]["package"] == gate.exp._code_hash()
+    for name, digest in stored["code"]["computation"].items():
+        assert digest == gate.computation(*name.split("/"))
+
+
+def test_the_stored_verdict_follows_from_the_stored_designs(stored):
+    losses = {}
+    for name, (d3, d4) in {"A": ("own", "own"), "B": ("streams", "streams, best")}.items():
+        losses[name] = {}
+        for p in stored["points"]:
+            if p["case"] != gate.KU:
+                continue
+            gain = []
+            for key in (f"D3/{d3}", f"D4/{d4}"):
+                assert p["designs"][key]["feasible"]
+                assert p["designs"][key]["sindr_measured_db"] >= p["target_db"] - 0.01
+                r = p["designs"][key]["readings"]["total"]
+                gain.append(r["illumination"] - r["power"])
+            losses[name].setdefault(p["target_db"], []).append(gain[0] - gain[1])
+    medians = {n: [float(np.median(v)) for v in t.values()] for n, t in losses.items()}
+    for name, values in medians.items():
+        rows = stored["readings"]["total"]["definitions"][name]["targets"].values()
+        assert [r["median_db"] for r in rows] == pytest.approx(values)
+    assert len(medians["A"]) == len(medians["B"]) == 3
+    holds = all(m >= 0.5 for v in medians.values() for m in v)
+    assert stored["verdict"] == ("holds" if holds else "fails")
+
+
+def test_every_design_keeps_the_rule_in_its_own_definition(stored):
+    for p in stored["points"]:
+        for key, d in p["designs"].items():
+            accounting = "own" if key.endswith("own") else "streams"
+            if d["feasible"]:
+                assert d["evm_measured"][accounting] <= stored["evm_rule"] * (1 + 1e-9), key
+                assert d["evm_measured"]["streams"] <= d["evm_measured"]["own"]
+
+
+def test_the_text_is_the_one_made_from_the_stored_numbers(stored):
+    assert (STORED / "G2.md").read_text() == gate.render(stored)
