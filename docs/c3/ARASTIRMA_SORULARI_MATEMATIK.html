@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C3 — Araştırma sorularının adım adım matematiği</title>
+<style>
+  :root { --bg:#fbfaf7; --fg:#1d1d1b; --mut:#6a6860; --line:#dcd9d0; --card:#ffffff; --acc:#1f5f8b; --ok:#2d6a3e; --warn:#8a5a00; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#15161a; --fg:#e8e6e0; --mut:#9a978d; --line:#33353c; --card:#1d1f25; --acc:#7fb8e0; --ok:#7fc893; --warn:#e0b060; }
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 900px; margin: 0 auto; padding: 32px 20px 80px; }
+  h1 { font-size: 1.7rem; line-height:1.25; margin: 0 0 6px; }
+  h2 { font-size: 1.3rem; margin: 44px 0 8px; padding-top: 18px; border-top: 2px solid var(--line); }
+  h3 { font-size: 1.05rem; margin: 22px 0 6px; color: var(--acc); }
+  p, li { max-width: 72ch; }
+  .sub { color: var(--mut); margin: 0 0 20px; }
+  nav { background: var(--card); border:1px solid var(--line); border-radius:8px; padding: 12px 18px; }
+  nav a { color: var(--acc); text-decoration: none; } nav a:hover { text-decoration: underline; }
+  nav ol { margin: 6px 0; padding-left: 22px; }
+  .eq { background: var(--card); border:1px solid var(--line); border-left: 4px solid var(--acc); border-radius: 6px;
+        padding: 10px 14px; margin: 10px 0; font: 15px/1.7 "Cambria Math", "STIX Two Math", Cambria, Georgia, serif; overflow-x:auto; white-space: nowrap; }
+  .step { counter-increment: s; margin: 14px 0; padding-left: 40px; position: relative; }
+  .step::before { content: counter(s); position:absolute; left:0; top:1px; width:26px; height:26px; border-radius:50%;
+        background: var(--acc); color: var(--bg); font-weight:700; font-size:.85rem; display:grid; place-items:center; }
+  .steps { counter-reset: s; }
+  .num { background: var(--card); border:1px solid var(--line); border-left:4px solid var(--ok); border-radius:6px; padding:10px 14px; margin:10px 0; }
+  .num b { color: var(--ok); }
+  .note { border-left: 4px solid var(--warn); background: var(--card); border-radius:6px; padding: 8px 14px; margin: 12px 0; color: var(--fg); }
+  .q { font-style: italic; color: var(--mut); margin: 4px 0 12px; }
+  table { border-collapse: collapse; width:100%; margin: 10px 0; font-size:.94rem; }
+  th, td { border-bottom:1px solid var(--line); padding: 6px 8px; text-align:left; vertical-align: top; }
+  th { color: var(--mut); font-weight:600; }
+  td.r { text-align:right; font-variant-numeric: tabular-nums; white-space:nowrap; }
+  .wrap { overflow-x:auto; }
+  code { font-size:.9em; background: var(--card); border:1px solid var(--line); border-radius:4px; padding: 0 4px; }
+  footer { margin-top: 48px; color: var(--mut); font-size:.9rem; border-top:1px solid var(--line); padding-top:12px; }
+</style>
+</head>
+<body>
+<main>
+<h1>C3 — Araştırma sorularının adım adım matematiği</h1>
+<p class="sub">LEO uydularında faydalı-yük farkında ISAC gönderim tasarımı · kaynak: <code>docs/c3/FORMULATION.md</code> v1.1,
+<code>PARAMETERS.md</code>, <code>results/c3/RESULTS_NOTES.md</code> · 23 Aralık 2026</p>
+
+<nav>
+<b>İçindekiler</b>
+<ol start="0">
+  <li><a href="#s0">Ortak model: birimler, P_sat, bağlantı bütçesi</a></li>
+  <li><a href="#s1">B1 — Eleman başına güç sınırı toplam güce göre ne kaybettirir?</a></li>
+  <li><a href="#s2">RQ2a — Bozulma-habersiz tasarım üst sınırdan ne kadar uzak?</a></li>
+  <li><a href="#s3">RQ2b — Yükselteç döngüdeyken (D3) ne geri kazanılır?</a></li>
+  <li><a href="#s4">RQ2c — Bozulma hangi yöne yayılır?</a></li>
+  <li><a href="#s5">RQ3 — Sabit zarf mı, geri çekilmiş doğrusal ön kodlama mı?</a></li>
+  <li><a href="#s6">Ek (K2) — Tespit modeli: aydınlatmadan algılamaya</a></li>
+</ol>
+</nav>
+
+<div class="note"><b>Okuma notu.</b> Yeşil kutular elle doğrulanabilen sayısal örneklerdir. "Raporlanan" diye işaretli
+değerler benzetim çıktısıdır (<code>RESULTS_NOTES.md</code>); "kaba el hesabı" diye işaretli olanlar yalnızca mekanizmayı
+göstermek için yapılmış yaklaşık hesaplardır ve çalışmanın sonucu değildir.</div>
+
+<!-- ================= 0 ================= -->
+<h2 id="s0">0. Ortak model: birimler, P_sat, bağlantı bütçesi</h2>
+
+<h3>0.1 Dizi ve kanal</h3>
+<div class="steps">
+<div class="step">Düzgün düzlemsel dizi, N = N<sub>x</sub>·N<sub>y</sub> eleman, yarım dalga boyu aralık. Yön, yön kosinüsleri u = (u<sub>x</sub>, u<sub>y</sub>) ile verilir.
+<div class="eq">[a(u)]<sub>(n<sub>x</sub>,n<sub>y</sub>)</sub> = exp( jπ (n<sub>x</sub>u<sub>x</sub> + n<sub>y</sub>u<sub>y</sub>) ),   |[a(u)]<sub>n</sub>| = 1</div></div>
+<div class="step">K tek antenli kullanıcı, görüş hattı:
+<div class="eq">r<sub>k</sub> = h<sub>k</sub><sup>H</sup> y + n<sub>k</sub>,   h<sub>k</sub> = √g<sub>k</sub> · a(u<sub>k</sub>),   E|n<sub>k</sub>|² = 1</div></div>
+<div class="step">Normalizasyon: güçler P_sat biriminde, gürültü gücü 1. g<sub>k</sub> = tek eleman P_sat yayarken kullanıcının göreceği SNR. Bütün elemanlar doyumda eşfazlı ise:
+<div class="eq">SNR<sub>tam hüzme</sub> = |h<sub>k</sub><sup>H</sup> a(u<sub>k</sub>)|² · P_sat = N² g<sub>k</sub></div></div>
+</div>
+<div class="num"><b>Sayısal örnek (ana durum, s8_nadir).</b> Tam hüzme SNR = 15,3 dB, N = 64 → g<sub>k</sub> = 15,3 − 20·log₁₀(64) = 15,3 − 36,1 = <b>−20,8 dB</b>.
+Dört kullanıcı gücü paylaşınca kullanıcı başına 10·log₁₀(4) = 6,0 dB düşer: <b>9,3 dB</b>.</div>
+
+<h3>0.2 Eleman başına doyum gücü P_sat</h3>
+<div class="steps">
+<div class="step">3GPP EIRP yoğunluğunu taşıyıcı genişliğiyle çarp: EIRP [dBW] = ρ [dBW/MHz] + 10·log₁₀(B [MHz]).</div>
+<div class="step">Tek eşfazlı hüzmede EIRP = N² · P<sub>el</sub> · g<sub>e</sub>, eleman kazancı g<sub>e</sub>(θ) = π·cos θ (nadirde π).
+<div class="eq">P<sub>el</sub> = EIRP / (N² · π)</div></div>
+<div class="step">Referans geri çekme (5 dB, varsayım) ekle: P_sat = P<sub>el</sub> · 10<sup>0,5</sup>.</div>
+</div>
+<div class="num"><b>8 × 8 dizi, Set-2, 30 MHz.</b> EIRP = 28 + 14,77 = 42,77 dBW = 18 923 W. N²π = 4096 · 3,1416 = 12 868.
+P<sub>el</sub> = 18 923 / 12 868 = 1,471 W. P_sat = 1,471 · 3,162 = <b>4,65 W</b>.<br>
+<b>16 × 16 dizi, Set-1.</b> EIRP = 34 + 14,77 = 48,77 dBW = 75 336 W. N²π = 65 536 · π = 205 887. P<sub>el</sub> = 0,366 W → P_sat = <b>1,16 W</b>.<br>
+<b>K4 kararı (20 MHz).</b> EIRP = 28 + 13,01 = 41,01 dBW → P_sat = 4,65 · (20/30) = <b>3,10 W</b>. SNR'ler bant genişliğine bağlı değildir (EIRP ve gürültü birlikte ölçeklenir); normalize eğriler değişmez.</div>
+
+<h3>0.3 Serbest uzay kaybı (kontrol listesi madde 4)</h3>
+<div class="eq">L<sub>fs</sub> = 20·log₁₀(4πd/λ),   λ = c/f = 0,1499 m (2 GHz)</div>
+<div class="num">d = 600 km: 4πd/λ = 7,540·10⁶ / 0,1499 = 5,030·10⁷ → L<sub>fs</sub> = <b>154,03 dB</b> (PARAMETERS.md ile aynı).<br>
+Alınan SNR = EIRP − L<sub>fs</sub> − kayıplar + G<sub>r</sub> − 10·log₁₀(k·T<sub>sys</sub>·B).</div>
+
+<h3>0.4 Tek haberleşme ölçütü ve tek algılama ölçütü</h3>
+<div class="steps">
+<div class="step">Kullanıcı k'nin gürültüsüz işaretini kendi sembolüne regresle: h<sub>k</sub><sup>H</sup>y = c<sub>k</sub>s<sub>k</sub> + e<sub>k</sub>, E[e<sub>k</sub>s<sub>k</sub>*] = 0.
+<div class="eq">SINDR<sub>k</sub> = |c<sub>k</sub>|² / ( E|e<sub>k</sub>|² + 1 ),   R<sub>k</sub> = log₂(1 + SINDR<sub>k</sub>)</div></div>
+<div class="step">Aydınlatma (birincil algılama ölçütü), 0 dB = bütün elemanları doymuş tek eşfazlı hüzme:
+<div class="eq">G<sub>s</sub> = min<sub>t</sub> a(u<sub>t</sub>)<sup>H</sup> R<sub>y</sub> a(u<sub>t</sub>) / (N² P_sat)</div></div>
+</div>
+<div class="num">SINDR = 3 dB = 2,0 → R = log₂(3) = <b>1,585 bit/s/Hz</b>. Bütün cepheler "en düşük kullanıcı hızı ↔ G<sub>s</sub>" düzleminde çizilir.</div>
+
+<!-- ================= 1 ================= -->
+<h2 id="s1">1. B1 — Eleman başına güç sınırı</h2>
+<p class="q">Soru: Eleman başına güç sınırı, toplam güç bütçesine göre nerede kayıp yaratır? (Temel çizgi; katkı olarak sunulmuyor.)</p>
+
+<div class="steps">
+<div class="step"><b>İki dışbükey problem.</b> R = Σ<sub>k</sub>R<sub>k</sub> + R<sub>s</sub> (kullanıcı ve algılama kovaryansları):
+<div class="eq">D0:  max G<sub>s</sub>   k.ş.  SINR<sub>k</sub> ≥ γ,   tr(R) ≤ N·P_sat<br>
+D1:  max G<sub>s</sub>   k.ş.  SINR<sub>k</sub> ≥ γ,   [R]<sub>nn</sub> ≤ P_sat  (her n)</div></div>
+<div class="step"><b>İdeal yükselteçte SINR.</b>
+<div class="eq">SINR<sub>k</sub> = h<sub>k</sub><sup>H</sup>R<sub>k</sub>h<sub>k</sub> / ( h<sub>k</sub><sup>H</sup>(R − R<sub>k</sub>)h<sub>k</sub> + 1 )</div>
+Kısıt doğrusal hâle gelir: (1 + 1/γ)·h<sub>k</sub><sup>H</sup>R<sub>k</sub>h<sub>k</sub> ≥ h<sub>k</sub><sup>H</sup>R h<sub>k</sub> + 1.</div>
+<div class="step"><b>Sıralama.</b> D1'in her çözümü D0 için de uygundur (Σ<sub>n</sub>[R]<sub>nn</sub> ≤ N·P_sat), dolayısıyla G<sub>s</sub>(D1) ≤ G<sub>s</sub>(D0). Kayıp:
+<div class="eq">Δ<sub>B1</sub> = 10·log₁₀( G<sub>s</sub>(D0) / G<sub>s</sub>(D1) ) ≥ 0 dB</div></div>
+<div class="step"><b>Kayıp ne zaman sıfır?</b> Ağırlıklar saf yönlendirme vektörleriyse, w<sub>i</sub> = √p<sub>i</sub>·a(u<sub>i</sub>):
+<div class="eq">[R]<sub>nn</sub> = Σ<sub>i</sub> p<sub>i</sub> |[a(u<sub>i</sub>)]<sub>n</sub>|² = Σ<sub>i</sub> p<sub>i</sub>   (n'den bağımsız)</div>
+Eleman güçleri eşit olduğundan iki kısıt aynı şeyi söyler; Δ<sub>B1</sub> = 0.</div>
+<div class="step"><b>Kayıp ne zaman doğar?</b> Hüzmeler bir hüzme genişliğinden yakınsa girişimi bastırmak için ağırlıklar genlikte incelir (ör. sıfır zorlama: w ∝ (I − Π)a). O zaman [R]<sub>nn</sub> elemandan elemana değişir; en yüklü eleman P_sat'a dayanır, ötekiler boşta kalır.</div>
+<div class="step"><b>İkili sertifika.</b> ν<sub>t</sub> ≥ 0, λ<sub>k</sub> ≥ 0, μ<sub>n</sub> ≥ 0 çarpanlarıyla:
+<div class="eq">min  P·Σ<sub>n</sub>μ<sub>n</sub> − Σ<sub>k</sub>λ<sub>k</sub>   k.ş.  Σ<sub>t</sub>ν<sub>t</sub> = 1,<br>
+M<sub>s</sub> = D(μ) − A(ν) + Σ<sub>j</sub>λ<sub>j</sub>h<sub>j</sub>h<sub>j</sub><sup>H</sup> ⪰ 0,   M<sub>k</sub> = M<sub>s</sub> − (1 + 1/γ<sub>k</sub>)λ<sub>k</sub>h<sub>k</sub>h<sub>k</sub><sup>H</sup> ⪰ 0</div>
+Zayıf ikilik gereği uygun her çarpan kümesi bir üst sınır verir; Δ<sub>B1</sub> sertifikalı aralıkla raporlanır.</div>
+</div>
+<div class="num"><b>Tek hüzme sınaması.</b> R = P_sat·a·a<sup>H</sup> → [R]<sub>nn</sub> = P_sat, a<sup>H</sup>Ra = N²·P_sat → G<sub>s</sub> = 0 dB, D0 = D1, Δ<sub>B1</sub> = <b>0 dB</b>.</div>
+
+<!-- ================= 2 ================= -->
+<h2 id="s2">2. RQ2a — Bozulma-habersiz tasarım (D2) üst sınırdan ne kadar uzak?</h2>
+<p class="q">Soru: Eleman başına doyan yükselteç ve Gauss işaretleme ile, en iyi geri çekmeli bozulma-habersiz tasarım üst sınırdan ne kadar uzak?</p>
+
+<div class="steps">
+<div class="step"><b>Yükselteç (Rapp, belleksiz).</b> y = x·G(|x|²), r = |x| (doyum giriş genliği = 1):
+<div class="eq">|y| = r / (1 + r<sup>2s</sup>)<sup>1/(2s)</sup>,   s = 2 (ana durum),  s → ∞: yumuşak sınırlayıcı</div></div>
+<div class="step"><b>Bussgang ayrışımı.</b> x<sub>n</sub> ~ CN(0, p<sub>n</sub>) için t = |x|²/p ~ Exp(1):
+<div class="eq">y = B x + d,   E[d x<sup>H</sup>] = 0,   b(p) = E[x*y]/p = ∫₀<sup>∞</sup> t·e<sup>−t</sup>·G(p t) dt</div></div>
+<div class="step"><b>Çıkış kovaryansı (genelleştirilmiş Laguerre serisi).</b> ρ<sub>mn</sub> = [R<sub>x</sub>]<sub>mn</sub>/√(p<sub>m</sub>p<sub>n</sub>):
+<div class="eq">E[y<sub>m</sub>y<sub>n</sub>*] = Σ<sub>q≥0</sub> α<sub>q</sub>(p<sub>m</sub>) α<sub>q</sub>(p<sub>n</sub>)* ρ<sub>mn</sub>|ρ<sub>mn</sub>|<sup>2q</sup><br>
+α<sub>q</sub>(p) = √(p/(q+1)) ∫₀<sup>∞</sup> t·e<sup>−t</sup>·G(p t)·L<sub>q</sub><sup>(1)</sup>(t) dt</div>
+q = 0 Bussgang kısmıdır (α₀ = b·√p); q ≥ 1 bozulma kovaryansı C<sub>d</sub>'yi verir: R<sub>y</sub> = B R<sub>x</sub> B<sup>H</sup> + C<sub>d</sub>. Seri q = 16'da kesilir, eksik güç C<sub>d</sub>'nin köşegenine eklenir.</div>
+<div class="step"><b>SINDR (doğrusal ön kodlama).</b> c<sub>k</sub> = h<sub>k</sub><sup>H</sup>B w<sub>k</sub>:
+<div class="eq">SINDR<sub>k</sub> = |h<sub>k</sub><sup>H</sup>B w<sub>k</sub>|² / ( h<sub>k</sub><sup>H</sup>R<sub>y</sub>h<sub>k</sub> − |h<sub>k</sub><sup>H</sup>B w<sub>k</sub>|² + 1 )</div></div>
+<div class="step"><b>Sürüş sınırı yayın sınırından gelir.</b> Tek eleman işareti 8 kat örneklenir, kök yükseltilmiş kosinüs (α = 0,25) ile biçimlendirilir, yükselteçten geçirilir; sızıntı oranı
+<div class="eq">ACLR = P<sub>kanal</sub> / max(P<sub>alt komşu</sub>, P<sub>üst komşu</sub>) ≥ 24 dB</div>
+olacak en büyük sürüş aranır. Sonuç (s = 2): Gauss işaret için ortalama sürüş ≤ −1,52 dB.</div>
+<div class="step"><b>D2'nin kuruluşu.</b> D1, azaltılmış sınır P = 10<sup>−OBO/10</sup>·P_sat ile ve hedefin "pay" dB üstünde çözülür. Sonra her eleman, çıkışının doğrusal kısmı tasarıma eşit olacak şekilde sürülür:
+<div class="eq">b(p<sub>n</sub>)·√p<sub>n</sub> = √[R<sub>D1</sub>]<sub>nn</sub>   →   p<sub>n</sub> çözülür (p<sub>n</sub> ≤ sürüş sınırı)</div>
+Geri çekme ve pay taranır; SINDR hedefini tutan noktalardan G<sub>s</sub>'si en büyük olan alınır.</div>
+<div class="step"><b>Üst sınır (Önerme 1).</b> E|y<sub>n</sub>|² ≤ P olan herhangi bir şema için v<sub>k</sub> = E[y·s<sub>k</sub>*] tanımla.
+<div class="eq">R<sub>y</sub> − Σ<sub>k</sub>v<sub>k</sub>v<sub>k</sub><sup>H</sup> = E[ (y − Σ<sub>k</sub>v<sub>k</sub>s<sub>k</sub>)(y − Σ<sub>k</sub>v<sub>k</sub>s<sub>k</sub>)<sup>H</sup> ] ⪰ 0</div>
+(semboller birim güçlü ve ilintisiz olduğu için çapraz terimler tam olarak Σv<sub>k</sub>v<sub>k</sub><sup>H</sup> verir). c<sub>k</sub> = h<sub>k</sub><sup>H</sup>v<sub>k</sub> ve E|e<sub>k</sub>|² = h<sub>k</sub><sup>H</sup>R<sub>y</sub>h<sub>k</sub> − |c<sub>k</sub>|² olduğundan ideal modelde (R, R<sub>k</sub>) = (R<sub>y</sub>, v<sub>k</sub>v<sub>k</sub><sup>H</sup>) noktasının SINR'i tam olarak SINDR<sub>k</sub>'dir, aydınlatması a<sub>t</sub><sup>H</sup>R<sub>y</sub>a<sub>t</sub>'dir ve [R<sub>y</sub>]<sub>nn</sub> ≤ P'dir. Bu nokta D1(P) için uygundur ⇒
+<div class="eq">G<sub>s</sub>(şema) ≤ G<sub>s</sub>(D1 | sınır P)</div></div>
+<div class="step"><b>Uzaklık.</b> P = P<sub>g</sub> (Gauss işaretin sürüş sınırındaki çıkış gücü) alınırsa sınır D1g olur ve D2 ile D3'ü birlikte sınırlar:
+<div class="eq">Δ<sub>RQ2a</sub> = G<sub>s</sub>(D1g) − G<sub>s</sub>(D2)  [dB]</div></div>
+</div>
+<div class="num"><b>Elle doğrulanabilen örnek: yumuşak sınırlayıcı, p = 1 (doyumda sürüş).</b> c = 1/√p = 1.<br>
+b = 1 − e<sup>−c²</sup> + (√π·c/2)·erfc(c) = 1 − 0,3679 + 0,8862·0,1573 = <b>0,7715</b><br>
+E|y|² = p·(1 − e<sup>−1/p</sup>) = 0,6321;  doğrusal kısım b²p = 0,5952;  bozulma = 0,6321 − 0,5952 = 0,0369<br>
+İşaret/bozulma = 0,5952 / 0,0369 = 16,1 → <b>12,1 dB</b>. Yani doyumda bile bozulma, işaretin 12 dB altındadır.</div>
+<div class="num"><b>Raporlanan.</b> P<sub>g</sub> = 0,45·P_sat. Ana durumda D1g − D2 = 0,00 / 0,11 / 0,48 dB (düşük / orta / en yüksek hız);
+sekiz durumda orta hızda 0,08–0,24 dB. İkili boşluk en çok 6,3·10⁻⁴ dB.</div>
+
+<!-- ================= 3 ================= -->
+<h2 id="s3">3. RQ2b — Yükselteç döngüdeyken (D3) ne geri kazanılır?</h2>
+<p class="q">Soru: Yükselteç modelini eniyilemeye katan tasarım ne kadar geri kazanır, hangi sürüş sınırında?</p>
+<div class="steps">
+<div class="step"><b>Problem.</b> Değişken doğrudan W'dir (N × (K + M), M = 2 algılama akışı); R<sub>x</sub> = W W<sup>H</sup>, p<sub>n</sub> = [R<sub>x</sub>]<sub>nn</sub>:
+<div class="eq">D3:  max<sub>W</sub>  min<sub>t</sub> a<sub>t</sub><sup>H</sup> R<sub>y</sub>(W) a<sub>t</sub>   k.ş.  SINDR<sub>k</sub>(W) ≥ γ,   p<sub>n</sub> ≤ p<sub>max</sub></div>
+R<sub>y</sub>(W) ve SINDR<sub>k</sub>(W), Bölüm 2'deki seri üzerinden hesaplanır; problem dışbükey değildir.</div>
+<div class="step"><b>Çözücü.</b> Artırılmış Lagrange: eşitsizlik g<sub>i</sub>(W) ≤ 0 için
+<div class="eq">L<sub>ρ</sub>(W, λ) = −G<sub>s</sub>(W) + (1/2ρ) Σ<sub>i</sub> [ max(0, λ<sub>i</sub> + ρ·g<sub>i</sub>(W))² − λ<sub>i</sub>² ],   λ<sub>i</sub> ← max(0, λ<sub>i</sub> + ρ·g<sub>i</sub>)</div>
+İç adım yarı-Newton, gradyanlar otomatik türevle. Başlangıç: D2 noktası ve ölçeklenmiş D1c çözümleri. Sonuç durağan noktadır.</div>
+<div class="step"><b>Sandviç.</b> D2 noktası D3 için uygundur, D1g ikisini de sınırlar:
+<div class="eq">G<sub>s</sub>(D2) ≤ G<sub>s</sub>(D3) ≤ G<sub>s</sub>(D1g)   ⇒   0 ≤ D3 − D2 ≤ D1g − D2 = Δ<sub>RQ2a</sub></div>
+Yani yükselteç-farkında <i>herhangi</i> bir Gauss doğrusal tasarımın kazancı, eniyileyici ne kadar iyi olursa olsun Δ<sub>RQ2a</sub>'yı geçemez.</div>
+<div class="step"><b>Neden küçük?</b> p<sub>max</sub> = −1,52 dB'de bozulma gücü işaretin çok altındadır; SINDR paydasındaki bozulma terimi gürültü terimi "1"e göre küçüktür ve D2'nin payı ile geri çekmesi bunu zaten telafi eder.</div>
+</div>
+<div class="num"><b>Raporlanan.</b> Ana durumda D3 − D2 = 0,00 / 0,00 / 0,00 dB. Sekiz yayın sınırlı durumda düşük ve orta hızda en çok 0,01 dB,
+en yüksek hızda en çok 0,31 dB. Yayın sınırı kaldırılınca (10 dB aşırı sürüş serbest) D3 biraz kazanır.</div>
+
+<!-- ================= 4 ================= -->
+<h2 id="s4">4. RQ2c — Bozulma hangi yöne yayılır?</h2>
+<p class="q">Soru: Bozulma, kullanıcılara ve algılama yönüne göre nereye yayılır?</p>
+<div class="steps">
+<div class="step"><b>Eleman işareti.</b> Eşit güçlü, saf yönlendirmeli akışlar: x<sub>n</sub> = Σ<sub>i</sub> √p<sub>i</sub>·s<sub>i</sub>·e<sup>jπ n·u<sub>i</sub></sup>.</div>
+<div class="step"><b>Üçüncü derece terim (q = 1).</b> x<sub>n</sub>|x<sub>n</sub>|² = x<sub>n</sub>·x<sub>n</sub>·x<sub>n</sub>* açılırsa:
+<div class="eq">x<sub>n</sub>|x<sub>n</sub>|² = Σ<sub>i,j,k</sub> √(p<sub>i</sub>p<sub>j</sub>p<sub>k</sub>) · s<sub>i</sub>s<sub>j</sub>s<sub>k</sub>* · e<sup>jπ n·(u<sub>i</sub> + u<sub>j</sub> − u<sub>k</sub>)</sup></div>
+Her üçlü, u<sub>i</sub> + u<sub>j</sub> − u<sub>k</sub> yönüne (ızgara periyodu 2'ye göre mod) bir hüzme oluşturur.</div>
+<div class="step"><b>Kovaryans üzerinden aynı sonuç.</b> q = 1 terimi ρ<sub>mn</sub>|ρ<sub>mn</sub>|² ile orantılıdır; ρ<sub>mn</sub> = Σ<sub>i</sub>β<sub>i</sub>e<sup>jπ(m−n)·u<sub>i</sub></sup> yazılırsa ρ·ρ·ρ* çarpımı aynı u<sub>i</sub> + u<sub>j</sub> − u<sub>k</sub> yönlerini verir.</div>
+<div class="step"><b>Yönlü desen.</b> Doğrusal kısım ve bozulma ayrı ayrı:
+<div class="eq">P<sub>doğ</sub>(u) = a(u)<sup>H</sup> B R<sub>x</sub> B<sup>H</sup> a(u),   P<sub>boz</sub>(u) = a(u)<sup>H</sup> C<sub>d</sub> a(u)</div>
+Algılama ölçütünün iki biçimi: R = R<sub>y</sub> (alıcı bozulmayı yeniden kurabilir) ve R = B R<sub>x</sub> B<sup>H</sup> (kuramaz).</div>
+</div>
+<div class="num"><b>Tek hüzme.</b> u + u − u = u: bütün bozulma hüzmeyi izler; kullanıcıya zarar, algılama yönüne katkı olarak aynı yöne gider.<br>
+<b>İki hüzme, u₁ = (0,10; 0), u₂ = (−0,05; 0).</b> Yeni yönler: 2u₁ − u₂ = <b>(0,25; 0)</b> ve 2u₂ − u₁ = <b>(−0,20; 0)</b>; ayrıca u₁ ve u₂'nin kendileri.
+Algılama yönü bu ara-modülasyon yönlerinden birine denk gelirse bozulma aydınlatmaya eklenir (E3 deneyi: yön "üstünde" ve "dışında").</div>
+
+<!-- ================= 5 ================= -->
+<h2 id="s5">5. RQ3 — Sabit zarf (D4) mı, geri çekilmiş doğrusal ön kodlama mı?</h2>
+<p class="q">Ana soru: Eşit doyum gücünde ve eşit DC güçte, hangi hız hedefleri ve yayın sınırlarında sabit zarflı blok gönderim daha büyük hız–aydınlatma bölgesi verir; sonuç darbe biçimlendirmeden ve kırpma-süzmeden sonra ayakta kalır mı?</p>
+
+<h3>5.1 Aynı yayın sınırı iki sinyal ailesine farklı güç bırakır</h3>
+<div class="steps">
+<div class="step">Gauss işaret (D2, D3): sürüş ≤ −1,52 dB → eleman çıkış gücü P<sub>g</sub> ≈ 0,45·P_sat.</div>
+<div class="step">Sabit zarf (D4): tepe düşük olduğu için daha sert sürülebilir; çıkış geri çekmesi 1,08 dB:
+<div class="eq">P<sub>c</sub> = a<sub>out</sub>² = 10<sup>−1,08/10</sup>·P_sat = 0,780·P_sat</div></div>
+<div class="step">İzinli güç oranı (ön kodlayıcıdan bağımsız; yükseltecin, darbenin ve sınırın özelliği):
+<div class="eq">Δ<sub>P</sub> = 10·log₁₀(P<sub>c</sub> / P<sub>g</sub>)</div></div>
+</div>
+<div class="num">Δ<sub>P</sub> = <b>2,37 dB</b> (raporlanan, yuvarlanmamış değerlerle; 0,78 / 0,45 ile elle 2,39 dB çıkar). Rapp s = 3: 0,86 / 0,49 → 2,48 dB.<br>
+Tek hüzmede aydınlatma tavanı: sabit zarf 10·log₁₀(0,78) = <b>−1,08 dB</b>, Gauss 10·log₁₀(0,45) = <b>−3,47 dB</b>.</div>
+
+<h3>5.2 D4'ün kuruluşu ve hız ölçütü</h3>
+<div class="steps">
+<div class="step">N × L blok, yalnızca fazlar serbest: X = a<sub>out</sub>·e<sup>jΦ</sup>. Yükselteç sabit genliği sabit genliğe taşır (bozulma yok, yalnızca ölçek).</div>
+<div class="step">Blok sembolleri dikleştirilir (S S<sup>H</sup> = L·I). Alıcı k, örneklerini tasarımın bütün bloklarında aynı olan gerçel u<sub>k</sub> > 0 ile ölçekler:
+<div class="eq">MSE<sub>k</sub>(u<sub>k</sub>) = (1/L) Σ<sub>ℓ</sub> | u<sub>k</sub>·h<sub>k</sub><sup>H</sup>x<sub>ℓ</sub> − s<sub>k,ℓ</sub> |² + u<sub>k</sub>²,   R<sub>k</sub> = −log₂ MSE<sub>k</sub>(u<sub>k</sub>)</div></div>
+<div class="step">Problem (dışbükey değil, artırılmış Lagrange, fazlar D1c çözümünden başlatılır):
+<div class="eq">D4:  max<sub>Φ</sub>  min<sub>t</sub> (1/L)·‖a<sub>t</sub><sup>H</sup>X‖²   k.ş.  −log₂ MSE<sub>k</sub> ≥ log₂(1 + γ)</div></div>
+<div class="step">Önerme 1, P = P<sub>c</sub> ile D4'ü de sınırlar: G<sub>s</sub>(D4) ≤ G<sub>s</sub>(D1c).</div>
+</div>
+
+<h3>5.3 Eşit doyum gücünde karşılaştırma</h3>
+<div class="eq">Δ<sub>RQ3</sub>(γ) = G<sub>s</sub>(D4; γ) − G<sub>s</sub>(D3; γ)  [dB],  aynı en düşük kullanıcı hızında</div>
+<p>Düşük hızda kullanıcı kısıtı gevşektir; iki tasarım da gücünün çoğunu algılama hüzmesine verir ve fark izinli güç oranına iner: Δ<sub>RQ3</sub> → Δ<sub>P</sub>.</p>
+<div class="num"><b>Raporlanan (ana durum, simge hızı).</b> D4 − D3 = +2,37 / +2,51 / +3,79 dB; en düşük hızdaki değer tam Δ<sub>P</sub>. D1c − D4 = 0,00 / 0,50 / 2,63 dB.</div>
+
+<h3>5.4 Darbe biçimlendirmeden sonra</h3>
+<div class="steps">
+<div class="step">Her çalışma noktası 8 kat örneklenir, kök yükseltilmiş kosinüsle (α = 0,25, iki yanda 12 simge) biçimlendirilir, yükselteçlerden geçer, uyumlu süzgeçle alınır.</div>
+<div class="step">Ölçülenler: uyumlu süzgeç SINDR'i, bant içi aydınlatma, toplam yayılan gücün ACLR'ı, ortalama zarf (DC yükü).</div>
+<div class="step">Biçimlendirme, simge anlarında sabit olan zarfı simgeler arasında dalgalandırır; sabit zarfın üstünlüğünün bir kısmı gider.</div>
+</div>
+<div class="num"><b>Raporlanan.</b> D4 − D3 = +2,03 / +2,00 / +2,72 dB; tezgâhta ölçülecek oran ≈ 2,0 dB (simge düzeyindeki 2,37 dB değil).</div>
+
+<h3>5.5 Kırpma ve süzme verilmiş doğrusal tasarım (D2c)</h3>
+<div class="steps">
+<div class="step">Her elemanın biçimlendirilmiş işareti etkin değerine göre A (−6 … +6 dB) düzeyinde kırpılır ve işgal edilen banda süzülür, yinelenerek:
+<div class="eq">x ← x·min(1, A·x<sub>rms</sub>/|x|),   x ← süz<sub>(1+α)R<sub>s</sub></sub>(x)</div></div>
+<div class="step">Kabul: uyumlu süzgeç SINDR ≥ γ <i>ve</i> ölçülen ACLR ≥ 24 dB. Kabul edilenlerden bant içi aydınlatması en büyük olan alınır.</div>
+<div class="step">Tepe-ortalama oranı PAPR = max|x|² / E|x|². Sert kırpma (A = −6 dB) sonrası ≈ 2,1 dB: doğrusal ön kodlayıcının fazları, neredeyse sabit zarfla.</div>
+</div>
+<div class="num"><b>Raporlanan (ana durum).</b> D2c − D3 = +2,25 / +1,88 / +2,39 dB;  D4 − D2c = −0,22 / +0,13 / +0,02 dB. İki cephe birbirine 0,22 dB içinde:
+belirleyici olan eniyileme değil, zarfın biçimi ve izin verdiği çıkış gücü.</div>
+
+<h3>5.6 Eşit DC güçte: iki tanım, zıt işaret</h3>
+<div class="steps">
+<div class="step"><b>B sınıfı DC yasası (model).</b> Besleme akımı çıkış zarfını izler:
+<div class="eq">P<sub>dc,n</sub> = √P_sat · E|y<sub>n</sub>| / η<sub>max</sub>,   DC yükü ℓ = ort<sub>n</sub> E|y<sub>n</sub>| / √P_sat  (1 = hepsi doymuş)</div></div>
+<div class="step"><b>Anahtar eşitsizlik.</b> DC güç E|y|'yi, yayılan güç E|y|²'yi izler ve (E|y|)² ≤ E|y|²:
+<div class="eq">Sabit zarf:  E|y|² = (E|y|)²        Rayleigh zarf (Gauss, doğrusal bölge):  E|y|² = (4/π)·(E|y|)²</div></div>
+<div class="step"><b>Tanım 1 — yükselteçler sabit, ℓ ≤ ℓ<sub>max</sub>.</b> Aynı DC yükünde dalgalı zarf 10·log₁₀(4/π) = 1,05 dB daha çok güç yayar ⇒ doğrusal tasarım öne geçer.</div>
+<div class="step"><b>Tanım 2 — birim DC güç başına aydınlatma</b> (yükselteç tasarıma göre boyutlanır): ölçüt G<sub>s</sub>/ℓ. Sabit zarf doyuma yakın çalıştığı için P/ℓ = √P daha yüksektir ⇒ sabit zarf öne geçer.</div>
+</div>
+<div class="num"><b>Kaba el hesabı (yalnızca mekanizma).</b><br>
+Tanım 1, ℓ = 0,60: sabit zarf P = 0,60² = 0,36·P_sat. Gauss (Rayleigh yaklaşığı) 0,36·4/π = 0,458 → yayın sınırındaki 0,45'e dayanır; fark ≈ −1,0 dB (D4 geride).<br>
+Tanım 2: sabit zarf P/ℓ = 0,78/√0,78 = 0,883. Gauss ℓ ≈ √(0,45·π/4) = 0,594 → P/ℓ = 0,757. Oran 1,17 → ≈ +0,7 dB (D4 önde).<br>
+<b>Raporlanan.</b> Tanım 1, ℓ ≤ 0,60: D4 − D3 = −0,66 / −1,21 / −2,30 dB; ℓ ≤ 0,45: −0,89 / −1,78 / −4,04 dB.
+Tanım 2 (biçimlendirmeden sonra): D4 − D3 = +0,79 / +0,77 / +1,50 dB; D4 − D2c = −0,05 / +0,29 / 0,00 dB.</div>
+<div class="num"><b>Yan kontrol.</b> Ortalama-güç yasası √(P_sat·E|y|²) Gauss işaretin DC gücünü düşük sürüşte 1/√(π/4) = 1,128 kat, yani <b>%13</b> fazla gösterir.</div>
+
+<h3>5.7 RQ3'ün yanıtı tek tabloda (ana durum)</h3>
+<div class="wrap"><table>
+<tr><th>Karşılaştırma</th><th>Koşul</th><th>D4'ün farkı (düşük / orta / yüksek hız)</th></tr>
+<tr><td>D4 − D3</td><td>eşit P_sat, simge hızı</td><td class="r">+2,37 / +2,51 / +3,79 dB</td></tr>
+<tr><td>D4 − D3</td><td>eşit P_sat, biçimlendirilmiş</td><td class="r">+2,03 / +2,00 / +2,72 dB</td></tr>
+<tr><td>D4 − D2c</td><td>eşit P_sat, kırpma-süzme verilmiş</td><td class="r">−0,22 / +0,13 / +0,02 dB</td></tr>
+<tr><td>D4 − D3</td><td>eşit DC, yükselteç sabit (ℓ ≤ 0,60)</td><td class="r">−0,66 / −1,21 / −2,30 dB</td></tr>
+<tr><td>D4 − D3</td><td>birim DC başına, biçimlendirilmiş</td><td class="r">+0,79 / +0,77 / +1,50 dB</td></tr>
+</table></div>
+
+<!-- ================= 6 ================= -->
+<h2 id="s6">6. Ek (K2) — Tespit modeli: aydınlatmadan algılamaya</h2>
+<p class="q">K2 kararı: benzetime yerde iki konumlu (bistatik) alıcı ve bir tespit ölçütü eklenecek. Aşağıdaki, <code>DETECTION_MODEL.md</code> v0.3'teki işaret modelidir; sayıları henüz çalışmanın sonucu değildir.</p>
+<div class="steps">
+<div class="step">Hedef yönündeki alan ve kanal içi aydınlatma (q, f'nin işgal edilen banda süzülmüşü):
+<div class="eq">f(t) = a(u<sub>t</sub>)<sup>H</sup> y(t),   I<sub>ch</sub> = ort |q(t)|²   (tek doymuş eşfazlı hüzme: N²)</div></div>
+<div class="step">Yankı anteninde alınan işaret (doğrudan yol + yankı + gürültü, N₀ = k·T<sub>sys</sub>):
+<div class="eq">r(t) = √A<sub>d</sub>·q(t) + √A<sub>e</sub>·e<sup>jφ</sup>·q(t − τ)·e<sup>j2πνt</sup> + n(t)</div></div>
+<div class="step">Birim aydınlatma başına yankı gücü (bistatik radar denklemi) ve doğrudan yol SNR'i:
+<div class="eq">a<sub>e</sub> = P_sat·g<sub>e</sub>·G<sub>r</sub>·λ²·σ / ( (4π)³ R<sub>t</sub>² R<sub>r</sub>² L N₀ )<br>
+a<sub>d</sub> = P_sat·g<sub>e</sub>·G<sub>d</sub>·λ² / ( (4π)² R<sub>d</sub>² L N₀ R<sub>s</sub> )</div></div>
+<div class="step">Kusursuz referansla tespit SNR'i I<sub>ch</sub> ile doğru orantılıdır (model bir şey eklemez). Yeni olan her şey doğrudan yoldan ve alıcının referans kalitesinden gelir; referansın işgal edilen banttaki SNR'i:
+<div class="eq">ρ<sub>r</sub> = a<sub>ref</sub>·I<sub>ch</sub> / (1 + α)</div></div>
+</div>
+
+<footer>
+Kısaltmalar: D0 toplam güç, D1 eleman başına güç (üst sınır), D1c / D1g uyumlu çıkış gücünde sınırlar, D2 bozulma-habersiz, D2c kırpma-süzmeli,
+D3 yükselteç döngüde, D4 sabit zarflı bloklar. Sınırlılıklar: <code>FORMULATION.md</code> Bölüm 8. Raporlanan değerler aday ve danışman tarafından henüz bağımsız olarak doğrulanmadı.
+</footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,37 @@
+<section id="model">
+<div class="head"><p class="eyebrow">MODEL AND METHOD · EQUATIONS</p><h2>From data to radiated signal</h2></div>
+<div class="col" style="gap:18px"><div style="display:grid; grid-template-columns:760px 1fr; gap:40px; align-items:center"><p class="eq" style="padding:18px 28px">x = W s</p><p class="body" style="font-size:26px">Linear designs: the precoder W turns the data symbols and sensing streams s into one signal per element</p></div><div style="display:grid; grid-template-columns:760px 1fr; gap:40px; align-items:center"><p class="eq" style="padding:18px 28px">|y| = |x| / (1 + |x|<sup>2p</sup>)<sup>1/2p</sup></p><p class="body" style="font-size:26px">Each element’s amplifier (Rapp model, p = 2, saturation level 1): almost linear when small, flat when large</p></div><div style="display:grid; grid-template-columns:760px 1fr; gap:40px; align-items:center"><p class="eq" style="padding:18px 28px">y = B x + d</p><p class="body" style="font-size:26px">Bussgang split: a scaled copy of the input plus distortion d that is uncorrelated with it</p></div><div style="display:grid; grid-template-columns:760px 1fr; gap:40px; align-items:center"><p class="eq" style="padding:18px 28px">SINDR<sub>k</sub> = signal / (interference + distortion + noise)</p><p class="body" style="font-size:26px">Quality at user k; its data rate is log<sub>2</sub>(1 + SINDR<sub>k</sub>) bit/s/Hz</p></div><div style="display:grid; grid-template-columns:760px 1fr; gap:40px; align-items:center"><p class="eq" style="padding:18px 28px">G<sub>s</sub> = a<sup>H</sup> R a,&#160;&#160;R = E[y y<sup>H</sup>]</p><p class="body" style="font-size:26px">Illumination: the power the array sends toward the sensing direction (a = steering vector)</p></div></div>
+<div class="foot"><p></p><p class="num"></p></div>
+<aside>**EN**
+These five lines lead from data to the radiated signal: formula on the left, meaning on the right.
+
+Top line: x equals W times s. The list s holds the users’ data symbols plus sensing streams, extra signals that help sensing. The precoder W, a table of weights, mixes them into x, which enters the elements’ amplifiers. In linear designs, choosing W is the task.
+
+Below it is the amplifier. The bars mean amplitude, the size of the signal. A small input comes out almost unchanged; a large one is flattened at the saturation level, here 1. This known formula is the Rapp model; p, here 2, sets how sharp the bend is. It is an assumed example, not a measured amplifier.
+
+Then the Bussgang split, a standard tool: the output y is a scaled copy of the input, B x, plus distortion d that is uncorrelated with the input, meaning it does not follow it proportionally.
+
+The quality at user number k is the SINDR: wanted signal divided by interference (the other streams), distortion and noise. The data rate follows from it, in bits per second per hertz of bandwidth. For example, a ratio of 3 gives 2.
+
+Last is illumination, the power sent towards the sensing direction. R describes the average (E) strength of the element outputs and how they relate; a, the steering vector, holds the phase shifts that point to that direction. The raised H is the conjugate transpose, a matrix bookkeeping step.
+
+Next: six ways of building the signal.
+
+- Likely question: Why is distortion noise for users but counted in illumination? The user’s receiver is assumed to treat it as noise, while the sensing side is assumed to know what was sent. This argument comes from earlier work; a ground receiver needs that assumption stated, and the study also reports illumination without the distortion part.
+
+**TR**
+Bu beş satır veriden yayılan sinyale götürüyor: solda formül, sağda anlamı.
+
+En üst satırda x eşittir W çarpı s. Burada s, sembollerin listesi: kullanıcıların veri sembolleri ve algılama akışları, yani algılamaya yardım eden ek sinyaller. Ön kodlayıcı W bunları karıştıran bir ağırlık tablosu; x ise her elemanın yükseltecine giren sinyal. Doğrusal tasarımlarda tasarımcının işi W’yi seçmek.
+
+Altında yükselteç var. Dikey çizgiler genliği, yani sinyalin büyüklüğünü gösteriyor. Küçük bir giriş neredeyse değişmeden çıkıyor; büyük bir giriş ise burada 1 olan doyum düzeyinde yassılaşıyor. Bu, Rapp modeli denen bilinen bir formül; burada 2 olan p, bükülmenin keskinliğini belirliyor. Ölçülmüş bir yükselteç değil, varsayılan bir örnek.
+
+Sonra Bussgang ayrıştırması, standart bir araç: çıkış y, girişin ölçeklenmiş bir kopyası olan B x ile girişle ilintisiz, yani onu orantılı biçimde izlemeyen bozulma d’nin toplamı.
+
+k numaralı kullanıcıdaki kalite SINDR: istenen sinyalin girişim (diğer akışlar), bozulma ve gürültü toplamına oranı. Veri hızı buradan, bant genişliğinin her hertz’i için saniyedeki bit sayısı olarak çıkıyor. Örneğin 3’lük bir oran 2 veriyor.
+
+En sonda aydınlatma, yani algılama yönüne gönderilen güç. R, eleman çıkışlarının ortalama (E) gücünü ve birbirleriyle ilişkisini anlatıyor; yönlendirme vektörü a ise o yöne bakmayı sağlayan faz kaydırmalarını içeriyor. Üstteki H ise eşlenik devrik, yani bir matris işlemi.
+
+Sırada sinyali kurmanın altı yolu var.
+
+- Olası soru: Bozulma kullanıcı için gürültü sayılırken aydınlatmada neden hesaba katılıyor? Kullanıcı alıcısının onu gürültü gibi ele aldığı, algılama tarafının ise gerçekte ne gönderildiğini bildiği varsayılıyor. Bu gerekçe önceki çalışmalardan geliyor; yerdeki bir alıcı için bu varsayımın açıkça belirtilmesi gerekiyor ve çalışma, bozulma kısmı olmadan aydınlatmayı da raporluyor.</aside></section>
