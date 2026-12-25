@@ -1,0 +1,166 @@
+"""Gate G2 of candidate C3: the changed error definitions, the rule and the stored result."""
+
+import importlib.util
+import json
+import sys
+from pathlib import Path
+
+import jax.numpy as jnp
+import numpy as np
+import pytest
+
+from satisac import pa, scenarios, study, waveform
+from satisac.array import UPA
+from satisac.designs import constant_envelope as ce
+from satisac.designs import firstorder
+from satisac.evaluate import Evaluation, evaluate
+from satisac.scenario import Scenario
+
+ROOT = Path(__file__).resolve().parents[1]
+STORED = ROOT / "results" / "c3" / "gate"
+
+
+def _module():
+    spec = importlib.util.spec_from_file_location(
+        "c3_gate_accounting", ROOT / "scripts" / "c3_gate_accounting.py"
+    )
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["c3_gate_accounting"] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+gate = _module()
+
+
+@pytest.fixture(scope="module")
+def scn():
+    users = np.array([[0.0, 0.0], [0.35, 0.1]])
+    return Scenario(UPA(4, 4), users, np.array([1.0, 1.0]), np.array([[-0.3, 0.3]]), pa.Rapp(p=2.0))
+
+
+@pytest.fixture(scope="module")
+def precoder(scn):
+    rng = np.random.default_rng(3)
+    w = scn.hh.conj().T @ np.eye(2, 3) + 0.4 * (rng.standard_normal((16, 3, 2)) @ [1, 1j])
+    return 0.8 * w / np.sqrt(np.mean(np.sum(np.abs(w) ** 2, axis=1)))
+
+
+def test_linear_error_holds_the_interference_only_inside_the_context(scn, precoder):
+    ev = evaluate(scn, precoder)
+    plain = np.sqrt(ev.distortion / ev.signal)
+    every = np.sqrt((ev.distortion + ev.interference) / ev.signal)
+    before = firstorder._model, vars(Evaluation)["evm"], study.calibration_values
+    args = (jnp.asarray(precoder), scn.hh, scn.a_target, scn.amp, "amplifier", 16, 96)
+    assert ev.evm == pytest.approx(plain)
+    with gate.linear_error_of_own_symbols():
+        assert ev.evm == pytest.approx(every)
+        assert np.sqrt(firstorder._model(*args)[-1]) == pytest.approx(every, rel=1e-6)
+    assert ev.evm == pytest.approx(plain)
+    assert np.sqrt(firstorder._model(*args)[-1]) == pytest.approx(plain, rel=1e-4)
+    assert before == (firstorder._model, vars(Evaluation)["evm"], study.calibration_values)
+    assert np.all(every > 1.2 * plain)  # the two definitions differ in this example
+
+
+def test_linear_solver_keeps_the_limit_of_the_changed_definition(scn):
+    with gate.linear_error_of_own_symbols():
+        res = firstorder.solve_first_order(scn, 1.0, evm_max=0.3, n_sense=1)
+        assert res.feasible
+        ev = evaluate(scn, res.w)
+        assert ev.evm.max() <= 0.3 * (1 + 1e-3)
+    free = evaluate(scn, firstorder.solve_first_order(scn, 1.0, evm_max=0.3, n_sense=1).w)
+    assert np.max(np.sqrt((free.distortion + free.interference) / free.signal)) > 0.3
+    assert free.sensing_gain > ev.sensing_gain
+
+
+def test_calibration_block_is_that_of_the_study(scn, precoder):
+    sindr, evm = study.calibration_values(scn, precoder, 256, 5)
+    wf = gate._calibration_block(scn, precoder, 256, 5, True)
+    assert (sindr, evm) == (wf.sindr.min(), wf.evm.max())
+    own_sindr, own_evm = gate._own_calibration_values(scn, precoder, 256, 5)
+    assert own_sindr == sindr and own_evm > evm
+
+
+def test_error_of_streams_is_zero_for_a_linear_map_and_counts_the_rest():
+    rng = np.random.default_rng(1)
+    s = rng.standard_normal((3, 200)) + 1j * rng.standard_normal((3, 200))
+    a = np.eye(3) + 0.3 * rng.standard_normal((3, 3))
+    noise = 0.1 * (rng.standard_normal((3, 200)) + 1j * rng.standard_normal((3, 200)))
+    fit = gate.stream_fit(np.eye(3), a @ s, s)
+    assert fit == pytest.approx(a)
+    assert gate.evm_of_streams(a @ s, s, fit) == pytest.approx(np.zeros(3), abs=1e-12)
+    r = a @ s + noise
+    fit = gate.stream_fit(np.eye(3), r, s)
+    rest = r - fit @ s
+    expected = np.linalg.norm(rest, axis=1) / np.linalg.norm(np.diag(fit)[:, None] * s, axis=1)
+    assert gate.evm_of_streams(r, s, fit) == pytest.approx(expected)
+
+
+def test_blocks_without_a_limit_are_those_of_the_study(scn):
+    kwargs = {"gamma": 0.5, "n_blocks": 2, "n_symbols": 16, "a_out": 0.9}
+    mine = gate.solve_blocks_of_streams(scn, rng=np.random.default_rng(2), **kwargs)
+    study_blocks = ce.solve_blocks(scn, rng=np.random.default_rng(2), **kwargs)
+    assert np.array_equal(mine.blocks[1].y, study_blocks.blocks[1].y)
+    assert np.all(mine.evm <= study_blocks.evm + 1e-12)
+
+
+def test_blocks_keep_the_limit_on_what_the_streams_do_not_explain(scn):
+    metrics = ce._block_metrics
+    kwargs = {"gamma": 0.5, "n_blocks": 2, "n_symbols": 24, "a_out": 0.9, "evm_max": 0.15}
+    mine = gate.solve_blocks_of_streams(scn, rng=np.random.default_rng(2), **kwargs)
+    theirs = ce.solve_blocks(scn, rng=np.random.default_rng(2), **kwargs)
+    assert ce._block_metrics is metrics
+    assert mine.feasible and theirs.feasible
+    assert mine.evm.max() <= 0.15 * 1.01  # the blocks share the map, their signals differ a little
+    assert max(b.evm.max() for b in mine.blocks) <= 0.15 * (1 + 1e-3)
+    own = ce.pool(scn, mine.blocks).evm
+    assert own.max() > 0.15  # interference is no error here
+    assert mine.sensing_gain > theirs.sensing_gain
+
+
+def test_d4_context_measures_like_a_linear_design_and_is_undone(scn, precoder):
+    before = study.solve_blocks, waveform.evaluate_block
+    rng = np.random.default_rng(4)
+    s = rng.standard_normal((3, 128)) + 1j * rng.standard_normal((3, 128))
+    x = precoder @ s
+    plain = waveform.evaluate_block(scn, x, s[:2])
+    fitted = waveform.evaluate_block(scn, x, s[:2], streams=s[:2])
+    with gate.d4_error_of_streams():
+        inside = waveform.evaluate_block(scn, x, s[:2])
+        assert study.solve_blocks is gate.solve_blocks_of_streams
+    assert np.array_equal(inside.evm, fitted.evm) and np.array_equal(inside.sindr, plain.sindr)
+    assert np.all(inside.evm < plain.evm)
+    assert before == (study.solve_blocks, waveform.evaluate_block)
+
+
+@pytest.mark.parametrize(
+    ("losses", "verdict"),
+    [
+        ({"A": {"x": [0.6, 0.5, 0.1]}, "B": {"x": [0.7, 0.7, 0.7]}}, "holds"),
+        ({"A": {"x": [0.6, 0.49, 0.1]}, "B": {"x": [0.7, 0.7, 0.7]}}, "fails"),
+        ({"A": {"x": [0.6, 0.7, 0.8], "y": [0.6, None, None]}}, "undecided"),
+        ({"A": {"x": [0.1, 0.1, None], "y": [None, None, None]}}, "fails"),
+        ({"A": {"x": [None, None, None]}, "B": {"x": [0.5, 0.6, None]}}, "holds"),
+        ({"A": {"x": [None, None, None]}}, "undecided"),
+    ],
+)
+def test_rule(losses, verdict):
+    assert gate.decide(losses)["verdict"] == verdict
+
+
+def test_array_gain_of_one_beam_is_zero_decibel():
+    shaped = {"gs": 0.5, "gs_matched": 0.25, "obo_db": 10 * np.log10(2.0)}
+    got = gate.readings({"shaped": shaped, "gs": 0.5, "obo_db": 10 * np.log10(2.0)})
+    assert got["total"]["array_gain"] == pytest.approx(0.0)
+    assert got["in_band"]["array_gain"] == pytest.approx(-10 * np.log10(2.0))
+
+
+def test_the_plan_covers_the_gate():
+    jobs = gate.plan()
+    assert len(jobs) == len(set(jobs.values())) == 4 * 3 * 5
+    targets = {(j[1], j[2]) for j in jobs.values()}
+    assert {("k8_vsat_p2_k4", t) for t in (2.437, 4.437, 5.937)} <= targets
+    for case, target in targets:
+        front = json.loads((ROOT / f"results/c3/data/front_{case}.json").read_text())
+        assert any(abs(p["gamma_db"] - target) < 1e-3 for p in front["points"])
+        assert front["spec"]["key"] in scenarios.REFERENCE
