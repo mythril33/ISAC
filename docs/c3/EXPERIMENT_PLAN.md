@@ -1,16 +1,48 @@
 # C3 deneysel ayak: ölçüm planı
 
-Sürüm 0.4 · 24 Aralık 2026 · Karar kayıtları: DEC-28, DEC-29, DEC-31, DEC-32, DEC-35
+Sürüm 0.6 · 25 Aralık 2026 · Karar kayıtları: DEC-28, DEC-29, DEC-31, DEC-32, DEC-35, DEC-51, DEC-52
 
 **Durum.** Bu belge bir plandır. Donanımla hiçbir ölçüm yapılmadı. Analiz kodu yazıldı ve
-benzetilmiş kayıtlar üzerinde sınandı ("kuru prova", `results/c3/bench_dryrun.md`). Belgedeki
-beklenen değerler o kuru provadan gelir; ölçüm sonucu değildir.
+benzetilmiş kayıtlar üzerinde sınandı ("kuru prova": `results/c3/bench_dryrun.md`; E6 için
+`results/c3/echo/ECHO_DRYRUN.md`). Belgedeki
+beklenen değerler o kuru provalardan gelir; ölçüm sonucu değildir.
 
 **İnceleme ve kaynak durumu.** Planın bağımsız incelemesi sürüm 0.2'den sonra yapıldı; bulguları
-sürüm 0.3'te işlendi. Sürüm 0.4'ün sayıları için ayrı bir inceleme yapılmadı. Donanım bilgilerinin
+sürüm 0.3'te işlendi. Sürüm 0.4'ün sayıları için ayrı bir inceleme yapılmadı. Sürüm 0.5'te eklenen yankı
+bölümü (E6) bir kez ayrıca denetlendi ve bulguları işlendi; düzeltilmiş hâli yeniden denetlenmedi, danışman
+onayı da yok. Donanım bilgilerinin
 çoğu arama özetlerinden alındı; veri sayfalarından doğrulanmaları gerekiyor (Bölüm 14).
 
-**Sürüm 0.4'te değişenler.** Bu sürüm de hiçbir ölçüm yapılmadan önce yazıldı.
+**Sürüm 0.6'da değişenler.** Bu sürüm de hiçbir ölçüm yapılmadan önce yazıldı.
+
+- E6'nın işlevleri ve betikleri yazıldı ve sınandı (Bölüm 9, Ek C).
+- **E6'nın beklenen değerleri ve tabloları artık depodaki kuru provadan gelir** (`scripts/c3_echo_dryrun.py`,
+  `results/c3/echo/ECHO_DRYRUN.md`). Orada olmayan üç hesap metinde "ayrıca hesaplandı" diye işaretlidir: taşıyıcı
+  sızıntısının sayısal yankı denetimine etkisi, yükselteçsiz bağlantıda alıcının taştığı seviyeler ve 5 dB fazla
+  zayıflatmanın radyonun payına etkisi. Sürüm 0.5'in sayıları depoda olmayan bir denemedendi. Beklenen Γ tablosu
+  yuvarlama içinde aynı çıktı. Küçük değişiklikler: tipik radyonun tek başına payı −40 yerine −39,7 dB (artık E6
+  gibi yalnızca 3–5. çerçevelerden okunuyor); sayısal yankı denetiminde en büyük fark 0,08 yerine 0,10 dB (daha çok
+  yankı düzeyi deneniyor); hata tablosunda η'nın iki değeri 0,01 dB oynadı.
+- **Hiçbir eşik değişmedi.** Kuru provada hiçbir hüküm planın yazdığından farklı çıkmadı.
+- İki kural, kodda tek anlama gelsin diye açıldı: E6c'de radyonun payı en büyük farkın çıktığı ailenin payıyla
+  karşılaştırılır; "bu aile daha iyi" cümlesi için hangi hükmün gerektiği yazıldı (Bölüm 2, E6).
+- **Sayısal yankı denetimi için bir karar gerekiyor (Bölüm 13, madde 6).** Taşıyıcı sızıntısı gerekçede yoktu. Onun
+  yüzünden denetim, tipik radyoda yazılım doğru olsa bile yaklaşık onda bir olasılıkla kalıyor; o zaman E6 için hiç
+  hüküm verilmez. Eşik değiştirilmedi.
+- Uygulamada boş kalan üç nokta yazıldı: yinelenen süpürmenin sinyalleri de öngörü dosyasındadır; radyonun payı iki
+  tablo kazancının arasında da ara değerle okunur; 24 dB sınırının iki yanındaki kayıtlar komşu adımlar olmalıdır.
+
+**Sürüm 0.5'te değişenler.** O sürüm de hiçbir ölçüm yapılmadan önce yazıldı.
+
+- Yankı tespiti planlandı: E6 (Bölüm 2), Adım 8 (Bölüm 6) ve işlevler (Ek C). DEC-32'deki
+  çekirdekte vardı, planı yoktu. E1–E5'in numaraları değişmedi.
+- Belge daraltılmış kapsama (DEC-51) getirildi. Düşen parçalar silinmedi; **"daraltılmış kapsamda yok"**
+  diye işaretlendi. Tam liste: Bölüm 0.1.
+- **E1, E2, E3 ve E4'ün kabul ölçütleri değişmedi.** E6'nın ölçütleri yenidir ve ilk ölçümden önce burada
+  sabitlenir.
+- E6'nın sayıları o sürümde depoda olmayan küçük bir denemedendi; sürüm 0.6 onları depodan yeniden üretti.
+
+**Sürüm 0.4'te değişenler.** O sürüm de hiçbir ölçüm yapılmadan önce yazıldı.
 
 - Beklenen değerler, `results/c3/bench_dryrun.md` dosyasındaki tam kuru provadan alındı (24 Aralık
   2026; 102 denetimin 102'si geçti). Sızıntı oranı artık çalışmanın ana durumundaki tanımla
@@ -53,15 +85,44 @@ düzeni seçenekleri eklendi (4.5); güvenlik kurallarına yükselteç girişini
 - **Ne bekliyoruz?** 24 dB sınırında sabit zarflı sinyal Gauss sinyalinden yaklaşık 1,85 dB fazla
   güç çıkarabilmeli. Kuru provada bu oran, faz kayması en çok 20° olan bütün eğri biçimlerinde
   1,85–2,01 dB çıkıyor. Daha büyük faz kaymasında oran büyüyor: 40°'de 2,3 dB, 60°'de 2,8 dB.
-- **Ne kadar sürer?** Tahmin, ölçüm değil: parçalar geldikten sonra haftada yaklaşık
-  10 saatle E1–E3 için 4–6 hafta; E4 için 2 hafta daha.
-- **Sizden beklenen:** Bölüm 13'teki dört soru (yükselteç, zayıflatıcılar, yazılım, kapsam).
+- **Yankı bölümü (E6).** Aynı kayıtlara yazılımda bir yankı eklenir; yeni ölçüm gerekmez. Soru: eşit
+  sızıntıda hangi sinyal ailesi daha iyi tespit edilir ve bu, alıcının elindeki referansa nasıl bağlı?
+- **Ne kadar sürer?** Bu belgenin eski tahmini: parçalar geldikten sonra haftada yaklaşık 10 saatle E1–E3
+  için 4–6 hafta; E4 için 2 hafta daha (E4 daraltılmış kapsamda yok). Yeni ve daha uzun tahmin
+  `TAKVIM_VE_YAYIN.md`, Bölüm A'dadır; ikisi ayrılırsa o geçerlidir.
+- **Sizden beklenen:** Bölüm 13'teki sorular (yükselteç, zayıflatıcılar, yazılım). Kapsam sorusu DEC-51 ile
+  yanıtlandı.
+
+### 0.1 Daraltılmış kapsam (DEC-51)
+
+Danışmanla kesinleşecek. Tam kapsama dönülürse aşağıda "yok" denen parçalar yazıldığı gibi geçerlidir.
+
+| Parça | Daraltılmış kapsamda | Not |
+|---|---|---|
+| E1, E2 (iki ana deney) | var | Ölçütler aynı |
+| E3 | var, tek ek örnekleme hızıyla | Önceki plan üç ek hız istiyordu (5, 10, 40 MS/s) |
+| E4 ve Adım 6 (dizi öykünmesi) | **yok** | Tasarımların eleman kayıtları ve dışa aktarma betiği düşer |
+| E5 ve Adım 7 (DC akımı) | **yok** | Kademe 2 yükselteç, sürücü katı ve akım ölçer düşer |
+| E6 ve Adım 8 (yankı) | var, kısa | Adım 4'ün kayıtlarını kullanır |
+| Adım 0–4 ve güvenlik kuralları | var | Adım 0, 2, 3 ve güvenlik kuralları değişmedi. E6 için Adım 1'e radyonun açıklanamayan payı, Adım 4'e öngörü dosyası koşulu ve ham kayıtların saklanması eklendi |
+| Adım 5 (bant genişliği taraması) | var, Adım 3 ve 4 bir kez yinelenir | Üç kez değil |
+| İkinci radyoyla çapraz kontrol | var, tek süpürme | `TAKVIM_VE_YAYIN.md`, A.5, madde 4 |
+| Takvimin 5–6. ve 7. haftaları (Bölüm 11) | **yok** (yazım kalır) | |
+
+**Tek ek hız hangisi olsun? (öneri; ölçümden önce onaylanmalı.)** Hız sonradan keyfe göre seçilmesin
+diye kural şimdiden yazılır:
+
+- E3 ana hızda (20 MS/s) tutarsa ek hız 40 MS/s'dir; açılmazsa 30 MS/s. Soru o zaman "daha geniş bantta da
+  tutuyor mu?" olur.
+- E3 ana hızda tutmazsa ya da orada hüküm verilemezse ek hız 5 MS/s'dir. Soru o zaman "daha dar bantta tutuyor mu?" olur.
+
+Bedeli: tek ek hızla bellek etkisinin nerede başladığı bulunamaz; yalnızca iki bant genişliği karşılaştırılır.
 
 ## 1. Neden bu deney
 
 C3 simülasyonlarında sabit zarflı tasarım (D4), ana durumda yükselteci bilen doğrusal ön
 kodlayıcıdan (D3) daha çok aydınlatıyor. Ana durum: S bandı, 2 GHz, 20 MHz kanal, sızıntı oranı en az
-24 dB; ayrıca yayın maskesi ve EVM ≤ %17,5. Farklar eşit en küçük kullanıcı hızında, ortak hız
+24 dB; ayrıca yayın maskesi ve hata vektörü büyüklüğü (EVM) ≤ %17,5. Farklar eşit en küçük kullanıcı hızında, ortak hız
 aralığının başında, ortasında ve sonunda (`results/c3/summary.json`):
 
 - D4 − D3, darbe biçimlendirmeden sonra: +0,53, +0,94 ve +2,66 dB.
@@ -75,19 +136,25 @@ Deney üç şeyi sınar:
 2. Kırpılmış Gauss sinyali aynı gücü çıkarabiliyor mu, bedeli ne?
 3. Belleksiz bir model gerçek yükseltecin sızıntı davranışını öngörebiliyor mu?
 
+E6 bunlara bir soru ekler: izinli güç üstünlüğü yankı tespitine ne kadar taşınıyor?
+
 **Deneyin göstermeyeceği şeyler:**
 
 - Elemanlar arası kuplaj ve yükselteçler arası farklar. Tek zincir ölçüyoruz.
-- Işıma örüntüsü ve gerçek bir dizinin davranışı. Dizi yalnızca yazılımda öykünülür (E4).
+- Işıma örüntüsü ve gerçek bir dizinin davranışı. Dizi yalnızca yazılımda öykünülür (E4; daraltılmış
+  kapsamda yok).
+- Gerçek bir yankı ya da gerçek bir doğrudan yol. İkisi de yazılımda eklenir (E6).
 - Uydu faydalı yükündeki gerçek yükselteç. Ölçülen, laboratuvardaki küçük bir yükselteç olacak.
 - Çok taşıyıcılı ya da OFDM dalga biçimleri. Çalışma tek taşıyıcılı.
 
 ## 2. Sorular, beklenen değerler ve kabul ölçütleri
 
-**Bu ölçütler hiçbir ölçüm yapılmadan önce gözden geçirildi (sürüm 0.3).** İlk ölçümden önce burada
-sabitlenirler ve tutmayan bir ölçüm için sonradan değiştirilmezler (DEC-28, kural 2). Eşikler
+**E1–E4'ün ölçütleri hiçbir ölçüm yapılmadan önce gözden geçirildi (sürüm 0.3).** E6'nın ölçütleri sürüm
+0.5'te eklendi; o gözden geçirme onları kapsamaz. Bütün ölçütler ilk ölçümden önce burada
+sabitlenir ve tutmayan bir ölçüm için sonradan değiştirilmezler (DEC-28, kural 2). Eşikler
 öneridir; ölçüme başlamadan önce değiştirmek isterseniz karar kaydına yazılıp değiştirilir.
-Sürüm 0.4 yalnızca beklenen değerleri yeniledi; eşiklere dokunmadı.
+Sürüm 0.4 yalnızca beklenen değerleri yeniledi; eşiklere dokunmadı. Sürüm 0.5 de E1–E4'ün ölçütlerine
+dokunmadı.
 
 Bir sınır, yalnızca radyonun kendi sızıntı oranı o sınırdan en az 10 dB iyiyse sınanır (DEC-28,
 kural 4). 24 dB için en az 34 dB, 30 dB için en az 40 dB gerekir. Radyo 40 dB'yi vermezse 30 dB
@@ -214,7 +281,8 @@ EVM ≤ %17,5) prova sinyallerine uygulanmaz.
 - **Soru.** Aynı yükselteçte ölçülen statik eğri (genlik ve faz), sızıntı süpürmelerini ve bant
   içi bozulmayı öngörebiliyor mu? Hangi bant genişliğine kadar?
 - **Ölçülen.** Her aile ve her sınır için: eğriden öngörülen izinli güç eksi süpürmeyle ölçülen.
-  Dört sembol hızında tekrarlanır (Bölüm 6, Adım 5).
+  Dört sembol hızında tekrarlanır (Bölüm 6, Adım 5). *Daraltılmış kapsamda iki hız: ana hız ve tek ek hız
+  (Bölüm 0.1).*
 - **Beklenen (kuru prova, Bölüm D).** Belleksiz bir yükselteçte ölçülen eğriyle yapılan öngörünün farkı
   ±0,03 dB içinde; Rapp eğrisine uymayan yükselteçlerde (kazanç genişlemesi, küçük sürüşte dönen
   faz) de öyle. Yükselteçten önce bir sembol gecikmeli 0,2
@@ -239,7 +307,7 @@ EVM ≤ %17,5) prova sinyallerine uygulanmaz.
   hesaplandı). Bu bir
   yükselteç bozulması değildir. Karşılaştırma için radyonun yükselteçsiz SDR'si Adım 1'de ölçülür.
 
-### E4. Tek yükselteçle dizi öykünmesi (öncelik 2)
+### E4. Tek yükselteçle dizi öykünmesi (öncelik 2; daraltılmış kapsamda yok)
 
 - **Soru.** D2, D2c, D3 ve D4 tasarımlarının eleman sinyalleri tek yükselteçten sırayla
   geçirilip yazılımda birleştirilirse, aydınlatma ve SINDR sıralaması simülasyondaki gibi mi?
@@ -268,7 +336,7 @@ EVM ≤ %17,5) prova sinyallerine uygulanmaz.
   bir tasarımı sınamaz. Çift listesi ölçümden önce güncel çalışma sonuçlarından yeniden çıkarılır ve
   ölçüm günlüğüne yazılır.
 
-### E5. DC akımı ve sinyal ailesi (öncelik 3, yalnızca AB sınıfı yükselteçle)
+### E5. DC akımı ve sinyal ailesi (öncelik 3, yalnızca AB sınıfı yükselteçle; daraltılmış kapsamda yok)
 
 - **Soru.** Eşit çıkış gücünde yükseltecin çektiği DC akım sinyal ailesine nasıl bağlı?
   Simülasyondaki iki "eşit DC güç" tanımından hangisi eldeki yükselteci anlatıyor?
@@ -276,6 +344,234 @@ EVM ≤ %17,5) prova sinyallerine uygulanmaz.
   besleme akımı.
 - **Kabul.** Tanımlayıcı: iki yasadan hangisi ölçümü %10 içinde veriyorsa o raporlanır. A sınıfı
   küçük bir kazanç bloğunda akım sinyalle değişmez; bu soru o yükselteçle yanıtlanamaz.
+
+### E6. Yankı tespiti (kısa bölüm, yeni ölçüm yok; öncelik 1'in ardından)
+
+- **Soru.** Üç sinyal ailesi aynı yükselteçte aynı ölçülmüş sızıntı oranına (24 dB) sürülüyor. Bir yankı alıcısının
+  tespit oranı, yükseltecin eğrisinden önceden hesaplanabiliyor mu? Sonuç, alıcının elindeki referansa nasıl bağlı?
+- **Kaydedilen.** Ek donanım ve yükselteçle ek ölçüm yok; yalnızca Adım 1'e, radyo tek başınayken, küçük bir tablo
+  eklenir (aşağıda, ön koşul). E1 ve E2'nin süpürme kayıtları kullanılır (Adım 4, 20 MS/s): Gauss, sabit
+  zarf ve −6 dB kırpılmış sinyal, her birinden 8 kayıt. Her kaydın 1–2. çerçeveleri alıcının "kayıt" referansını, 3–5.
+  çerçeveleri yankıyı ve doğrudan yolu oluşturur. Aynı çerçeveler iki işe birden verilmez; verilseydi kaydın kendi
+  gürültüsü referansla ilintili olur ve sonucu iyi gösterirdi.
+
+**Terimler.** *Doğrudan yol*: vericinin sinyalinin hedefe uğramadan alıcıya gelen, yankıdan çok daha güçlü kopyası.
+*Referans*: alıcının, gönderilen dalga olarak bildiği sinyal; alıcı bununla önce doğrudan yolu çıkarır, sonra yankıyı
+arar. *Tespit oranı* Γ: bu aramanın çıkışındaki yankı gücünün gürültü ve artık gücüne oranı.
+
+**Yankı nasıl eklenir?** Yükselteç çıkışının kaydından pilotla gecikme ve kazanç giderilir (`unframe`), dolu bant dışı
+süzülür; bu sinyale q(t) diyelim. Alıcının gördüğü sinyal yazılımda kurulur:
+
+    r(t) = √A_d · q(t) + √A_e · q(t − τ) + n(t)
+
+| Büyüklük | Değer | Neden |
+|---|---|---|
+| Gecikme τ | rastgele tam sayıda örnek; doğrudan yoldan en az 16 sembol uzak | Tespit formülü yaklaşık 5 sembolden uzakta geçerli (`DETECTION_MODEL.md`, Bölüm 5) |
+| Doppler kayması | 0 | Yazılımda eklenip aynı çarpımla geri alınırdı; hiçbir şey sınamazdı |
+| Gürültü n(t) | beyaz; bütün aileler ve referanslar için aynı düzey | Aileler yalnızca yükseltecin verdiği güçle ayrılsın |
+| Yankı düzeyi A_e | Gauss ailesinin **öngörülen** izinli gücünde ve eksiksiz referansla Γ = 13 dB; aynı A_e öteki ailelere de uygulanır | Sabit bir hedefi hücre başına 10⁻⁶ yanlış alarm olasılığıyla ve 0,9 olasılıkla bulmak için 13,2 dB gerekir (`DETECTION_MODEL.md`, Bölüm 5) |
+| Denenen aralık | Γ = 7, 10, 13, 16, 19 dB; 4096 sembollük kayıtta sembol başına −29 … −17 dB | Hüküm 13 dB'de verilir; ötekiler yalnızca Γ'nın yankıyla bire bir arttığını denetler |
+| Doğrudan yol A_d | üç koşul: **yok**, sembol başına **12 dB**, sembol başına **22 dB** (Gauss ailesinin öngörülen gücünde) | S bandı ana durumunda doymuş ve eşevreli bir hüzme, uyduya doğru 0 dBi kazançlı antende sembol başına 15,4 dB verir (`results/c3/detection/DETECTION.md`). Gauss sinyalinin 3,1 dB düşük gücüyle 12 dB; 10 dBi kazançta 22 dB. Ku bandında bu yol 34 dB zayıftır; "yok" koşulu onu temsil eder |
+
+**Alıcının referansları.** Alıcı, referansı tek bir karmaşık kazançla doğrudan yola uydurup çıkarır, sonra aynı
+referansla yankının gecikmesinde ilinti hesaplar.
+
+| Referans | Ne | Alıcının bilmesi gereken |
+|---|---|---|
+| **İ**, ideal dalga | yükseltece verilen sayısal dalga; kırpılmış sinyalde kırpılmış hâli | vericinin sayısal sinyali |
+| **İ-v**, yalnızca veri | aynı sembollerden kırpılmadan üretilen dalga; yalnızca kırpılmış ailede İ'den farklı | yalnızca veri |
+| **M**, uydurulmuş yükselteç modeli | İ, Adım 3'te uydurulan Rapp eğrisinden (faz dahil) geçirilir; uyum reddedildiyse eğri tablosundan | İ ve yükselteç eğrisi |
+| **K**, kayıt | aynı kaydın 1–2. çerçeveleri | verici çıkışının temiz bir kaydı |
+
+**Raporlanan büyüklük.** Her aile, referans ve doğrudan yol koşulu için, eşit ölçülmüş sızıntıda (24 dB):
+
+    Γ = a · P · η / (1 + b · P · (1 − η) · ξ)
+
+P: kaydın dolu bant içindeki gücü. η: bu gücün, referansın açıkladığı payı. 1 − η: **açıklanamayan pay**. ξ: bu payın
+referansla spektral örtüşmesi. a = 4096 · A_e / N ve b = A_d / N; N, bir sembol hızına düşen gürültü gücüdür. Yankı
+4096 sembol boyunca toplanır; bu yüzden 13 dB'lik yankı sembol başına 13 − 36,1 = −23,1 dB'dir. Doğrudan yolun
+düzeyleri (12 ve 22 dB) sembol başınadır; b'ye bu toplama kazancı girmez. İzinli seviye iki süpürme adımının
+arasına düşer; Γ (dB), o kaydın izinli seviyesine iki komşu seviyeden doğrusal ara değerle taşınır (SDR'de olduğu gibi).
+Sekiz kaydın ortalaması ve standart hatası verilir. Yanında 1 − η (dB) ve artığın gürültüye eşit olduğu doğrudan yol
+düzeyi yazılır.
+
+**Hangisi ölçüm, hangisi hesap?** Ölçülen yalnızca P, η ve ξ'dir. Yankı, gürültü ve doğrudan yol yazılımdandır. Bu
+nedenle sayısal yankıyla yapılan deneme (kayıt başına 400 gürültü çekimi) yükselteci değil yazılımı sınar: Γ ≥ 7 dB olan
+hücrelerde formülden sekiz kayıt ortalamasında en çok 0,2 dB ayrılmalıdır. 0,2 dB, 7 dB'deki beklenen saçılmanın
+(0,05 dB) dört katıdır. Tutmazsa E6 için hüküm verilmez. Kuru provada (kayıt başına 400 çekim, beş yankı düzeyi)
+bu koşulu sağlayan 130 hücredeki en büyük fark 0,10 dB çıktı.
+
+*Çekim sayısıyla azalmayan bir pay.* 0,05 dB yalnızca gürültünün saçılmasıdır. Radyonun taşıyıcı sızıntısı (alıcıdaki
+sabit ofset), doğrudan yolun artığında sıfır frekansta bir çizgi bırakır; bu çizgi yankı çıkışına her gecikmede aynı
+değeri ekler. Etki 22 dB'lik yolda, 7 dB'lik yankıda ve M referansıyla en büyüktür; üç ailede de benzerdir. Aile başına
+64 yeni benzetilmiş kayıtta (ayrıca hesaplandı) çizgi tek bir kaydı −0,80 ile +0,61 dB arasında kaydırıyor. Standart sapması
+0,22–0,28 dB; işareti kayıttan kayda değişiyor. Sekiz kaydın ortalamasında geriye 0,08–0,10 dB'lik bir saçılma kalır.
+
+**Bu yüzden denetim, yazılımda hata olmadan da kalabilir.** Aynı kayıtlarda denetimin tamamı yapıldı (400 çekim, bütün
+hücreler) ve sekizer kayıtlık kümeler rastgele çekildi (ayrıca hesaplandı; doğru yazılım):
+
+| Ofset, doyum çıkışına göre | Denetimin kalma olasılığı | En büyük farkın ortancası |
+|---|---|---|
+| −45 dB (tipik radyo varsayımı) | yaklaşık 0,09 | 0,12 dB |
+| −40 dB | yaklaşık 0,5 | 0,19 dB |
+| −45 dB, sıfır frekans çizgisi denetimin dışında | 0,00 | 0,09 dB |
+
+Olasılıklar kabadır: kayıt sayısı azdır ve başka bir yaklaşık hesap −45 dB için 0,16, −40 dB için 0,58 verdi. Kuru
+provanın 0,10 dB'si bu dağılımdan tek bir çekiliştir. Denetim kalırsa E6'nın hiçbir hükmü verilmez. Eşik değiştirilmedi;
+ne yapılacağı ilk kayıttan önce kararlaştırılmalıdır (Bölüm 13, madde 6).
+
+**Öngörü kuralı (ölçümden önce yazılır).**
+
+1. Adım 3'ün eğrisi `table_chain` ile modele çevrilir. Rapp uyumu M referansı için dondurulur.
+2. Adım 4'te çalınacak sinyallerin aynıları (aynı tohumlar) üretilir. Her biri için `predict` 24 dB'deki sürüşü verir.
+   E1a'nın isteyebileceği tek tekrarın sinyalleri de (aile başına 8 sinyal daha) şimdiden üretilir ve dosyaya girer.
+3. O sürüşte eğrinin çıkışı ile İ, İ-v ve M referanslarından P, η ve ξ hesaplanır. K referansı için η = 1 alınır.
+4. A_e ve A_d, Gauss ailesinin ilk sekiz sinyalinin öngörülen gücünden bir kez hesaplanır ve sabitlenir. Ölçülen
+   değerlerle ya da tekrar gerekirse yeniden ayarlanmaz.
+5. Bütün Γ öngörüleri, tohumlar, eğri, A_e, A_d, radyonun tek başına payı (aşağıda, ön koşul) ve kodun sürümü tek bir
+   dosyaya yazılır. Dosya **Adım 4'ün ilk kaydından önce** depoya işlenir; tarihi oradan okunur. Sonradan değiştirilmez.
+   Dosyayı `scripts/c3_echo.py predict` yazar ve var olan bir dosyanın üstüne yazmaz.
+
+**Beklenen (kuru prova, `results/c3/echo/ECHO_DRYRUN.md`, Bölüm 1: Rapp s = 2, tipik radyo, tek tohum kümesi, 8 kayıt;
+donanım yok).** Eğriden öngörülen Γ [dB]:
+
+| Aile | Referans | Yol yok | 12 dB | 22 dB | Açıklanamayan pay [dB] |
+|---|---|---|---|---|---|
+| Gauss | İ | 12,9 | 11,4 | 5,9 | −15,3 |
+| Gauss | M | 13,0 | 13,0 | 13,0 | ölçülen: −39,1 |
+| Sabit zarf | İ | 14,8 | 14,3 | 11,3 | −21,6 |
+| Sabit zarf | M | 14,9 | 14,9 | 14,9 | ölçülen: −40,0 |
+| Kırpma −6 dB | İ | 15,1 | 14,6 | 11,7 | −22,4 |
+| Kırpma −6 dB | İ-v | 14,3 | 7,7 | −1,4 | −7,8 |
+| Kırpma −6 dB | M | 15,1 | 15,1 | 15,1 | ölçülen: −40,0 |
+
+“Ölçülen” burada benzetilmiş kayıttan okunan demektir. M satırlarında öngörülen pay −75 dB'nin altındadır; ölçülende
+benzetilen radyonun kendi kusurları görünür. K referansı M'den en çok
+0,04 dB ayrılıyor.
+
+Okunuşu:
+
+- **Doğrudan yol yokken E6, E1'in neredeyse aynısıdır.** Sabit zarfın Gauss'a üstünlüğü 1,96 dB'dir; 1,86 dB'si
+  doğrudan çıkış gücünden gelir. `OZGUNLUK.md`, Bölüm 4'te bu ölçümü tarif eden yöne S2 denir (özgünlük
+  değerlendirmesinin deneysel çekirdeği; Rapp eğrisinin s = 2 değeriyle ilgisi yok). Orada yazılı durdurma ölçütlerinden
+  biri şudur: "kuru prova, aileler arasındaki bütün farkların doğrudan çıkış gücünden geldiğini gösterirse". Doğrudan
+  yol yokken bu ölçüte çok yaklaşılıyor. E6 yalnız bu koşulla yapılırsa yeni bir şey söylemez.
+- **Doğrudan yol varken referans belirleyicidir.** 22 dB'de sabit zarfın üstünlüğü İ ile 5,4 dB, M ile 1,9 dB'dir.
+  Gauss sinyalinde yükselteç modelini bilmek 7 dB kazandırır.
+- **Kırpılmış sinyalin sırası referansa bağlıdır.** İ ile sabit zarfın 0,2–0,4 dB önünde, yalnızca veriyle 0,5 dB
+  (yol yok) ile 12,7 dB (22 dB) gerisindedir. Bu kaybı yazılımdaki kırpma belirler, yükselteç değil.
+
+**Kabul, 24 dB sınırında.** Her fark önce sekiz kayıtta ortalanır; istatistik, ortalamaların mutlak değerce en
+büyüğüdür. Süpürme E1a gereği yinelenirse E6 da birleşik kayıtlarla bir kez yeniden hesaplanır; E6 için ayrı ölçüm
+yapılmaz. Yinelenen süpürmede öngörü dosyasındaki ikinci sekiz sinyal (kayıt 8–15) çalınır. Değerlendirme betiği ya ilk
+sekiz kaydı ya da on altısını birlikte kabul eder; arasını kabul etmez. İkinci sonuç ayrı bir klasöre yazılır; ikisi de
+saklanır, geçerli olan birleşik sonuçtur.
+
+| Hüküm | Koşul | Eşiğin dayanağı |
+|---|---|---|
+| **E6a**, doğrudan yol yok; bütün aileler ve referanslar | Γ'da \|öngörü − ölçüm\| ≤ **0,3 dB** ve yalnızca η'dan gelen kısım ≤ **0,1 dB** | 0,2 dB güç öngörüsünün payı (E3 eşiği) + 0,1 dB η'nın payı. η'da 0,1 dB, açıklanamayan paya %2,3 eklenmesi, yani 0,15 genlikli bir zincir yankısı demektir. Toplam, E1b'nin eşiğine eşittir |
+| **E6b**, 12 ve 22 dB; İ ve İ-v referansları | Γ'da \|öngörü − ölçüm\| ≤ **0,5 dB** | Ön koşulun izin verdiği radyo artığı en çok 0,41 dB (10 dB alttaki bir artık) + bant içi SDR öngörüsünün 24 dB'de kuru provadaki farkı 0,1 dB (E3) |
+| **E6c**, 22 dB; M referansı | Γ'da \|öngörü − ölçüm\| ≤ **0,5 dB** | Modelin yaklaşık −33 dB'den fazlasını açıklanmamış bırakmaması demektir (sabit zarf). Kuru provada radyonun kusurları tek başına 0,13 dB'ye kadar getiriyor |
+| **Zincir denetimi**, 22 dB; K referansı | doğrudan yol yokkenki değere göre kayıp ≤ **0,2 dB** | Aynı kaydın iki parçası birbirini tutmalı. Kuru provada 0,07–0,08 dB |
+
+- **E6b'nin ön koşulu.** Radyo tek başınayken (Adım 1, sabit zarf) açıklanamayan pay, yükselteçli sabit zarf için
+  öngörülenden en az 10 dB düşük olmalı (DEC-28, kural 4 ile aynı mantık). Rapp s = 2 için bu yaklaşık −32 dB eder.
+  Benzetilen tipik radyo −39,7, sızıntı oranı 34 dB olan radyo −33,3 dB veriyor (doyuma göre +1,5 dB sürüşte; sabit zarfın
+  s = 2 için öngörülen seviyesi budur). Tutmazsa E6b için hüküm verilmez.
+- **Radyonun payı hangi seviyede okunur?** Pay seviyeye bağlıdır. 34 dB'lik radyoda doyuma göre −2,5 / −0,5 / +1,5 /
+  +3,5 dB sürüşte −37,2 / −35,7 / −33,3 / −30,7 dB çıkıyor; tipik radyoda −38,6 ile −39,9 dB arasında kalıyor. Ön koşul
+  seviye seçerek tutturulmasın diye kural şimdiden yazılır:
+  - Adım 1'in sonunda sabit zarflı bir süpürme sinyaliyle küçük bir tablo ölçülür (42 kayıt). Verici
+    kazancı üst sınırdan (Bölüm 5, kural 9) aşağı 2 dB adımla 6 değer alır; sayısal seviye tam ölçeğin 17 ile 11 dB
+    altı arasında 1 dB adımla gider. Doyum tam ölçeğin 16 dB altına ayarlanır (Bölüm 4.4). Rapp s = 1–10 için sabit zarfın 24 dB'deki öngörülen sürüşü doyumun 0,9–2,1 dB üstündedir; tablo bunu kapsar.
+    Yükselteç olmayınca çıkış doymaz: benzetimde alıcı, yükselteçli kayıtların ayarıyla en üst üç seviyede
+    (−13 … −11 dB) her zaman, −14 dB'de ise 20 kaydın 4'ünde taştı (ayrıca hesaplandı).
+    Bu tablo için **alıcı kazancı** yaklaşık 5 dB düşürülür. Onun yerine zayıflatma 5 dB artırılırsa
+    alıcının sabit ofseti sinyale göre büyür ve benzetilen tipik radyonun payı −39,7'den yaklaşık −38,0 dB'ye çıkar
+    (ayrıca hesaplandı).
+  - Ön koşulda ve E6c'de tek bir değer kullanılır: Adım 2'de sabitlenen verici kazancında ve sabit zarfın 24 dB için
+    öngörülen sayısal seviyesinde, tablodan dB olarak doğrusal ara değerle okunan pay. Ara değer önce seviyede, sonra
+    kazançta alınır; Adım 2 kazancı ince ayarladığı için değer çoğu zaman iki tablo kazancının arasına düşer. Adım 3'ten
+    sonra okunur ve öngörü dosyasına yazılır.
+  - Bu nokta tablonun dışında kalırsa kayıt o ayarla, yükselteçsiz bağlantıda bir kez yinelenir (Bölüm 5, kural 3, 6
+    ve 8 geçerlidir). Yinelenen kaydın kazancı ve seviyesi bu noktaya 0,1 dB içinde olmalıdır. Öngörü betiği böyle bir
+    eksikte gereken kazancı ve seviyeyi yazar, dosya yazmadan durur. Yinelenmezse ön koşul tutmamış sayılır; dosya o
+    zaman `--accept-missing-radio` ile yazılır.
+- **E6c kalırsa** bu bir bulgu olabilir: belleksiz model o yükselteci alıcıya yeterince anlatmıyor. Neden radyo da
+  olabilir. Yükselteç hakkında yazmak için iki koşul gerekir: zincir denetimi geçmeli ve radyonun tek başına payı,
+  M'nin ölçülen payından (en büyük farkın çıktığı ailede) en az 10 dB düşük olmalı. Yoksa sonuç "belirsiz"dir. E6c geçerse ek koşul aranmaz; radyonun
+  kusurlarının payı küçültmesi beklenmez.
+- **Bunun sonucu: yükselteç hakkında bir şey yazabilmek için 0,5 dB'den büyük bir kayıp gerekir.** 22 dB'de, sabit
+  zarfta:
+
+  | Radyo | Tek başına payı | Yükselteç hakkında yazmak için M'nin payı en az | Karşılığı olan kayıp |
+  |---|---|---|---|
+  | tipik | −39,7 dB | −29,7 dB | yaklaşık 1,0 dB |
+  | sızıntısı 34 dB | −33,3 dB | −23,3 dB | yaklaşık 3,2 dB |
+
+  0,5 dB ile bu kayıp arasındaki her sonuç "belirsiz"dir. Ayrıca E6b'nin ön koşulunu ucu ucuna sağlayan bir radyo
+  (−31,6 dB) tek başına yaklaşık 0,65 dB kaybettirebilir; o zaman E6c belleksiz bir yükselteçte bile kalır ve sonuç yine "belirsiz"
+  olur. Bu, payın gürültüden ya da yankıdan geldiği durumdur. Pay radyonun belleksiz sıkışmasından geliyorsa Adım 3'ün
+  eğrisi onu da içerir: 34 dB'lik radyoyla yapılan kuru provada M'nin ölçülen payı −40 dB, kayıp yalnızca 0,1 dB
+  çıktı. Eşikler değiştirilmedi; E6c'ye ayrı bir ön koşul eklemek ilk ölçümden önce verilecek bir karardır
+  (Bölüm 13, madde 5).
+- **E3 ana hızda kalırsa** E6a'nın kalması ayrı bir bulgu sayılmaz; aynı güç hatasıdır. Bu yüzden η'nın kısmı ayrıca
+  yazılır. İki hata ters işaretli olup birbirini kısmen örtebilir (aşağıdaki tabloda ikinci ve üçüncü satır).
+- **"Bu aile daha iyi tespit edilir" cümlesi** yalnızca farkın ortalaması, 2 standart hata çıkarıldıktan sonra da en az
+  0,5 dB ise ve ilgili hüküm tutuyorsa yazılır. İlgili hüküm: doğrudan yol yokken E6a; doğrudan yol varken İ ve İ-v için
+  E6b, M için E6c, K için E6a ile zincir denetimi. 0,5 dB, benzetim bölümünde iki tasarımı ayırt etmek için kullanılan
+  sınırdır (DEC-39). Beklenen değerlerle kırpılmış sinyal ile sabit zarf, doğrudan yol yokken ayırt **edilemez**.
+- **Eşikler tutmayan bir ölçüm için değiştirilmez** (DEC-28, kural 2).
+
+**Kural hatayı yakalıyor mu? (kuru prova, `ECHO_DRYRUN.md`, Bölüm 3; tek tohum kümesi, 8 kayıt)** En büyük farklar [dB] ve planın kuralıyla
+verilen hüküm:
+
+| Benzetilen zincir | E6a: Γ / η | E6b | E6c | Eşiği aşan fark | Planın verdiği hüküm |
+|---|---|---|---|---|---|
+| Rapp s = 2; s = 1,2 ve 10° faz; s = 2 ve 40° faz; sızıntısı 34 dB olan radyo; 30 dB altta sızma (0°) | ≤ 0,02 / ≤ 0,01 | ≤ 0,06 | ≤ 0,13 | yok | hepsi geçti |
+| Yükselteçten **önce** bir sembol gecikmeli 0,2 yankı; yankı radyoda ya da kablolarda | 0,68 / 0,19 | 5,3 | 7,0 | hepsi | E6a kaldı; E6b hüküm yok; E6c belirsiz |
+| Aynı sayılar; etki yükseltecin kendi belleği | 0,68 / 0,19 | 5,3 | 7,0 | hepsi | hepsi kaldı (tipik radyoda E6c yükseltece yazılabilir) |
+| Yükselteçten sonra aynı 0,2 yankı, radyoda ya da kablolarda | 0,29 / 0,14 | 6,1 | 8,4 | hepsi (E6a'da yalnızca η) | E6a kaldı; E6b hüküm yok; E6c belirsiz |
+| Yükselteçten sonra 0,1 yankı, radyoda ya da kablolarda | 0,14 / 0,04 | 2,8 | 4,1 | E6b, E6c | E6a geçti; E6b hüküm yok; E6c belirsiz |
+
+Neden böyle: yükselteçsiz zincirde radyonun payı 0,2 yankıyla −15,6 dB, 0,1 yankıyla −21,3 dB çıkıyor (denenen bütün
+seviyelerde 0,2 dB içinde aynı). İkisi de −32 dB'lik ön koşulu tutmuyor. Bu yüzden böyle bir yankı E6b ve E6c'den
+ancak Adım 1'de **görünmüyorsa** gerçek bir "kaldı" çıkarır. E6a'nın böyle bir ön koşulu yoktur; zincir yankısında da
+kalır ve tek başına yükselteç bulgusu değildir. İkinci ve üçüncü satır aynı benzetimdir; ikisini yalnızca Adım 1'in kaydı
+ayırır. E6b ve E6c'nin zincirdeki doğrusal yankıya çok duyarlı olduğu son satırdan görülür.
+
+**Kör nokta.** Yankı, Adım 1'de takılı olmayan bir parçadaysa (ör. yalnızca yükselteçle kullanılan bir zayıflatıcı ya da
+kablo) Adım 1 onu görmez ve kural onu yükseltecin etkisi sayar. Bu yüzden Adım 1, olabildiğince Adım 4'te kullanılacak
+zayıflatıcı ve kablolarla yapılır; ayrılan parçalar günlüğe yazılır.
+
+Bir sembol 20 MS/s'de 0,4 µs'dir; kısa kablolardaki yansıma bundan çok daha kısadır. E6 yalnızca ana hız için planlandı.
+
+**Şaşırtıcı sayılacak sonuçlar.**
+
+- 22 dB'lik doğrudan yolda M referansı İ'den iyi değil: uydurulan eğri alıcıya yardım etmiyor. Nedeni önceden
+  bilinmiyor; kuru provada 0,2'lik yankı bile tek başına bunu yapmadı (M her ailede en az 0,6 dB önde kaldı).
+  Doğrudan yol yokken beklenen fark zaten 0,03–0,13 dB'dir; orada eşitlik şaşırtıcı değildir.
+- E3 tutuyor, E6a'nın η kısmı ya da E6b tutmuyor: komşu kanal doğru, bant içi yanlış öngörülüyor.
+- Sabit zarf, Gauss'tan 0,5 dB'den az önde ya da geride (herhangi bir referansla).
+- K referansı 22 dB'de 0,2 dB'den çok kaybediyor: zincir çerçeveden çerçeveye yinelenmiyor. Bu bir zincir hatasıdır,
+  yükselteç bulgusu değildir.
+
+**E6'nın göstermeyeceği şeyler.**
+
+- Gerçek yankı, gerçek doğrudan yol, yayılma, hedef hareketi ya da sabit yansımalar (parazit yankı). Doğrudan yol
+  yalnızca yazılımda eklenir ve yankıyla aynı dalgadır.
+- Dizi ve hüzme. Tek yükselteç, tek sinyal vardır; çalışmanın D2, D3 ve D4 tasarımları burada **sınanmaz**. Özellikle
+  sabit zarflı prova sinyalini verisi neredeyse tam açıklar (pay −21,6 dB). D4'ün algılama yönündeki dalgasını kullanıcı
+  verisi Gauss sembollerle 0,82–0,89, QPSK (dört noktalı faz modülasyonu) sembolleriyle 0,98–0,99 oranında açıklar
+  (DEC-48, DEC-53). QPSK'de açıklanamayan pay −16 ile −21 dB arasıdır, yani prova sinyalininkine yakındır; bu ayrım orada büyük
+  ölçüde kalkar. E6'daki üstünlük yine de D4'e taşınamaz. İki alfabede de geçerli nedenler şunlardır: tek yükselteç
+  var, hüzme yok, sinyal kullanıcı sembollerine göre tasarlanmadı.
+- −6 dB kırpılmış sinyalin kullanılabilir bir tasarım olduğu. İdeal referansla en iyi tespit edilen aile odur, ama bant
+  içi SDR'si 7,6 dB'dir; çalışmanın EVM kuralı yaklaşık 15,1 dB ister (E2).
+- Zayıf referans anteni. K referansı neredeyse gürültüsüzdür; gerçekte uzaktaki bir anten çok daha gürültülü kayıt
+  verir.
+- Uzun gözlem süresi ve 20 MHz'lik kanal. Kayıt 4096 sembol, yani 1,6 ms; kanal 3,3 MHz'tir.
+- Mutlak menzil ya da algılanabilir hedef boyu. Yankı düzeyi seçilmiştir, ölçülmemiştir.
 
 ## 3. Yöntemin özü
 
@@ -309,10 +605,10 @@ genişliği en çok 56 MHz'tir (4.1). Ölçüm daha dar kanalda yapılır (kanal
 
 | Örnekleme hızı | Sembol hızı (8 örnek/sembol) | Kanal genişliği | Görülen bant |
 |---|---|---|---|
-| 5 MS/s | 0,625 MBd | 0,82 MHz | 2,4 MHz |
-| 10 MS/s | 1,25 MBd | 1,64 MHz | 4,8 MHz |
+| 5 MS/s (ek hız adayı) | 0,625 MBd | 0,82 MHz | 2,4 MHz |
+| 10 MS/s (daraltılmış kapsamda yok) | 1,25 MBd | 1,64 MHz | 4,8 MHz |
 | 20 MS/s (ana ölçüm) | 2,5 MBd | 3,28 MHz | 9,7 MHz |
-| 40 MS/s (yedek: 30 MS/s) | 5 MBd (3,75) | 6,55 MHz (4,91) | 19,4 MHz (14,5) |
+| 40 MS/s (yedek: 30 MS/s; ek hız adayı) | 5 MBd (3,75) | 6,55 MHz (4,91) | 19,4 MHz (14,5) |
 
 40 MS/s her düzende mümkün olmayabilir. UHD el kitabı çift kanal kipinde saat hızını 30,72 MHz ile
 sınırlar. Tek B210'da bir verici ve bir alıcı kanalın bu kipe girip girmediği doğrulanmadı. Adım 1
@@ -356,7 +652,7 @@ Somut parça numaraları, adetler, fiyatlar ve alım sırası: [`PARTS_LIST.md`]
 |---|---|---|
 | Deney yükselteci | Ölçülecek aygıt | Seçim ölçütleri 4.3'te |
 | SMA zayıflatıcılar, sonlandırıcılar, kablolar | Alıcıyı ve yükselteç girişini korumak; açık uçları kapatmak | Adetler `PARTS_LIST.md` Bölüm 2'de: 30 dB, 20 dB, 2 × 10 dB, 6 dB, 3 dB; 4 sonlandırıcı; 4 kablo. İlk zayıflatıcı (30 dB) yükselteç çıkış gücünü taşımalı |
-| DC güç kaynağı, akım sınırlı | Yükselteci beslemek | Akım göstergesi E5 için gerekli |
+| DC güç kaynağı, akım sınırlı | Yükselteci beslemek | Akım göstergesi E5 için gerekli (daraltılmış kapsamda yok) |
 | İsteğe bağlı: spektrum analizörü ya da güç ölçer | Mutlak seviyeyi bir kez doğrulamak | Yoksa Bölüm 5'teki güvenlik payları daha önemli |
 | İsteğe bağlı: 10 MHz ortak referans | İki ayrı radyoyla ölçüm | Tek radyoyla gerekmez |
 
@@ -376,13 +672,15 @@ Somut parça numaraları, adetler, fiyatlar ve alım sırası: [`PARTS_LIST.md`]
 **İki kademe.**
 
 - **Kademe 1: küçük kazanç bloğu** (çıkış doyumu +5 … +15 dBm, kazanç 20 dB ve üstü).
-  Ucuz, güvenli, zayıflatması kolay. E1–E4 için yeterli. Eksisi: A sınıfıdır; uydu yükseltecini
+  Ucuz, güvenli, zayıflatması kolay. E1–E4 ve E6 için yeterli. Eksisi: A sınıfıdır; uydu yükseltecini
   temsil etmez ve E5'i yanıtlayamaz.
-- **Kademe 2: AB sınıfı güç yükselteci değerlendirme kartı** (çıkış +25 … +30 dBm). Daha
+- **Kademe 2: AB sınıfı güç yükselteci değerlendirme kartı** (çıkış +25 … +30 dBm; daraltılmış kapsamda
+  yok). Daha
   gerçekçi ve E5'i yanıtlar. Eksisi: daha çok zayıflatma, bir sürücü katı ve daha çok dikkat
   ister.
 
-Öneri: Kademe 1 ile başlamak. Yöntem çalışırsa ve danışman isterse Kademe 2'ye geçmek.
+Öneri: Kademe 1 ile başlamak. Yöntem çalışırsa ve danışman isterse Kademe 2'ye geçmek. Daraltılmış kapsam
+yalnızca Kademe 1'i içerir.
 
 **Adaylar.** Parça araştırmasının sonucu [`PARTS_LIST.md`](PARTS_LIST.md) Bölüm 3'te (Kademe 1)
 ve Bölüm 4'te (Kademe 2). Kısaca: varsayılan öneri Mini-Circuits ZFL-500LN+ (450 MHz dolayında),
@@ -633,7 +931,7 @@ Bu ölçümler yalnızca zayıflatıcı, sonlandırıcı ve kablo ister; yüksel
 | Gauss sinyalinin sızıntı oranı, kullanılacak bütün seviyelerde: 24 dB sınırı için | en az 34 dB | 34 dB'de Gauss −0,21, sabit zarf −0,22 dB, oranda 0,00 dB; 28 dB'de her iki güçte −0,69 dB |
 | Aynısı, 30 dB sınırı için | en az 40 dB; tutmazsa 30 dB satırları betimleyici olur | 34 dB'li radyo 30 dB sınırında −0,34 dB (Gauss) ve −0,37 dB (sabit zarf) hata yapıyor |
 | Radyonun kendi kazanç eğrisi | koşul yok, kaydedilir | Aşağıdaki not |
-| Radyonun yükselteçsiz bant içi SDR'si (sabit zarf) | koşul yok, kaydedilir | Doğrusal yankı SDR'yi düşürür (E3) |
+| Radyonun yükselteçsiz bant içi SDR'si ve açıklanamayan payı (sabit zarf), 6 verici kazancı × 7 sayısal seviye (Bölüm 2, E6, "Radyonun payı hangi seviyede okunur?") | bu adım için koşul yok, kaydedilir; E6b ve E6c buradan tek bir değer okur. Kullanılan zayıflatıcı ve kablolar günlüğe yazılır | Doğrusal yankı SDR'yi düşürür (E3, E6) |
 | 40 MS/s açılıyor mu (seçilen düzende) | açılmazsa 30 MS/s | Bölüm 3 |
 | Gürültü tabanı (verici kapalı) | doyum çıkışının en az 30 dB altında; taban çıkarılır | 30 dB ve taban çıkarmayla hata en çok 0,03 dB |
 | Vericiden alıcıya doğrudan sızma (iki kapı da sonlandırılmış) | yükselteçli yolun en az 30 dB altında | 30 dB'de güç hatası en kötü fazda ±0,2 dB, 36 dB'de ±0,1 dB (4.5) |
@@ -691,6 +989,8 @@ hesaplandı (kural 9), toplam zayıflatma seviye planına uyuyor mu
 
 ### Adım 4. Süpürmeler (E1 ve E2)
 
+- **Başlamadan önce E6'nın öngörü dosyası yazılır** ve depoya işlenir (Bölüm 2, E6, öngörü kuralı). Dosya yoksa
+  süpürme başlatılmaz.
 - Sinyaller: Gauss, sabit zarf, kırpma −6, −3, 0, +3 dB. Her biri 4096 sembol.
 - Her sinyal için 8 bağımsız örnek. Her örnek için **iki sınırı birden kapsayan tek bir süpürme**:
   30 dB sınırında öngörülen seviyenin 2 dB altından 24 dB sınırında öngörülen seviyenin 2 dB
@@ -703,17 +1003,27 @@ hesaplandı (kural 9), toplam zayıflatma seviye planına uyuyor mu
   tampon tepesinin −1 dB kuralıdır.
 - Her süpürmenin başında ve sonunda verici kapalı bir gürültü kaydı alınır (en az iki çerçeve,
   tercihen beş).
+- E6 için: Gauss, sabit zarf ve −6 dB kırpma sinyallerinde 24 dB sınırının hemen altındaki ve hemen üstündeki iki
+  seviyenin beş çerçevelik ham kayıtları saklanır (en az 3 × 8 × 2 = 48 kayıt). Bu sinyaller öngörü dosyasındaki
+  tohumlardan üretilir (`c3_echo.signal`). Her `.npz` dosyasında şunlar bulunur: kayıt, verici kapalı kayıt, çalınan
+  tampon, aile, sinyal numarası, tohum, seviye ve alıcının tam ölçeği (alan adları betiğin başında yazılı). Tampon
+  yuvarlanmadan ya da 12 bitlik dönüştürücüye yuvarlanmış olarak saklanabilir. İki seviye, süpürmenin komşu iki adımı
+  olmalıdır (0,5 dB); daha aralıklı kayıtlarla değerlendirme durur.
+- E1a "tekrar" derse yeni süpürmenin Gauss, sabit zarf ve −6 dB kırpma sinyalleri öngörü dosyasındaki ikinci sekiz
+  sinyaldir (Bölüm 2, E6).
 - **Sonuç:** E1 ve E2'nin kabul ölçütleri (Bölüm 2).
 
 ### Adım 5. Öngörü ve bant genişliği taraması (E3)
 
 - Adım 3'ün eğrisinden her sinyal ve sınır için izinli güç öngörülür; Adım 4'ün ölçümüyle
   karşılaştırılır.
-- Adım 3 ve 4, 5, 10 ve 40 MS/s örnekleme hızlarında tekrarlanır. 40 MS/s seçilen radyo düzeninde
+- **Daraltılmış kapsamda:** Adım 3 ve 4 yalnızca bir ek hızda, bir kez tekrarlanır; hız Bölüm 0.1'deki kuralla
+  seçilir. Yaklaşık 640–960 kayıt daha demektir. Aşağıdaki madde tam kapsam içindir.
+- Tam kapsamda: Adım 3 ve 4, 5, 10 ve 40 MS/s örnekleme hızlarında tekrarlanır. 40 MS/s seçilen radyo düzeninde
   açılmıyorsa (Adım 1) yerine 30 MS/s kullanılır ve E3'ün bant genişliği aralığı 4,9 MHz'te biter.
 - **Sonuç:** E3'ün kabul ölçütü, her bant genişliği için ayrı.
 
-### Adım 6. Dizi öykünmesi (E4)
+### Adım 6. Dizi öykünmesi (E4; daraltılmış kapsamda yok)
 
 - Tasarımlar ölçülen yükselteç eğrisiyle yeniden hesaplanır (D3 ve D4 yükselteç modelini
   kullanıyor).
@@ -721,15 +1031,27 @@ hesaplandı (kural 9), toplam zayıflatma seviye planına uyuyor mu
 - Çıkışlar yazılımda yönlendirme vektörleriyle birleştirilir; SINDR ve aydınlatma hesaplanır.
 - **Sonuç:** E4'ün kabul ölçütü.
 
-### Adım 7. DC akımı (E5, yalnızca Kademe 2)
+### Adım 7. DC akımı (E5, yalnızca Kademe 2; daraltılmış kapsamda yok)
 
 - Eşit çıkış gücünde dört sinyal türü; her birinde besleme akımı okunur.
 - Çıkış gücü üç seviyede tekrarlanır.
+
+### Adım 8. Yankı çözümlemesi (E6; yeni ölçüm yok)
+
+- Girdi: Adım 4'ün saklanan ham kayıtları, Adım 3'ün eğrisi ve öngörü dosyası. Radyo ve yükselteç açılmaz.
+- Aşağıdakileri `scripts/c3_echo.py judge` tek seferde yapar. Tohumlar ya da çalınan sinyaller öngörü
+  dosyasındakilerle uyuşmazsa durur ve hüküm vermez.
+- Önce yazılım denetimi: sayısal yankıyla bulunan tespit oranı, formülünkinden en çok 0,2 dB ayrılır. Kayıt başına
+  400'den az çekimle yapılan bir değerlendirme rapora "geçici" diye yazılır; hükümleri kullanılmaz.
+- Sonra öngörü ile ölçüm yan yana konur ve E6'nın ölçütleri uygulanır.
+- **Sonuç:** E6a, E6b ve E6c hükümleri ve kayıt referansının denetimi.
 
 ### Çapraz kontroller
 
 - Adım 3 ve 4, ikinci radyoyla (Pluto; verici ve alıcı aynı cihaz) bir kez tekrarlanır. Aynı
   yükselteç için iki radyo aynı sonucu vermeli (fark en çok 0,3 dB).
+  *Daraltılmış kapsamda:* ikinci radyoyla yalnızca Adım 3 ve tek bir süpürme yapılır. Öneri: birinci radyoda da
+  kullanılan bir Gauss sinyali. 0,3 dB'lik koşul aynıdır.
 - Bir süpürme ertesi gün tekrarlanır.
 
 ## 7. Ön koşullar ve belirsizlik
@@ -827,6 +1149,11 @@ kuru prova o değerlerle yeniden koşturulur.
 | `sequential_array`, `evaluate_output` | Tek zincirle dizi öykünmesi ve değerlendirme (E4) |
 | `Chain` | Benzetilmiş zincir; kuru prova için |
 
+E6'nın hesabı bunlara ek olarak depoda bulunan şu işlevleri kullanır: `detect.in_channel`, `detect.split`
+(`src/satisac/detect.py`); `detection.gamma`, `detection.critical_direct_level`
+(`src/satisac/post/detection.py`). Bunları kayda bağlayan işlevler de yazıldı ve sınandı
+(`src/satisac/post/echo.py`, `scripts/c3_echo.py`, `scripts/c3_echo_dryrun.py`; Ek C).
+
 Analiz bir kaydı reddederse `CaptureError` verir ve nedenini yazar. O kayıt kullanılmaz; neden
 giderilir ve kayıt yinelenir.
 
@@ -840,7 +1167,9 @@ denemenin dışında.
   Kapı gücü sınırını günlükteki ön zayıflatıcı ve giriş sınırından kendisi hesaplar; biri
   değişmiş, kazanç karşılığı yenilenmemişse RF'i açmaz (kural 9).
 - Ölçüm raporu betiği: kayıtları okur, Bölüm 2'deki kabul satırlarını üretir.
-- E4 için eleman sinyallerini dışa aktaran betik.
+- E4 için eleman sinyallerini dışa aktaran betik (daraltılmış kapsamda yok).
+- E6'nın girdisi: Adım 3'ün sekiz sinyalinden **tek** eğri yapan parça (`predict` tek eğri okur) ve Adım 1'in radyo
+  tablosunu yazan parça (tek kaydın payını `c3_echo.radio_alone_db` verir). İkisi de ölçüm raporu betiğiyle yazılır.
 - Sızmanın yazılımda çıkarılması seçeneği. Önce kuru provaya eklenir ve orada sınanır.
 
 **İki ayrı radyoyla ölçümden önce zorunlu** (4.5; ortak referans yoksa ikisi de):
@@ -872,21 +1201,25 @@ o zaman çıkar.
 | Yanlış kazanç ayarı yükselteci bozar | — | Bölüm 5, kural 5 ve 9–11: ön zayıflatıcı; ölçülmüş kapı gücünden üst sınır; Adım 2 üst sınırda durur; ayarda verici yolu ayrık |
 | Uygun yükselteç bulunamaz ya da geç gelir | — | Laboratuvardaki herhangi bir kazanç bloğuyla Adım 0–3 yapılır |
 | E1'in beklenen oranı (1,85 dB) kabul çizgisine (1,5 dB) yakın | R̄ ± 2·SE aralığı 1,5 dB'yi içeriyor; hüküm "tekrar" ya da "belirsiz" | Çizgi değiştirilmez. Yankı ve bellek önce Adım 1'de ve E3'te aranır; öngörü (E1b) ölçülen eğriden yan yana verilir; "belirsiz" öyle raporlanır |
-| Sonuç modeli çürütür | E1 ya da E3 kalır | Sonuç olduğu gibi raporlanır; eşik değiştirilmez |
+| E6 yalnızca E1'i yineler | Doğrudan yol yokken aileler arası fark, çıkış gücü farkıyla aynı çıkar | Beklenen durum budur; E6 bu yüzden iki doğrudan yol düzeyinde de hesaplanır (Bölüm 2, E6) |
+| Zincirdeki doğrusal yankı E6b ve E6c'yi bozar | Radyonun yükselteçsiz açıklanamayan payı yüksek | E6b için hüküm verilmez, E6c "belirsiz" olur; önce kablolar ve seviyeler (Bölüm 2, E6, ön koşul) |
+| Sonuç modeli çürütür | E1, E3 ya da E6 kalır | Sonuç olduğu gibi raporlanır; eşik değiştirilmez |
 
 ## 11. Takvim
 
-Tahmindir; haftada yaklaşık 10 saat varsayar.
+Tahmindir; haftada yaklaşık 10 saat varsayar. **Bu tablo iş sırasını gösterir; süreleri eskidir.** Güncel tahmin
+`TAKVIM_VE_YAYIN.md`, Bölüm A'dadır (deneysel çekirdek için olası 153 saat, tam kapsam). E6 için ayrı bir süre
+tahmini yapılmadı.
 
 | Hafta | İş |
 |---|---|
-| 0 | Bölüm 13'teki yanıtlar; yükselteç ve zayıflatıcı seçimi ve siparişi; Adım 0 |
+| 0 | Bölüm 13'teki yanıtlar; yükselteç ve zayıflatıcı seçimi ve siparişi; Adım 0; E6'nın işlevleri ve kuru provası |
 | 1 | Yakalama betikleri; Adım 1 (zayıflatıcılar yeterli, yükselteç gerekmez) |
-| 2 | Adım 2 ve 3 |
+| 2 | Adım 2 ve 3; E6'nın öngörü dosyası |
 | 3 | Adım 4; E1 ve E2 raporu |
-| 4 | Adım 5; ikinci radyoyla çapraz kontrol |
-| 5–6 | Adım 6 (E4) |
-| 7 | Adım 7 (varsa); yazım |
+| 4 | Adım 5 (daraltılmış kapsamda tek ek hız); ikinci radyoyla çapraz kontrol; Adım 8 (E6) |
+| 5–6 | Adım 6 (E4): daraltılmış kapsamda yok |
+| 7 | Adım 7 (varsa): daraltılmış kapsamda yok; yazım |
 
 Parça tedarik süresi bilinmiyor; takvim parçalar geldiğinde başlar. Adım 0 ve 1 beklemez.
 
@@ -901,7 +1234,7 @@ Parça tedarik süresi bilinmiyor; takvim parçalar geldiğinde başlar. Adım 0
 | Ölçüm günlüğü | Siz |
 | Kayıtların analizi ve rapor | Betik üretir; siz okur ve denetlersiniz |
 | Kabul ölçütlerinin onayı, laboratuvar ve bütçe | Danışman |
-| Planın bağımsız incelemesi | Yapıldı; bulguları sürüm 0.3'te |
+| Planın bağımsız incelemesi | Yapıldı; bulguları sürüm 0.3'te. E6 bir kez ayrıca denetlendi; düzeltilmiş hâli yeniden denetlenmedi |
 
 ## 13. Sizden beklenen kararlar ve kontroller
 
@@ -914,11 +1247,30 @@ Parça tedarik süresi bilinmiyor; takvim parçalar geldiğinde başlar. Adım 0
    analizörü ya da güç ölçer)?
 3. **Yazılım.** Radyoyu hangi yazılımla süreceksiniz: UHD (Python), GNU Radio, pyadi-iio,
    MATLAB? İşletim sistemi?
-4. **Kapsam.** Yalnızca E1–E3 mü, yoksa E4 (ve Kademe 2 ile E5) de mi?
+4. **Kapsam.** Yalnızca E1–E3 mü, yoksa E4 (ve Kademe 2 ile E5) de mi? *Yanıt (DEC-51, 25 Aralık 2026):* daraltılmış
+   kapsam; E1 ve E2, E3 için tek ek örnekleme hızı ve kısa bir yankı bölümü (`TAKVIM_VE_YAYIN.md`, A.2). E4 ve E5 bu
+   kapsamda değil. Danışmanla kesinleşir. E1–E4'ün kabul ölçütleri değişmedi; yankı bölümünün planı sürüm 0.5'te
+   yazıldı (E6).
+5. **E6 ve tek ek hız.** E6'nın kabul ölçütleri (Bölüm 2), iki doğrudan yol düzeyi (sembol başına 12 ve 22 dB) ve ek
+   hızın seçim kuralı (Bölüm 0.1) öneridir. İlk ölçümden önce onaylayın ya da değiştirin. İki nokta danışmanla
+   konuşulmalı:
+   - Doğrudan yol düzeyleri kabul edilmezse E6, özgünlük değerlendirmesindeki bir durdurma ölçütüne çok yaklaşır
+     (`OZGUNLUK.md`, Bölüm 4, S2): aileler arasındaki fark neredeyse yalnızca çıkış gücünden gelir. O zaman E6'nın
+     yapılıp yapılmayacağı ayrıca kararlaştırılmalı.
+   - E6c için radyoya ayrı bir ön koşul konsun mu? Şimdiki kuralla 34 dB'lik bir radyoda yaklaşık 3 dB'ye kadar olan
+     kayıplar "belirsiz" kalır (Bölüm 2, E6).
+6. **Sayısal yankı denetimi radyonun ofseti yüzünden kalırsa ne olsun?** Bugünkü kuralla tipik radyoda bunun olasılığı,
+   yazılım doğru olsa bile, yaklaşık onda birdir; ofset 5 dB daha büyükse yaklaşık 0,5. O zaman E6 için hiç hüküm
+   verilmez (Bölüm 2, E6, "Çekim sayısıyla azalmayan bir pay"). İlk kayıttan önce danışmanla seçin:
+   - **(a)** Kural olduğu gibi kalır ve bu olasılık kabul edilir. Seçim yapılmazsa geçerli olan budur.
+   - **(b)** Sıfır frekans çizgisi yalnızca bu denetimin dışında bırakılır; 0,2 dB aynı kalır. Gerekçe: çizgi radyonun
+     özelliğidir, yazılımın değil. Γ'nın öngörüsü, ölçümü ve öteki eşikler değişmez. Kod bunu henüz yapmıyor.
+     **Öneri budur.**
+   - **(c)** Kural kalır, ama kalmanın nedeni bu çizgiyse ne yapılacağı şimdiden yazılır.
 
 **Kontroller.**
 
-- [ ] Bölüm 2'deki kabul eşiklerini okuyun; değiştirmek istediğiniz varsa ölçümden önce söyleyin.
+- [ ] Bölüm 2'deki kabul eşiklerini okuyun (E6 dahil); değiştirmek istediğiniz varsa ölçümden önce söyleyin.
 - [ ] B210 alıcı giriş sınırını (−15 dBm) UHD el kitabından siz de okuyun (kaynak açıldı
       ve şu satır okundu: "Never apply more than -15 dBm of power into any RF input"; aday henüz okumadı).
 - [ ] Pluto'nun alıcı giriş sınırını veri sayfasından bulun (kart için değer bulunamadı).
@@ -997,3 +1349,53 @@ row = bench.measure_frame(capture, fr, wave, noise_capture, full_scale=2048.0)
 
 Bir süpürmenin satırlarından izinli güç: `bench.permitted_from_sweep(rows, 24.0)`. Sekiz çiftin
 oranından E1'in hükmü: `bench.ratio_verdict(oranlar, ongorulen)`.
+
+## Ek C. E6'nın işlevleri
+
+Kod yazıldı ve sınandı; donanımla denenmedi. Yeri `src/satisac/post/echo.py`: `satisac/post/` altındaki kod, saklanan
+benzetim sonuçlarının anahtarına girmez (`DETECTION_MODEL.md`, Bölüm 7), bu yüzden o sonuçları geçersiz kılmaz.
+
+**Referansların koddaki adları:** İ `ideal`, İ-v `data`, M `model`, K `recorded`. **Eşikler tek yerdedir:** aynı dosyanın
+başındaki `E6…` sabitleri; değerlerini bir sınama bu belgedeki tabloyla karşılaştırır.
+
+| İşlev (`satisac.post.echo`) | Girdi | Çıktı |
+|---|---|---|
+| `chain_record(q, references, wave)` | bir çerçevelik yükselteç çıkışı; adları ile referans dalgaları; prova sinyali | `detection.gamma` işlevinin okuduğu biçimde tek yönlü kayıt: bant gücü, 40 aralıklı spektrum, her referans için η, ξ ve açıklanan/açıklanamayan spektrumlar |
+| `split_capture(capture, fr, n_reference=2)` | en az dört çerçevelik kayıt ve çerçeve tanımı | (referans yükü, yankı yükü): ilk iki çerçeveden ve kalanlardan ayrı ayrı `unframe` ile |
+| `Levels.anchored(p_gaussian, n_symbols)` | Gauss ailesinin öngörülen bant içi gücü | A_e ve üç A_d |
+| `cell_values(record, levels)` | `chain_record` çıktısı ve düzeyler | her referans için Γ (üç doğrudan yol), η, açıklanamayan pay ve artığın gürültüye eşit olduğu yol, dB |
+| `echo_delays(wave, count, rng)`, `echo_trial(q, references, wave, a_e, a_d, delays, rng)` | çıkış, referanslar, düzeyler, denenecek gecikmeler | sayısal yankıyla bulunan Γ (yankılı çıkışın ortalamasının karesi / yankısız çıkışın ortalama gücü) |
+| `trial_against_formula`, `trial_check` | aynısı; kayıtların sonuçları | bütün yol ve yankı düzeylerinde deneme ile formül; en büyük fark ve 0,2 dB koşulu |
+| `echo_verdict(predicted, measured, radio_alone_db, trial=None)` | kayıt başına Γ, η ve pay tabloları; radyonun tek başına payı; yazılım denetimi | E6a, E6b, E6c ve zincir denetimi: istatistik, standart hata, en büyük farkın yeri, "geçti / kaldı / hüküm yok / belirsiz" |
+| `family_leads(measured, verdict)` | ölçülen tablolar ve hükümler | aileler arasındaki farklar ve "bu aile daha iyi" cümlesinin yazılıp yazılamayacağı |
+
+**Betikler.**
+
+- `scripts/c3_echo.py predict --curve … --radio … --out …`: öngörü dosyasını yazar (öngörüler, tohumlar, eğri, düzeyler,
+  radyonun payı, kodun sürümü; olası tekrarın sinyalleriyle birlikte aile başına 16 sinyal). Var olan dosyanın üstüne
+  yazmaz. Radyonun payı tablodan okunamıyorsa gereken kazancı ve seviyeyi yazar, dosya yazmadan durur.
+- `scripts/c3_echo.py judge --prediction … --captures … --out …`: kayıtları okur, Bölüm 2'nin hükümlerini verir. Tohumlar
+  ya da sinyaller öngörü dosyasıyla uyuşmazsa, bir kayıt bozuksa, bir alanı eksikse ya da 24 dB komşu iki seviyenin
+  arasında kalmıyorsa durur. Kayıtlar ilk koşunun hepsi ya da iki koşunun hepsi olmalıdır.
+- `scripts/c3_echo_dryrun.py`: E6'nın kuru provası, `results/c3/echo/ECHO_DRYRUN.md`. `c3_bench_dryrun.py`'den ayrıdır; biri
+  değişince öteki yeniden koşulmaz.
+
+**Sınamalar** (`tests/test_satisac_echo.py`; benzetilmiş kayıtlarla).
+
+1. Doğrusal yükselteç, kusursuz zincir: her referansta η = 1; Γ, a · P'ye eşit; doğrudan yol sonucu değiştirmez.
+2. `chain_record` ile `detect.split` aynı η'yı verir; aralıkların toplamı bant gücüne eşittir. Tek elemanlı bir diziyle
+   `detect.sensing_record`'un verdiği değerler de aynıdır.
+3. Çıkış 1 dB artarsa Γ, doğrudan yol yokken 1 dB artar; çok güçlü doğrudan yolda değişmez.
+4. Beyaz gürültülü referans: kayıp 1 + 1/ρ (ρ: referansın bant içi sinyal/gürültü oranı).
+5. Sayısal yankı ile formül: üç aile ve dört referansta, Γ ≥ 7 dB olan hücrelerde fark, çekim sayısından önceden
+   hesaplanan saçılmanın içinde (kısa kayıt payı 0,1 dB). 0,2 dB'lik koşulu 4096 sembolle kuru prova sınar. Bir de
+   yankı, zamanda örnek örnek eklenip ayrı yazılmış bir alıcıyla bulunur.
+6. `split_capture`: aynı çerçeveler iki parçaya birden girmez; dört çerçeveden kısa kayıt reddedilir.
+7. `echo_verdict`: Bölüm 2'deki eşiklerin iki yanında elle hazırlanmış tablolar; ön koşul tutmayınca "hüküm yok";
+   E6c kalıp koşullar tutmayınca "belirsiz"; aynı farklar radyo payı −40 dB iken "kaldı" verir; ters işaretli güç ve η
+   hatalarında E6a'nın η koşulu yine kalır. Her hükmün hangi hücreleri ve hangi ailenin payını okuduğu, "bu aile daha
+   iyi" cümlesinin hangi hükme bağlı olduğu tek tek sınanır.
+8. Uçtan uca (kısa kayıtlarla): belleksiz benzetilmiş zincir geçer; yükselteçten önce 0,2 genlikli yankı olan zincirde
+   E6a kalır, E6b "hüküm yok", E6c "belirsiz" verir; radyonun payı yankısız ölçülmüşse üçü de kalır. Depodaki raporun
+   bütün hükümleri de Bölüm 2, E6'daki tabloyla karşılaştırılır. Dosyadan okunan kayıtlarda ara değer elle yeniden
+   hesaplanır; yuvarlanmış tampon, yinelenen süpürme, taşan alıcı, eksik alan ve aralıklı seviyeler ayrıca sınanır.

@@ -4,19 +4,23 @@ Bu rehber C3 çalışmasını hiç bilmeyen birine anlatır ve diğer dosyaları
 söyler. Sayıların kendisi burada tekrarlanmaz; `results/c3/RESULTS.md` (üretilen tablolar),
 `results/c3/RESULTS_NOTES.md` (yorum) ve `results/c3/detection/DETECTION.md` (tespit) dosyalarındadır.
 
-**Durum (24 Aralık 2026).** Deneyler bugünkü senaryoyla baştan koşturuldu ve 24 Aralık 2026'da bitti: iki bantta
+**Durum (25 Aralık 2026).** Deneyler bugünkü senaryoyla baştan koşturuldu ve 24 Aralık 2026'da bitti: iki bantta
 14 cephe. Sonuç raporu, tespit raporu, yorum ve makale taslağının metni (`paper.md`) bu verilerden yeniden üretildi.
-Kararlar DEC-50'ye kadar geliyor. Bu sonuçlar ve raporlar bağımsız olarak kontrol edildi (DEC-45): saklanan
+Kararlar DEC-53'e kadar geliyor. Bu sonuçlar ve raporlar bağımsız olarak kontrol edildi (DEC-45): saklanan
 kayıtlarda hata bulunmadı, cephelerin düşük hız ucundaki okuma değişti (DEC-44). Bulgular raporlara, model
 belgelerine, ölçüm planına ve makalenin elle yazılan bölümlerine (DEC-46), ardından üretilen makale metnine ve yoruma
-(DEC-47) işlendi. Yeniden üretilen metinlerin son tutarlılık okuması da bitti (DEC-50). Slaytlar ve `paper/paper.pdf`
-24 Aralık'ta bugünkü sonuçlarla yenilendi. Açık kalanlar sizin ve danışmanın kararlarıdır:
+(DEC-47) işlendi. Yeniden üretilen metinlerin son tutarlılık okuması da bitti (DEC-50). Slaytlar 24 Aralık'ta bugünkü
+sonuçlarla yenilendi; DEC-53'e göre kontrol edilmedi. `paper/paper.pdf` 25 Aralık'ta DEC-53'ün metinleriyle yeniden
+derlendi. 25 Aralık'ta dört soru yanıtlandı (DEC-51):
 
 - Kullanıcı simgeleri: bütün sonuçlar Gauss dağılımlı simgelerledir. QPSK ile yapılan kontrol, tespitte D3 ile D4'ün
-  sırasının buna bağlı olduğunu gösterdi (DEC-48; Bölüm 4'ün sonu). Hangisiyle devam edileceği sizin ve danışmanın
-  kararı: `QUESTIONS.md`, A12.
-- Takvim ve yalnızca benzetimle bir yayın hakkındaki kararlar sizin ve danışmanın: `TAKVIM_VE_YAYIN.md`. Bütün açık
-  sorular ve neye bakılacağı: `QUESTIONS.md` Bölüm 2.
+  sırasının buna bağlı olduğunu gösterdi (DEC-48; Bölüm 4'ün sonu). Karar: Gauss ana durum olarak kalıyor, QPSK iki ana
+  durumun bütün hedeflerine ekleniyor. O koşu bitti (DEC-53; `QUESTIONS.md`, A12).
+- Kapsam daraltıldı ve dört hafta saat tutulacak (`SAAT_KAYDI.md`). C1'e ilk yükselteç süpürmesine kadar ara verildi.
+- Yalnızca benzetime dayanan bir makale teslimden önce denenecek. Önce bir kapı hesaplanıyor; adayı ve gönderileceği yer
+  danışmanla seçilecek (`TAKVIM_VE_YAYIN.md`, B.4).
+
+Bütün açık sorular ve neye bakılacağı: `QUESTIONS.md` Bölüm 2.
 
 Buradaki hiçbir şeyi aday ya da danışman henüz kontrol etmedi. Her özgünlük ifadesi geçicidir (DEC-25);
 iddiaların tek tek değerlendirmesi `OZGUNLUK.md` dosyasında.
@@ -118,10 +122,17 @@ Cephesi daha yukarıda ve sağda olan tasarım daha iyidir. Sonuçlar iki düzey
   karşılaştırılır. Bazı hedeflerde, en belirgin olarak en düşüklerinde, iki rapor D4 ve D2c için farklı tasarımlar
   gösterebilir; rapor bunu notla söyler.
 
-**Tespit sonucunun koşulu (DEC-48).** Tespit raporunda, yalnızca kullanıcı verisini bilen bir yer alıcısı ana S
-durumunda D3 ile D4'ten daha iyi tespit ediyor. Bu, Gauss dağılımlı kullanıcı simgeleri içindir. QPSK ile, uyduya doğru
-0 dBi'de kontrol edilen üç hedefin hiçbirinde D3 önde değil; 10 dBi'de üç hedefin ikisinde önde, ama daha az. Neden:
-kullanıcı verisi, D4'ün dalga biçimini QPSK ile neredeyse bütünüyle açıklıyor (algılama yönünde 0,98–0,99; Gauss
+**Tespit sonucunun koşulu (DEC-48, DEC-53).** Tespit raporunda, yalnızca kullanıcı verisini bilen ve referans anteni
+olmayan bir yer alıcısı ana S durumunda D3 ile D4'ten daha iyi tespit ediyor. Bu, Gauss dağılımlı kullanıcı simgeleri
+içindir. Önde sayılmak için en az 0,5 dB gerekir. QPSK için, denenen D3 seçeneklerinden SINDR hedefini ve EVM kuralını
+tutanların en iyisi alındı:
+
+- Ana S durumu, uyduya doğru 0 dBi: D3 karşılaştırılan 11 hedefin hiçbirinde önde değil. 3,21 ve 4,21 dB'de D4 yalnızca
+  0,2–0,3 dB önde, yani ikisi ayırt edilemiyor.
+- Ana S durumu, 10 dBi: D3 1,71 dB ve üstündeki altı hedefte önde, ama daha az. Alttaki beş hedefte önde değil.
+- Ana Ku durumu: D3 Gauss simgelerle yalnızca en düşük hedefte önde, QPSK ile 10 hedefin hiçbirinde önde değil.
+
+Neden: kullanıcı verisi, D4'ün dalga biçimini QPSK ile neredeyse bütünüyle açıklıyor (algılama yönünde 0,98–0,99; Gauss
 simgelerle 0,82–0,89). Çok taşıyıcılı sinyalin zaman örnekleri Gauss dağılımına yakındır; QPSK değerleri ona taşınamaz.
 Tablolar: `results/c3/alphabet/ALPHABET.md`.
 
@@ -134,8 +145,8 @@ içindeki şekilleri okuyun; tespit için `DETECTION.md` dosyasına geçin.
 |---|---|---|---|
 | 1 | Bu rehber | Genel resim | 15 dk |
 | 2 | `results/c3/RESULTS_NOTES.md` | Ne bulundu, ne kadar güvenilir | 20 dk |
-| 3 | `QUESTIONS.md` | K1–K10 soruları ve yanıtları, açık sorular (A1–A12) ve kontrol listesi | 30 dk |
-| 3a | `TAKVIM_VE_YAYIN.md` | Takvim tahmini ve yalnızca benzetimle yayımlanabilecek katkının adayları | 30 dk |
+| 3 | `QUESTIONS.md` | K1–K10 soruları ve yanıtları, A1–A12 soruları (dördü yanıtlandı) ve kontrol listesi | 30 dk |
+| 3a | `TAKVIM_VE_YAYIN.md` | Takvim tahmini, yalnızca benzetime dayanan makalenin adayları ve kapısı | 30 dk |
 | 4 | `FORMULATION.md` | Tam tanım: model, tasarımlar, sınır, deneyler, sınırlılıklar | 1–2 saat |
 | 5 | `results/c3/RESULTS.md` | Bütün tablolar ve şekiller, 16QAM duyarlılığı dahil | 1 saat |
 | 5a | `DETECTION_MODEL.md`, `results/c3/detection/DETECTION.md` | Tespit modeli ve sonuçları | 1 saat |
@@ -143,10 +154,10 @@ içindeki şekilleri okuyun; tespit için `DETECTION.md` dosyasına geçin.
 | 6 | `LITERATURE.md`, Bölüm 3 ve 5 | En yakın çalışmalar ve okuma listesi | 30 dk |
 | 7 | `PARAMETERS.md` | Her sayının kaynağı ve durumu | 30 dk |
 | 8 | `VALIDATION.md` | Neyin hangi testle doğrulandığı, neyin doğrulanmadığı | 20 dk |
-| 9 | `paper/paper.md` | Makale taslağı (derlemesi `paper.pdf`, 24 Aralık) | 1 saat |
+| 9 | `paper/paper.md` | Makale taslağı (derlemesi `paper.pdf`, 25 Aralık) | 1 saat |
 
 Slaytların şekilleri `results/c3/slides/` altında; destenin bağlantısı `docs/c3/README.md` içinde.
-Kararların kendisi `docs/thesis-audit/DECISION_LOG.md` dosyasında (C3 için DEC-25 … DEC-50); kalan işler
+Kararların kendisi `docs/thesis-audit/DECISION_LOG.md` dosyasında (C3 için DEC-25 … DEC-53); kalan işler
 `DEVAM_NOTU.md` dosyasında.
 
 `REVIEW_RESPONSE.md` ve `review/` klasörü, çalışma tanımının 22 Aralık'taki üç incelemesini ve bulgulara verilen

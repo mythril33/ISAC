@@ -12,7 +12,8 @@ model was specified. The detection results of the study exist: they are in the g
 
 Changes from version 0.4 (DEC-48): Sections 4, 9 and 11 state that the comparison holds for Gaussian
 user symbols, and what a check with QPSK symbols gave. Section 9 states what is different with two users
-(DEC-50). The formulas and the code are unchanged.
+(DEC-50). The formulas and the code are unchanged. The QPSK values in these sections are now those of all
+compared targets of the two main cases (DEC-53).
 
 Changes from version 0.3: the status above; Section 6 gives the interval limits as computed by the
 code; Section 9 describes the report as it is generated (what a front takes instead of a compared
@@ -118,7 +119,7 @@ References:
 For a constant-envelope design the waveform is no linear function of the data; what R1u leaves
 unexplained there is mainly the symbol-level design, not amplifier distortion, and it is not
 called distortion. How much R1u explains depends on the symbol alphabet of the users: in the check
-of DEC-48 (two main cases, three targets and three seeds each) it is 0.82 to 0.89 of the D4 waveform
+of DEC-48 and DEC-53 (two main cases, 11 and 10 targets, three seeds each) it is 0.82 to 0.89 of the D4 waveform
 in the sensing direction with Gaussian symbols and 0.98 to 0.99 with QPSK symbols.
 
 ## 5. Detection signal-to-noise ratio
@@ -331,21 +332,25 @@ level; the report gives it per target and `G_d` in the table under each map, and
 stated as sufficient. The statement is the map.
 
 The map holds for Gaussian user symbols, which all stored designs use. Their order for a receiver
-with the user data only (R1u) depends on that (DEC-48; `results/c3/alphabet/ALPHABET.md`). D3 minus
-D4 in detection ratio, with the best variant of D3 that was tried for QPSK, over three seeds; a lead
-counts from 0.5 dB:
+with the user data only (R1u) depends on that (DEC-48, DEC-53; `results/c3/alphabet/ALPHABET.md`). D3 minus
+D4 in detection ratio without a reference antenna, over three seeds; for QPSK with the best variant of D3
+tried that meets the SINDR target and the rule on the error-vector magnitude; a lead counts from 0.5 dB:
 
 | Case, `G_d` | Target [dB] | Gaussian symbols [dB] | QPSK symbols [dB] |
 |---|---|---|---|
-| S band, 0 dBi | -14.79, 1.71, 6.61 | +1.4 to +3.9: D3 leads in 9 of 9 | -1.3 to -0.5: D3 leads in none |
-| S band, 10 dBi | 1.71, 6.61 | +7.5 to +8.4: D3 leads | +1.5 to +2.4: D3 leads |
-| S band, 10 dBi | -14.79 | +6.2 to +7.0: D3 leads | -0.2 to +0.4: not told apart |
+| S band, 0 dBi | all 11, -14.79 to 6.61 | +1.4 to +4.0: D3 leads | -1.3 to -0.2: no lead of D3 |
+| S band, 10 dBi | the six from 1.71 up | +7.5 to +8.9: D3 leads | +1.5 to +3.3: D3 leads |
+| S band, 10 dBi | the five from -0.29 down | +6.2 to +8.2: D3 leads | -1.0 to +0.4: no lead of D3 |
 | Ku band, 0 and 10 dBi | -9.56 | +0.6 to +1.0: D3 leads | +0.3 to +0.5: not told apart |
-| Ku band, 0 and 10 dBi | 5.94, 10.24 | -1.3 to -0.5: no lead of D3 | -0.7 to -0.5: no lead of D3 |
+| Ku band, 0 and 10 dBi | the nine from -4.56 to 10.24 | -1.3 to +0.4: no lead of D3 | -0.7 to +0.4: no lead of D3 |
 
-At 0 dBi the lead of D4 with QPSK is close to 0.5 dB at -14.79 and 1.71 dB (S band) and at 5.94 and
-10.24 dB (Ku band): the firm statement there is that D3 does not lead. Every sentence that ranks D3
-above D4 for R1u carries the condition "with Gaussian user symbols" and the QPSK result.
+The stored fronts have no D3 at 7.01 dB (S band) and at 10.94 and 11.44 dB (Ku band), so nothing is
+compared there. At 7.44 dB in Ku band the search of D3 for QPSK was extended after a first look at the
+result; this favours D3 and changed no other target (DEC-53). At 0 dBi the lead of D4 with QPSK is
+close to 0.5 dB at five of the 11 targets in S band and at the five from 5.94 dB up in Ku band: the
+firm statement there is that D3 does not lead. At 3.21 and 4.21 dB in S band D4 is ahead by only
+0.2 to 0.3 dB, so the two are not told apart. Every sentence that ranks D3 above D4 for R1u
+carries the conditions "with Gaussian user symbols" and "no reference antenna" and the QPSK result.
 
 ## 10. Parameters and their status
 
@@ -373,9 +378,9 @@ above D4 for R1u carries the condition "with Gaussian user symbols" and the QPSK
   one.
 - Single carrier with Gaussian user symbols, while the limit on the error-vector magnitude (17.5 %) is
   the value for QPSK. With QPSK symbols the order of D3 and D4 changes for a receiver with the user
-  data only (Section 9, DEC-48). That check covers one user layout per band, in which one user lies
-  close to the sensing direction, and three targets per band. Not covered: other layouts, 16QAM, D2c
-  and a D3 designed for QPSK from the start.
+  data only (Section 9, DEC-48, DEC-53). That check covers the two main cases, with one user layout per
+  band, in which one user lies close to the sensing direction. Not covered: the other 12 fronts, other
+  layouts, 16QAM, D2c and a D3 designed for QPSK from the start.
 - The 3GPP downlink is CP-OFDM. Its time samples are close to Gaussian whatever the alphabet of the
   subcarriers, so the QPSK values do not carry over to it. No detection result was computed for a
   multi-carrier signal; one single, unrepeated design trial with an OFDM-like waveform is noted in

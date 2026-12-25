@@ -37,3 +37,5 @@ jobs:
           uv run python scripts/c3_report.py --data "$RUNNER_TEMP/c3quick" --out "$RUNNER_TEMP/c3quick/report"
       - name: C3 bench measurement, dry run on simulated captures
         run: uv run python scripts/c3_bench_dryrun.py --quick --out "$RUNNER_TEMP/c3bench"
+      - name: C3 echo part of the bench measurement, dry run on simulated captures
+        run: uv run python scripts/c3_echo_dryrun.py --quick --out "$RUNNER_TEMP/c3echo"

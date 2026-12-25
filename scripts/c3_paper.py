@@ -7,7 +7,7 @@ drive limits in ``sections_model.md`` are computed here (:func:`model_numbers`);
 the scenario and the other numbers in the ``sections_*.md`` files are typed by hand. The script
 stops if a number it needs is missing or if the summary was written by an earlier report. If the
 stored results lack a rule or the calibration that the sections describe, the paper says so. The
-check with QPSK user symbols (DEC-48) is read from ``alphabet/alphabet.json`` next to the summary, if
+check with QPSK user symbols (DEC-48, DEC-53) is read from ``alphabet/alphabet.json`` next to the summary, if
 it is there.
 
     uv run python scripts/c3_paper.py [--results results/c3] [--out docs/c3/paper/paper.md]
@@ -2844,9 +2844,9 @@ def symbol_check(r: Results) -> detection.SymbolCheck | None:
 
 def checked_where(check: detection.SymbolCheck) -> str:
     """Targets and cases of the check in words."""
-    count = {len(check.targets(c)) for c in check.cases}
-    if set(check.cases) == {MAIN, KU[0]} and len(count) == 1:
-        return f"{count.pop()} SINDR targets of each of the two main cases"
+    if set(check.cases) == {MAIN, KU[0]}:
+        s, ku = (len(check.targets(c)) for c in (MAIN, KU[0]))
+        return f"{s} SINDR targets of the main case in S band and {ku} of the main case in Ku band"
     return join(
         f"{len(check.targets(c))} SINDR target{'s' if len(check.targets(c)) > 1 else ''} of the case {CASE_TEXT[c]}"
         for c in check.cases
@@ -2870,6 +2870,22 @@ def alphabet_change(check: detection.SymbolCheck, pair: str) -> tuple[float, flo
 MATCHED = ("gs_matched_db",)  # illumination after pulse shaping, among the values of the check
 
 
+def _band(case: str) -> str:
+    """Short name of a case of the check."""
+    return {MAIN: "S band", KU[0]: "Ku band"}.get(case) or CASE_TEXT.get(case, case)
+
+
+def not_compared(check: detection.SymbolCheck) -> str:
+    """The targets of the check without a comparison, in a sentence, or ""."""
+    found = {}
+    for x in check.data.get("left_out", []):
+        found.setdefault(x["case"], []).append(x["target_db"])
+    if not found:
+        return ""
+    names = join(f"{join(f(t) for t in v)} dB ({_band(c)})" for c, v in found.items())
+    return f" At {names} there is no comparison, because the stored fronts have no D3 there."
+
+
 def _alphabet_signs(check: detection.SymbolCheck) -> str:
     """The sign of D4 - D3 with Gaussian symbols and with QPSK and the best variant, in sentences."""
     either = "has either sign, depending on the set of symbols,"
@@ -2879,30 +2895,51 @@ def _alphabet_signs(check: detection.SymbolCheck) -> str:
         v = check.illumination_db(case, target, pair)
         return None if not v else -1 if max(v) < 0.0 else 1 if min(v) > 0.0 else 0
 
-    text, same = "", {-1: [], 1: []}
+    groups = {}  # (case, sign with Gaussian symbols, sign with QPSK): targets
     for case, target in check.points:
         a, b = (sign(case, target, k) for k in (detection.GAUSSIAN, detection.QPSK_BEST))
-        name = f"{f(target)} dB ({CASE_TEXT[case].replace(' (main case)', ', main case')})"
-        if b is None:
-            continue
+        if b is not None:
+            groups.setdefault((case, a, b), []).append(target)
+    text, same = "", {-1: [], 1: []}
+    for (case, a, b), targets in groups.items():
+        at = f"{join(f(t) for t in sorted(targets))} dB ({CASE_TEXT[case].replace(' (main case)', ', main case')})"
         if a == b != 0:
-            same[a].append(name)
+            same[a].append((at, len(targets)))
             continue
         text += (
-            f" At {name} D4 − D3 {words.get(a, either)} with Gaussian symbols and {words.get(b, either)} with QPSK "
+            f" At {at} D4 − D3 {words.get(a, either)} with Gaussian symbols and {words.get(b, either)} with QPSK "
             "and the variant that illuminates most."
         )
     if same[-1]:
         text += (
-            f" At {join(same[-1])} D4 illuminates less than D3 for every set of symbols, with Gaussian symbols as "
-            "with QPSK and the variant that illuminates most."
+            f" At {join(x for x, _ in same[-1])} D4 illuminates less than D3 for every set of symbols, with "
+            "Gaussian symbols as with QPSK and the variant that illuminates most."
         )
     if same[1]:
+        n = sum(k for _, k in same[1])
         text += (
-            f" At the {'other ' if text else ''}{len(same[1])} target{'s' if len(same[1]) > 1 else ''} it illuminates "
+            f" At the {'other ' if text else ''}{n} target{'s' if n > 1 else ''} it illuminates "
             "more for every set, with both."
         )
     return text
+
+
+def _without_mark(check: detection.SymbolCheck) -> str:
+    """Targets at which no variant is without the mark, in a sentence, or ""."""
+    none = [
+        f"{f(t)} dB ({_band(c)})"
+        for c, t in check.points
+        if not check.illumination_db(c, t, detection.QPSK_RANKED)
+    ]
+    return f" At {join(none)} every variant has the mark." if none else ""
+
+
+def _target_groups(check: detection.SymbolCheck, case: str) -> list[tuple[str, list[float]]]:
+    """The targets of a case below and above 0 dB, with the words for the table."""
+    parts = [[t for t in check.targets(case) if (t > 0.0) == up] for up in (False, True)]
+    return [
+        (f"{f(v[0])} to {f(v[-1])} ({len(v)})" if len(v) > 1 else f(v[0]), v) for v in parts if v
+    ]
 
 
 def alphabet_text(r: Results) -> list[str]:
@@ -2919,11 +2956,13 @@ def alphabet_text(r: Results) -> list[str]:
         for k in (detection.QPSK, detection.QPSK_BEST, detection.QPSK_RANKED)
     )
     text += (
-        f". A separate check with QPSK symbols covers {checked_where(check)}, with {n} sets of symbols. D4 was designed "
-        "again on QPSK symbols, and D3 was driven by QPSK streams, as stored and in variants adapted to QPSK; "
+        f". A separate check with QPSK symbols covers {checked_where(check)}, with {n} sets of symbols."
+        f"{not_compared(check)} D4 was designed again on QPSK symbols, and D3 was driven by QPSK streams, as stored "
+        "and in variants adapted to QPSK; "
         "a variant counts if it meets the SINDR target and the error-vector magnitude rule, and the one of these "
-        "that illuminates most is not shown to be the best D3 for QPSK. The table gives D4 − D3 after "
-        "pulse shaping. It compares designs made for the same SINDR target, whereas the fronts are compared at "
+        "that illuminates most is not shown to be the best D3 for QPSK. The table gives the range of D4 − D3 "
+        "after pulse shaping; the values of each target are in the report of the check. It compares designs made "
+        "for the same SINDR target, whereas the fronts are compared at "
         "equal rate and can take a design made for a higher target, so its values are not those of the tables "
         f"above. Relative to Gaussian symbols D4 − D3 changes by {span_signed(stored)} dB with D3 as stored and by "
         f"{span_signed(best)} dB with the variant of D3 that illuminates most"
@@ -2936,7 +2975,13 @@ def alphabet_text(r: Results) -> list[str]:
         text += (
             f" {'Both ranges include' if both else 'The second range includes'} pairs marked ‡ in the table, for "
             "which the comparison at equal SINDR does not hold; with the best of the variants without that mark the "
-            f"change is {span_signed(ranked)} dB."
+            f"change is {span_signed(ranked)} dB." + _without_mark(check)
+        )
+    if check.later_search():
+        case, target = detection.LATER_SEARCH
+        text += (
+            f" At {f(target)} dB ({_band(case)}) the search for the variants of D3 was extended after a first look "
+            "at the result; this favours D3 and changes no other target."
         )
     text += " The value of D4 − D3 is therefore sensitive to the alphabet at these targets."
     text += _alphabet_signs(check)
@@ -2947,25 +2992,26 @@ def alphabet_text(r: Results) -> list[str]:
     )
     rows = []
     for case in check.cases:
-        for target in check.targets(case):
-            v = [check.illumination_db(case, target, k) for k in detection.PAIRS]
-            off = [target in check.unranked(case, k, MATCHED) for k in detection.PAIRS]
-            cells = [
-                span_signed((min(x), max(x))) + " ‡" * o if x else "–"
-                for x, o in zip(v, off, strict=True)
-            ]
-            rows.append([CASE_TEXT[case], f(target), *cells])
-    header = ["Case", "SINDR target [dB]", "Gaussian symbols", "QPSK, D3 as stored"]
+        for name, targets in _target_groups(check, case):
+            cells = []
+            for k in detection.PAIRS:
+                v = [x for g in targets for x in check.illumination_db(case, g, k)]
+                off = sum(g in check.unranked(case, k, MATCHED) for g in targets)
+                cells.append(
+                    f"{span_signed((min(v), max(v)))}{f' ‡ {off}' * bool(off)}" if v else "–"
+                )
+            rows.append([CASE_TEXT[case], name, *cells])
+    header = ["Case", "SINDR targets [dB] (number)", "Gaussian symbols", "QPSK, D3 as stored"]
     return [
         text,
         "",
         table([*header, "QPSK, variant of D3 that illuminates most"], rows),
         "",
-        f": D4 − D3 in illumination after pulse shaping [dB] at equal SINDR target, smallest to largest over {n} sets "
-        "of symbols."
+        f": D4 − D3 in illumination after pulse shaping [dB] at equal SINDR target, smallest to largest over the "
+        f"targets and {n} sets of symbols."
         + (
-            f" ‡: a design measures more than {detection.SINDR_TOL_DB:g} dB from the target there, or misses the "
-            "target or an emission rule."
+            f" ‡: at this number of the targets a design measures more than {detection.SINDR_TOL_DB:g} dB from the "
+            "target, or misses the target or an emission rule."
             if any("‡" in c for row in rows for c in row)
             else ""
         ),
@@ -3051,9 +3097,9 @@ def scatter_text(r: Results) -> str:
     text = (
         " All fronts use one set of random symbols. In separate runs at low targets of the two main cases the "
         f"illumination of D4 after pulse shaping spread over {f(lo)} to {f(hi)} dB for a few sets of symbols, and that of "
-        f"one D3 design moved with the reported block by {d3_block_scatter()}. At two higher targets of each main case "
-        f"D4 spread over {values(rep.D4_SEED_SPREAD_HIGHER_DB)} dB (three sets); for the other targets and cases no "
-        "such spread is available (Limitations, “Random symbols”)."
+        f"one D3 design moved with the reported block by {d3_block_scatter()}. At the compared targets above 0 dB of both cases "
+        f"the D4 design that a front takes spread over {values(rep.D4_SEED_SPREAD_HIGHER_DB)} dB (three sets); for the "
+        "other cases no such spread is available (Limitations, “Random symbols”)."
     )
     gaps = {c: r.gap(c, "D4 - D3, shaped") for c in LIMITED + KU + SENSITIVITY}
     near = [
@@ -3118,7 +3164,9 @@ def _evm16_text(r: Results) -> list[str]:
     ]
     if fewer:
         text += f" The number of targets with a design changes for {'; '.join(fewer)}."
-    order = re.sub(r" \(DEC-\d+\)", "", rep._evm16_order_text(facts))
+    order = re.sub(
+        r" \((?:DEC-\d+|from `alphabet/alphabet\.json`)\)", "", rep._evm16_order_text(facts)
+    )
     order = order.replace("named in the next paragraph", "named below")
     note = " ".join(x for x in (order, rep._evm16_search_text(facts)) if x)
     rows = [

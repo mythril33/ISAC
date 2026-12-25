@@ -119,8 +119,8 @@ target that cancels the direct path and correlates with a reference; the referen
 only part of the waveform (`docs/c3/DETECTION_MODEL.md` in the repository). Its report compares the designs made
 for one and the same SINDR target and does not rank a design whose measured SINDR lies off that target: it
 compares at equal user SINDR. A front (Section 3) shows the most illumination with at least a given SINDR; at
-low targets the two can show different designs. No detection result enters the comparison of the designs; one
-is quoted in Section 7 (item “Symbol alphabet”).
+low targets the two can show different designs. No detection result enters the comparison of the designs; the
+order of D3 and D4 for one receiver is quoted in Section 7 (item “Symbol alphabet”).
 
 ## 2.6 Evaluation after pulse shaping
 

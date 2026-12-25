@@ -5,7 +5,7 @@ direct-radiating array has its own saturating amplifier and an out-of-band emiss
 the trade-off between user rate and illumination of a sensing direction, and which transmit design should be
 used?
 
-**State on 24 Dec 2026.** The experiments have been run again completely for the present scenario (seed
+**State on 25 Dec 2026.** The experiments have been run again completely for the present scenario (seed
 20261222, finished on 24 Dec 2026, 08:48 UTC): 14 fronts in two bands, the sweep of the emission limit, the
 radiation maps, the robustness checks, the per-element comparison and the clipping baseline. The stored results
 are in `results/c3/data`, and `RESULTS.md`, `RESULTS_NOTES.md` and `detection/DETECTION.md` under `results/c3` and
@@ -27,33 +27,51 @@ are in `results/c3/data`, and `RESULTS.md`, `RESULTS_NOTES.md` and `detection/DE
   `RESULTS_NOTES.md` were corrected in the same way in the next step (DEC-47). DEC-49 corrects two statements of
   DEC-45 and DEC-48. The last consistency reading of the regenerated texts is finished and its findings are applied
   (DEC-50).
-- *Symbol alphabet (DEC-48).* All stored designs and detection results use Gaussian user symbols, while the limit of
-  17.5 % is the value for QPSK. A separate check with QPSK symbols (`results/c3/alphabet/ALPHABET.md`; the two main cases,
-  three targets and three seeds each) shows that the detection order of D3 and D4 depends on this for a ground receiver
-  that knows the user data only. In the main S-band case with 0 dBi towards the satellite, D3 leads D4 with Gaussian
-  symbols at all three targets (+1.4 to +3.9 dB) and with QPSK at none (−1.3 to −0.5 dB). With 10 dBi it stays ahead at
-  1.71 and 6.61 dB, by +1.5 to +2.4 dB in place of +7.5 to +8.4 dB. The time samples of a multi-carrier signal are near
-  Gaussian, so the QPSK values do not carry over to one. The stored results are unchanged.
+- *Symbol alphabet (DEC-48, DEC-53).* All stored designs and detection results use Gaussian user symbols, while the limit of
+  17.5 % is the value for QPSK. A separate check with QPSK symbols (`results/c3/alphabet/ALPHABET.md`; the two main cases
+  with three seeds, compared at 11 targets in S band and 10 in Ku band) shows that the detection order of D3 and D4
+  depends on this for a ground receiver that knows the user data only and has no reference antenna. For QPSK the best
+  variant of D3 tried that meets the SINDR target and the rule is taken; a lead counts from 0.5 dB. In the main S-band
+  case with 0 dBi towards the satellite, D3 leads D4 with Gaussian symbols at all 11 targets (+1.4 to +4.0 dB) and with
+  QPSK at none (−1.3 to −0.2 dB; at 3.21 and 4.21 dB D4 is ahead by only 0.2 to 0.3 dB, so the two are not told apart).
+  With 10 dBi it stays ahead at the six targets from 1.71 dB up, by +1.5 to +3.3 dB in place of +7.5 to +8.9 dB, and at
+  none of the five below. In the main Ku case it leads with Gaussian symbols at the lowest target only, and with QPSK at
+  none. At 7.01 dB (S) and at 10.94 and 11.44 dB (Ku) the stored fronts have no D3, so there is no
+  comparison. The other 12 fronts, D2c and 16QAM symbols are not covered. The time samples of a multi-carrier signal
+  are near Gaussian, so the QPSK values do not carry over to one. The stored results are unchanged.
 - *Deliberate-error trial.* The complete list was run on the present code on 24 Dec 2026: the tests caught 154 of 154
   errors (`VALIDATION.md`, Section 5, also for what the trial does not cover).
 - *Closed by the check (DEC-45).* The one-sided mask readings of D4 in Ku band (7 of 11 targets of the main Ku case,
   0.11 to 0.35 dB short) are an effect of the reading, not excess emission. Over three or four seeds the
-  illumination of D4 at low targets of the two main cases ranges over 0.22 to 0.39 dB, at two higher targets of each
-  over 0.05 to 0.16 dB (three seeds, DEC-49).
+  illumination of D4 at low targets of the two main cases ranges over 0.22 to 0.39 dB. At their compared targets above
+  0 dB the design that a front takes ranges over 0.05 to 0.21 dB; at 4.44 dB in Ku band the designs made for that target
+  range over 0.37 dB. At −2.79 and −0.29 dB in S band the range is 0.19 and 0.17 dB (three seeds, from the check of
+  DEC-53).
 - *16QAM sensitivity.* The two main fronts were also run with the error-vector magnitude limit of 16QAM (12.5 %),
   without D2c. They are stored in `results/c3/data_evm16qam` and reported in `RESULTS.md`, "Sensitivity to the
   modulation-quality limit (16QAM, 12.5 %)", and in a section of the paper draft.
+- *Decided on 25 Dec 2026 (DEC-51).*
+  - Scope: reduced (one small amplifier, the two main experiments, a short echo section, about 25 sources); final with
+    the advisor. The hours worked are logged for four weeks and the plan is scaled to them (`SAAT_KAYDI.md`).
+  - The earlier direction C1 is paused until the first amplifier sweep.
+  - A simulation-only paper is attempted before the thesis is submitted. Reduced scope and paper together: about 82 to
+    84 weeks at 10 h a week, a plain sum and not a new simulation (`TAKVIM_VE_YAYIN.md`, A.7).
+  - Symbols: Gaussian stays the main case; QPSK is added for the two main cases at all 12 targets. The run is
+    finished (DEC-53).
+- *Gate for the paper (DEC-51; `TAKVIM_VE_YAYIN.md`, B.4).* Three conditions, fixed before they are computed. G3 (equal DC
+  power) is known to fail from the stored fronts: with a DC load of at most 0.60, D3 − D2 is 0.01, 0.00 and 0.00 dB at the
+  three middle targets of the main Ku case, against 1.25, 1.16 and 1.00 dB without the cap. No text may claim a gain of
+  the amplifier-aware design at equal DC power in Ku band. G1 (stronger variants of D2) and G2 (the same error
+  accounting for D3 and D4) are being computed.
 - *Still open.*
-  - Whether the study stays with Gaussian user symbols, moves to QPSK or adds QPSK for the two main cases
-    (`QUESTIONS.md`, A12).
   - The search of D2c is weaker than that of D2, and the amplitude search of D4 has limits
     (`QUESTIONS.md`, A1).
-  - Decisions of the candidate and the advisor, among them the schedule and a publication from simulation alone
-    (`TAKVIM_VE_YAYIN.md`; list in `QUESTIONS.md`, Section 2).
+  - Decisions with the advisor: final scope, submission date, new dates of the two gates of the experiment, which
+    publication candidate and which venue (`TAKVIM_VE_YAYIN.md`; list in `QUESTIONS.md`, Section 2).
   - Nothing has been measured on hardware, and neither the candidate nor the advisor has checked the study.
 
 Where a text written by hand and a generated report disagree, the report and the decision log
-(`../thesis-audit/DECISION_LOG.md`, DEC-25 to DEC-50) hold; where two entries of the log disagree, the later one holds.
+(`../thesis-audit/DECISION_LOG.md`, DEC-25 to DEC-53) hold; where two entries of the log disagree, the later one holds.
 
 Every novelty statement is provisional (`OZGUNLUK.md`); the works a statement rests on carry their read
 level, and the items to check are in `QUESTIONS.md`.
@@ -67,18 +85,21 @@ level, and the items to check are in `QUESTIONS.md`.
 | 2a | `DETECTION_MODEL.md` | Specification of the detection model (DEC-35): cooperative ground receiver, references, detection signal-to-noise ratio, checks. Implemented in `satisac.detect` and `satisac.post.detection` |
 | 3 | `../../results/c3/RESULTS.md` | Generated tables and figures; `RESULTS_NOTES.md` next to it interprets them (Turkish) |
 | 3a | `../../results/c3/detection/DETECTION.md` | Generated detection results for a ground receiver, compared at equal user SINDR; all of it with Gaussian user symbols |
-| 3b | `../../results/c3/alphabet/ALPHABET.md` | Check of that comparison with QPSK user symbols (DEC-48): two main cases, three targets each |
-| 4 | `QUESTIONS.md` | Questions K1–K10 with their answers, what DEC-41 to DEC-50 closed, the open questions A1–A12, and the list of things to check (Turkish) |
+| 3b | `../../results/c3/alphabet/ALPHABET.md` | Check of that comparison with QPSK user symbols (DEC-48, DEC-53): the two main cases, 11 targets compared in S band and 10 in Ku band |
+| 4 | `QUESTIONS.md` | Questions K1–K10 with their answers, what DEC-41 to DEC-50 closed, the questions A1–A12 (A6, A7, A10 and A12 answered by DEC-51, with what is left open), and the list of things to check (Turkish) |
 | 5 | `PARAMETERS.md` | Every number, its source and its status (standard, technical report, derived, assumption) |
 | 6 | `LITERATURE.md` | State of the art, nearest works with read levels, what was not found, reading list |
 | 6a | `OZGUNLUK.md` | Turkish assessment of the novelty of each claim, and candidate directions (basis of DEC-32). Its numbers are those of 22 Dec 2026, before the rerun, and its schedule is superseded by `TAKVIM_VE_YAYIN.md` |
-| 6b | `TAKVIM_VE_YAYIN.md` | Turkish: estimate of the schedule, and the candidates for a publication from simulation alone (K8) |
+| 6b | `TAKVIM_VE_YAYIN.md` | Turkish: estimate of the schedule, the candidates for a publication from simulation alone (K8), the decisions of DEC-51 and the gate |
+| 6c | `SAAT_KAYDI.md` | Turkish: template of the four-week log of hours, and how the plan is scaled from it |
+| 6d | `TEZ_ISKELETI.md` | Turkish: outline of the master's thesis at the reduced scope of DEC-51, for discussion with the advisor: chapters with their sources in this repository, what the thesis may and may not claim, the version without a measurement, and 28 sources in four reading blocks. The candidate has read none of them yet |
 | 7 | `VALIDATION.md` | What is verified, by which test, and what is not |
 | 8 | `REVIEW_RESPONSE.md` | The three reviews of the specification, finding by finding, as of 22 Dec 2026 (earlier scenario), with status notes on what later decisions changed |
-| 8a | `EXPERIMENT_PLAN.md` | Turkish plan of the conducted bench measurement (DEC-28): questions E1–E5, acceptance criteria fixed before measuring, equipment, safety, steps. Nothing has been measured; expected values come from `../../results/c3/bench_dryrun.md`. Plan (version 0.4) and dry run are those of 24 Dec 2026 for the present scenario; the acceptance criteria are those of version 0.3 |
+| 8a | `EXPERIMENT_PLAN.md` | Turkish plan of the conducted bench measurement (DEC-28): questions E1–E6, acceptance criteria fixed before measuring, equipment, safety, steps. Nothing has been measured; expected values come from `../../results/c3/bench_dryrun.md`. Version 0.5 (25 Dec 2026) marks the reduced scope of DEC-51 and adds the echo part E6, whose criteria are a proposal until the candidate and the advisor approve them; the criteria of E1–E4 are those of version 0.3. Version 0.6 takes the numbers of E6 from its dry run in the repository, `../../results/c3/echo/ECHO_DRYRUN.md`, and changes no threshold |
 | 8b | `PARTS_LIST.md` | Turkish proposal of the parts for the bench measurement (DEC-29): staged purchase, level plan of each amplifier candidate, radio limits with their read level, checklist before ordering. Part values and prices come from search summaries, not from opened data sheets. |
-| 9 | `paper/paper.md` | Paper draft, assembled from the section files. The numbers in its results are inserted from `results/c3/summary.json` and the result files next to it. `paper.pdf` is a build of 24 Dec 2026 with the present results; rebuild it with `paper/build.sh` after every change of `paper.md` |
-| 10 | Slides | Turkish deck, kept as an artifact outside the repository: https://claude.ai/artifact/ED2fa3WfN1MpmsS6QQnqBH (private to the candidate). Renewed on 24 Dec 2026 with the results of the complete rerun; 19 slides. Its figures come from `results/c3/slides/`, `results/c3/detection/` and `results/c3/fig_evm16qam.png`; it is not regenerated by a script |
+| 8c | `SIPARIS_OZETI.md` | Turkish two-page summary for the reduced scope of DEC-51: what to ask in the laboratory, what to order by mid January 2027, which data-sheet values would change the choice, and three safety points. Nothing has been ordered; its dates are proposals |
+| 9 | `paper/paper.md` | Paper draft, assembled from the section files. The numbers in its results are inserted from `results/c3/summary.json` and the result files next to it. `paper.pdf` is a build of 25 Dec 2026 with the present results and the texts of DEC-53; rebuild it with `paper/build.sh` after every change of `paper.md` |
+| 10 | Slides | Turkish deck, kept as an artifact outside the repository: https://claude.ai/artifact/ED2fa3WfN1MpmsS6QQnqBH (private to the candidate). Renewed on 24 Dec 2026 with the results of the complete rerun, and not checked after DEC-53; 19 slides. Its figures come from `results/c3/slides/`, `results/c3/detection/` and `results/c3/fig_evm16qam.png`; it is not regenerated by a script |
 | 11 | `DEVAM_NOTU.md` | Turkish continuation note: state of the work, how to repeat the runs, remaining steps |
 
 Background material: `literature/` (eight cluster notes with bibliography files, five of them re-checked and three not,
@@ -98,7 +119,7 @@ second pass of the optimisation review).
 | `src/satisac/detect.py` | What a sensing receiver can explain of the waveform with each of its references (`DETECTION_MODEL.md`): coherence, spectral overlap, binned in-channel spectra |
 | `src/satisac/designs/` | `sdr.py` (semidefinite reference), `firstorder.py` (D0, D1, D3), `certificate.py` (dual bound), `backoff.py` (D2), `constant_envelope.py` (D4) |
 | `src/satisac/study.py` | All designs at one operating point, as plain numbers; drive limits; calibration of D2, D3 and D4 on the pulse-shaped signal; the clipping-and-filtering baseline D2c |
-| `src/satisac/post/` | Work on stored records only: `detection.py` (detection ratio, probabilities, smallest cross section), `emission.py` (how the leakage ratio, the mask margin and the error-vector magnitude of a stored design are judged), `fronts.py` (which stored design a front takes at a target, DEC-42 and DEC-44) |
+| `src/satisac/post/` | Work on stored records and captures only: `detection.py` (detection ratio, probabilities, smallest cross section), `emission.py` (how the leakage ratio, the mask margin and the error-vector magnitude of a stored design are judged), `fronts.py` (which stored design a front takes at a target, DEC-42 and DEC-44) |
 | `scripts/c3_experiments.py` | Experiments E1–E5 and the D2c stage (`cfr`); writes one JSON file per case in `results/c3/data` (`--out` for another folder, `--evm-rule` for another error-vector magnitude limit) |
 | `scripts/c3_rerun.sh` | Complete rerun, stage by stage, resumable; writes to `results/c3/data_rerun` with the log `rerun.log`, and commits and **pushes** the results every ten minutes (`PUSH=0`: commit only) |
 | `scripts/c3_report.py` | Writes `RESULTS.md`, `summary.json` and `fig_*.png` in `results/c3`; reads the 16QAM fronts from `results/c3/data_evm16qam` (`--data-evm16qam` for another folder) |
@@ -109,6 +130,8 @@ second pass of the optimisation review).
 | `scripts/c3_slide_figures.py` | Single-panel figures with large type for the slides; writes `results/c3/slides/*.png` |
 | `src/satisac/bench.py` | Analysis for the bench measurement: probes and pilot frames, alignment, leakage ratio and in-band quality from a capture, gain curve and its fit, permitted output power from a drive sweep and predicted from a curve, array emulation from one chain; a simulated chain for dry runs |
 | `scripts/c3_bench_dryrun.py` | Dry run of the measurement on simulated captures: expected values, precision, what the radio must deliver; writes `results/c3/bench_dryrun.md` |
+| `src/satisac/post/echo.py`, `scripts/c3_echo.py` | Echo part of the measurement (E6): sensing record and detection ratio from a capture of one amplifier, a numerical echo that checks the formula, the acceptance criteria; the script writes the prediction before the sweeps (`predict`, never overwrites a file) and compares the captures with it (`judge`) |
+| `scripts/c3_echo_dryrun.py` | Dry run of E6 on simulated captures, without and with faults of the chain; writes `ECHO_DRYRUN.md` (Turkish) and `echo_dryrun.json` in `results/c3/echo` |
 | `scripts/c3_bench_levels.py` | Level plan of the bench measurement from an amplifier's data-sheet numbers: drive, attenuation, required isolation, warnings (arithmetic only) |
 | `scripts/c3_mutation_trial.py` | Deliberate errors applied to a temporary copy of the package, to see whether the tests notice (154 errors) |
 
@@ -121,6 +144,7 @@ Tests:
 | `test_satisac_designs.py`, `test_satisac_backoff_search.py`, `test_satisac_study.py` | Designs and bounds, search of the baseline D2, the operating-point driver |
 | `test_satisac_detect.py`, `test_satisac_post_detection.py`, `test_satisac_post_fronts.py` | Stored sensing record, detection from stored records, reading of the fronts |
 | `test_satisac_bench.py`, `test_c3_bench_levels.py` | Analysis and level plan of the bench measurement |
+| `test_satisac_echo.py` | Echo part E6: records, numerical echo, criteria on both sides of their thresholds, prediction and judgement from files, verdicts of the stored dry run |
 | `test_c3_report.py`, `test_c3_detection.py`, `test_c3_texts.py` | Report and detection report, and which sentences the numbers permit in the paper and the notes |
 | `test_c3_alphabet_check.py` | The QPSK check: control against stored records, counting of leads, rendering |
 
@@ -183,9 +207,11 @@ Other scripts:
 
 ```bash
 uv run python scripts/c3_mutation_trial.py              # all deliberate errors: some hours; or name some: pa-05,wf-01
-uv run python scripts/c3_alphabet_check.py              # QPSK check: about four hours of processor time (measured: 3.8)
+uv run python scripts/c3_alphabet_check.py              # QPSK check at three targets of each main case: 3.8 h of processor time
+uv run python scripts/c3_alphabet_check.py --all-targets   # the stored check, all 12 targets of both cases (DEC-53): 10.3 h of processor time in all
 uv run python scripts/c3_alphabet_check.py --render     # ALPHABET.md again from alphabet.json
 uv run python scripts/c3_bench_dryrun.py --quick        # dry run of the bench measurement, short records
 uv run python scripts/c3_bench_dryrun.py                # full dry run, tens of minutes; writes results/c3/bench_dryrun.md
+uv run python scripts/c3_echo_dryrun.py                 # dry run of the echo part E6, about six minutes; writes results/c3/echo/
 uv run python scripts/c3_bench_levels.py --gain 27.9 --p1db 8 --max-input 5   # level plan of an amplifier
 ```

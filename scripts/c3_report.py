@@ -3244,28 +3244,53 @@ def _report_sensitivity(fronts: dict, md: list, summary: dict) -> None:
 SEED_CASES = ("s8_nadir_p2_k4", "k8_vsat_p2_k4")  # the cases of the runs behind the text below
 # Spread (dB) of the in-band illumination of D4 after pulse shaping over the seeds of its design. At
 # low targets of the two main cases: smallest and largest range found (runs of DEC-45, not stored).
-# At higher targets, per case and target (dB): three seeds, results/c3/alphabet/alphabet.json (DEC-49).
 D4_SEED_SPREAD_DB = (0.22, 0.39)
+# At the compared targets above 0 dB, per case and target (dB): three seeds of the check in
+# results/c3/alphabet/alphabet.json (DEC-49, DEC-53). For each seed the design that a front takes, which
+# is the brightest one made for the target or a higher one.
 D4_SEED_SPREAD_AT_DB = {
-    "s8_nadir_p2_k4": {1.71: 0.16, 6.61: 0.16},
-    "k8_vsat_p2_k4": {5.94: 0.16, 10.24: 0.05},
+    "s8_nadir_p2_k4": {1.71: 0.16, 3.21: 0.14, 4.21: 0.12, 5.21: 0.09, 6.01: 0.07, 6.61: 0.16},
+    "k8_vsat_p2_k4": {
+        **{2.44: 0.21, 4.44: 0.21, 5.94: 0.16, 7.44: 0.17},
+        **{8.44: 0.15, 9.44: 0.11, 10.24: 0.05},
+    },
 }
 D4_SEED_SPREAD_HIGHER_DB = tuple(
     pick(v for e in D4_SEED_SPREAD_AT_DB.values() for v in e.values()) for pick in (min, max)
 )
+# The same just below 0 dB in the main S-band case, where it is neither that of the low targets
+# (D4_SEED_SPREAD_DB) nor counted among those above 0 dB (DEC-53).
+D4_SEED_SPREAD_BELOW_DB = {-2.79: 0.19, -0.29: 0.17}
+# The designs made for the target itself differ from this at one target above 0 dB: case, target, spread.
+D4_OWN_SPREAD = ("k8_vsat_p2_k4", 4.44, 0.37)
 MIDDLE_SEED_TARGET_DB = 1.71  # the checked target next to the middle rate of the main S-band case
 
 
-def resolved_by_seeds(where: str) -> float:
+def resolved_by_seeds(where: str, case: str) -> float:
     """Below this size (dB) the sign of a difference with D4 is not settled by the seeds tried.
 
     ``where``: ``low``, ``middle`` or ``high`` of a common range. At the low rate the smallest spread
-    found at low targets, elsewhere the largest one found at the higher targets.
+    found at low targets, elsewhere the largest one found at the targets above 0 dB of the case, or
+    of both main cases for a case without a spread of its own.
     """
-    return D4_SEED_SPREAD_DB[0] if where == "low" else D4_SEED_SPREAD_HIGHER_DB[1]
+    if where == "low":
+        return D4_SEED_SPREAD_DB[0]
+    own = D4_SEED_SPREAD_AT_DB.get(case)
+    return max(own.values()) if own else D4_SEED_SPREAD_HIGHER_DB[1]
 
 
-SEED_SPREAD = (  # DEC-45, DEC-49
+def seed_spread_below() -> str:
+    """The spread of D4 just below 0 dB in the main S-band case, in words."""
+    at, v = D4_SEED_SPREAD_BELOW_DB, sorted(D4_SEED_SPREAD_BELOW_DB.values())
+    return f"and at {' and '.join(f'{t:.2f}' for t in at)} dB in S band over {v[0]:.2f} to {v[-1]:.2f} dB"
+
+
+def _spread_range(case: str) -> str:
+    v = D4_SEED_SPREAD_AT_DB[case].values()
+    return f"{min(v):.2f} to {max(v):.2f} dB"
+
+
+SEED_SPREAD = (  # DEC-45, DEC-49, DEC-53
     "The spread over seeds was measured in separate runs in the two main cases only and with few seeds. "
     "D4 was designed again with further seeds. Its in-band illumination after pulse shaping "
     "ranges over 0.22 dB at the designs that the fronts take at their low end (made for -5.79 dB in the S "
@@ -3277,14 +3302,19 @@ SEED_SPREAD = (  # DEC-45, DEC-49
     "stored block on the low side). With D3 and D4 both designed again, D4 - D3 after pulse shaping at "
     "the lowest common rate is at least +0.53 / +0.54 / +0.65 dB in the S band and +0.40 / +0.42 / +0.53 dB "
     "in the Ku band for three seeds: its sign and rough size hold, its second decimal does not. The stored "
-    "values are kept, because replacing the seed afterwards would be a selection. At two higher "
-    "targets of each main case (1.71 and 6.61 dB in the S band, 5.94 and 10.24 dB in the Ku band) the "
-    f"illumination of D4 ranges over {D4_SEED_SPREAD_HIGHER_DB[0]:.2f} to {D4_SEED_SPREAD_HIGHER_DB[1]:.2f} dB "
-    "(three seeds; `alphabet/ALPHABET.md`). At 1.71 dB, the target next to the middle rate of the S-band "
+    "values are kept, because replacing the seed afterwards would be a selection. At every target of the main "
+    "cases at which D3 and D4 are compared three seeds were run (`alphabet/ALPHABET.md`). Above 0 dB "
+    "the illumination of the D4 design that a front takes ranges over "
+    f"{_spread_range('s8_nadir_p2_k4')} in the S band (1.71 to 6.61 dB) and {_spread_range('k8_vsat_p2_k4')} in "
+    f"the Ku band (2.44 to 10.24 dB). At {D4_OWN_SPREAD[1]:.2f} dB in the Ku band the designs made for the target "
+    f"itself range over {D4_OWN_SPREAD[2]:.2f} dB; for two of the three seeds a front takes a design made for a higher "
+    "target there. At 1.71 dB, the target next to the middle rate of the S-band "
     f"case, it is {D4_SEED_SPREAD_AT_DB['s8_nadir_p2_k4'][MIDDLE_SEED_TARGET_DB]:.2f} dB and the stored seed gives "
-    "the lowest value; at 6.61 dB the stored seed is not the lowest, and at 6.61 and 10.24 dB the order of the "
-    "seeds differs from that at the low targets. At the other targets and in the other cases the spread of D4 "
-    "is not known, and for D2 and D2c no spread was measured."
+    "the lowest value; at 6.61 dB the stored seed is not the lowest, and at 6.01 and 6.61 dB in the S band and "
+    "4.44 and 10.24 dB in the Ku band the order of the seeds differs from that at the low targets. Just below 0 dB in "
+    f"the S band, at {' and '.join(f'{t:.2f}' for t in D4_SEED_SPREAD_BELOW_DB)} dB, the spread is "
+    f"{' and '.join(f'{v:.2f}' for v in D4_SEED_SPREAD_BELOW_DB.values())} dB. In the other "
+    "cases the spread of D4 is not known, and for D2 and D2c no spread was measured."
 )
 
 
@@ -4575,7 +4605,7 @@ def _evm16_order_text(facts: dict) -> str:
                     at = "end" if where == "high" else where
                     changed.append(f"{label} in `{case}`, {at} ({_f(x)} and {_f(y)} dB)")
                     plain &= bool(cap) or "per unit DC power" in label or "resized" in label
-                    size = max([*short, resolved_by_seeds(where) if "D4" in (a, b) else 0.0])
+                    size = max([*short, resolved_by_seeds(where, case) if "D4" in (a, b) else 0.0])
                     unresolved &= min(abs(x), abs(y)) <= size
                     with_d4 |= "D4" in (a, b)
     if not compared:
@@ -4601,8 +4631,8 @@ def _evm16_order_text(facts: dict) -> str:
             (lo, hi), (a, b) = D4_SEED_SPREAD_DB, D4_SEED_SPREAD_HIGHER_DB
             text += (
                 f", or for D4 its spread over design seeds, {lo:g} to {hi:g} dB at low targets of these two "
-                f"cases (DEC-45) and {a:g} to {b:g} dB at two higher targets of each (DEC-49), measured with "
-                "the QPSK limit only"
+                f"cases (DEC-45) and, for the design that a front takes, {a:g} to {b:g} dB at their compared targets above "
+                "0 dB (from `alphabet/alphabet.json`), measured with the QPSK limit only"
             )
         text += ". These changes do not show a different order of the designs."
     return text

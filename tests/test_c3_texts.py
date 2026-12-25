@@ -1350,7 +1350,10 @@ def test_spread_and_scatter_are_those_of_the_report(current, monkeypatch):
     )
     assert "0.04 to 0.05 dB (standard deviation over 40 blocks)" in text
     a, b = rep.D4_SEED_SPREAD_HIGHER_DB
-    assert f"At two higher targets of each main case D4 spread over {a:.2f} to {b:.2f} dB" in text
+    assert (
+        "At the compared targets above 0 dB of both cases the D4 design that a front takes spread "
+        f"over {a:.2f} to {b:.2f} dB" in text
+    )
     assert "For middle and high rates" not in text
     r.gaps["s8_nadir_p2_k7"]["D4 - D3, shaped"]["low"] = hi - 0.1
     text = paper.scatter_text(r)
@@ -1933,7 +1936,7 @@ def test_the_notes_count_the_signs_that_the_16qam_limit_changes(now):
 
 
 def test_a_changed_sign_is_dismissed_only_by_a_reason_of_its_own_designs(now):
-    lo, higher = rep.D4_SEED_SPREAD_DB[0], rep.D4_SEED_SPREAD_HIGHER_DB[1]
+    lo, higher = (rep.resolved_by_seeds(x, paper.MAIN) for x in ("low", "middle"))
     facts = copy.deepcopy(now.summary["evm16qam"])
     case = paper.MAIN
     above = facts[case]["above_main"]
@@ -1951,7 +1954,12 @@ def test_a_changed_sign_is_dismissed_only_by_a_reason_of_its_own_designs(now):
     # away from the low rate the spread at the higher targets counts
     middle = why("D4 - D3, shaped", higher - 0.01, "middle")
     assert "orta hıza en yakın ölçülen hedefte, 1,71 dB'de, 0,16 dB" in middle
-    assert "ikişer yüksek hedefinde 0,05 ile 0,16 dB" in middle and "16QAM sınırıyla ölç" in middle
+    assert (
+        "karşılaştırılan ve 0 dB'nin üstündeki hedeflerinde, cephenin aldığı tasarımda 0,05 ile "
+        "0,21 dB"
+        in middle
+        and "16QAM sınırıyla ölç" in middle
+    )
     assert "orta hıza en yakın" not in why("D4 - D3, shaped", lo - 0.01)
     assert why("D4 - D3, shaped", higher + 0.01, "middle") == ""
 
@@ -1993,7 +2001,9 @@ def test_the_notes_take_the_numbers_of_separate_runs_from_the_report(now, monkey
     lo, hi = (f"{x:.2f}".replace(".", ",") for x in rep.D4_SEED_SPREAD_DB)
     assert lo in text and hi in text and "bilinmiyor" in text
     lo, hi = (f"{x:.2f}".replace(".", ",") for x in rep.D4_SEED_SPREAD_HIGHER_DB)
-    assert f"D4'ün aydınlatması {lo} ile {hi} dB" in text and "Daha yüksek hedefler" not in text
+    assert f"S bandında 0,07 ile 0,16 dB, Ku bandında {lo} ile {hi} dB" in text
+    assert "4,44 dB hedefinin kendisi için yapılan tasarımlarda aralık 0,37 dB" in text
+    assert "−2,79 ve −0,29 dB hedeflerinde, aralık 0,19 ve 0,17 dB" in text
     assert "6,61 dB'de en düşük değeri saklanan tohum vermiyor" in text
     assert "bütün olarak kaydırıyor" not in text
     assert notes.said("over 0.5 dB, @", "over # dB") == ["0,5"]
@@ -2087,7 +2097,8 @@ def alphabet(now):
             for p in data["points"]
             if p["case"] == case and round(p["target_db"], 2) == round(target, 2)
         ]
-        return [x[group][key] for x in p["pairs"] if x["pair"] == kind]
+        # "best ranked" has no values at a target where no variant would be ranked
+        return [x[group][key] for x in p["pairs"] if x["pair"] == kind and x[group]]
 
     return data, values
 
@@ -2110,11 +2121,28 @@ def changes(data, values, kind):
     v = [
         b - a
         for p in data["points"]
+        if values(p["case"], p["target_db"], kind)
         for a, b in zip(
             *(values(p["case"], p["target_db"], k) for k in ("gaussian", kind)), strict=True
         )
     ]
     return [min(v), max(v)]
+
+
+def named_targets_tr(data, case, words):
+    """The targets that a phrase of the notes names, with its own count checked."""
+    every = sorted(round(p["target_db"], 2) for p in data["points"] if p["case"] == case)
+    said = read_numbers(words)
+    if m := re.search(r"(\d+) hedefin hepsinde", words):
+        assert int(m[1]) == len(every) and not said
+        return every
+    if m := re.search(r"dB (arasındaki|dışındaki) (\d+) hedefte", words):
+        between = m[1] == "arasındaki"
+        found = [t for t in every if (said[0] <= t <= said[1] if between else t not in said)]
+        assert int(m[2]) == len(found) and set(said) <= set(every)
+        return found
+    assert re.search(r"dB hedef(inde|lerinde)", words)
+    return said
 
 
 def test_the_paper_gives_the_sensitivity_to_the_alphabet_as_checked(now, alphabet):
@@ -2123,24 +2151,38 @@ def test_the_paper_gives_the_sensitivity_to_the_alphabet_as_checked(now, alphabe
     text = " ".join(lines[0].split())
     rows = [x.strip("|").split("|") for x in lines[2].splitlines()[2:]]
     names = {v: k for k, v in paper.CASE_TEXT.items()}
-    assert len(rows) == len(data["points"])
-    for case, target, *cells in rows:
-        at = names[case.strip()], read_numbers(target)[0]
+    assert len(rows) == 4  # below and above 0 dB in each case
+    seen = 0
+    for case, targets, *cells in rows:
+        case, ends = names[case.strip()], read_numbers(targets)
+        points = [
+            p
+            for p in data["points"]
+            if p["case"] == case and ends[0] <= round(p["target_db"], 2) <= ends[1]
+        ]
+        assert f"({len(points)})" in targets and ends[0] * ends[1] > 0
+        seen += len(points)
         for cell, kind in zip(cells, ("gaussian", "qpsk", "qpsk, best"), strict=True):
-            v = values(*at, kind)
+            v = [x for p in points for x in values(case, p["target_db"], kind)]
             assert read_numbers(cell) == pytest.approx([min(v), max(v)], abs=0.0051)
-            (p,) = [
-                p
-                for p in data["points"]
-                if p["case"] == at[0] and round(p["target_db"], 2) == round(at[1], 2)
-            ]
-            ranked = [x["ranked"]["gs_matched_db"] for x in p["pairs"] if x["pair"] == kind]
-            assert ("‡" in cell) == (not all(ranked))
+            off = sum(
+                not all(x["ranked"]["gs_matched_db"] for x in p["pairs"] if x["pair"] == kind)
+                for p in points
+            )
+            assert cell.partition("‡")[2].strip() == (str(off) if off else "")
+    assert seen == len(data["points"])
     want = changes(data, values, "qpsk") + changes(data, values, "qpsk, best")
     said = re.search(r"changes by (\S+ to \S+) dB with D3 as stored and by (\S+ to \S+) dB", text)
     assert read_numbers(" ".join(said.groups())) == pytest.approx(want, abs=0.0051)
     # scope: cases, targets, sets of symbols, equal target instead of equal rate, what is left out
-    assert "3 SINDR targets of each of the two main cases, with 3 sets of symbols" in text
+    n = [sum(p["case"] == c for p in data["points"]) for c in (paper.MAIN, paper.KU[0])]
+    scope = (
+        f"{n[0]} SINDR targets of the main case in S band and {n[1]} of the main case in Ku band"
+    )
+    assert f"{scope}, with 3 sets of symbols" in text
+    assert "At 7.01 dB (S band) and 10.94 and 11.44 dB (Ku band) there is no comparison" in text
+    assert "At 7.44 dB (Ku band) every variant has the mark" in text
+    assert "extended after a first look at the result; this favours D3" in text
     assert "same SINDR target, whereas the fronts are compared at equal rate" in text
     assert "not shown to be the best D3 for QPSK" in text
     assert (
@@ -2163,23 +2205,24 @@ def test_the_paper_names_the_targets_at_which_the_sign_changes(now, alphabet):
     def sign(v):
         return "negative" if max(v) < 0 else "positive" if min(v) > 0 else "either"
 
-    same, other = {"negative": [], "positive": []}, []
+    same, other = {"negative": [], "positive": []}, {}
     for p in data["points"]:
         a, b = (sign(values(p["case"], p["target_db"], k)) for k in ("gaussian", "qpsk, best"))
-        (same[a] if a == b else other).append((round(p["target_db"], 2), a, b))
-    assert other and same["negative"]  # today: S band -14.79 dB, and Ku band -9.56 dB
+        group = same[a] if a == b else other.setdefault((p["case"], a, b), [])
+        group.append(round(p["target_db"], 2))
+    assert len(other) == 2 and same["negative"]  # today: S -14.79, Ku -4.56 and -0.56; Ku -9.56 dB
     found = re.findall(
-        r"At (\S+) dB \([^)]*\) D4 − D3 (.*?) with Gaussian symbols and (.*?) with", text
+        r"At ([^()]*) dB \([^)]*\) D4 − D3 (.*?) with Gaussian symbols and (.*?) with", text
     )
-    assert [(read_numbers(t)[0], a, b) for t, a, b in found] == [
+    assert [(read_numbers(t), a, b) for t, a, b in found] == [
         (t, *("has either sign, depending on the set of symbols," if s == "either"
               else f"is {s} for every set of symbols" for s in (a, b)))
-        for t, a, b in other
+        for (_, a, b), t in other.items()
     ]  # fmt: skip
     (less,) = re.findall(
-        r"At ([^.]*\.\d+ dB \([^)]*\)) D4 illuminates less than D3 for every", text
+        r"At ([^.()]*\.\d+ dB \([^)]*\)) D4 illuminates less than D3 for every", text
     )
-    assert read_numbers(less) == pytest.approx([t for t, *_ in same["negative"]])
+    assert read_numbers(less) == pytest.approx(same["negative"])
     assert "with Gaussian symbols as with QPSK" in text
     assert f"At the other {len(same['positive'])} targets it illuminates more" in text
 
@@ -2196,7 +2239,7 @@ def test_the_discussion_names_the_alphabet_and_changes_nothing_else(now, alphabe
     assert read_numbers(ranked) == pytest.approx(want, abs=0.0051)
     assert "designs made for the same SINDR target (not on the fronts" in clause
     assert "among the admissible ones tried" in clause
-    assert "3 SINDR targets of each of the two main cases and for 3 sets of symbols" in clause
+    assert f"{paper.checked_where(paper.symbol_check(now))} and for 3 sets of symbols" in clause
     assert clause.count(". ") == 1  # one sentence
     text, without = (paper.discussion(x, lim) for x in (now, elsewhere(now, tmp_path)))
     assert clause in text and text.replace(clause, "") == without
@@ -2215,21 +2258,26 @@ def test_the_notes_give_the_lead_of_d3_with_its_condition(now, alphabet):
     data, values = alphabet
     lines = notes.detection_notes(now)
     (at,) = [i for i, x in enumerate(lines) if "Gauss dağılımlı kullanıcı simgeleri için" in x][-1:]
-    assert "geçerlidir (DEC-48)" in lines[at] and "(%17,5)" in lines[at]
+    assert "geçerlidir (DEC-48, DEC-53)" in lines[at] and "(%17,5)" in lines[at]
     names = {notes.tr_case(p["case"]): p["case"] for p in data["points"]}
-    seen = []
+    seen, apart = [], []
     for line in lines[at:]:
-        if not line.startswith("    - "):
+        if not line.startswith("    - ") or line.startswith("    - Sıralanmazdı"):
             continue
-        name, gain, parts = re.match(r"    - (.*), uyduya doğru (\d+) dBi: (.*)\.$", line).groups()
+        name, gain, parts, rest = re.match(
+            r"    - (.*), uyduya doğru (\d+) dBi: (.*?\))\.((?: [^()]*\.)?)$", line
+        ).groups()
+        gone = []
         for part in re.split(r"(?<=\)); ", parts):
             targets, words, qpsk, gauss = re.match(
-                r"(.*) dB hedef\w+ (.*) \(QPSK (.*) dB; Gauss (.*) dB\)$", part
+                r"(.*? hedef(?:inde|lerinde|te|in hepsinde)) (.*) \(QPSK (.*) dB; Gauss (.*) dB\)$",
+                part,
             ).groups()
+            targets = named_targets_tr(data, names[name], targets)
             a, b = (
                 [
                     v
-                    for g in read_numbers(targets)
+                    for g in targets
                     for v in values(names[name], g, kind, "lead_db", f"data_{gain}")
                 ]
                 for kind in ("gaussian", "qpsk, best")
@@ -2238,9 +2286,30 @@ def test_the_notes_give_the_lead_of_d3_with_its_condition(now, alphabet):
             assert read_numbers(gauss) == pytest.approx([min(a), max(a)], abs=0.0051)
             assert ("önde kalıyor" in words) == (min(b) >= 0.5)
             assert ("altına iniyor" in words) == (min(a) >= 0.5 and 0 <= max(b) < 0.5)
-            assert (words == "D3 önde değil") == (min(a) >= 0.5 and max(b) < 0)
+            behind = min(a) >= 0.5 and max(b) < 0
+            assert (words == "D3 bütün tohumlarda D4'ün gerisinde") == behind
             assert ("de önde değildi" in words) == (max(a) < 0.5)
-            seen += [(names[name], gain, g) for g in read_numbers(targets)]
+            seen += [(names[name], gain, g) for g in targets]
+            gone += targets if behind else []
+        # where D4 is ahead by less than 0.5 dB, for every seed or for some, the line says so
+        leads = {
+            g: [-x for x in values(names[name], g, "qpsk, best", "lead_db", f"data_{gain}")]
+            for g in gone
+        }
+        every = [g for g, v in leads.items() if max(v) < 0.5]
+        some = [g for g, v in leads.items() if min(v) < 0.5 <= max(v)]
+        said = re.search(
+            r" ([^.]*) D4 yalnızca (\S+ ile \S+) dB önde; iki tasarım orada ayırt edilemiyor\.",
+            rest,
+        )
+        assert (named_targets_tr(data, names[name], said[1]) if said else []) == every
+        if said:
+            v = [x for g in every for x in leads[g]]
+            assert read_numbers(said[2]) == pytest.approx([min(v), max(v)], abs=0.0051)
+            apart.append((names[name], gain, every))
+        said = re.search(r"([^.]*) D4'ün farkı bazı tohumlarda 0,5 dB'nin altında\.", rest)
+        assert (named_targets_tr(data, names[name], said[1]) if said else []) == some
+    assert (paper.MAIN, "0", [3.21, 4.21]) in apart
     assert sorted(seen) == sorted(
         (p["case"], g, round(p["target_db"], 2)) for p in data["points"] for g in ("0", "10")
     )
@@ -2282,20 +2351,33 @@ def test_the_notes_give_the_lead_of_d3_with_its_condition(now, alphabet):
     )
     assert read_numbers(" ".join(said.groups())) == pytest.approx(want, abs=0.0051)
     # pairs that the detection report would not rank
-    (line,) = [x for x in lines if "QPSK çiftlerini şu hedeflerde sıralamazdı" in x]
-    at = line.partition("sıralamazdı: ")[2].partition(". Tasarımlardan")[0]
+    assert any("QPSK çiftlerinin bir kısmını sıralamazdı" in x for x in lines)
     off = {}
     for p in data["points"]:
         for x in p["pairs"]:
-            if x["pair"] == "qpsk, best" and not (x["ranked"]["data_0"] and x["ranked"]["data_10"]):
-                off.setdefault(notes.tr_case(p["case"]), set()).add(round(p["target_db"], 2))
+            for gain in ("0", "10"):
+                if x["pair"] == "qpsk, best" and not x["ranked"][f"data_{gain}"]:
+                    at = off.setdefault(gain, {}).setdefault(notes.tr_case(p["case"]), set())
+                    at.add(round(p["target_db"], 2))
     found = {}
-    for part in at.split(" / "):
-        (name,) = [n for n in names if part.startswith(n)]
-        found[name] = set(read_numbers(part[len(name) :]))
-    assert found == off
-    (question,) = [x for x in lines if "Açık soru" in x]
-    assert "`docs/c3/QUESTIONS.md`" in question and "DEC-48" in question and "QPSK" in question
+    for line in lines:
+        if said := re.match(r"    - Sıralanmazdı, (\d+) dBi: (.*)\.$", line):
+            for part in said[2].split(" / "):
+                (name,) = [n for n in names if part.startswith(n)]
+                at = set(named_targets_tr(data, names[name], part[len(name) :]))
+                found.setdefault(said[1], {})[name] = at
+    assert found == off and off["0"] != off["10"]
+    (decided,) = [x for x in lines if x.startswith("  - Karar (DEC-51)")]
+    assert "`docs/c3/QUESTIONS.md`" in decided and "QPSK" in decided
+    assert not any("Açık soru" in x for x in lines)
+    (line,) = [x for x in lines if "karşılaştırılmayan hedefler" in x]
+    out = read_numbers(line.partition("karşılaştırılmayan hedefler")[2])
+    assert out == [round(x["target_db"], 2) for x in data["left_out"]]
+    (line,) = [x for x in lines if "sonuca ilk bakıştan sonra genişletildi" in x]
+    old, new = re.search(r"D3 − D4 (.* ile .*) dB yerine (.* ile .*) dB\. Başka", line).groups()
+    for said, kind in ((old, "qpsk, calibrated again"), (new, "qpsk, best")):
+        v = values(paper.KU[0], 7.44, kind, "lead_db", "data_0")
+        assert read_numbers(said) == pytest.approx([min(v), max(v)], abs=0.0051)
 
 
 def test_the_notes_without_the_check_keep_the_condition(now, tmp_path):
@@ -2307,7 +2389,7 @@ def test_the_notes_without_the_check_keep_the_condition(now, tmp_path):
     for name in ("DETECTION.md", "detection.json"):
         (tmp_path / "detection" / name).write_text((folder / name).read_text())
     text = "\n".join(notes.detection_notes(r))
-    assert "Gauss dağılımlı kullanıcı simgeleri için geçerlidir (DEC-48)" in text
+    assert "Gauss dağılımlı kullanıcı simgeleri için geçerlidir (DEC-48, DEC-53)" in text
     assert "QPSK simgeleriyle yapılan kontrolün sonuç dosyası burada yok" in text
     assert "`docs/c3/QUESTIONS.md`" in text and "(QPSK " not in text
     assert notes._alphabet_illumination(r) == []
@@ -2315,24 +2397,57 @@ def test_the_notes_without_the_check_keep_the_condition(now, tmp_path):
 
 def test_the_notes_say_how_the_illumination_moves_with_the_alphabet(now, alphabet):
     data, values = alphabet
-    (line,) = notes._alphabet_illumination(now)
-    want = changes(data, values, "qpsk") + changes(data, values, "qpsk, best")
-    said = re.search(r"kullanılırsa (\S+ ile \S+) dB, .* alınırsa (\S+ ile \S+) dB değişiyor", line)
+    lines = notes._alphabet_illumination(now)
+    head, *points = lines
+    assert head.startswith(
+        "- Bu fark kullanıcı simgelerinin dağılımına da duyarlı (DEC-48, DEC-53)"
+    )
+    assert points and all(re.match(r" {2,4}- ", x) for x in points)
+    line = "\n".join(lines)
+    want = changes(data, values, "qpsk, best") + changes(data, values, "qpsk")
+    said = re.search(
+        r"D4 − D3 (\S+ ile \S+) dB değişiyor\. .* kullanılırsa değişim (\S+ ile \S+) dB\.", line
+    )
     assert read_numbers(" ".join(said.groups())) == pytest.approx(want, abs=0.0051)
     # both ranges hold pairs off the target; the range without them stands beside
     said = re.search(r"alınırsa değişim (\S+ ile \S+) dB\.", line)
     want = changes(data, values, "qpsk, best ranked")
     assert read_numbers(said[1]) == pytest.approx(want, abs=0.0051)
-    for words, kind in (("kuralı tutmuyor: ", "qpsk"), ("karşılaştırma değildir: ", "qpsk, best")):
-        part = line.partition(words)[2].partition(" dB. ")[0]
-        targets = [
-            round(p["target_db"], 2)
-            for p in data["points"]
-            if not all(x["ranked"]["gs_matched_db"] for x in p["pairs"] if x["pair"] == kind)
-        ]
-        assert targets and re.findall(r"−?\d+,\d\d", part) == [
-            f"{x:.2f}".replace("-", "−").replace(".", ",") for x in targets
-        ]
-    assert line in notes._envelope_notes(
+    # each case has its full name once, with its count of targets, and a short one after that
+    names = {"S bandı ana durumu": paper.MAIN, "Ku bandı ana durumu": paper.KU[0]}
+    assert set(names.values()) == {p["case"] for p in data["points"]}
+    for name, case in names.items():
+        assert line.count(notes.tr_case(case)) == 1
+        said = re.search(re.escape(f"{name} ({notes.tr_case(case)}) ") + r"(\d+) hedefte", line)
+        assert int(said[1]) == sum(p["case"] == case for p in data["points"])
+    words = {"Saklanan D3: ": "qpsk", "En çok aydınlatan seçenek: ": "qpsk, best"}
+    for phrase, kind in words.items():
+        found = {}
+        for part in line.partition(phrase)[2].partition(".\n")[0].split(" / "):
+            (name,) = [n for n in names if part.startswith(n)]
+            found[names[name]] = named_targets_tr(data, names[name], part[len(name) :])
+        want = {}
+        for p in data["points"]:
+            if not all(x["ranked"]["gs_matched_db"] for x in p["pairs"] if x["pair"] == kind):
+                want.setdefault(p["case"], []).append(round(p["target_db"], 2))
+        assert found == want and want
+    # the range of D4 - D3 itself, in each case, and the targets that are not compared
+    for name, case in names.items():
+        said = re.search(name + r", D4 − D3: Gauss (.*?) dB, QPSK (.*?) dB", line).groups()
+        for text, kind in zip(said, ("gaussian", "qpsk, best"), strict=True):
+            v = [
+                x
+                for p in data["points"]
+                if p["case"] == case
+                for x in values(case, p["target_db"], kind)
+            ]
+            assert read_numbers(text) == pytest.approx([min(v), max(v)], abs=0.0051)
+    assert "11 hedefte (−14,79 ile 6,61 dB arasında)" in line
+    left = line.partition("Saklanan cephede D3 olmayan hedefler dışarıda kaldı: ")[2]
+    out = read_numbers(left.partition("\n")[0])
+    assert out == [round(x["target_db"], 2) for x in data["left_out"]]
+    every = notes._envelope_notes(
         now, paper.drive_limit_values(), now.cases(paper.LIMITED, "D4 - D3, shaped")
     )
+    at = every.index(head)
+    assert every[at : at + len(lines)] == lines
