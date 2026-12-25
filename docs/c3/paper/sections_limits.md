@@ -128,8 +128,9 @@ The findings hold inside the following model, and each item could change them.
   each), one sensing direction, one arrangement of users per case. In additional runs, not among the stored fronts, D2, D3 and
   D4 were designed for four further arrangements of the main Ku-band case, at 2.44, 4.44 and 5.94 dB: with Gaussian
   symbols, given amplifiers and no DC cap, D4 stays above D3 at these points, by 0.58 to 2.17 dB after pulse shaping,
-  and D3 above D2, by 1.0 to 2.2 dB, the stored arrangement included. With QPSK symbols, tried on the stored arrangement,
-  the lead of D4 falls below 0.1 dB at the two lower targets when the error is defined in the same way for both designs.
+  and D3 above D2, by 1.0 to 2.2 dB, the stored arrangement included. With QPSK symbols,
+  and the error defined in the same way for both designs, the lead of D4 over the five arrangements is 0.00 to 1.44 dB;
+  at the two lower targets its median is 0.16 to 0.38 dB.
   Other targets and the S band were not checked. The mapping from 3GPP beam parameters to an
   array and the saturation power per element are assumptions; in Ku band the array stands in for a satellite
   antenna of much higher gain. Equal DC power is discussed mainly for S band.

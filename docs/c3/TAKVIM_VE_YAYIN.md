@@ -440,8 +440,8 @@ yerleşimin ortancasıdır; G1 simge hızında, G2 darbe biçimlendirmeden sonra
   sayılmayınca −0,16 / −0,05 / −0,27 dB. İşaret yerleşimle değişiyor: 15 noktanın 8'inde (öbür tanımla 9'unda) dizi
   kazancı D4'te daha yüksek. Hiçbir metin sabit zarfın dizi kazancı kaybettirdiğini söyleyemez.
 - *Kalan güç terimi de sabit değil.* D4, D3'ten yerleşime ve hedefe göre +0,36 ile +1,74 dB daha çok güç yayıyor
-  (Gauss). QPSK ile, saklanan yerleşimde, fark −0,33 ile +0,14 dB arasında; çekilen dört yerleşimin QPSK hesabı
-  sürüyor ve karara girmiyor.
+  (Gauss). QPSK ile, beş yerleşimde, fark −0,33 ile +0,70 dB arasında. QPSK ile dizi kazancı her yerleşimde ve
+  hedefte D4'te daha yüksek (0,14–0,74 dB); bu okuma karara girmiyor.
 - *Yan sonuç.* Üç hedefte ve beş yerleşimde aydınlatma sırası değişmedi: D4, D3'ten +0,58 ile +2,17 dB (çalışmanın kendi
   tanımlarıyla), D3 de D2'den +1,0 ile +2,2 dB önde (Gauss).
 

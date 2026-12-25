@@ -277,7 +277,12 @@ def test_no_text_claims_a_loss_that_the_layouts_do_not_share(stored):
     assert len(losses) == 15 and min(losses) < 0 < max(losses)
     text = (STORED / "G2.md").read_text()
     assert "The sign changes with the layout" in text
-    assert "departed from DEC-51" in text and "**Outstanding:**" in text
+    assert "departed from DEC-51" in text
+    # what DEC-51 asks to be reported is complete, and the text says when it was made
+    qpsk = {(p["layout"], p["target_db"]) for p in stored["points"] if p["part"] == "qpsk"}
+    gauss = {(p["layout"], p["target_db"]) for p in stored["points"] if p["part"] == "gate"}
+    assert qpsk == gauss and len(qpsk) == 15
+    assert "**Outstanding:**" not in text and "were computed after the verdict" in text
 
 
 def test_every_design_keeps_the_rule_in_its_own_definition(stored):
