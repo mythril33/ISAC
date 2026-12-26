@@ -1,0 +1,33 @@
+<section id="summary" class="dark" data-transition="fade">
+<div class="head"><p class="eyebrow">SUMMARY</p><h2>Take-home messages</h2></div>
+<div class="col" style="gap:36px"><div style="display:flex; flex-direction:row; gap:32px; align-items:center"><p style="font-family:'Space Grotesk'; font-size:56px; line-height:1; font-weight:600; color:#93C5FD; width:60px">1</p><p style="font-size:32px; line-height:1.4; color:#F1F5F9; flex:1">A satellite that talks and senses with one signal has to live with real amplifiers: one per element, saturating, under a leakage limit</p></div><div style="display:flex; flex-direction:row; gap:32px; align-items:center"><p style="font-family:'Space Grotesk'; font-size:56px; line-height:1; font-weight:600; color:#93C5FD; width:60px">2</p><p style="font-size:32px; line-height:1.4; color:#F1F5F9; flex:1">Simulation, preliminary: on the same amplifiers, constant envelope or clipping sends about 2 dB more to the target than plain linear precoding; a tight DC-power cap removes that gain</p></div><div style="display:flex; flex-direction:row; gap:32px; align-items:center"><p style="font-family:'Space Grotesk'; font-size:56px; line-height:1; font-weight:600; color:#93C5FD; width:60px">3</p><p style="font-size:32px; line-height:1.4; color:#F1F5F9; flex:1">The thesis plans to check the signal-type difference on a real amplifier and asks whether echo detection can be predicted</p></div><div style="display:flex; flex-direction:row; gap:32px; align-items:center"><p style="font-family:'Space Grotesk'; font-size:56px; line-height:1; font-weight:600; color:#93C5FD; width:60px">4</p><p style="font-size:32px; line-height:1.4; color:#F1F5F9; flex:1">Next steps: read the closest works, test the radio, extend the simulations and rerun the other cases</p></div><p style="font-family:'Space Grotesk'; font-size:56px; line-height:1.2; font-weight:600; color:#FB923C; margin-top:32px">Thank you — questions?</p></div>
+<div class="foot"><p></p><p class="num"></p></div>
+<aside>**EN**
+Let me close with four messages.
+
+**One.** A satellite that uses one signal both to talk and to sense, which is called ISAC, integrated sensing and communication, cannot assume a perfect transmitter. Each element of its antenna array has its own power amplifier. Each amplifier saturates, meaning its output stops growing, and a leakage limit caps the spill into neighbouring channels.
+
+**Two.** A preliminary simulation result, with an assumed amplifier model. On the same amplifiers, a constant-envelope signal, or an ordinary signal whose peaks are clipped, sends about 2 dB more power to the target than plain linear precoding, the ordinary mixing of signals across the antennas; dB is a logarithmic ratio, and 2 dB is roughly 1.6 times. Constant envelope means every symbol has the same strength and only its phase changes. But with a tight cap on the electrical power those amplifiers draw, that gain disappears. So the 2 dB holds only without such a cap.
+
+**Three.** The thesis plans to check the difference between signal types on a real amplifier, and asks whether echo detection, finding a weak reflection of the signal, can be predicted beforehand. Nothing has been measured yet.
+
+**Four.** Next steps: read the closest works, test the radio, extend the simulations and rerun the other cases.
+
+Thank you. I am happy to take questions, and if needed there are backup slides, starting with a glossary.
+
+- Likely question: Is the 2 dB a new result? No. The principle is in earlier work, for example by Mollén and colleagues in 2016, still to be read in full. This is a number for this case, from simulation.
+
+**TR**
+Dört mesajla bitireyim.
+
+**Bir.** Tek bir sinyalle hem haberleşen hem algılayan, yani birleşik algılama ve haberleşme (ISAC) yapan bir uydu, vericisini kusursuz varsayamaz. Anten dizisinin her elemanının kendi güç yükselteci var. Her yükselteç doyuma ulaşır, yani çıkışı bir yerden sonra artmaz; bir sızıntı sınırı da komşu kanallara taşan gücü kısıtlar.
+
+**İki.** Bu, varsayılan bir yükselteç modeliyle elde edilmiş bir ön simülasyon sonucu. Aynı yükselteçlerde, sabit zarflı bir sinyal ya da tepeleri kırpılmış olağan bir sinyal, hedefe sade doğrusal ön kodlamadan, yani sinyallerin antenlere olağan biçimde karıştırılmasından, yaklaşık 2 dB daha fazla güç gönderiyor; dB logaritmik bir orandır, 2 dB kabaca 1,6 kat demektir. Sabit zarf, her sembolün genliğinin aynı olması ve yalnızca fazının değişmesi demek. Ancak bu yükselteçlerin çektiği elektrik gücüne de sıkı bir sınır konursa kazanç kayboluyor. Yani 2 dB yalnızca böyle bir sınır yokken geçerli.
+
+**Üç.** Tez, sinyal türleri arasındaki farkı gerçek bir yükselteçte sınamayı planlıyor ve yankı tespitinin, yani sinyalin zayıf bir yansımasını bulmanın, önceden öngörülüp öngörülemeyeceğini soruyor. Henüz hiçbir şey ölçülmedi.
+
+**Dört.** Sıradaki adımlar: en yakın çalışmaları okumak, radyoyu sınamak, simülasyonları genişletmek ve diğer senaryoların simülasyonunu yeniden çalıştırmak.
+
+Teşekkür ederim. Sorularınızı alabilirim; gerekirse bir sözlükle başlayan yedek slaytlar da var.
+
+- Olası soru: 2 dB yeni bir sonuç mu? Hayır. İlke daha önceki çalışmalarda var; örneğin Mollén ve arkadaşlarının 2016 tarihli makalesinde. O makalenin de henüz tam olarak okunması gerekiyor. Buradaki, simülasyondan gelen ve bu duruma ait bir sayı.</aside></section>

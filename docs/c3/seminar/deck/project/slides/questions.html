@@ -1,0 +1,27 @@
+<section id="questions">
+<div class="head"><p class="eyebrow">PROBLEM · RESEARCH QUESTIONS</p><h2>Four questions the thesis asks</h2></div>
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:28px"><div class="card" style="gap:20px"><div style="display:flex; flex-direction:row; justify-content:space-between; align-items:center"><h3>Q1 · Trade-off</h3><p class="pill sim">SIMULATION</p></div><p style="font-size:30px; line-height:1.45">With per-element saturation and a leakage limit, how much power can still be sent toward the sensing direction while every user gets its data rate, and which transmit design achieves it?</p></div><div class="card" style="gap:20px"><div style="display:flex; flex-direction:row; justify-content:space-between; align-items:center"><h3>Q2 · Value of awareness</h3><p class="pill sim">SIMULATION</p></div><p style="font-size:30px; line-height:1.45">How much could a design that knows the amplifier model gain over one that ignores it, at most?</p></div><div class="card" style="gap:20px"><div style="display:flex; flex-direction:row; justify-content:space-between; align-items:center"><h3>Q3 · Hardware check</h3><p class="pill plan">MEASUREMENT</p></div><p style="font-size:30px; line-height:1.45">On one real amplifier, is the difference in permitted output power between signal types what the model predicts?</p></div><div class="card" style="gap:20px"><div style="display:flex; flex-direction:row; justify-content:space-between; align-items:center"><h3>Q4 · Echo detection</h3><p class="pill plan">MEASUREMENT</p></div><p style="font-size:30px; line-height:1.45">Can the echo detection performance be predicted beforehand from measurements made without any echo, and where does the prediction fail?</p></div></div>
+<div class="foot"><p>Proposed wording, to be agreed with the advisor</p><p class="num"></p></div>
+<aside>**EN**
+These are the four questions. A blue tag marks a question for computer **simulation**; an orange tag marks one for a laboratory **measurement**, which has not been made yet.
+
+- **Q1, the trade-off.** With a ceiling on every amplifier and a limit on leakage, how much power can still go toward the sensing direction while every user gets its data rate, and which transmit design achieves it?
+- **Q2, the value of awareness.** An “aware” design knows how the amplifier bends the signal; an “unaware” one treats it as perfect, although its safety distance below saturation is still chosen as well as possible. How much could awareness gain at most? The tool is an **upper bound**: a ceiling, valid under stated conditions, found without trying every possible design.
+- **Q3, the hardware check.** Permitted output power is the most power allowed within the leakage limit. On one real amplifier, do signal types differ in it as the model predicts? The model here will be the curve measured on that same amplifier.
+- **Q4, echo detection.** Can we predict how well an echo will be detected from measurements made without any echo, and where does that prediction fail? In the plan, the echo is added digitally, in the computer.
+
+As the footnote says, this wording is a proposal, still to be agreed with the advisor. Before answering, let us see what others have done.
+
+- Likely question: Is the Q4 test fully defined? Not yet. The detection measure and pass rules still have to be written, and fixed before any recording.
+
+**TR**
+Dört sorumuz bunlar. Mavi etiket, bilgisayar **simülasyonuyla** yanıtlanacak soruyu; turuncu etiket, henüz yapılmamış olan laboratuvar **ölçümüne** ait soruyu gösteriyor.
+
+- **Q1, ödünleşim.** Her yükselteçte bir tavan ve sızıntıda bir sınır varken, her kullanıcı veri hızını alırken algılama yönüne hâlâ ne kadar güç gidebilir ve bunu hangi gönderim tasarımı sağlar?
+- **Q2, farkındalığın değeri.** “Farkında” bir tasarım yükseltecin sinyali nasıl büktüğünü bilir; “farkında olmayan” tasarım onu kusursuz sayar; yine de doyumun altında bırakılan güvenlik payı olabildiğince iyi seçilir. Farkındalık en fazla ne kazandırabilir? Buradaki araç bir **üst sınır**: olası bütün tasarımları tek tek denemeden bulunan, belirtilen koşullarda geçerli bir tavan.
+- **Q3, donanım kontrolü.** İzin verilen çıkış gücü, sızıntı sınırı içinde kalınarak çıkılabilen en yüksek güçtür. Gerçek bir yükselteçte sinyal türleri bu bakımdan modelin öngördüğü kadar farklı mı? Buradaki model, aynı yükselteçten ölçülecek eğri olacak.
+- **Q4, yankı tespiti.** Bir yankının ne kadar iyi tespit edileceğini, hiç yankı olmadan yapılan ölçümlerden önceden öngörebilir miyiz ve bu öngörü nerede tutmaz? Planda yankı, bilgisayarda sayısal olarak ekleniyor.
+
+Alt notta da yazdığı gibi bu ifadeler bir öneri; danışmanla üzerinde henüz anlaşılmış değil. Yanıtlamadan önce başkalarının ne yaptığına bakalım.
+
+- Olası soru: Q4’ün testi tam olarak tanımlı mı? Henüz değil. Tespit ölçütü ve geçme kuralları yazılmalı ve herhangi bir kayıt alınmadan önce sabitlenmeli.</aside></section>

@@ -1,0 +1,25 @@
+<section id="bussgang">
+<div class="head"><p class="eyebrow">BACKUP · DISTORTION MODEL</p><h2>Bussgang decomposition</h2></div>
+<div class="row" style="gap:40px"><div class="col grow" style="gap:20px"><p class="eq">y = B x + d,&#160;&#160;b<sub>n</sub> = E[y<sub>n</sub> x<sub>n</sub><sup>*</sup>] / E|x<sub>n</sub>|<sup>2</sup></p><p class="eq">R<sub>y</sub> = B R<sub>x</sub> B<sup>H</sup> + C<sub>d</sub></p><p class="eq" style="font-size:28px">E[y<sub>m</sub> y<sub>n</sub><sup>*</sup>] = Σ<sub>q</sub> α<sub>q</sub>(p<sub>m</sub>) α<sub>q</sub><sup>*</sup>(p<sub>n</sub>) ρ<sub>mn</sub> |ρ<sub>mn</sub>|<sup>2q</sup></p><p class="body" style="font-size:26px">C<sub>d</sub> = covariance of the distortion, p = drive power of an element, ρ = correlation between two inputs. The term q = 0 is the scaled signal; q ≥ 1 is distortion. Gaussian inputs are assumed</p></div><div class="col" style="width:620px; gap:20px"><div class="card"><h3 style="color:#14213D">At the permitted Gaussian drive</h3><p>Signal gain −2.1 dB, signal-to-distortion ratio 14.9 dB, output 0.45 of saturation power. The amplifier is far from linear here</p></div><div class="card"><h3 style="color:#14213D">Distortion has a direction</h3><p>With few users, the third-order part is beamformed toward combinations of the signal directions; it is not white noise</p></div></div></div>
+<div class="foot"><p>Rapp model (smoothness 2), 24 dB leakage limit (simulation)</p><p class="num"></p></div>
+<aside>**EN**
+The Bussgang decomposition is a known description of a distorting amplifier: output y is input x scaled by gains B, plus a distortion d uncorrelated with the input.
+
+On the left, line two says the same for covariances: strengths, and how elements move together. Line three links two elements’ outputs for Gaussian (bell-curve) inputs; α depends on drive and amplifier curve. p is drive power; ρ, how alike two inputs are; term q = 0 is the scaled signal, higher terms distortion.
+
+On the right, simulated at the highest Gaussian drive the 24 dB leakage limit allows: gain −2.1 dB, about 38 percent less wanted power than from a perfect amplifier; signal about 31 times the distortion (14.9 dB); output 0.45 of saturation, the maximum. So it is far from linear. With few users, the third-order distortion, the first distortion term, built from products of three signal values, forms beams toward combinations of the signal directions, not uniform noise.
+
+The “smoothness 2” in the footer is what other slides write as “Rapp p = 2”; it is not the drive power p used here. It sets how sharply the assumed Rapp amplifier curve bends. Next, the link budget.
+
+- Likely question: Does this cover constant-envelope signals? The formula assumes Gaussian inputs; other signals are run through the amplifier model directly.
+
+**TR**
+Bussgang ayrıştırması, sinyali bozan bir yükselteci anlatmanın bilinen bir yolu: y çıkışı, x girişinin B kazançlarıyla ölçeklenmiş bir kopyası artı girişle ilintisiz bir d bozulmasıdır.
+
+Solda ikinci satır aynı şeyi kovaryanslar, yani güçler ve elemanların birlikte değişimi için söylüyor. Üçüncü satır, Gauss (çan eğrisi istatistikli) girişler için iki eleman çıkışı arasındaki ilişkiyi veriyor; α sürme düzeyine ve yükselteç eğrisine bağlı. p sürme gücü, yani giriş düzeyi; ρ iki girişin ne kadar benzediği; q = 0 terimi ölçeklenmiş sinyal, sonraki terimler bozulma.
+
+Sağda, 24 dB sızıntı sınırının izin verdiği en yüksek Gauss sürme düzeyinde simülasyon sonuçları: kazanç −2,1 dB, yani istenen sinyal gücü kusursuz bir yükseltecin vereceğinden yaklaşık yüzde 38 daha az; sinyal, bozulmanın yaklaşık 31 katı (14,9 dB); çıkış, en büyük çıkış olan doyum gücünün 0,45’i. Yani yükselteç doğrusal olmaktan hayli uzak. Az kullanıcı varken üçüncü dereceden bozulma, yani üç sinyal değerinin çarpımlarından oluşan ilk bozulma terimi, sinyal yönlerinin birleşimlerine doğru hüzmeler oluşturuyor; her yöne eşit bir gürültü değil.
+
+Alt satırdaki “smoothness 2”, diğer slaytlarda “Rapp p = 2” diye yazılan sayıdır; buradaki sürme gücü p ile karıştırılmamalı. Varsayılan Rapp yükselteç eğrisinin ne kadar keskin büküldüğünü belirler. Sırada bağlantı bütçesi.
+
+- Olası soru: Bu, sabit zarflı sinyalleri de kapsıyor mu? Formül Gauss giriş varsayar; diğer sinyaller doğrudan yükselteç modelinden geçirilir.</aside></section>

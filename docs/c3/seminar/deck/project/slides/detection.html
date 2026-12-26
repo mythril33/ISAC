@@ -1,0 +1,34 @@
+<section id="detection">
+<div class="head"><p class="eyebrow">MODEL AND METHOD · SENSING</p><h2>From illumination to detection</h2></div>
+<p class="pill plan" style="position:absolute; left:1432px; top:104px; width:360px; box-sizing:border-box; margin:0; text-align:center">PLANNED</p>
+<div style="position:relative; width:1664px; height:660px"><p style="position:absolute; left:0px; top:60px; width:340px; height:130px; box-sizing:border-box; margin:0; padding:8px 14px; background:#EEF2F7; color:#14213D; font-size:28px; line-height:36px; font-weight:600; text-align:center; align-content:center; border-radius:14px">Satellite transmits<br>the ISAC signal</p><p style="position:absolute; left:440px; top:60px; width:340px; height:130px; box-sizing:border-box; margin:0; padding:8px 14px; background:#FDEBDD; color:#9A3412; font-size:28px; line-height:36px; font-weight:600; text-align:center; align-content:center; border-radius:14px">Target reflects<br>a weak echo</p><p style="position:absolute; left:880px; top:60px; width:340px; height:130px; box-sizing:border-box; margin:0; padding:8px 14px; background:#EEF2F7; color:#14213D; font-size:28px; line-height:36px; font-weight:600; text-align:center; align-content:center; border-radius:14px">Ground receiver<br>records signal + noise</p><p style="position:absolute; left:1320px; top:60px; width:344px; height:130px; box-sizing:border-box; margin:0; padding:8px 14px; background:#14213D; color:#FFFFFF; font-size:28px; line-height:36px; font-weight:600; text-align:center; align-content:center; border-radius:14px">Detector decides:<br>target present or not</p><x-connector x1="346" y1="125" x2="434" y2="125" head="end" style="color:#64748B; border-width:4px"></x-connector><x-connector x1="786" y1="125" x2="874" y2="125" head="end" style="color:#64748B; border-width:4px"></x-connector><x-connector x1="1226" y1="125" x2="1314" y2="125" head="end" style="color:#64748B; border-width:4px"></x-connector><div class="card" style="position:absolute; left:0px; top:264px; width:540px; height:300px; box-sizing:border-box"><h3>Today</h3><p>The simulation computes illumination only: how much power is sent toward the direction. That is not yet detection</p></div><div class="card" style="position:absolute; left:560px; top:264px; width:540px; height:300px; box-sizing:border-box"><h3>To be added</h3><p>A bistatic receiver model and a detection measure, such as detection probability at a fixed false-alarm rate</p></div><div class="card" style="position:absolute; left:1120px; top:264px; width:540px; height:300px; box-sizing:border-box"><h3>Why on the ground</h3><p>With separate uplink and downlink bands the satellite has no receiver in its transmit band, so no echo back to it is assumed</p></div><p style="position:absolute; left:0px; top:596px; width:1664px; margin:0; font-size:26px; line-height:35px; color:#475569; text-align:left; font-weight:400">Terms: <b>bistatic</b> = transmitter and receiver at different places · <b>false alarm</b> = announcing a target that is not there</p></div>
+<div class="foot"><p></p><p class="num"></p></div>
+<aside>**EN**
+The label at the top right says “planned”: the detection step on this slide has not been built or computed yet.
+
+The top row reads from left to right. The satellite sends the ISAC signal, one signal for both data and sensing. A target reflects a weak echo. A receiver on the ground records it together with noise. Finally a detector decides whether a target is there or not.
+
+The left card is today. The simulation computes illumination only, the power sent towards that direction. It is like knowing how brightly a torch lights a spot: that does not yet tell you whether you would notice something there.
+
+The middle card is what comes next: a bistatic receiver model, meaning transmitter and receiver are in different places, and a detection measure. An example is the probability of spotting a real target while the false-alarm rate, how often a target is announced when none is there, is held fixed. The exact measure is not decided.
+
+The right card explains why the receiver is on the ground. Uplink and downlink, to and from the satellite, use separate frequency bands, so the satellite does not listen where it transmits, and no echo back to it is assumed.
+
+Next come the concrete cases to be studied.
+
+- Likely question: Will the direct signal from the satellite not swamp the echo? That is a real issue. The direct path, clutter (unwanted echoes from the surroundings) and what the receiver knows about the sent signal are still to be specified.
+
+**TR**
+Sağ üstteki etiket “planned”, yani “planlanan” diyor: bu slayttaki tespit adımı henüz kurulmadı ve hesaplanmadı.
+
+Üst sıra soldan sağa okunuyor. Uydu ISAC sinyalini, yani hem veri hem algılama için tek bir sinyali gönderiyor. Hedef zayıf bir yankı yansıtıyor. Yerdeki bir alıcı bunu gürültüyle birlikte kaydediyor. Son olarak bir dedektör, yani karar veren birim, hedefin orada olup olmadığını söylüyor.
+
+Soldaki kart bugünkü durum. Simülasyon yalnızca aydınlatmayı, yani o yöne gönderilen gücü hesaplıyor. Bu, bir el fenerinin bir noktayı ne kadar parlak aydınlattığını bilmeye benziyor: orada bir şeyi fark edip edemeyeceğinizi henüz söylemiyor.
+
+Ortadaki kart eklenecek olanlar: bistatik, yani verici ile alıcının farklı yerlerde olduğu bir alıcı modeli ve bir tespit ölçütü. Bir örnek: yanlış alarm oranı, yani hedef yokken “var” deme sıklığı, sabit tutulurken gerçek bir hedefi yakalama olasılığı. Kesin ölçüt henüz belirlenmedi.
+
+Sağdaki kart alıcının neden yerde olduğunu açıklıyor. Uyduya çıkan ve uydudan inen bağlantılar ayrı frekans bantları kullanıyor; dolayısıyla uydu kendi gönderdiği bandı dinlemiyor ve uyduya geri dönen bir yankı varsayılmıyor.
+
+Sırada incelenecek somut durumlar var.
+
+- Olası soru: Uydudan doğrudan gelen sinyal yankıyı bastırmaz mı? Bu gerçek bir sorun. Doğrudan yol, çevreden gelen istenmeyen yankılar (“clutter”) ve alıcının gönderilen sinyal hakkında ne bildiği henüz tanımlanmadı.</aside></section>

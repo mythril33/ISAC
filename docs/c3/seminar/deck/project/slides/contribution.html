@@ -1,0 +1,33 @@
+<section id="contribution">
+<div class="head"><p class="eyebrow">PROBLEM · CONTRIBUTION</p><h2>A modest, testable contribution</h2></div>
+<div class="row" style="align-items:stretch"><div class="card grow" style="gap:24px"><p class="pill plan">PLANNED</p><h3>What the thesis will add</h3><ul class="clean"><li>A cabled test of three known signal types on one real amplifier, at the same measured leakage</li><li>A prediction of echo detection, written before the measurement, and a test of where it fails</li><li>A simulation study of a LEO ISAC transmitter with one amplifier per element</li><li>Optional: a requirements table drawn from 3GPP TS 38.108</li></ul></div><div class="card grow" style="gap:24px"><p class="pill known">BOUNDARIES</p><h3>What it does not claim</h3><ul class="clean"><li>No new algorithm and no new physical effect</li><li>That the permitted output power matters most is already an established idea</li><li>No over-the-air test and no real antenna array</li><li>How new the combination is stays open until the closest works are read in full</li></ul></div></div>
+<div class="foot"><p></p><p class="num"></p></div>
+<aside>**EN**
+On the left is what the thesis plans to add. “Planned” matters: nothing has been measured on a bench, and no part has been bought.
+
+First, a cabled test: signals will travel only through cables, nothing is radiated. Three known signal types will go through one real power amplifier, which boosts the signal before the antenna: an ordinary “Gaussian-like” signal with random tall peaks, one with its peaks clipped and filtered, and one with constant envelope, meaning fixed strength. Each will be driven to the same measured leakage, the power spilling into the neighbouring channel, so the comparison is fair.
+
+Second, a prediction of echo detection, of how reliably a faint reflection can be noticed, written down before the measurement so that it can turn out wrong. There is no real target: the echo will be added digitally to the recorded amplifier output.
+
+Third, a simulation of a low Earth orbit (LEO) transmitter for ISAC, integrated sensing and communication, with one amplifier per antenna element; a first version already runs. Optionally, a requirements table from TS 38.108, a satellite radio specification of the mobile standards body 3GPP.
+
+On the right are the boundaries. No new algorithm, no new physical effect. That, under a leakage limit, permitted output power matters most is already an established idea. No test over the air, no real antenna array. How new the combination is stays open until the closest works are read in full.
+
+Next: how these pieces become chapters.
+
+- Likely question: Then what is the contribution? A controlled cabled comparison with a prediction that can fail, next to a simulation of the satellite case. The power measurement on its own is largely known; any novelty hangs on the detection prediction. The plan is deliberately modest, and still to be agreed with the advisor.
+
+**TR**
+Solda tezin eklemeyi planladıkları var. “Planned”, yani “planlanan” sözcüğü önemli: laboratuvarda henüz hiçbir ölçüm yapılmadı, hiçbir parça da alınmadı.
+
+Birincisi kablolu bir test: sinyaller yalnızca kablolardan geçecek, havaya hiçbir şey yayılmayacak. Bilinen üç sinyal türü, sinyali antenden önce güçlendiren parçadan, yani gerçek bir güç yükseltecinden geçirilecek: rastgele yüksek tepeleri olan sıradan “Gauss benzeri” sinyal, tepeleri kırpılıp süzülmüş sinyal ve sabit zarflı, yani gücü sabit sinyal. Karşılaştırma adil olsun diye her biri aynı ölçülen sızıntıyı, yani komşu kanala aynı miktarda güç taşmasını verene kadar sürülecek.
+
+İkincisi yankı tespiti için, yani zayıf bir yansımanın ne kadar güvenilir fark edilebileceği için bir öngörü. Öngörü ölçümden önce yazılacak; böylece yanlış çıkma ihtimali de olacak. Gerçek bir hedef yok: yankı, kaydedilen yükselteç çıkışına sayısal olarak eklenecek.
+
+Üçüncüsü, her anten elemanında ayrı bir yükselteç bulunan bir alçak Dünya yörüngesi (LEO) ISAC (birleşik algılama ve haberleşme) vericisinin simülasyonu; ilk sürümü zaten çalışıyor. İsteğe bağlı olarak da TS 38.108'den bir gereksinim tablosu: bu, mobil standartları yazan kuruluş 3GPP'nin uydu radyo şartnamesi.
+
+Sağda sınırlar var. Yeni bir algoritma yok, yeni bir fiziksel etki yok. Sızıntı sınırı altında en belirleyici etkenin izin verilen çıkış gücü olduğu zaten yerleşik bir fikir. Havadan test yok, gerçek bir anten dizisi yok. Bu birleşimin ne kadar yeni olduğu ise en yakın çalışmalar tam olarak okunana kadar açık bir soru.
+
+Sırada bu parçaların bölümlere nasıl dönüştüğü var.
+
+- Olası soru: Peki katkı ne? Uydu senaryosunun simülasyonunun yanında, yanlış çıkabilecek bir öngörü içeren, kontrollü ve kablolu bir karşılaştırma. Güç ölçümü tek başına büyük ölçüde biliniyor; bir yenilik varsa tespit öngörüsüne bağlı. Plan bilerek mütevazı tutuluyor ve danışmanla üzerinde henüz anlaşılması gerekiyor.</aside></section>
