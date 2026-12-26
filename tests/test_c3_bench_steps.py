@@ -128,7 +128,7 @@ def test_predict_accepts_both_outputs(session, tmp_path):
     assert tool.main([*args, "--records", "2", "--repeat", "0", "--symbols", str(SHORT)]) == 0
     got = result_of(tmp_path, "p.json")
     with np.load(root / "curve" / "curve.npz") as c:
-        assert sorted(c.files) == ["count", "gain", "r"]
+        assert sorted(c.files) == ["count", "gain", "r", "tx_gain_db"]
         assert got["curve"]["r"] == c["r"].tolist()
     assert got["model"]["used"] == "fit" and got["model"]["p"] == pytest.approx(2.0, rel=0.05)
     # read between the gains 56 and 58 dB, at the level of the constant envelope
@@ -143,6 +143,19 @@ def test_predict_accepts_both_outputs(session, tmp_path):
     assert min(near) <= alone["unexplained_db"] <= max(near)
     # as the dry run has it for this radio
     assert alone["unexplained_db"] == pytest.approx(-39.7, abs=1.0)
+
+
+def test_predict_stops_if_curve_and_table_have_different_gains(session, tmp_path, capsys):
+    root, _ = session
+    table = result_of(root, "radio/radio.json")
+    for off, stops in ((2.0, True), (0.2, True), (0.05, False)):
+        radio = tmp_path / f"radio{off}.json"
+        radio.write_text(json.dumps(table | {"tx_gain_db": CHOSEN + off}))
+        args = ["predict", "--curve", str(root / "curve" / "curve.npz"), "--radio", str(radio)]
+        args += ["--out", str(tmp_path / f"p{off}.json"), "--records", "2", "--repeat", "0"]
+        code = tool.main([*args, "--symbols", str(SHORT)])
+        assert (code == 2) == stops and (tmp_path / f"p{off}.json").exists() != stops
+        assert ("the curve was measured at" in capsys.readouterr().out) == stops
 
 
 def test_the_table_of_the_radio_holds_every_planned_point(session):

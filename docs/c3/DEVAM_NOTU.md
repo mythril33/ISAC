@@ -31,8 +31,10 @@ içinde (bu nottakiler: DEC-36 … DEC-56). Adayın bakacağı sorular ve kontro
   değişmedi.
 - **Deney hazırlığı ilerledi (DEC-52).** `EXPERIMENT_PLAN.md` (yankı bölümü E6, daraltılmış kapsam),
   `SIPARIS_OZETI.md` ve `TEZ_ISKELETI.md` yazıldı. E6'nın işlevleri, öngörü ve değerlendirme betiği ve kuru
-  provası da yazıldı (plan sürüm 0.6, `results/c3/echo/ECHO_DRYRUN.md`; ölçüm değil). E6'nın ölçütleri onay bekliyor;
-  ayrıca sayısal yankı denetimi için ilk kayıttan önce bir karar gerekiyor (plan, Bölüm 13, madde 6).
+  provası da yazıldı (`results/c3/echo/ECHO_DRYRUN.md`; ölçüm değil). 26 Aralık'ta Adım 1 ve Adım 3'ün kayıtlarını
+  işleyen betik eklendi (`scripts/c3_bench_steps.py`, plan sürüm 0.7; yalnızca benzetilmiş kayıtlarla sınandı). E6'nın ölçütleri onay bekliyor;
+  ayrıca sayısal yankı denetimi için ilk kayıttan önce bir karar gerekiyor (plan, Bölüm 13, madde 6); iki kabul
+  kuralının okunuşu da o zamana kadar seçilmeli (madde 7).
 - **Yeniden üretilen metinlerin son tutarlılık okuması bitti (DEC-50).** Makale, sonuç metinleri, tespit raporu ve
   belgeler saklanan verilerle yeniden karşılaştırıldı; doğrulanan bulgular betiklere ve belgelere işlendi.
 - **Simge alfabesi kontrolü iki ana durumun bütün hedeflerinde bitti (DEC-48, DEC-53) ve metinlere işlendi.** Betik

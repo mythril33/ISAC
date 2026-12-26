@@ -12,7 +12,8 @@ The prediction also holds the signals of the one repetition of the sweeps that c
 for; the levels of the echo and of the direct path come from the first run alone. ``judge`` takes the
 captures of the first run or those of both runs together, and nothing in between.
 
-Files. ``curve.npz``: ``r``, ``gain``, ``count`` of ``bench.frame_curve`` (Step 3). ``radio.json``: the table
+Files. ``curve.npz``: ``r``, ``gain``, ``count`` of ``bench.frame_curve`` (Step 3) and,
+from ``c3_bench_steps.py``, ``tx_gain_db``, which must be that of the table. ``radio.json``: the table
 of Step 1, ``{"tx_gain_db": chosen gain, "rows": [{"tx_gain_db", "level_dbfs", "unexplained_db"}, ...]}``.
 A capture is an ``.npz`` with ``capture`` (five frames), ``noise`` (transmitter off, at least two frames),
 ``buffer`` (the frame as played, full scale 1, before or after rounding to the converter), ``family``,
@@ -262,6 +263,18 @@ def _frame(settings, wave, capture) -> bench.Frame:
     return fr
 
 
+def check_samples(capture, noise, fr: bench.Frame) -> None:
+    """Refuses what passes every check of ``satisac.bench``: samples that are no numbers, and a noise
+    capture taken with the transmitter on, which is subtracted from the output as if it were noise."""
+    for name, v in (("capture", capture), ("noise", noise)):
+        if v is not None and not np.all(np.isfinite(v)):
+            raise bench.CaptureError(f"the {name} holds samples that are not finite")
+    if noise is not None and np.any(noise):
+        found = bench.align(noise, fr.buffer, check=False).correlation
+        if found >= bench.MIN_REFERENCE_CORRELATION:
+            raise bench.CaptureError("the noise capture holds the signal: the transmitter was on")
+
+
 def measure_signal(prediction: dict, family: str, record: int, captures: list, draws: int) -> dict:
     """Measured cells of one signal, interpolated to its permitted level, from the captures around
     it; with ``draws``, also the numerical echo on the capture next to that level."""
@@ -278,6 +291,8 @@ def measure_signal(prediction: dict, family: str, record: int, captures: list, d
         raise Mismatch(f"{label}: the seed no longer gives the signal of the prediction")
     captures = sorted(captures, key=lambda c: float(c["level_dbfs"]))
     frames = [_frame(settings, wave, c) for c in captures]
+    for c, fr in zip(captures, frames, strict=True):
+        check_samples(c["capture"], c["noise"], fr)
     rows = [
         {"level_dbfs": float(c["level_dbfs"])}
         | bench.measure_frame(c["capture"], fr, wave, c["noise"], float(c["full_scale"]))
@@ -373,6 +388,7 @@ def load_captures(folder: Path) -> dict:
 
 def radio_alone_db(capture, fr: bench.Frame, wave: bench.ProbeWave, full_scale: float) -> float:
     """Unexplained share of a capture without amplifier (Step 1), read as the share of E6 is."""
+    check_samples(capture, None, fr)
     if bench.check_overload(capture, full_scale)["clipped_fraction"]:
         raise bench.CaptureError("receiver overload: more attenuation is needed without amplifier")
     _, q = echo.split_capture(capture, fr)
@@ -563,6 +579,16 @@ def main(argv=None) -> int:
             parser.error(f"{args.out} exists; a prediction is written once and not changed")
         with np.load(args.curve, allow_pickle=False) as c:
             curve = c["r"], c["gain"], c["count"]
+            curve_gain = float(c["tx_gain_db"]) if "tx_gain_db" in c else None
+        radio_table = json.loads(args.radio.read_text())
+        if curve_gain is not None and not (
+            abs(curve_gain - radio_table["tx_gain_db"]) <= SAME_SETTING_DB
+        ):
+            print(
+                f"stopped: the curve was measured at a transmit gain of {curve_gain:.2f} dB, the table "
+                f"of the radio is read at {radio_table['tx_gain_db']:.2f} dB"
+            )
+            return 2
         settings = {
             "n_records": args.records,
             "n_repeat": args.repeat,
@@ -570,7 +596,7 @@ def main(argv=None) -> int:
             "seed": args.seed,
             "pilot_dbfs": args.pilot_dbfs,
         }
-        prediction = make_prediction(curve, json.loads(args.radio.read_text()), settings)
+        prediction = make_prediction(curve, radio_table, settings)
         radio = prediction["radio_alone"]
         if radio["unexplained_db"] is None:
             print(

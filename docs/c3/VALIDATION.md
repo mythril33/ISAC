@@ -10,7 +10,7 @@ the supervisor has checked it. Results of the study are not repeated here; they 
 
 The tests are in `tests/test_satisac_*.py` (model, designs, search, waveform, detection, bench) and
 `tests/test_c3_*.py` (reports and texts). The CI runs the whole suite on Python 3.12 and 3.13 (`uv run pytest`).
-Number of test cases as collected by `pytest --collect-only -q`, 898 in all; a parametrised test function counts
+Number of test cases as collected by `pytest --collect-only -q`, 951 in all; a parametrised test function counts
 once per parameter set:
 
 | File | Cases | File | Cases |
@@ -24,8 +24,8 @@ once per parameter set:
 | `test_satisac_link.py` | 5 | `test_c3_detection.py` | 94 |
 | `test_satisac_pa.py` | 17 | `test_c3_report.py` | 186 |
 | `test_c3_alphabet_check.py` | 9 | `test_c3_texts.py` | 130 |
-| `test_satisac_echo.py` | 64 | `test_c3_gate_baselines.py` | 24 |
-| `test_c3_gate_accounting.py` | 24 | | |
+| `test_satisac_echo.py` | 65 | `test_c3_gate_baselines.py` | 24 |
+| `test_c3_gate_accounting.py` | 24 | `test_c3_bench_steps.py` | 52 |
 
 The table names the test functions behind the main claims; it is not a complete list of the tests.
 

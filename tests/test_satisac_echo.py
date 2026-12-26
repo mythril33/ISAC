@@ -823,6 +823,29 @@ def test_an_overloaded_receiver_stops_the_judgement(files):
         tool.judge(prediction, captures, 0)
 
 
+def test_samples_that_are_no_numbers_and_a_noise_capture_with_signal_stop_the_judgement(files):
+    prediction = json.loads((files / "prediction.json").read_text())
+    taken = [dict(c) for c in tool.load_captures(files / "captures")["ce", 1]]
+
+    def judged(**changed):
+        return tool.measure_signal(prediction, "ce", 1, [taken[0] | changed, *taken[1:]], 0)
+
+    assert judged()["cells"]
+    for name in ("capture", "noise"):
+        damaged = taken[0][name].copy()
+        damaged[100] = np.nan
+        with pytest.raises(bench.CaptureError, match=f"the {name} holds samples that are not"):
+            judged(**{name: damaged})
+    with pytest.raises(bench.CaptureError, match="the transmitter was on"):
+        judged(noise=taken[0]["capture"])
+    settings = prediction["settings"]
+    wave = tool.signal(settings, "ce", taken[0]["seed"])
+    damaged = taken[0]["capture"].copy()
+    damaged[-5] = np.inf
+    with pytest.raises(bench.CaptureError, match="not finite"):
+        tool.radio_alone_db(damaged, tool._frame(settings, wave, taken[0]), wave, 1.0)
+
+
 def test_the_two_captures_around_the_limit_must_be_neighbours(files):
     prediction = json.loads((files / "prediction.json").read_text())
     taken = tool.load_captures(files / "captures")["ce", 0]

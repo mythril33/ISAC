@@ -1,6 +1,6 @@
 # C3 deneysel ayak: ölçüm planı
 
-Sürüm 0.6 · 25 Aralık 2026 · Karar kayıtları: DEC-28, DEC-29, DEC-31, DEC-32, DEC-35, DEC-51, DEC-52
+Sürüm 0.7 · 26 Aralık 2026 · Karar kayıtları: DEC-28, DEC-29, DEC-31, DEC-32, DEC-35, DEC-51, DEC-52
 
 **Durum.** Bu belge bir plandır. Donanımla hiçbir ölçüm yapılmadı. Analiz kodu yazıldı ve
 benzetilmiş kayıtlar üzerinde sınandı ("kuru prova": `results/c3/bench_dryrun.md`; E6 için
@@ -13,7 +13,17 @@ bölümü (E6) bir kez ayrıca denetlendi ve bulguları işlendi; düzeltilmiş 
 onayı da yok. Donanım bilgilerinin
 çoğu arama özetlerinden alındı; veri sayfalarından doğrulanmaları gerekiyor (Bölüm 14).
 
-**Sürüm 0.6'da değişenler.** Bu sürüm de hiçbir ölçüm yapılmadan önce yazıldı.
+**Sürüm 0.7'de değişenler.** Bu sürüm de hiçbir ölçüm yapılmadan önce yazıldı.
+
+- Adım 1 ve Adım 3'ün kayıtlarını işleyen betik yazıldı: `scripts/c3_bench_steps.py` (Bölüm 9). Yalnızca benzetilmiş
+  kayıtlarla sınandı. Radyonun açıklanamayan pay tablosunu ve sekiz sinyalden tek eğriyi yazar; E6'nın öngörüsü
+  bunları okur.
+- **Hiçbir eşik değişmedi.** İki kabul kuralının metni iki türlü okunabiliyor; ilk ölçümden önce biri seçilmeli
+  (Bölüm 13, madde 7). Seçilene kadar betik, iki okuma farklı sonuç verirse "belirsiz" yazar.
+- E6'nın değerlendirmesi iki tür bozuk kaydı artık reddediyor: içinde sayı olmayan örnek bulunan kayıt ve verici
+  açıkken alınmış gürültü kaydı. Eğri ile radyo tablosunun verici kazancı farklıysa öngörü yazılmaz.
+
+**Sürüm 0.6'da değişenler.** O sürüm de hiçbir ölçüm yapılmadan önce yazıldı.
 
 - E6'nın işlevleri ve betikleri yazıldı ve sınandı (Bölüm 9, Ek C).
 - **E6'nın beklenen değerleri ve tabloları artık depodaki kuru provadan gelir** (`scripts/c3_echo_dryrun.py`,
@@ -944,6 +954,9 @@ yaklaşık 0,5 dB, tepede 4 dB sıkışma demektir; 40 dB ise 0,2 ve 2 dB (ayrı
 Belirleyici koşul sızıntı
 oranıdır. Sıkışma eğrisi yalnızca kaydedilir.
 
+- **Alıcı kazancı, 42 noktalık tabloda.** Tablodaki kayıtların tepeleri yaklaşık 15–16 dB'lik bir aralığa yayılıyor;
+  tepe koşulunun penceresi 17 dB. Kazanç, en yüksek kayıtta tepe tam ölçeğin 3,5–4 dB altında kalacak biçimde bir kez
+  ayarlanır (benzetilmiş kayıtlarla; ayrıca hesaplandı).
 - **Geçti:** bütün koşullar sağlanır. Sağlanmayan koşul için önce verici kazancı düşürülür.
 - Aynı adım Pluto ile de yapılır; iki radyodan iyisi seçilir, diğeri çapraz kontrol için kalır.
 
@@ -1154,6 +1167,16 @@ E6'nın hesabı bunlara ek olarak depoda bulunan şu işlevleri kullanır: `dete
 (`src/satisac/post/detection.py`). Bunları kayda bağlayan işlevler de yazıldı ve sınandı
 (`src/satisac/post/echo.py`, `scripts/c3_echo.py`, `scripts/c3_echo_dryrun.py`; Ek C).
 
+Adım 1 ve Adım 3'ün kayıtlarını `scripts/c3_bench_steps.py` işler (52 test):
+
+- `radio`: Adım 1'in kayıttan okunabilen koşullarına hüküm verir (süreklilik, sızıntı oranı, alıcıdaki tepe,
+  tekrarlanabilirlik), gerisini kaydeder ve `radio.json` tablosunu yazar. Tablo için Adım 2'de seçilen verici kazancı
+  gerekir; bu yüzden betik Adım 2'den sonra başka bir klasöre bir kez daha koşulur. Yalıtım, kapı gücü ve örnekleme
+  hızı kayıttan okunmaz; elle denetlenir.
+- `curve`: sekiz sinyalin örneklerini birlikte 192 genlik aralığına böler ve tek eğri yazar (`curve.npz`). Benzetimde
+  bu eğrinin hatası tek sinyalinkinin yaklaşık yarısı (ayrıca hesaplandı).
+- Kayıtlardan biri reddedilirse hiçbir dosya yazılmaz ve reddedilenlerin hepsi nedeniyle sayılır.
+
 Analiz bir kaydı reddederse `CaptureError` verir ve nedenini yazar. O kayıt kullanılmaz; neden
 giderilir ve kayıt yinelenir.
 
@@ -1166,10 +1189,8 @@ denemenin dışında.
 - Yakalama betiği: çerçeveleri radyoya yükler, kaydeder, bilgileri yazar (B210 ve Pluto için).
   Kapı gücü sınırını günlükteki ön zayıflatıcı ve giriş sınırından kendisi hesaplar; biri
   değişmiş, kazanç karşılığı yenilenmemişse RF'i açmaz (kural 9).
-- Ölçüm raporu betiği: kayıtları okur, Bölüm 2'deki kabul satırlarını üretir.
+- Ölçüm raporu betiği: süpürme kayıtlarını (Adım 4 ve 5) okur, Bölüm 2'deki E1–E3 kabul satırlarını üretir.
 - E4 için eleman sinyallerini dışa aktaran betik (daraltılmış kapsamda yok).
-- E6'nın girdisi: Adım 3'ün sekiz sinyalinden **tek** eğri yapan parça (`predict` tek eğri okur) ve Adım 1'in radyo
-  tablosunu yazan parça (tek kaydın payını `c3_echo.radio_alone_db` verir). İkisi de ölçüm raporu betiğiyle yazılır.
 - Sızmanın yazılımda çıkarılması seçeneği. Önce kuru provaya eklenir ve orada sınanır.
 
 **İki ayrı radyoyla ölçümden önce zorunlu** (4.5; ortak referans yoksa ikisi de):
@@ -1267,6 +1288,13 @@ Parça tedarik süresi bilinmiyor; takvim parçalar geldiğinde başlar. Adım 0
      özelliğidir, yazılımın değil. Γ'nın öngörüsü, ölçümü ve öteki eşikler değişmez. Kod bunu henüz yapmıyor.
      **Öneri budur.**
    - **(c)** Kural kalır, ama kalmanın nedeni bu çizgiyse ne yapılacağı şimdiden yazılır.
+7. **İki kabul kuralı nasıl okunacak?** İlk ölçümden önce seçin; eşikler aynı kalır.
+   - *Adım 1, "aynı kayıt 10 kez, güç dağılımı < 0,05 dB".* Aralık mı (en büyük eksi en küçük), standart sapma mı?
+     Benzetilmiş tipik radyoda onlu kayıtların aralığı 30 denemenin 15'inde (sabit zarf) ve 20'sinde (Gauss) 0,05
+     dB'ye ulaştı; standart sapma hiçbirinde ulaşmadı (ayrıca hesaplandı). **Öneri: standart sapma.** Aralık kayıt
+     sayısıyla büyür, bu yüzden bir dağılım ölçüsü olarak kayıt sayısına bağlıdır.
+   - *Adım 3, "s değerleri %5 içinde tutarlı".* En büyük ile en küçüğün farkı mı, ortalamadan sapma mı? Benzetimde
+     ikisi de %1'in altında. **Öneri: en büyük ile en küçüğün farkı** (daha sıkı olan).
 
 **Kontroller.**
 

@@ -266,6 +266,9 @@ gerekenler:
    yanıtladı:* bir küçük yükselteç, iki ana deney (E1 ve E2), E3 için tek ek örnekleme hızı, kısa bir yankı bölümü; E4 ve
    E5 bu kapsamda değil. Danışmanla kesinleşir (A7).
 
+Danışmanla ilk ölçümden önce seçilecek kurallar da orada: E6'nın ölçütleri ve düzeyleri (madde 5), sayısal yankı denetimi
+(madde 6) ve iki kabul kuralının okunuşu (madde 7).
+
 Aynı bölümdeki kontrol listesini, özellikle Bölüm 2'deki kabul eşiklerini ölçümden önce okuyun: eşikler ilk
 ölçümden sonra değiştirilmez (DEC-28). Siparişten önce `PARTS_LIST.md` Bölüm 8.
 

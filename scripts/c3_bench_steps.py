@@ -166,12 +166,7 @@ def quality(c: dict, fr: bench.Frame) -> dict:
 def measure_radio(c: dict, fr: bench.Frame, wave: bench.ProbeWave) -> dict:
     """Everything that Step 1 reads from one capture of the radio alone."""
     level = bench.measure_frame(c["capture"], fr, wave, c["noise"], c["full_scale"])
-    if (
-        c["noise"].any()
-        and bench.align(c["noise"], fr.buffer, check=False).correlation
-        >= bench.MIN_REFERENCE_CORRELATION
-    ):
-        raise bench.CaptureError("the noise capture holds the signal: the transmitter was on")
+    tool.check_samples(c["capture"], c["noise"], fr)
     keep = ("p_out_db", "aclr_db", "sdr_db", "pilot_gain_db", "floor_clamped", "peak_dbfs")
     row = {k: level[k] for k in keep} | quality(c, fr)
     # floor in the whole sampled band against a signal at the planned level of the saturation
@@ -603,7 +598,7 @@ def curve_report(result: dict) -> str:
     lines += _wrap(
         f"{len(result['signals'])} Gauss sinyali, verici kazancı {NUM(result['tx_gain_db'])} dB,",
         f"ortalama seviye {NUM(result['level_dbfs'])} dB tam ölçek. `radio.json` aynı verici",
-        "kazancını taşımalıdır.",
+        "kazancını taşımalıdır; `c3_echo.py predict` farklıysa durur.",
     )
     lines += ["## Hüküm: s değerleri %5 içinde tutarlı mı", ""]
     lines += _wrap(
@@ -692,7 +687,8 @@ def run_curve(args) -> tuple[dict, dict]:
     curve, got = curve_step(measure_all(args.captures, STEP3_FIELDS, settings, measure_signal))
     result |= got
     stored = io.BytesIO()
-    np.savez(stored, **dict(zip(("r", "gain", "count"), curve, strict=True)))
+    named = dict(zip(("r", "gain", "count"), curve, strict=True))
+    np.savez(stored, **named, tx_gain_db=result["tx_gain_db"])
     print(f"s of the eight signals within 5 %: {result['s']['verdict']}")
     files = {"step3.json": tool._json(result).encode(), "STEP3.md": curve_report(result).encode()}
     return result, files | {"curve.npz": stored.getvalue()}
