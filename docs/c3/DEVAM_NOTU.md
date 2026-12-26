@@ -145,7 +145,13 @@ Biten koşunun dosyaları sonra `results/c3/data` yerine konur; `points/` önbel
 
 Her birinin ayrıntısı `QUESTIONS.md` içinde. Simge alfabesi, C1, kapsam ve yayının zamanı DEC-51 ile yanıtlandı.
 
-- Dalın `main`'e birleştirilmesi (her seferinde ayrıca sorulur; A7).
+- Dalın `main`'e birleştirilmesi: DEC-56'ya kadar olan bölümü aday 25 Aralık'ta birleştirdi. Sonraki işler için her
+  seferinde ayrıca sorulur (A7).
+- Eski sayı taşıyan anlatım malzemesinin güncellenip güncellenmeyeceği: `docs/c3/seminar/` (slayt ve video),
+  `docs/anlatim/` ve `docs/c3/ARASTIRMA_SORULARI_MATEMATIK.html`. Üçü de 24 Aralık'taki yeniden koşudan önceki 30 MHz
+  senaryosunun sayılarını veriyor; örneğin "D3, D2'nin üstünde değil" ve "izinli güç farkı 2,37 dB". Bugünkü değerler
+  `RESULTS.md` içinde: D3 − D2 ana durumda +1,06 / +0,22 / +0,20 dB, izinli güç oranı 1,84 dB. O zamana kadar bu
+  dosyalar kimseye gösterilmemeli.
 - Yeni sonuçların birleşik tez kararına etkisi (A2).
 - Laboratuvar donanımı ve deney planının 13. bölümü (A4); tam metin okunacak çalışmalar (A5).
 - Danışmanla: daraltılmış kapsamın kesinleşmesi, teslim tarihi, deneyin iki kapısının tarihleri (A7).
