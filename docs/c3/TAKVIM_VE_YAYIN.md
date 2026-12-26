@@ -179,6 +179,7 @@ yapılmadı. Hesap: daraltılmış kapsamın olası değeri 73 hafta (T0'dan, A.
 **Bu hafta sorulacaklar (öneri)**
 
 - *Enstitüye:* Kaç dönemim kaldı, son teslim tarihi ne? Başlık, yayın ya da araç beyanı kuralı var mı?
+  (Ertelendi, 26 Aralık 2026; bütün liste `QUESTIONS.md`, "Enstitü".)
 - *Danışmana:* Düzenek olmazsa benzetim tezi kabul edilir mi? (Özgünlüğü `OZGUNLUK.md` içinde zayıf.) Bütçe ve
   laboratuvar donanımı ne? Taslaklara dönüş ne kadar sürer?
 

@@ -154,3 +154,4 @@ Her birinin ayrıntısı `QUESTIONS.md` içinde. Simge alfabesi, C1, kapsam ve y
 - Tespit raporundaki 0,5 dB ayırma kuralının D4'ün tohum yayılımı karşısında yeterli olup olmadığı (A9).
 - Tespit bağlantısındaki 5 dB kaybın türü (A3).
 - Kurumun kullanılan araçlar için bir beyan isteyip istemediği (A11).
+- Enstitüye sorulacak 11 soru (ertelendi, 26 Aralık 2026; `QUESTIONS.md`, "Enstitü").

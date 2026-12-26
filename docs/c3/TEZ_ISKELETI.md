@@ -425,18 +425,9 @@ Bunlar listeye girmedi. Danışman isterse ya da metin gerektirirse eklenir. Ada
 
 ### Enstitüye sorulacaklar
 
-Enstitünün kuralları bilinmiyor ve bu dosyada varsayılmadı.
-
-- [ ] Zorunlu tez şablonu var mı? Hangi biçimde (Word, LaTeX)?
-- [ ] Tez hangi dilde yazılır? Türkçe yazılırsa geniş bir İngilizce özet isteniyor mu, uzunluğu ne?
-- [ ] En az ya da en çok sayfa sınırı var mı? Ekler ve kaynakça bu sayıya girer mi?
-- [ ] Kaynak gösterme biçimi hangisi?
-- [ ] Başlık ne zaman ve nasıl kesinleşir; sonra değiştirilebilir mi?
-- [ ] Azami süre, kalan dönem, seminer ve teslim tarihleri ne?
-- [ ] Yayın koşulu var mı? Teze giren makale için kural ne?
-- [ ] Benzerlik raporu sınırı ne? Herkese açık bir depodaki metnin tezde yer alması sorun olur mu?
-- [ ] Araç kullanımı için bir beyan kuralı var mı (`QUESTIONS.md`, A11)?
-- [ ] Laboratuvar ölçümü ya da veri paylaşımı için izin gerekiyor mu?
+Enstitünün kuralları bilinmiyor ve bu dosyada varsayılmadı. Sorular tek yerde: `QUESTIONS.md`, "Enstitü" (şablon, dil,
+sayfa sınırı, kaynak biçimi, başlık, süre, seminer, yayın koşulu, benzerlik sınırı, araç beyanı, izinler). Sorulması
+26 Aralık 2026'da ertelendi.
 
 ### Danışmana sorulacaklar
 

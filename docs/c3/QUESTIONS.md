@@ -503,6 +503,29 @@ Aşağıdaki metin sorunun sorulduğu hâlidir (24 Aralık); oradaki sayılar ü
   (c) daha savunulabilir; OFDM ise asıl eksik olan QPSK değil, çok taşıyıcılı bir denetimdir ve o üç seçeneğin
   hiçbirinde yok. Tespit bölümü tezde ne kadar ağırlık taşıyacak?
 
+### Enstitü (ertelendi, 26 Aralık 2026)
+
+- **Durum.** Bu sorular enstitüye sorulacak; aday şimdilik araştırma ve geliştirmenin sürmesini, soruların daha sonra
+  yeniden açılmasını istedi. Yanıtlar gelene kadar hiçbir belgede bir enstitü kuralı varsayılmaz.
+- **Önce yanıtlanması gerekenler.** Teslim tarihi (1) ve yayın koşulu (5): süre 82–84 haftadan kısaysa ilk çıkarılacak iş
+  makaledir (yaklaşık 73 hafta kalır); yayın mezuniyet koşuluysa makale çıkarılamaz, kapsam başka yerden daralır.
+- **En geç ne zaman.** 1–5, danışmanla kapsam ve kapı tarihleri kesinleşmeden (A7); 7–10, tezin ilk bölümü yazılmadan;
+  11, ilk ölçümden önce.
+
+| ✓ | No | Soru | Neyi belirler |
+|---|---|---|---|
+| [ ] | 1 | Azami süre ne, kaç dönem kaldı, tez en geç hangi tarihte teslim edilir? | Takvim ve kapsam (A7) |
+| [ ] | 2 | Ek süre alınabilir mi, koşulu ne? | Takvim |
+| [ ] | 3 | Tez önerisi ya da başlık için resmî onay gerekiyor mu, son tarihi ne? Başlık sonradan değişebilir mi? | Başlık |
+| [ ] | 4 | Seminer zorunlu mu, ne zaman verilmeli? | Takvim |
+| [ ] | 5 | Mezuniyet için yayın şart mı? Gönderilmiş olması yeter mi, kabul mü gerekir? Teze giren makale için kural var mı? | Makalenin kapsamda kalması (A6) |
+| [ ] | 6 | Teslimden savunmaya ne kadar geçer? Son tarih teslimi mi, savunmayı mı kapsar? | Takvim |
+| [ ] | 7 | Tez dili ne? Türkçe yazılırsa geniş bir İngilizce özet isteniyor mu, uzunluğu ne? | Yazım |
+| [ ] | 8 | Zorunlu şablon (Word, LaTeX), sayfa sınırı (ekler ve kaynakça sayılıyor mu) ve kaynak gösterme biçimi ne? | Yazım |
+| [ ] | 9 | Benzerlik oranı sınırı ne? Herkese açık bir depodaki metnin tezde yer alması sorun olur mu? | Yazım, depo |
+| [ ] | 10 | Yapay zekâ araçları dahil, araç kullanımı için kural ya da beyan var mı? | A11 |
+| [ ] | 11 | Laboratuvar ölçümü ya da veri paylaşımı için izin gerekiyor mu? | A4 |
+
 ## 3. Yeni sonuçlarda neye bakmalı
 
 Önce `RESULTS_NOTES.md` Bölüm 1 ve 3'ü okuyun, sonra bu sırayla kontrol edin. "RESULTS" sütunu
