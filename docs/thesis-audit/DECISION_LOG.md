@@ -789,3 +789,28 @@ Entries DEC-08 to DEC-13 were taken on 9 and 10 Dec 2026, after a four-lens revi
 - **Open.** Operating system and UHD version of the laboratory computer.
 - **Completed (31 Dec 2026, candidate).** The laboratory computer runs Windows. UHD 4.11.0.0 with Python 3.13: of the
   Windows packages of UHD only this pair accepts numpy 2, which the project needs. Steps: `docs/c3/KURULUM_WINDOWS.md`.
+
+### DEC-58 — C3: sensitivity of the permitted output power to measured amplifier curves
+
+- **Decision (31 Dec 2026, candidate).** "Tabloya başla": the table proposed as E-1 in `EKARASTIRMA.md` and E-4 in
+  `AKADEMIKEKARASTIRMA.md` is computed. It looks only at the output power the emission rules permit (constant envelope over
+  Gaussian). No design is run again, no stored result, threshold or acceptance criterion changes, and the Rapp law with s = 2
+  stays the main case (DEC-32, K5).
+- **Curves.** The memoryless polynomials of Table III of arXiv 2610.19889 (a GaN amplifier at 8 GHz and a second amplifier at
+  7.2 and 15 GHz; the receiver amplifier of that table is left out). The coefficients of 3GPP TR 38.803 are not used: whether
+  they may stand in a public repository is a question for the advisor.
+- **Fixed before the run.**
+  - A polynomial is valid up to the largest input amplitude of its measurement. What the amplifier does above it is not known
+    from the polynomial, so it is a parameter: the *headroom*, the saturation output above the output at the end of the curve.
+    Headroom 0 holds the last output. For the GaN amplifier the paper gives two further points: the largest measured peak
+    output, 34.5 dBm (a lower bound of the saturation output), and the data-sheet value, 36.4 dBm. For the second amplifier no
+    saturation output is given; 0, 2 and 4 dB are shown.
+  - With headroom the polynomial is used up to 0.9 of the range and continued by the Rapp law that has the same output and the
+    same slope there and the given saturation output. Splice points 0.8 and 0.95 are shown as a check.
+  - Rules: those of the two main cases as in the stored results, through the same function (`study.drive_limits`); in addition
+    a leakage ratio of 30 dB alone, the second limit of the bench plan.
+  - Control: the row Rapp s = 2 must give the stored values (1.84 and 0.26 dB) within 0.01 dB.
+  - Reading: the ratio is called sensitive to the curve if it moves by more than 0.5 dB from the value with s = 2, the margin
+    already used to tell designs apart. Every row states the share of samples beyond the measured range.
+- **Known before the rule was written.** Trial values with headroom 0 (S band, 24 dB): 2.26 dB, and 2.04 dB without the phase
+  shift. No value with headroom had been computed.

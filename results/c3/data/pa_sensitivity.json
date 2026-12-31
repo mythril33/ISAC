@@ -1,0 +1,1632 @@
+{
+ "headroom": {
+  "end": 32.46044999532263,
+  "peak": 2.0,
+  "sat": 3.9
+ },
+ "rows": [
+  {
+   "model": "rapp1",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": -0.9736605763828265,
+    "out_db": -4.434389945940008,
+    "binding": "aclr",
+    "beyond": null
+   },
+   "ce": {
+    "drive_db": 1.861923701435444,
+    "out_db": -2.485699272242838,
+    "binding": "aclr",
+    "beyond": null
+   },
+   "ratio_db": 1.9486906736971696
+  },
+  {
+   "model": "rapp1",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 10.0,
+    "out_db": -0.985035926756762,
+    "binding": "drive cap",
+    "beyond": null
+   },
+   "ce": {
+    "drive_db": 10.0,
+    "out_db": -0.6012114443748302,
+    "binding": "drive cap",
+    "beyond": null
+   },
+   "ratio_db": 0.3838244823819318
+  },
+  {
+   "model": "rapp1",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -6.388105134901707,
+    "out_db": -7.872339947464164,
+    "binding": "aclr",
+    "beyond": null
+   },
+   "ce": {
+    "drive_db": -3.3594191110751126,
+    "out_db": -5.2391684231494295,
+    "binding": "aclr",
+    "beyond": null
+   },
+   "ratio_db": 2.6331715243147347
+  },
+  {
+   "model": "rapp2",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": -0.9120521967633974,
+    "out_db": -3.1382529658503615,
+    "binding": "aclr",
+    "beyond": null
+   },
+   "ce": {
+    "drive_db": 1.469262234350026,
+    "out_db": -1.2983388505673905,
+    "binding": "aclr",
+    "beyond": null
+   },
+   "ratio_db": 1.839914115282971
+  },
+  {
+   "model": "rapp2",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 9.806307080361876,
+    "out_db": -0.40956232349873417,
+    "binding": "aclr",
+    "beyond": null
+   },
+   "ce": {
+    "drive_db": 9.551685525766516,
+    "out_db": -0.15209942688316425,
+    "binding": "mask",
+    "beyond": null
+   },
+   "ratio_db": 0.2574628966155699
+  },
+  {
+   "model": "rapp2",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -4.648381431215967,
+    "out_db": -5.507256824049255,
+    "binding": "aclr",
+    "beyond": null
+   },
+   "ce": {
+    "drive_db": -1.6641740184422813,
+    "out_db": -2.803083678670742,
+    "binding": "aclr",
+    "beyond": null
+   },
+   "ratio_db": 2.7041731453785136
+  },
+  {
+   "model": "rapp3",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": -1.0368689104871012,
+    "out_db": -2.854783878611076,
+    "binding": "aclr",
+    "beyond": null
+   },
+   "ce": {
+    "drive_db": 1.254778103757417,
+    "out_db": -0.9836333649792163,
+    "binding": "aclr",
+    "beyond": null
+   },
+   "ratio_db": 1.8711505136318598
+  },
+  {
+   "model": "rapp3",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 8.819623834751837,
+    "out_db": -0.3808737388204336,
+    "binding": "aclr",
+    "beyond": null
+   },
+   "ce": {
+    "drive_db": 8.307501403833157,
+    "out_db": -0.1313699149272773,
+    "binding": "mask",
+    "beyond": null
+   },
+   "ratio_db": 0.24950382389315634
+  },
+  {
+   "model": "rapp3",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -4.315975999015791,
+    "out_db": -4.959971746720921,
+    "binding": "aclr",
+    "beyond": null
+   },
+   "ce": {
+    "drive_db": -1.2425124206492912,
+    "out_db": -2.116848882749159,
+    "binding": "aclr",
+    "beyond": null
+   },
+   "ratio_db": 2.843122863971762
+  },
+  {
+   "model": "soft",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": -1.4719114109175278,
+    "out_db": -2.711741249184379,
+    "binding": "aclr",
+    "beyond": null
+   },
+   "ce": {
+    "drive_db": 0.7122338279441464,
+    "out_db": -0.6955213079490428,
+    "binding": "aclr",
+    "beyond": null
+   },
+   "ratio_db": 2.0162199412353363
+  },
+  {
+   "model": "soft",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 7.7579524839893566,
+    "out_db": -0.3662208914947556,
+    "binding": "aclr",
+    "beyond": null
+   },
+   "ce": {
+    "drive_db": 7.013259660961921,
+    "out_db": -0.12445030892384451,
+    "binding": "mask",
+    "beyond": null
+   },
+   "ratio_db": 0.2417705825709111
+  },
+  {
+   "model": "soft",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -4.306652159939403,
+    "out_db": -4.641378188121996,
+    "binding": "aclr",
+    "beyond": null
+   },
+   "ce": {
+    "drive_db": -1.008379734521441,
+    "out_db": -1.4014784809895247,
+    "binding": "aclr",
+    "beyond": null
+   },
+   "ratio_db": 3.239899707132471
+  },
+  {
+   "model": "gan|0.0|0.9|1",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": 0.4757044889629469,
+    "out_db": -3.065262414873036,
+    "binding": "aclr",
+    "beyond": 0.10650444030761719
+   },
+   "ce": {
+    "drive_db": 3.408081601264712,
+    "out_db": -0.8272019020127406,
+    "binding": "aclr",
+    "beyond": 0.3839397430419922
+   },
+   "ratio_db": 2.2380605128602955
+  },
+  {
+   "model": "gan|0.0|0.9|1",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 10.0,
+    "out_db": -0.4241949397016865,
+    "binding": "drive cap",
+    "beyond": 0.7757511138916016
+   },
+   "ce": {
+    "drive_db": 9.97011070165172,
+    "out_db": -0.12433769863228289,
+    "binding": "mask",
+    "beyond": 0.9261550903320312
+   },
+   "ratio_db": 0.2998572410694036
+  },
+  {
+   "model": "gan|0.0|0.9|1",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -6.886405254772399,
+    "out_db": -8.303498884994623,
+    "binding": "aclr",
+    "beyond": 2.288818359375e-05
+   },
+   "ce": {
+    "drive_db": -3.3080668185357354,
+    "out_db": -5.193171281560552,
+    "binding": "aclr",
+    "beyond": 0.0
+   },
+   "ratio_db": 3.1103276034340706
+  },
+  {
+   "model": "gan|0.0|0.9|0",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": 0.9599304072980884,
+    "out_db": -2.8082155644854585,
+    "binding": "aclr",
+    "beyond": 0.13454818725585938
+   },
+   "ce": {
+    "drive_db": 3.5938116938996245,
+    "out_db": -0.7688124947779054,
+    "binding": "aclr",
+    "beyond": 0.4266815185546875
+   },
+   "ratio_db": 2.039403069707553
+  },
+  {
+   "model": "gan|0.0|0.9|0",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 10.0,
+    "out_db": -0.424194939701687,
+    "binding": "drive cap",
+    "beyond": 0.7757511138916016
+   },
+   "ce": {
+    "drive_db": 9.914312141117989,
+    "out_db": -0.12602932798622093,
+    "binding": "mask",
+    "beyond": 0.9250202178955078
+   },
+   "ratio_db": 0.2981656117154661
+  },
+  {
+   "model": "gan|0.0|0.9|0",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -4.1046309484227095,
+    "out_db": -6.141219458136398,
+    "binding": "aclr",
+    "beyond": 0.00197601318359375
+   },
+   "ce": {
+    "drive_db": 0.38276249801128875,
+    "out_db": -2.4995683653815544,
+    "binding": "aclr",
+    "beyond": 0.0054931640625
+   },
+   "ratio_db": 3.6416510927548433
+  },
+  {
+   "model": "gan|1.0|0.9|1",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": 0.7984838545962702,
+    "out_db": -3.1758510426936013,
+    "binding": "aclr",
+    "beyond": 0.19044113159179688
+   },
+   "ce": {
+    "drive_db": 3.811395351076499,
+    "out_db": -1.003019719576733,
+    "binding": "aclr",
+    "beyond": 0.6568145751953125
+   },
+   "ratio_db": 2.1728313231168683
+  },
+  {
+   "model": "gan|1.0|0.9|1",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 10.0,
+    "out_db": -0.5103308149072117,
+    "binding": "drive cap",
+    "beyond": 0.8169441223144531
+   },
+   "ce": {
+    "drive_db": 10.0,
+    "out_db": -0.15964135379872213,
+    "binding": "drive cap",
+    "beyond": 0.9427013397216797
+   },
+   "ratio_db": 0.35068946110848953
+  },
+  {
+   "model": "gan|1.0|0.9|1",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -7.884104978911637,
+    "out_db": -9.301621047701843,
+    "binding": "aclr",
+    "beyond": 2.288818359375e-05
+   },
+   "ce": {
+    "drive_db": -4.308066818557563,
+    "out_db": -6.193171281577042,
+    "binding": "aclr",
+    "beyond": 0.0
+   },
+   "ratio_db": 3.108449766124801
+  },
+  {
+   "model": "gan|1.0|0.9|0",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": 1.1353598069399597,
+    "out_db": -2.9992859214714542,
+    "binding": "aclr",
+    "beyond": 0.2154254913330078
+   },
+   "ce": {
+    "drive_db": 3.856339482481417,
+    "out_db": -0.9880925152587555,
+    "binding": "aclr",
+    "beyond": 0.6633434295654297
+   },
+   "ratio_db": 2.0111934062126986
+  },
+  {
+   "model": "gan|1.0|0.9|0",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 10.0,
+    "out_db": -0.5103308149072117,
+    "binding": "drive cap",
+    "beyond": 0.8169441223144531
+   },
+   "ce": {
+    "drive_db": 10.0,
+    "out_db": -0.15964135379872213,
+    "binding": "drive cap",
+    "beyond": 0.9427013397216797
+   },
+   "ratio_db": 0.35068946110848953
+  },
+  {
+   "model": "gan|1.0|0.9|0",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -4.940477096606628,
+    "out_db": -7.0140285194887735,
+    "binding": "aclr",
+    "beyond": 0.00238800048828125
+   },
+   "ce": {
+    "drive_db": -0.48150908834941214,
+    "out_db": -3.4014468017127535,
+    "binding": "aclr",
+    "beyond": 0.008209228515625
+   },
+   "ratio_db": 3.61258171777602
+  },
+  {
+   "model": "gan|2.0|0.9|1",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": 0.822719447496638,
+    "out_db": -3.4853817542458554,
+    "binding": "aclr",
+    "beyond": 0.2693614959716797
+   },
+   "ce": {
+    "drive_db": 3.908175780416059,
+    "out_db": -1.331976547186572,
+    "binding": "aclr",
+    "beyond": 0.7726173400878906
+   },
+   "ratio_db": 2.1534052070592833
+  },
+  {
+   "model": "gan|2.0|0.9|1",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 10.0,
+    "out_db": -0.6535931224018582,
+    "binding": "drive cap",
+    "beyond": 0.8516521453857422
+   },
+   "ce": {
+    "drive_db": 10.0,
+    "out_db": -0.25169972276774666,
+    "binding": "drive cap",
+    "beyond": 0.9550457000732422
+   },
+   "ratio_db": 0.4018933996341115
+  },
+  {
+   "model": "gan|2.0|0.9|1",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -8.88375361886574,
+    "out_db": -10.301328698465097,
+    "binding": "aclr",
+    "beyond": 2.288818359375e-05
+   },
+   "ce": {
+    "drive_db": -5.308066818543011,
+    "out_db": -7.193171281566048,
+    "binding": "aclr",
+    "beyond": 0.0
+   },
+   "ratio_db": 3.108157416899049
+  },
+  {
+   "model": "gan|2.0|0.9|0",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": 1.1287811326474182,
+    "out_db": -3.3250085999492973,
+    "binding": "aclr",
+    "beyond": 0.29439544677734375
+   },
+   "ce": {
+    "drive_db": 3.9374607389981975,
+    "out_db": -1.321564930541432,
+    "binding": "aclr",
+    "beyond": 0.7748546600341797
+   },
+   "ratio_db": 2.003443669407865
+  },
+  {
+   "model": "gan|2.0|0.9|0",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 10.0,
+    "out_db": -0.6535931224018582,
+    "binding": "drive cap",
+    "beyond": 0.8516521453857422
+   },
+   "ce": {
+    "drive_db": 10.0,
+    "out_db": -0.25169972276774666,
+    "binding": "drive cap",
+    "beyond": 0.9550457000732422
+   },
+   "ratio_db": 0.4018933996341115
+  },
+  {
+   "model": "gan|2.0|0.9|0",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -5.877339893922908,
+    "out_db": -7.964980099027078,
+    "binding": "aclr",
+    "beyond": 0.0025787353515625
+   },
+   "ce": {
+    "drive_db": -1.4204422364491618,
+    "out_db": -4.357068553540716,
+    "binding": "aclr",
+    "beyond": 0.00962066650390625
+   },
+   "ratio_db": 3.6079115454863615
+  },
+  {
+   "model": "gan|3.0|0.9|1",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": 0.7092234106676185,
+    "out_db": -3.8939615215492074,
+    "binding": "aclr",
+    "beyond": 0.34246826171875
+   },
+   "ce": {
+    "drive_db": 3.8922284314685385,
+    "out_db": -1.7318027439252661,
+    "binding": "aclr",
+    "beyond": 0.8305931091308594
+   },
+   "ratio_db": 2.162158777623941
+  },
+  {
+   "model": "gan|3.0|0.9|1",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 10.0,
+    "out_db": -0.8563059854723059,
+    "binding": "drive cap",
+    "beyond": 0.8802127838134766
+   },
+   "ce": {
+    "drive_db": 10.0,
+    "out_db": -0.4193586063062293,
+    "binding": "drive cap",
+    "beyond": 0.9643096923828125
+   },
+   "ratio_db": 0.43694737916607657
+  },
+  {
+   "model": "gan|3.0|0.9|1",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -9.883614620193839,
+    "out_db": -11.301212852744731,
+    "binding": "aclr",
+    "beyond": 2.288818359375e-05
+   },
+   "ce": {
+    "drive_db": -6.308066818564839,
+    "out_db": -8.193171281582538,
+    "binding": "aclr",
+    "beyond": 0.0
+   },
+   "ratio_db": 3.108041571162193
+  },
+  {
+   "model": "gan|3.0|0.9|0",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": 0.9855398385843727,
+    "out_db": -3.7487866947373694,
+    "binding": "aclr",
+    "beyond": 0.3656005859375
+   },
+   "ce": {
+    "drive_db": 3.910740294486459,
+    "out_db": -1.724873650748468,
+    "binding": "aclr",
+    "beyond": 0.8314990997314453
+   },
+   "ratio_db": 2.0239130439889013
+  },
+  {
+   "model": "gan|3.0|0.9|0",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 10.0,
+    "out_db": -0.8563059854723059,
+    "binding": "drive cap",
+    "beyond": 0.8802127838134766
+   },
+   "ce": {
+    "drive_db": 10.0,
+    "out_db": -0.4193586063062293,
+    "binding": "drive cap",
+    "beyond": 0.9643096923828125
+   },
+   "ratio_db": 0.43694737916607657
+  },
+  {
+   "model": "gan|3.0|0.9|0",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -6.848536753859662,
+    "out_db": -8.942566695566377,
+    "binding": "aclr",
+    "beyond": 0.0026397705078125
+   },
+   "ce": {
+    "drive_db": -2.3908751747512724,
+    "out_db": -5.335563751105175,
+    "binding": "aclr",
+    "beyond": 0.0103759765625
+   },
+   "ratio_db": 3.607002944461202
+  },
+  {
+   "model": "gan|3.9|0.9|1",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": 0.5242175215971657,
+    "out_db": -4.319608133688183,
+    "binding": "aclr",
+    "beyond": 0.40267372131347656
+   },
+   "ce": {
+    "drive_db": 3.816396228794474,
+    "out_db": -2.129216013781191,
+    "binding": "aclr",
+    "beyond": 0.8643627166748047
+   },
+   "ratio_db": 2.190392119906992
+  },
+  {
+   "model": "gan|3.9|0.9|1",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 10.0,
+    "out_db": -1.0812490770095198,
+    "binding": "drive cap",
+    "beyond": 0.9012432098388672
+   },
+   "ce": {
+    "drive_db": 10.0,
+    "out_db": -0.6263590282343728,
+    "binding": "drive cap",
+    "beyond": 0.9710140228271484
+   },
+   "ratio_db": 0.45489004877514694
+  },
+  {
+   "model": "gan|3.9|0.9|1",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -10.78354641016631,
+    "out_db": -12.201155962472317,
+    "binding": "aclr",
+    "beyond": 2.288818359375e-05
+   },
+   "ce": {
+    "drive_db": -7.208066818566294,
+    "out_db": -9.093171281583638,
+    "binding": "aclr",
+    "beyond": 0.0
+   },
+   "ratio_db": 3.107984680888679
+  },
+  {
+   "model": "gan|3.9|0.9|0",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": 0.7745148659887493,
+    "out_db": -4.187632647858459,
+    "binding": "aclr",
+    "beyond": 0.4230937957763672
+   },
+   "ce": {
+    "drive_db": 3.828380604245467,
+    "out_db": -2.1245693974398154,
+    "binding": "aclr",
+    "beyond": 0.8647994995117188
+   },
+   "ratio_db": 2.0630632504186437
+  },
+  {
+   "model": "gan|3.9|0.9|0",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 10.0,
+    "out_db": -1.0812490770095193,
+    "binding": "drive cap",
+    "beyond": 0.9012432098388672
+   },
+   "ce": {
+    "drive_db": 10.0,
+    "out_db": -0.6263590282343728,
+    "binding": "drive cap",
+    "beyond": 0.9710140228271484
+   },
+   "ratio_db": 0.4548900487751465
+  },
+  {
+   "model": "gan|3.9|0.9|0",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -7.733818010347022,
+    "out_db": -9.831099367340622,
+    "binding": "aclr",
+    "beyond": 0.00269317626953125
+   },
+   "ce": {
+    "drive_db": -3.2748562462074915,
+    "out_db": -6.223908113389101,
+    "binding": "aclr",
+    "beyond": 0.01074981689453125
+   },
+   "ratio_db": 3.6071912539515205
+  },
+  {
+   "model": "gan|6.0|0.9|1",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": -0.11003329796949393,
+    "out_db": -5.451815340085446,
+    "binding": "aclr",
+    "beyond": 0.5222911834716797
+   },
+   "ce": {
+    "drive_db": 3.507694479703787,
+    "out_db": -3.1379893901184266,
+    "binding": "aclr",
+    "beyond": 0.9166049957275391
+   },
+   "ratio_db": 2.3138259499670193
+  },
+  {
+   "model": "gan|6.0|0.9|1",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 10.0,
+    "out_db": -1.7176600429523132,
+    "binding": "drive cap",
+    "beyond": 0.9371433258056641
+   },
+   "ce": {
+    "drive_db": 10.0,
+    "out_db": -1.249634588710007,
+    "binding": "drive cap",
+    "beyond": 0.9823055267333984
+   },
+   "ratio_db": 0.4680254542423061
+  },
+  {
+   "model": "gan|6.0|0.9|1",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -12.883463507241686,
+    "out_db": -14.301086779667845,
+    "binding": "aclr",
+    "beyond": 2.288818359375e-05
+   },
+   "ce": {
+    "drive_db": -9.308066818557563,
+    "out_db": -11.193171281577044,
+    "binding": "aclr",
+    "beyond": 0.0
+   },
+   "ratio_db": 3.107915498090801
+  },
+  {
+   "model": "gan|6.0|0.9|0",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": 0.08078541508439209,
+    "out_db": -5.350237990457178,
+    "binding": "aclr",
+    "beyond": 0.5370769500732422
+   },
+   "ce": {
+    "drive_db": 3.5123412682514754,
+    "out_db": -3.1360839240422242,
+    "binding": "aclr",
+    "beyond": 0.9167213439941406
+   },
+   "ratio_db": 2.214154066414954
+  },
+  {
+   "model": "gan|6.0|0.9|0",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 10.0,
+    "out_db": -1.7176600429523137,
+    "binding": "drive cap",
+    "beyond": 0.9371433258056641
+   },
+   "ce": {
+    "drive_db": 10.0,
+    "out_db": -1.249634588710007,
+    "binding": "drive cap",
+    "beyond": 0.9823055267333984
+   },
+   "ratio_db": 0.46802545424230657
+  },
+  {
+   "model": "gan|6.0|0.9|0",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -9.815612314050668,
+    "out_db": -11.91689949063739,
+    "binding": "aclr",
+    "beyond": 0.002777099609375
+   },
+   "ce": {
+    "drive_db": -5.353785404222435,
+    "out_db": -8.308571822904007,
+    "binding": "aclr",
+    "beyond": 0.01129913330078125
+   },
+   "ratio_db": 3.6083276677333824
+  },
+  {
+   "model": "gan|2.0|0.8|1",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": 0.45851556664274584,
+    "out_db": -3.7844675389210876,
+    "binding": "aclr",
+    "beyond": 0.24003028869628906
+   },
+   "ce": {
+    "drive_db": 3.5746488932636566,
+    "out_db": -1.6443559012900812,
+    "binding": "aclr",
+    "beyond": 0.7449398040771484
+   },
+   "ratio_db": 2.1401116376310063
+  },
+  {
+   "model": "gan|2.0|0.8|1",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 10.0,
+    "out_db": -0.7613940206356823,
+    "binding": "drive cap",
+    "beyond": 0.8516521453857422
+   },
+   "ce": {
+    "drive_db": 10.0,
+    "out_db": -0.34954060909624474,
+    "binding": "drive cap",
+    "beyond": 0.9550457000732422
+   },
+   "ratio_db": 0.41185341153943755
+  },
+  {
+   "model": "gan|2.0|0.8|1",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -8.884728397715662,
+    "out_db": -10.302212404508603,
+    "binding": "aclr",
+    "beyond": 2.288818359375e-05
+   },
+   "ce": {
+    "drive_db": -5.308066818543011,
+    "out_db": -7.193171281566048,
+    "binding": "aclr",
+    "beyond": 0.0
+   },
+   "ratio_db": 3.109041122942555
+  },
+  {
+   "model": "gan|2.0|0.95|1",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": 0.46702642091986457,
+    "out_db": -3.743062779985027,
+    "binding": "aclr",
+    "beyond": 0.2407398223876953
+   },
+   "ce": {
+    "drive_db": 3.5652729099820135,
+    "out_db": -1.5932102809158277,
+    "binding": "aclr",
+    "beyond": 0.7440986633300781
+   },
+   "ratio_db": 2.1498524990691994
+  },
+  {
+   "model": "gan|2.0|0.95|1",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 10.0,
+    "out_db": -0.7383252738800912,
+    "binding": "drive cap",
+    "beyond": 0.8516521453857422
+   },
+   "ce": {
+    "drive_db": 10.0,
+    "out_db": -0.3318992923316289,
+    "binding": "drive cap",
+    "beyond": 0.9550457000732422
+   },
+   "ratio_db": 0.40642598154846227
+  },
+  {
+   "model": "gan|2.0|0.95|1",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -8.884650800355303,
+    "out_db": -10.302061544623683,
+    "binding": "aclr",
+    "beyond": 2.288818359375e-05
+   },
+   "ce": {
+    "drive_db": -5.308066818543011,
+    "out_db": -7.193171281566048,
+    "binding": "aclr",
+    "beyond": 0.0
+   },
+   "ratio_db": 3.108890263057635
+  },
+  {
+   "model": "gan|3.9|0.8|1",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": -0.015457561348739426,
+    "out_db": -4.737232809107525,
+    "binding": "aclr",
+    "beyond": 0.35703086853027344
+   },
+   "ce": {
+    "drive_db": 3.363980046415236,
+    "out_db": -2.5198222275685342,
+    "binding": "aclr",
+    "beyond": 0.8471202850341797
+   },
+   "ratio_db": 2.2174105815389904
+  },
+  {
+   "model": "gan|3.9|0.8|1",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 10.0,
+    "out_db": -1.2524160793933032,
+    "binding": "drive cap",
+    "beyond": 0.9012432098388672
+   },
+   "ce": {
+    "drive_db": 10.0,
+    "out_db": -0.8032027091114612,
+    "binding": "drive cap",
+    "beyond": 0.9710140228271484
+   },
+   "ratio_db": 0.44921337028184205
+  },
+  {
+   "model": "gan|3.9|0.8|1",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -10.783411375814467,
+    "out_db": -12.20112139166731,
+    "binding": "aclr",
+    "beyond": 2.288818359375e-05
+   },
+   "ce": {
+    "drive_db": -7.208066818566294,
+    "out_db": -9.093171281583638,
+    "binding": "aclr",
+    "beyond": 0.0
+   },
+   "ratio_db": 3.1079501100836726
+  },
+  {
+   "model": "gan|3.9|0.95|1",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": -0.4958926448307466,
+    "out_db": -5.0378654514743,
+    "binding": "aclr",
+    "beyond": 0.31702423095703125
+   },
+   "ce": {
+    "drive_db": 2.8468891564261867,
+    "out_db": -2.8305700171376316,
+    "binding": "aclr",
+    "beyond": 0.8235626220703125
+   },
+   "ratio_db": 2.207295434336668
+  },
+  {
+   "model": "gan|3.9|0.95|1",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 10.0,
+    "out_db": -1.3810658657263386,
+    "binding": "drive cap",
+    "beyond": 0.9012432098388672
+   },
+   "ce": {
+    "drive_db": 10.0,
+    "out_db": -0.9457345417671802,
+    "binding": "drive cap",
+    "beyond": 0.9710140228271484
+   },
+   "ratio_db": 0.4353313239591584
+  },
+  {
+   "model": "gan|3.9|0.95|1",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -10.7845971163988,
+    "out_db": -12.202016763122474,
+    "binding": "aclr",
+    "beyond": 2.288818359375e-05
+   },
+   "ce": {
+    "drive_db": -7.208066818566294,
+    "out_db": -9.093171281583638,
+    "binding": "aclr",
+    "beyond": 0.0
+   },
+   "ratio_db": 3.108845481538836
+  },
+  {
+   "model": "TLPA, 7.225 GHz, 200 MHz|0.0",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": -0.15891791481408313,
+    "out_db": -2.6963504483225305,
+    "binding": "aclr",
+    "beyond": 0.2079486846923828
+   },
+   "ce": {
+    "drive_db": 2.158275578949542,
+    "out_db": -0.7230555002218837,
+    "binding": "aclr",
+    "beyond": 0.5832118988037109
+   },
+   "ratio_db": 1.9732949481006468
+  },
+  {
+   "model": "TLPA, 7.225 GHz, 200 MHz|0.0",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 9.172627041480155,
+    "out_db": -0.3673216320414232,
+    "binding": "aclr",
+    "beyond": 0.8305282592773438
+   },
+   "ce": {
+    "drive_db": 8.433318612151197,
+    "out_db": -0.12547981066265398,
+    "binding": "mask",
+    "beyond": 0.9373378753662109
+   },
+   "ratio_db": 0.24184182137876922
+  },
+  {
+   "model": "TLPA, 7.225 GHz, 200 MHz|0.0",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -3.4095042966509936,
+    "out_db": -4.792216731471185,
+    "binding": "aclr",
+    "beyond": 0.03749847412109375
+   },
+   "ce": {
+    "drive_db": 0.2533305795441262,
+    "out_db": -1.5833972207140337,
+    "binding": "aclr",
+    "beyond": 0.175537109375
+   },
+   "ratio_db": 3.2088195107571513
+  },
+  {
+   "model": "TLPA, 7.225 GHz, 200 MHz|2.0",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": 0.19838126794638808,
+    "out_db": -2.9065489516762,
+    "binding": "aclr",
+    "beyond": 0.4001502990722656
+   },
+   "ce": {
+    "drive_db": 2.6337063601022237,
+    "out_db": -1.0008967896085943,
+    "binding": "aclr",
+    "beyond": 0.8275394439697266
+   },
+   "ratio_db": 1.9056521620676057
+  },
+  {
+   "model": "TLPA, 7.225 GHz, 200 MHz|2.0",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 10.0,
+    "out_db": -0.3993378548699663,
+    "binding": "drive cap",
+    "beyond": 0.9072742462158203
+   },
+   "ce": {
+    "drive_db": 9.70010584427655,
+    "out_db": -0.1315162431320838,
+    "binding": "mask",
+    "beyond": 0.9709739685058594
+   },
+   "ratio_db": 0.26782161173788255
+  },
+  {
+   "model": "TLPA, 7.225 GHz, 200 MHz|2.0",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -3.7281968062598025,
+    "out_db": -5.4172024624006045,
+    "binding": "aclr",
+    "beyond": 0.10501861572265625
+   },
+   "ce": {
+    "drive_db": -0.12389724153763375,
+    "out_db": -2.319126865329138,
+    "binding": "aclr",
+    "beyond": 0.5297317504882812
+   },
+   "ratio_db": 3.0980755970714666
+  },
+  {
+   "model": "TLPA, 7.225 GHz, 200 MHz|4.0",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": 0.3004011787197669,
+    "out_db": -3.3147225405453833,
+    "binding": "aclr",
+    "beyond": 0.5682334899902344
+   },
+   "ce": {
+    "drive_db": 2.8428222750881105,
+    "out_db": -1.4302029813987682,
+    "binding": "aclr",
+    "beyond": 0.9053077697753906
+   },
+   "ratio_db": 1.884519559146615
+  },
+  {
+   "model": "TLPA, 7.225 GHz, 200 MHz|4.0",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 10.0,
+    "out_db": -0.5739312257967565,
+    "binding": "drive cap",
+    "beyond": 0.9397983551025391
+   },
+   "ce": {
+    "drive_db": 10.0,
+    "out_db": -0.22770212820299862,
+    "binding": "drive cap",
+    "beyond": 0.9831581115722656
+   },
+   "ratio_db": 0.34622909759375786
+  },
+  {
+   "model": "TLPA, 7.225 GHz, 200 MHz|4.0",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -4.369309566754964,
+    "out_db": -6.304249901140151,
+    "binding": "aclr",
+    "beyond": 0.190826416015625
+   },
+   "ce": {
+    "drive_db": -0.7778291914655712,
+    "out_db": -3.2465674476403366,
+    "binding": "aclr",
+    "beyond": 0.7272491455078125
+   },
+   "ratio_db": 3.057682453499815
+  },
+  {
+   "model": "TLPA, 15 GHz, 100 MHz|0.0",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": -0.6428314785807745,
+    "out_db": -2.6821537051121185,
+    "binding": "aclr",
+    "beyond": 0.18837928771972656
+   },
+   "ce": {
+    "drive_db": 1.636165288000484,
+    "out_db": -0.7284492552252555,
+    "binding": "aclr",
+    "beyond": 0.5248336791992188
+   },
+   "ratio_db": 1.953704449886863
+  },
+  {
+   "model": "TLPA, 15 GHz, 100 MHz|0.0",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 8.652721562866645,
+    "out_db": -0.3673417226840186,
+    "binding": "aclr",
+    "beyond": 0.8194236755371094
+   },
+   "ce": {
+    "drive_db": 7.921931229066104,
+    "out_db": -0.12524880099749575,
+    "binding": "mask",
+    "beyond": 0.9326457977294922
+   },
+   "ratio_db": 0.24209292168652286
+  },
+  {
+   "model": "TLPA, 15 GHz, 100 MHz|0.0",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -3.6779699067847105,
+    "out_db": -4.638330657292985,
+    "binding": "aclr",
+    "beyond": 0.036102294921875
+   },
+   "ce": {
+    "drive_db": -0.3087091025736299,
+    "out_db": -1.5927572404772181,
+    "binding": "aclr",
+    "beyond": 0.11911773681640625
+   },
+   "ratio_db": 3.045573416815767
+  },
+  {
+   "model": "TLPA, 15 GHz, 100 MHz|2.0",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": -0.5708416884954206,
+    "out_db": -3.186627835395865,
+    "binding": "aclr",
+    "beyond": 0.3534736633300781
+   },
+   "ce": {
+    "drive_db": 1.8618175139272353,
+    "out_db": -1.3349603285952987,
+    "binding": "aclr",
+    "beyond": 0.7974758148193359
+   },
+   "ratio_db": 1.8516675068005664
+  },
+  {
+   "model": "TLPA, 15 GHz, 100 MHz|2.0",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 10.0,
+    "out_db": -0.43784721213533856,
+    "binding": "drive cap",
+    "beyond": 0.9116439819335938
+   },
+   "ce": {
+    "drive_db": 10.0,
+    "out_db": -0.15645446358174175,
+    "binding": "mask",
+    "beyond": 0.9742393493652344
+   },
+   "ratio_db": 0.2813927485535968
+  },
+  {
+   "model": "TLPA, 15 GHz, 100 MHz|2.0",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -4.50262514190399,
+    "out_db": -5.674980697059253,
+    "binding": "aclr",
+    "beyond": 0.0776519775390625
+   },
+   "ce": {
+    "drive_db": -1.4430418480333174,
+    "out_db": -2.950737878227223,
+    "binding": "aclr",
+    "beyond": 0.28350830078125
+   },
+   "ratio_db": 2.7242428188320296
+  },
+  {
+   "model": "TLPA, 15 GHz, 100 MHz|4.0",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": -1.0530334107534147,
+    "out_db": -4.124777591301821,
+    "binding": "aclr",
+    "beyond": 0.47949790954589844
+   },
+   "ce": {
+    "drive_db": 1.6300569322993397,
+    "out_db": -2.233446448211565,
+    "binding": "aclr",
+    "beyond": 0.8758659362792969
+   },
+   "ratio_db": 1.8913311430902557
+  },
+  {
+   "model": "TLPA, 15 GHz, 100 MHz|4.0",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 10.0,
+    "out_db": -0.8138310675734085,
+    "binding": "drive cap",
+    "beyond": 0.9426078796386719
+   },
+   "ce": {
+    "drive_db": 10.0,
+    "out_db": -0.4561085783786281,
+    "binding": "drive cap",
+    "beyond": 0.9840011596679688
+   },
+   "ratio_db": 0.3577224891947804
+  },
+  {
+   "model": "TLPA, 15 GHz, 100 MHz|4.0",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -5.927236684692616,
+    "out_db": -7.20775922555053,
+    "binding": "aclr",
+    "beyond": 0.10596466064453125
+   },
+   "ce": {
+    "drive_db": -3.0128665305528557,
+    "out_db": -4.628766073657962,
+    "binding": "aclr",
+    "beyond": 0.38330078125
+   },
+   "ratio_db": 2.5789931518925675
+  },
+  {
+   "model": "TLPA, 15 GHz, 200 MHz|0.0",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": -0.49801076424046176,
+    "out_db": -2.698252917040522,
+    "binding": "aclr",
+    "beyond": 0.16248130798339844
+   },
+   "ce": {
+    "drive_db": 1.8441379516661984,
+    "out_db": -0.7484580549018399,
+    "binding": "aclr",
+    "beyond": 0.4590721130371094
+   },
+   "ratio_db": 1.949794862138682
+  },
+  {
+   "model": "TLPA, 15 GHz, 200 MHz|0.0",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 8.868915651910356,
+    "out_db": -0.3680769570896697,
+    "binding": "aclr",
+    "beyond": 0.8077659606933594
+   },
+   "ce": {
+    "drive_db": 8.150725931591296,
+    "out_db": -0.12546588975786785,
+    "binding": "mask",
+    "beyond": 0.9275131225585938
+   },
+   "ratio_db": 0.24261106733180185
+  },
+  {
+   "model": "TLPA, 15 GHz, 200 MHz|0.0",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -3.6739580538414884,
+    "out_db": -4.730410986339309,
+    "binding": "aclr",
+    "beyond": 0.02329254150390625
+   },
+   "ce": {
+    "drive_db": -0.32809856766107237,
+    "out_db": -1.7502495267840523,
+    "binding": "aclr",
+    "beyond": 0.059295654296875
+   },
+   "ratio_db": 2.980161459555257
+  },
+  {
+   "model": "TLPA, 15 GHz, 200 MHz|2.0",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": -0.7296534427223379,
+    "out_db": -3.480012904351972,
+    "binding": "aclr",
+    "beyond": 0.2972698211669922
+   },
+   "ce": {
+    "drive_db": 1.754753740970045,
+    "out_db": -1.635956882116714,
+    "binding": "aclr",
+    "beyond": 0.7514305114746094
+   },
+   "ratio_db": 1.8440560222352578
+  },
+  {
+   "model": "TLPA, 15 GHz, 200 MHz|2.0",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 10.0,
+    "out_db": -0.5447943536797615,
+    "binding": "drive cap",
+    "beyond": 0.9010982513427734
+   },
+   "ce": {
+    "drive_db": 10.0,
+    "out_db": -0.23376844772397665,
+    "binding": "drive cap",
+    "beyond": 0.9709663391113281
+   },
+   "ratio_db": 0.31102590595578483
+  },
+  {
+   "model": "TLPA, 15 GHz, 200 MHz|2.0",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -4.939662436227081,
+    "out_db": -6.141444877399066,
+    "binding": "aclr",
+    "beyond": 0.0425567626953125
+   },
+   "ce": {
+    "drive_db": -1.9426832688986904,
+    "out_db": -3.473501510504726,
+    "binding": "aclr",
+    "beyond": 0.09903717041015625
+   },
+   "ratio_db": 2.66794336689434
+  },
+  {
+   "model": "TLPA, 15 GHz, 200 MHz|4.0",
+   "rule": "S",
+   "gaussian": {
+    "drive_db": -1.6938232577376764,
+    "out_db": -4.7879345293107125,
+    "binding": "aclr",
+    "beyond": 0.38378143310546875
+   },
+   "ce": {
+    "drive_db": 1.044653717544861,
+    "out_db": -2.8910300931453237,
+    "binding": "aclr",
+    "beyond": 0.832794189453125
+   },
+   "ratio_db": 1.8969044361653888
+  },
+  {
+   "model": "TLPA, 15 GHz, 200 MHz|4.0",
+   "rule": "Ku",
+   "gaussian": {
+    "drive_db": 10.0,
+    "out_db": -1.1158610096393455,
+    "binding": "drive cap",
+    "beyond": 0.9356307983398438
+   },
+   "ce": {
+    "drive_db": 10.0,
+    "out_db": -0.7443132808355496,
+    "binding": "drive cap",
+    "beyond": 0.9818840026855469
+   },
+   "ratio_db": 0.37154772880379594
+  },
+  {
+   "model": "TLPA, 15 GHz, 200 MHz|4.0",
+   "rule": "30",
+   "gaussian": {
+    "drive_db": -6.697376287120278,
+    "out_db": -7.947946689430417,
+    "binding": "aclr",
+    "beyond": 0.05023956298828125
+   },
+   "ce": {
+    "drive_db": -3.8334162402315997,
+    "out_db": -5.394007747370045,
+    "binding": "aclr",
+    "beyond": 0.1132659912109375
+   },
+   "ratio_db": 2.5539389420603715
+  }
+ ],
+ "seeds": [
+  {
+   "model": "gan|0.0|0.9|1",
+   "seed": 1,
+   "ratio_db": 2.260188887944228
+  },
+  {
+   "model": "gan|0.0|0.9|1",
+   "seed": 2,
+   "ratio_db": 2.261438889037341
+  },
+  {
+   "model": "gan|0.0|0.9|1",
+   "seed": 3,
+   "ratio_db": 2.197825992952535
+  },
+  {
+   "model": "gan|0.0|0.9|1",
+   "seed": 4,
+   "ratio_db": 2.1572179152375237
+  },
+  {
+   "model": "gan|0.0|0.9|1",
+   "seed": 5,
+   "ratio_db": 2.1766868492751303
+  },
+  {
+   "model": "gan|0.0|0.9|1",
+   "seed": 6,
+   "ratio_db": 2.262860116861352
+  },
+  {
+   "model": "gan|2.0|0.9|1",
+   "seed": 1,
+   "ratio_db": 2.185466433065107
+  },
+  {
+   "model": "gan|2.0|0.9|1",
+   "seed": 2,
+   "ratio_db": 2.183310526593822
+  },
+  {
+   "model": "gan|2.0|0.9|1",
+   "seed": 3,
+   "ratio_db": 2.1080572766556185
+  },
+  {
+   "model": "gan|2.0|0.9|1",
+   "seed": 4,
+   "ratio_db": 2.0690074125801186
+  },
+  {
+   "model": "gan|2.0|0.9|1",
+   "seed": 5,
+   "ratio_db": 2.0822653010198926
+  },
+  {
+   "model": "gan|2.0|0.9|1",
+   "seed": 6,
+   "ratio_db": 2.184750854878232
+  },
+  {
+   "model": "gan|3.9|0.9|1",
+   "seed": 1,
+   "ratio_db": 2.235740370921258
+  },
+  {
+   "model": "gan|3.9|0.9|1",
+   "seed": 2,
+   "ratio_db": 2.231630796125471
+  },
+  {
+   "model": "gan|3.9|0.9|1",
+   "seed": 3,
+   "ratio_db": 2.137421650294879
+  },
+  {
+   "model": "gan|3.9|0.9|1",
+   "seed": 4,
+   "ratio_db": 2.0991436904861196
+  },
+  {
+   "model": "gan|3.9|0.9|1",
+   "seed": 5,
+   "ratio_db": 2.1071113426845107
+  },
+  {
+   "model": "gan|3.9|0.9|1",
+   "seed": 6,
+   "ratio_db": 2.2271139146573615
+  },
+  {
+   "model": "rapp2",
+   "seed": 1,
+   "ratio_db": 1.8553702639822818
+  },
+  {
+   "model": "rapp2",
+   "seed": 2,
+   "ratio_db": 1.8677671712023514
+  },
+  {
+   "model": "rapp2",
+   "seed": 3,
+   "ratio_db": 1.806242796458567
+  },
+  {
+   "model": "rapp2",
+   "seed": 4,
+   "ratio_db": 1.7702327386569363
+  },
+  {
+   "model": "rapp2",
+   "seed": 5,
+   "ratio_db": 1.7894206562759634
+  },
+  {
+   "model": "rapp2",
+   "seed": 6,
+   "ratio_db": 1.8535578604292198
+  }
+ ],
+ "fits": [
+  {
+   "top": 0.4,
+   "s": 0.7967162333240745,
+   "max_db": 0.025724267344950834
+  },
+  {
+   "top": 0.6,
+   "s": 0.557922931224162,
+   "max_db": 0.04828918169498596
+  },
+  {
+   "top": 0.8,
+   "s": 0.44894873104634836,
+   "max_db": 0.06110208986520787
+  },
+  {
+   "top": 0.95,
+   "s": 0.38575727367673707,
+   "max_db": 0.0688287752774551
+  }
+ ]
+}
