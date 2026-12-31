@@ -158,6 +158,213 @@ def checked(job, work: str) -> dict:
     return out
 
 
+# --------------------------------------------------------------------------- text
+
+
+NAMES = {
+    "rapp2": "Rapp s = 2 (ana durum)",
+    "rapp1": "Rapp s = 1",
+    "gan3.9": "GaN, pay 3,9 dB",
+    "gan2.0": "GaN, pay 2,0 dB",
+}
+CAPPED = f"@dc{gate.DC_CAP:.2f}"
+CONTROL_TOL_DB = 0.05  # DEC-59
+MC_TOL_DB = 0.1  # DEC-59
+SENSITIVE_DB = 0.5  # DEC-59
+
+
+def num(x, digits: int = 2, sign: bool = False) -> str:
+    if x is None:
+        return "–"
+    text = f"{x:{'+' if sign else ''}.{digits}f}"
+    if float(text) == 0.0:
+        text = text.lstrip("+-")
+    return text.replace("-", "−").replace(".", ",")
+
+
+def gain(d: dict) -> str:
+    """A difference of :func:`gate.difference` in words."""
+    if d["only"] is None:
+        return num(d["db"], sign=True)
+    return {"D3": "yalnız D3 ulaşıyor", "baseline": "yalnız rakip ulaşıyor"}.get(d["only"], "yok")
+
+
+def gate_file() -> Path:
+    return OUT / "gate" / "g1.json"
+
+
+def over_d2(point: dict, tag: str = "") -> dict:
+    return gate.difference(point["designs"]["D3" + tag], point["designs"]["D2" + tag])
+
+
+def results(data: dict) -> dict:
+    """Points by (curve, case, layout, target), with those of the gate for s = 2 in Ku."""
+    at = {(p["curve"], p["case"], p["layout"], p["target_db"]): p for p in data["points"]}
+    kept = json.loads(gate_file().read_text())["points"]
+    return at | {("rapp2", "Ku", p["layout"], p["target_db"]): p for p in kept}
+
+
+def ku_medians(at: dict, curve: str, what) -> dict:
+    return {
+        t: gate.median_of([what(at[curve, "Ku", layout, t]) for layout in gate.LAYOUTS])
+        for t in TARGETS_DB["Ku"]
+    }
+
+
+def controls(data: dict) -> dict:
+    """Largest deviation from the stored D2 and D3 with s = 2, and from the simulation (dB)."""
+    worst = {"stored": 0.0, "mc": 0.0}
+    for case, name in FRONTS.items():
+        front = json.loads((OUT / "data" / name).read_text())["points"]
+        old = {round(p["gamma_db"], 3): p["designs"] for p in front}
+        for p in data["points"]:
+            if p["curve"] == "rapp2" and p["case"] == case:
+                for n in ("D2", "D3"):
+                    change = p["designs"][n]["gs_db"] - gate._db(old[p["target_db"]][n]["gs"])
+                    worst["stored"] = max(worst["stored"], abs(change))
+    for p in data["points"]:
+        for d in p["designs"].values():
+            if d["feasible"]:
+                worst["mc"] = max(worst["mc"], abs(d["mc_gs_db"]), abs(d["mc_sindr_db"]))
+    return worst
+
+
+def summary(data: dict) -> dict:
+    """Every number the text rests on."""
+    at = results(data)
+    out = {"controls": controls(data), "ku": {}, "s": {}}
+    for curve in ("rapp2", "rapp1", "gan3.9"):
+        best = ku_medians(at, curve, lambda p: p["compared"]["illumination"])
+        out["ku"][curve] = {
+            "best": best,
+            "verdict": gate.verdict(best),
+            "d2": ku_medians(at, curve, over_d2),
+            "capped": ku_medians(at, curve, lambda p: over_d2(p, CAPPED)),
+        }
+    for curve in CURVES:
+        for t in TARGETS_DB["S"]:
+            p = at[curve, "S", "stored", t]
+            out["s"][curve, t] = {
+                "d2": over_d2(p),
+                "best": p["compared"]["illumination"],
+                "capped": over_d2(p, CAPPED),
+            }
+    return out
+
+
+def median_text(m: dict) -> str:
+    if m["median_db"] is None:
+        side = {"above": "yalnız D3 ulaşıyor", "below": "yalnız rakip ulaşıyor"}
+        return side.get(m.get("beyond"), "yok")
+    lost = f"; {m['missing']} yerleşimde ikisi de ulaşamıyor" if m["missing"] else ""
+    return (
+        f"{num(m['median_db'], sign=True)} ({num(m['least_db'], sign=True)} – "
+        f"{num(m['largest_db'], sign=True)}{lost})"
+    )
+
+
+def render(data: dict) -> str:
+    at, found = results(data), summary(data)
+    word = {"holds": "**tuttu**", "fails": "**tutmadı**", "undecided": "karar verilemedi"}
+    lines = [
+        "# D2 ve D3, daha yumuşak yükselteç eğrileriyle",
+        "",
+        "`scripts/c3_curve_designs.py` üretir; elle değiştirilmez. Kurallar koşudan önce yazılıp gönderildi (DEC-59). Bu bir duyarlılık",
+        "sınamasıdır: Rapp s = 2 ana durum olarak kalıyor, saklanan hiçbir sonuç değişmedi.",
+        "",
+        "**Soru.** D3'ün üstünlüğü, yani diziden çıkan bozulmayı hesaba katmanın kazancı, varsaydığımız yükselteç eğrisine mi bağlı?",
+        "",
+        "## Ku bandı: makalenin iddiası (G1'in kuralı)",
+        "",
+        "Aydınlatmada D3 eksi en iyi rakip, dB; beş kullanıcı yerleşiminin ortancası (en az – en çok). Kural: her hedefte ortanca en az",
+        "0,5 dB.",
+        "",
+        "| Eğri | " + " | ".join(f"{num(t, 1)} dB" for t in TARGETS_DB["Ku"]) + " | G1 kuralı |",
+        "|---|---|---|---|---|",
+    ]
+    for curve, r in found["ku"].items():
+        cells = " | ".join(median_text(r["best"][t]) for t in TARGETS_DB["Ku"])
+        lines.append(f"| {NAMES[curve]} | {cells} | {word[r['verdict']['gate']]} |")
+    lines += [
+        "",
+        "Yalnızca D2'ye göre (dB, aynı biçimde):",
+        "",
+        "| Eğri | " + " | ".join(f"{num(t, 1)} dB" for t in TARGETS_DB["Ku"]) + " |",
+        "|---|---|---|---|",
+    ]
+    for curve, r in found["ku"].items():
+        cells = " | ".join(median_text(r["d2"][t]) for t in TARGETS_DB["Ku"])
+        lines.append(f"| {NAMES[curve]} | {cells} |")
+    lines += [
+        "",
+        f"DC yükü en çok {num(gate.DC_CAP)} iken D3 eksi D2 (hüküm verilmez):",
+        "",
+        "| Eğri | " + " | ".join(f"{num(t, 1)} dB" for t in TARGETS_DB["Ku"]) + " |",
+        "|---|---|---|---|",
+    ]
+    for curve, r in found["ku"].items():
+        cells = " | ".join(median_text(r["capped"][t]) for t in TARGETS_DB["Ku"])
+        lines.append(f"| {NAMES[curve]} | {cells} |")
+    lines += [
+        "",
+        "## S bandı: tek yerleşim, hüküm yok",
+        "",
+        "Hücre: D3 eksi D2 / D3 eksi en iyi rakip, dB. **\\*** : s = 2'deki değerden 0,5 dB'den çok uzak.",
+        "",
+        "| Eğri | " + " | ".join(f"{num(t, 1)} dB" for t in TARGETS_DB["S"]) + " |",
+        "|---|" + "---|" * len(TARGETS_DB["S"]),
+    ]
+    for curve in CURVES:
+        cells = []
+        for t in TARGETS_DB["S"]:
+            parts = []
+            for key in ("d2", "best"):
+                d, ref = found["s"][curve, t][key], found["s"]["rapp2", t][key]
+                far = None not in (d["db"], ref["db"]) and abs(d["db"] - ref["db"]) > SENSITIVE_DB
+                parts.append(gain(d) + ("*" if far else ""))
+            cells.append(" / ".join(parts))
+        lines.append(f"| {NAMES[curve]} | " + " | ".join(cells) + " |")
+    lines += [
+        "",
+        "## Saklanan yerleşimde değerler",
+        "",
+        "Aydınlatma, doyumda çalışan ideal diziye göre dB. DC yükü tam sürüşe göre. Son sütun: girişin ölçülen aralığın üstüne çıkan payı (D2 / D3).",
+        "",
+        "| Bant | Hedef | Eğri | D2 | En iyi rakip | D3 | DC yükü, D2 / D3 | Aralık üstü örnek |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for case, targets in TARGETS_DB.items():
+        for t in targets:
+            for curve in CURVES:
+                p = at[curve, case, "stored", t]
+                d, best = p["designs"], p["compared"]["illumination"]["best"]
+                values = [d["D2"].get("gs_db"), best and d[best]["gs_db"], d["D3"].get("gs_db")]
+                load = " / ".join(num(d[n].get("dc_load")) for n in ("D2", "D3"))
+                over = [d[n].get("beyond") for n in ("D2", "D3")]
+                share = "–" if None in over else " / ".join(f"%{num(100 * v, 0)}" for v in over)
+                cells = " | ".join(num(v) for v in values)
+                lines.append(
+                    f"| {case} | {num(t, 1)} | {NAMES[curve]} | {cells} | {load} | {share} |"
+                )
+    c = found["controls"]
+    if c["stored"] > CONTROL_TOL_DB or c["mc"] > MC_TOL_DB:
+        raise SystemExit(f"control failed: {c}")
+    lines += [
+        "",
+        "## Kontroller ve sınırlar",
+        "",
+        f"- s = 2 ile koşulan beş noktada D2 ve D3 saklanan değerlerden en çok {num(c['stored'], 3)} dB ayrılıyor (izin verilen 0,05 dB).",
+        f"- Her tasarımda çözümsel aydınlatma ve SINDR, eğrinin benzetimiyle en çok {num(c['mc'])} dB ayrılıyor (izin verilen 0,1 dB).",
+        "- D2 de D3 de yükselteç eğrisini tam bilir. Eğrinin yanlış bilinmesi ve bellek etkisi burada yoktur.",
+        "- Ku'da GaN satırları ölçülmüş bir yükselteci sınamaz: girişin çoğu ölçülen aralığın üstündedir, orada varsayılan devam",
+        "  geçerlidir. Bu satırlar faz kaydıran yumuşak bir eğrinin sonucudur.",
+        "- GaN eğrisi 8 GHz'te ölçülmüş bir yer yükselteci örneğidir; uydu yükselteci değildir (`PA_SENSITIVITY.md`).",
+        "- Yayın sızıntısı ve maske her elemanda aynı kuralla sınırlıdır; sürüş tavanı ana durumlardaki gibi 10 dB'dir.",
+        "",
+    ]
+    return "\n".join(lines)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--work", type=Path)
@@ -190,6 +397,9 @@ def main() -> int:
                 }
                 path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
                 print(f"stage {stage} done", flush=True)
+    data = json.loads(path.read_text())
+    if data["stage"] == "capped":
+        (OUT / "CURVE_DESIGNS.md").write_text(render(data), encoding="utf-8")
     return 0
 
 
