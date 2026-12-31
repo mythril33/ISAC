@@ -814,3 +814,34 @@ Entries DEC-08 to DEC-13 were taken on 9 and 10 Dec 2026, after a four-lens revi
     already used to tell designs apart. Every row states the share of samples beyond the measured range.
 - **Known before the rule was written.** Trial values with headroom 0 (S band, 24 dB): 2.26 dB, and 2.04 dB without the phase
   shift. No value with headroom had been computed.
+
+### DEC-59 — C3: does the gain of D3 survive a softer amplifier curve? Rules before the run
+
+- **Decision (31 Dec 2026, candidate).** "D2 ve D3 denemesini koş": D2 and D3 are designed again for softer amplifier curves.
+  This is a sensitivity check. The Rapp law with s = 2 stays the main case; no stored result, threshold or acceptance
+  criterion changes, and the outcome is reported whichever way it goes.
+- **Written and pushed before the first design was made on any of these curves.** Known at this point: the results with
+  s = 2 and s = 3 and with the ideal clipper, the gate G1 (DEC-56) and the permitted output powers of DEC-58. Numerical checks of
+  the curve (derivatives, quadrature, analytic against Monte Carlo values for conjugate beams) were made; they compare no designs.
+- **Curves.** Rapp s = 1; the GaN curve of DEC-58 with its phase shift and a headroom of 3.9 dB (data-sheet saturation). As a check
+  the same curve with 2.0 dB (largest measured peak). Splice 0.9. D2 compensates the gain and phase of the curve per element
+  and D3 is designed on the curve itself: both know the amplifier exactly.
+- **Cases.** The two main cases with their rules, the drive cap of 10 dB, symbols, seeds and search settings of the stored results.
+  The SINDR targets are the stored absolute values, since the demand of the users does not depend on the amplifier: Ku 2.437, 4.437
+  and 5.937 dB (those of G1); S −14.787, −2.787, 1.713 and 5.213 dB. Ku with the five layouts of G1 for s = 1 and GaN 3.9 dB; the
+  stored layout alone for GaN 2.0 dB and for all of S. The mean permitted output is lower on softer curves, so high targets
+  may be out of reach; that is reported as such.
+- **Baselines.** D2, and the stronger ones of G1 (`users`, `taper`, `scalar`, `both`), through the unchanged code of the gate. Left out
+  for time: `both` designed for the DC cap, which G1 also counted among the baselines without a cap.
+- **Reading, Ku (the claim of the paper).** The rule of G1, for each curve: at each of the three targets the median over the five layouts
+  of D3 minus the best baseline is at least 0.5 dB. If it holds for both curves, the claim does not hang on the assumed curve within
+  what these curves test. If it fails for one, the claim is restricted to the curves it holds for, and the text says so.
+- **Reading, S.** One layout, so no verdict: D3 − D2 and D3 − best baseline are shown beside those with s = 2. A change of more than
+  0.5 dB at a target is called sensitive (margin of DEC-58).
+- **Equal DC power.** D3 − D2 at a DC load of at most 0.60 is reported (medians in Ku), without a verdict: G3 already failed at s = 2.
+- **Controls.** With s = 2 the script must give the stored D2 and D3 within 0.05 dB (tolerance of DEC-48) at one Ku and all S targets.
+  For every kept design the analytic illumination and SINDR must agree with a Monte Carlo simulation of the curve within 0.1 dB.
+- **Known limits.** In Ku most samples lie above the measured range of the GaN curve, and the cap of 10 dB, not a rule, stops the drive.
+  The review of DEC-58 found this, and a run with the cap at 25 dB confirms it: the constant-envelope ratio is then 0.26–0.28 dB
+  against 0.25 dB with s = 2. The GaN rows of Ku therefore test a soft curve with a phase shift, not a measured amplifier.
+  The share of samples beyond the range is given with every GaN row.

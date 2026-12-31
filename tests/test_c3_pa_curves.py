@@ -46,8 +46,8 @@ def test_polynomial_is_followed_inside_the_range():
     amp = MeasuredCurve(GAN, 3.9)
     x = 0.7  # scale of the polynomial
     y = sum(a * x * abs(x) ** (2 * k) for k, a in enumerate(c))
-    r = x * abs(c[0]) / amp.a_sat
-    got = r * amp.complex_gain(r**2) * amp.a_sat
+    r = x * abs(c[0]) / amp.out_sat
+    got = r * amp.complex_gain(r**2) * amp.out_sat
     assert got == pytest.approx(y * abs(c[0]) / c[0], rel=1e-12)
 
 

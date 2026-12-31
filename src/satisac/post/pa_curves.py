@@ -6,7 +6,7 @@ measurement, and say nothing about larger inputs. A pulse-shaped signal at the d
 emission rules permit does reach larger inputs, so a continuation has to be assumed;
 :class:`MeasuredCurve` makes it explicit through one parameter, the headroom.
 
-Nothing here is used by the designs or by the stored results.
+The stored main results do not use anything from here.
 """
 
 from dataclasses import dataclass
@@ -49,7 +49,7 @@ class MeasuredCurve:
 
     The input is scaled so that the small-signal gain and the saturation output are both 1, the
     convention of :class:`satisac.pa.Rapp`: a drive of 0 dB is the drive at which a linear
-    amplifier would reach saturation. numpy only.
+    amplifier would reach saturation.
     """
 
     coeffs: tuple
@@ -78,7 +78,7 @@ class MeasuredCurve:
         return np.polynomial.polynomial.polyval(np.asarray(r, dtype=float) ** 2, self.coeffs)
 
     @cached_property
-    def a_sat(self) -> float:
+    def out_sat(self) -> float:
         """Saturation output amplitude on the scale of the polynomial."""
         return float(abs(self.polynomial(1.0)) * 10.0 ** (self.headroom_db / 20.0))
 
@@ -95,38 +95,41 @@ class MeasuredCurve:
     def continuation(self) -> tuple[float, float]:
         """Smoothness and small-signal gain of the Rapp law that continues the curve.
 
-        For ``|G| = g / (1 + v)**(1 / (2 s))`` with ``v = (g r / a_sat)**(2 s)`` the slope is
-        ``k = v / (1 + v)`` and the output is ``a_sat * k**(1 / (2 s))``; both are known at the
+        For ``|G| = g / (1 + v)**(1 / (2 s))`` with ``v = (g r / out_sat)**(2 s)`` the slope is
+        ``k = v / (1 + v)`` and the output is ``out_sat * k**(1 / (2 s))``; both are known at the
         splice, which gives ``s`` and then ``g``.
         """
         k = self._slope
-        out = abs(self.polynomial(self.end)) * self.end / self.a_sat
+        out = abs(self.polynomial(self.end)) * self.end / self.out_sat
         s = float(np.log(k) / (2.0 * np.log(out)))
-        g = float(self.a_sat * (k / (1.0 - k)) ** (1.0 / (2.0 * s)) / self.end)
+        g = float(self.out_sat * (k / (1.0 - k)) ** (1.0 / (2.0 * s)) / self.end)
         return s, g
 
     @property
     def r_measured(self) -> float:
         """Normalised input amplitude at which the measured range ends."""
-        return abs(self.coeffs[0]) / self.a_sat
+        return abs(self.coeffs[0]) / self.out_sat
 
-    @property
-    def p_sat(self) -> float:
-        return 1.0
+    # normalised by construction, see the docstring
+    p_sat = 1.0
+    a_sat = 1.0
+    gain = 1.0
 
     def complex_gain(self, r2, xp=np):
-        r = np.sqrt(np.asarray(r2, dtype=float)) * self.a_sat / abs(self.coeffs[0])
-        inside = np.minimum(r, self.end)
-        g = self.polynomial(inside)
-        mag, angle = np.abs(g), np.angle(g / self.coeffs[0])
-        over = r > self.end
-        if np.any(over):
-            if self.headroom_db == 0.0:
-                beyond = self.a_sat / np.maximum(r, self.end)
-            else:
-                s, small = self.continuation
-                x = np.log(np.maximum(r, self.end) * small / self.a_sat)
-                beyond = small * np.exp(-np.logaddexp(0.0, 2.0 * s * x) / (2.0 * s))
-            mag = np.where(over, beyond, mag)
-        mag = mag / abs(self.coeffs[0])
-        return mag * np.exp(1j * angle) if self.phase else mag + 0.0j
+        c = self.coeffs
+        u = (
+            xp.asarray(r2) * (self.out_sat / abs(c[0])) ** 2
+        )  # squared input, scale of the polynomial
+        inside, outside = xp.minimum(u, self.end**2), xp.maximum(u, self.end**2)
+        g = c[-1] / c[0]
+        for a in c[-2::-1]:
+            g = g * inside + a / c[0]
+        mag = xp.sqrt(xp.real(g) ** 2 + xp.imag(g) ** 2)
+        if self.headroom_db == 0.0:
+            beyond = self.out_sat / xp.sqrt(outside)
+        else:
+            s, small = self.continuation
+            x = 0.5 * xp.log(outside) + np.log(small / self.out_sat)
+            beyond = small * xp.exp(-xp.logaddexp(0.0, 2.0 * s * x) / (2.0 * s))
+        out = xp.where(u > self.end**2, beyond / abs(c[0]), mag)
+        return out * (g / mag) if self.phase else out + 0.0j
