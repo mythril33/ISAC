@@ -9,6 +9,9 @@ in the study (:func:`satisac.study.drive_limits`). No design is run.
 """
 
 import argparse
+import ast
+import hashlib
+import inspect
 import json
 import os
 from concurrent.futures import ProcessPoolExecutor
@@ -30,6 +33,8 @@ PEAK_DBM, SAT_DBM = 34.5, 36.4  # section II-D: largest measured output peak; da
 PEAK_COMPRESSION_DB = 5.2  # section II-D, at the largest measured output peak
 MARGIN_DB = 0.5  # DEC-58: a larger change of the ratio counts as sensitive
 CONTROL_TOL_DB = 0.01  # DEC-58
+FREE_CAP_DB = 25.0  # drive cap of the extra Ku rows
+SEEDS = range(1, 13)
 STORED = {"S": "front_s8_nadir_p2_k4.json", "Ku": "front_k8_vsat_p2_k4.json"}
 RULES = {
     "S": scenarios.emission_limit("s8_nadir"),
@@ -114,10 +119,10 @@ def row(job) -> dict:
 
 
 def seed_row(job) -> dict:
-    """Ratio at the leakage limit of the S case for another draw of the symbols."""
-    name, seed = job
+    """Ratio at a leakage limit alone (24 or 30 dB) for another draw of the symbols."""
+    name, seed, aclr = job
     amp = models()[name][1]
-    limit = waveform.EmissionLimit(RULES["S"].aclr_min_db, occupancy=RULES["S"].occupancy)
+    limit = waveform.EmissionLimit(aclr, occupancy=RULES["S"].occupancy)
     out = [
         db(
             waveform.shaped_output_power(
@@ -126,7 +131,27 @@ def seed_row(job) -> dict:
         )
         for kind in ("gaussian", "ce")
     ]
-    return {"model": name, "seed": seed, "ratio_db": out[1] - out[0]}
+    return {"model": name, "seed": seed, "aclr": aclr, "ratio_db": out[1] - out[0]}
+
+
+def uncapped_row(name: str) -> dict:
+    """The Ku row with the drive cap raised out of the way: what the rules alone permit."""
+    amp, limit, found = models()[name][1], RULES["Ku"], {"model": name}
+    for kind in ("gaussian", "ce"):
+        drive = waveform.compliant_drive(amp, limit, kind, hi_db=FREE_CAP_DB)
+        power = waveform.shaped_output_power(amp, drive, kind)
+        found[kind] = {"drive_db": db(drive), "out_db": db(power)}
+    found["ratio_db"] = found["ce"]["out_db"] - found["gaussian"]["out_db"]
+    return found
+
+
+def sources() -> str:
+    """Hash of the curves and of the functions here that make the stored rows."""
+    source = (ROOT / "src/satisac/post/pa_curves.py").read_text(encoding="utf-8")
+    text = ast.dump(ast.parse(source))
+    makers = (headrooms, p1db, models, share_beyond, row, seed_row, uncapped_row, rapp_fits)
+    text += repr(RULES) + "".join(inspect.getsource(f) for f in makers)
+    return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
 def rapp_fits() -> list[dict]:
@@ -149,8 +174,18 @@ def compute(workers: int) -> dict:
     seeds = [f"gan|{room}|0.9|1" for room in (0.0, h["peak"], h["sat"])] + ["rapp2"]
     with ProcessPoolExecutor(workers) as pool:
         rows = list(pool.map(row, [(m, r) for m in models() for r in RULES]))
-        spread = list(pool.map(seed_row, [(m, s) for m in seeds for s in range(1, 7)]))
-    return {"headroom": h, "rows": rows, "seeds": spread, "fits": rapp_fits()}
+        spread = list(
+            pool.map(seed_row, [(m, s, a) for a in (24.0, 30.0) for m in seeds for s in SEEDS])
+        )
+        free = list(pool.map(uncapped_row, [seeds[3], seeds[1], seeds[2]]))
+    return {
+        "sources": sources(),
+        "headroom": h,
+        "rows": rows,
+        "seeds": spread,
+        "uncapped": free,
+        "fits": rapp_fits(),
+    }
 
 
 def num(x: float, digits: int = 2, sign: bool = False) -> str:
@@ -163,9 +198,14 @@ def num(x: float, digits: int = 2, sign: bool = False) -> str:
 BINDING = {"aclr": "sızıntı", "mask": "maske", "drive cap": "sürüş tavanı"}
 
 
+def percent(share: float) -> str:
+    return "<%1" if 0.0 < share < 0.01 else f"%{num(100 * share, 0)}"
+
+
 def cell(entry: dict) -> str:
-    beyond = max(entry["gaussian"]["beyond"] or 0.0, entry["ce"]["beyond"] or 0.0)
-    return num(entry["ratio_db"]) + ("*" if beyond > 0.01 else "")
+    shares = [entry[kind]["beyond"] for kind in ("gaussian", "ce")]
+    text = num(entry["ratio_db"])
+    return text if None in shares else f"{text} ({percent(shares[0])} / {percent(shares[1])})"
 
 
 def report(data: dict) -> str:
@@ -178,15 +218,51 @@ def report(data: dict) -> str:
     r1, above = p1db(FR3_CURVES[GAN])
     curve = MeasuredCurve(FR3_CURVES[GAN], h["sat"])
     x = np.logspace(-2, 2, 400001)
-    out = np.abs(curve.complex_gain(x**2)) * x
-    at_peak = int(np.argmax(out >= 10 ** ((PEAK_DBM - SAT_DBM) / 20)))
-    squeeze = -20 * float(np.log10(out[at_peak] / x[at_peak]))
+    squeeze = []
+    for sp in (0.8, 0.9, 0.95):
+        out = np.abs(MeasuredCurve(FR3_CURVES[GAN], h["sat"], sp).complex_gain(x**2)) * x
+        at_peak = int(np.argmax(out >= 10 ** ((PEAK_DBM - SAT_DBM) / 20)))
+        squeeze.append(num(-20 * float(np.log10(out[at_peak] / x[at_peak])), 1))
+    edge = curve.polynomial(1.0) / curve.coeffs[0]
+    edge_db, edge_deg = -20 * np.log10(abs(edge)), np.degrees(np.angle(edge))
+    over_db = -20 * np.log10(r1)
     inside = [f"gan|{room}|{sp}|1" for room in (h["peak"], h["sat"]) for sp in (0.8, 0.9, 0.95)]
     measured = {r: [at[m, r]["ratio_db"] for m in inside] for r in RULES}
 
     def verdict(rule):
         change = max(abs(v - base[rule]) for v in measured[rule])
-        return change, "duyarlı" if change > MARGIN_DB else "duyarlı değil"
+        if rule == "Ku":
+            return change, "**sınanamadı**: sürüşü kural değil, 10 dB tavanı durduruyor"
+        word = "aşıldı" if change > MARGIN_DB else "aşılmadı"
+        note = {"S": "varsayılan devama bağlı", "30": "eşiğe yakın, aşağıya bakın"}[rule]
+        return change, f"{word}; {note}"
+
+    def paired(aclr, model):
+        by = {(e["model"], e["seed"]): e["ratio_db"] for e in data["seeds"] if e["aclr"] == aclr}
+        return [by[model, k] - by["rapp2", k] for k in SEEDS]
+
+    gan30 = paired(30.0, f"gan|{h['sat']}|0.9|1")
+    exceed = [e for e in data["rows"] if abs(e["ratio_db"] - base[e["rule"]]) > MARGIN_DB]
+    if {e["rule"] for e in exceed} != {"30"}:
+        raise SystemExit("the text says that only 30 dB rows exceed the criterion")
+
+    def named(name):
+        if name == "soft":
+            return "ideal kırpıcı"
+        room = name.split("|")[1]
+        if name.startswith("gan"):
+            return "faz kayması atılmış GaN"
+        return f"{name.split('|')[0].replace('7.225', '7,225')}, pay {num(float(room), 0)}"
+
+    groups = {}
+    for e in exceed:
+        groups.setdefault(named(e["model"]), []).append(e["ratio_db"] - base["30"])
+    exceeding = "; ".join(
+        f"{k} (+{num(min(v))}{'' if len(v) == 1 else ' – +' + num(max(v))} dB, {len(v)} satır)"
+        for k, v in groups.items()
+    )
+    free = {e["model"]: e["ratio_db"] for e in data["uncapped"]}
+    free_gan = [v for k, v in free.items() if k != "rapp2"]
 
     def span(rule, kind):
         v = [100 * at[m, rule][kind]["beyond"] for m in inside]
@@ -194,15 +270,19 @@ def report(data: dict) -> str:
 
     outside = {r: f"{span(r, 'gaussian')} / {span(r, 'ce')}" for r in RULES}
     flat = {r: at[f"gan|{h['sat']}|0.9|0", r]["ratio_db"] for r in RULES}
-    main_out, gan_out = (
-        at[m, "S"]["gaussian"]["out_db"] for m in ("rapp2", f"gan|{h['sat']}|0.9|1")
-    )
+    level = {
+        rule: [
+            num(-at[m, rule]["gaussian"]["out_db"], 1)
+            for m in ("rapp2", f"gan|{h['peak']}|0.9|1", f"gan|{h['sat']}|0.9|1")
+        ]
+        for rule in ("S", "30")
+    }
     with_phase = at[f"gan|{h['sat']}|0.9|1", "30"]["ratio_db"]
     names = {"S": "S, 24 dB ve maske", "Ku": "Ku, 16 dB ve maske", "30": "30 dB, yalnız sızıntı"}
     lines = [
         "# Yükselteç eğrisine duyarlılık: izinli çıkış gücü",
         "",
-        "`scripts/c3_pa_sensitivity.py` üretir; elle değiştirilmez. Kurallar koşudan önce yazıldı (DEC-58). Ana sonuçlar",
+        "`scripts/c3_pa_sensitivity.py` üretir; elle değiştirilmez. Kurallar bu tablo hesaplanmadan önce yazıldı (DEC-58). Ana sonuçlar",
         "değişmedi: hiçbir tasarım yeniden koşulmadı ve Rapp s = 2 ana durum olarak kalıyor.",
         "",
         "**Soru.** Yayın kuralları sabit zarflı sinyale Gauss benzeri sinyalden ne kadar çok ortalama çıkış gücü bırakıyor, ve bu",
@@ -210,7 +290,7 @@ def report(data: dict) -> str:
         "",
         "## Sonuç",
         "",
-        "| Kural | Rapp s = 2 (ana durum) | GaN eğrisi, makalenin verdiği iki doyum düzeyi | En büyük değişim | Ölçülen aralığın üstündeki örnek, Gauss / sabit zarf | 0,5 dB ölçütüne göre |",
+        "| Kural | Rapp s = 2 (ana durum) | GaN eğrisi; doyum 34,5 dBm (ölçülen en büyük tepe) ya da 36,4 dBm (üretici belgesi) | En büyük değişim | Ölçülen aralığın üstündeki örnek, Gauss / sabit zarf | 0,5 dB ölçütü |",
         "|---|---|---|---|---|---|",
     ]
     for rule in RULES:
@@ -221,44 +301,66 @@ def report(data: dict) -> str:
         )
     lines += [
         "",
-        f"GaN satırları doyum payı {num(h['peak'], 1)} ve {num(h['sat'], 1)} dB ile, üç ek noktasının hepsini kapsar.",
+        f"GaN sütunu altı durumu kapsar: iki doyum payı ({num(h['peak'], 1)} ve {num(h['sat'], 1)} dB) ve üç geçiş noktası. *Doyum payı*, doyum",
+        "çıkışının ölçülmüş eğrinin bittiği yerdeki çıkıştan kaç dB yüksek olduğudur. *Geçiş noktası*, ölçülmüş eğriden varsayılan",
+        "eğriye geçtiğimiz giriş genliğidir. Hükmü yalnızca bu altı duruma göre vermek, kurallar yazıldıktan sonra yapılmış bir seçimdir.",
         "",
         "**Nasıl okunmalı.**",
         "",
-        "- Yalnızca **30 dB** satırı bütünüyle ölçülen aralıkta kalır; ölçülmüş eğrinin doğrudan verdiği sonuç odur.",
+        "- Yalnızca **30 dB** satırı ölçülen aralığa dayanır (Gauss örneklerinin %0,002'si aralığı aşar). Ölçümün kendisi değil,",
+        "  ölçüme uydurulmuş belleksiz eğrinin sonucudur. Eşiğe de yakındır: on iki başka simge dizisinde GaN ile s = 2 arasındaki",
+        f'  fark ortalama {num(np.mean(gan30))} dB, en az {num(min(gan30))} ve en çok {num(max(gan30))} dB. Bu yüzden "eğri fark etmez" değil, "fark yaklaşık 0,4 dB\'dir ve',
+        "  hep aynı yöndedir\" denmelidir. Bu satır kör bir sınama da değildir: kural yazıldığında pay 0 için 3,21 dB'lik bir deneme",
+        "  sonucu biliniyordu.",
         "- **S** satırında sabit zarflı sinyalin çoğu ölçülen aralığın üstündedir. Oran, denenen bütün devamlarda ana duruma",
         "  yakın kalıyor; ama bu, varsayılan devamlar için geçerlidir.",
-        "- **Ku** satırında örneklerin neredeyse hepsi aralığın dışındadır ve sürüşü çoğu kez kural değil bizim 10 dB'lik",
-        "  tavanımız durdurur. Bu eğri Ku sonucunu **sınamaz**; satır yalnızca varsayılan devamın davranışını gösterir.",
-        f"- Faz kayması önemlidir: atılırsa 30 dB'de oran {num(with_phase)} dB'den {num(flat['30'])} dB'ye çıkar ve 0,5 dB ölçütünü aşar.",
-        f"- Oran az değişse de güç düzeyi değişir: S kuralında Gauss sinyalinin izinli çıkışı doyumun {num(-main_out)} dB altından",
-        f"  {num(-gan_out)} dB altına iner (GaN, pay {num(h['sat'], 1)} dB).",
+        "- **Ku** satırı bu eğriyi **sınamaz**. GaN eğrisi daha yumuşak olduğu için kurallara ulaşmadan bizim 10 dB'lik sürüş",
+        f"  tavanımıza çarpıyor; s = 2 ise çarpmıyor. Tavan {num(FREE_CAP_DB, 0)} dB'ye çıkarılınca oran {num(min(free_gan))}–{num(max(free_gan))} dB'ye iner, s = 2'de {num(free['rapp2'])} dB'dir (daha kısa simge dizisiyle):",
+        "  tablodaki değişimi eğri değil tavan yaratıyor. Örneklerin neredeyse hepsi zaten ölçülen aralığın dışındadır.",
+        f"- **Bütün satırlara bakılınca** 0,5 dB ölçütü S ve Ku'da hiç aşılmıyor, 30 dB'de {len(exceed)} satırda aşılıyor: {exceeding}.",
+        f"- **Faz kayması önemlidir.** 30 dB'de atılırsa oran {num(with_phase)} dB'den {num(flat['30'])} dB'ye çıkar; ana durumdan ({num(base['30'])} dB) uzaklığı",
+        f"  {num(with_phase - base['30'])} dB'den {num(flat['30'] - base['30'])} dB'ye büyür. Yani ana duruma yakınlık, kazanç eğrisi ile faz kaymasının ters yöndeki etkilerinin",
+        "  toplamıdır; yalnızca kazancı ölçmek yetmez.",
+        f"- **Oran az değişse de güç düzeyi çok değişir.** Gauss sinyalinin izinli çıkışı 30 dB'de doyumun {level['30'][0]} dB altından (s = 2)",
+        f"  {level['30'][1]}–{level['30'][2]} dB altına, S kuralında {level['S'][0]} dB altından {level['S'][1]}–{level['S'][2]} dB altına iner. s = 2 ile hesaplanan mutlak güçler ve",
+        "  verimler bu yükselteç için geçerli değildir.",
         "",
-        "**Söylemedikleri.** Bu tablo tek bir yükselteç elemanına bakar. D2, D3 ve D4 bu eğrilerle tasarlanmadı; D3'ün D2'ye",
-        "üstünlüğü ve eşit DC güçteki sonuçlar hakkında bir şey söylemez. Eğriler yer donanımının 7–15 GHz ölçümleridir;",
-        "uydu yükselteci değildir ve bizim 2 ve 11 GHz'imizde ölçülmemiştir. Bellek hesaba katılmadı.",
+        "**Söylemedikleri.** Bu tablo dizinin bütününe değil, tek bir yükseltece bakar; D3'ün D2'ye üstünlüğü ve eşit DC güçteki",
+        "sonuçlar hakkında bir şey söylemez (onun için DEC-59). Eğriler yer kullanımı için 7–15 GHz'te ölçülmüştür; uydu yükselteci",
+        "değildir ve bizim 2 ve 11 GHz'imizde ölçülmemiştir. Her modelden yalnızca bir örnek ölçülmüştür. Bellek hesaba katılmadı:",
+        "makalede bellekli model hatayı GaN'da 1,4 dB, ikinci yükselteçte 2,2–4,6 dB azaltıyor. İkinci yükseltecin belleksiz model hatası",
+        "(−28 ile −32 dB) 30 dB'lik sızıntı sınırıyla aynı büyüklüktedir; onun 30 dB sütunu bu yüzden zayıf kanıttır.",
         "",
         "## Eğriler ve eksik kalan bölge",
         "",
         "Kaynak: arXiv 2610.19889 (2026), Tablo III, belleksiz polinomlar. Yalnızca ölçülen en büyük giriş genliğine kadar",
         "geçerlidir. İzinli sürüşte sinyalin bir bölümü bunun üstüne çıkar; orada yükseltecin ne yaptığını polinom söylemez.",
-        "Bu yüzden **doyum payı** ayrı bir parametredir: doyum çıkışının, eğrinin bittiği yerdeki çıkışın kaç dB üstünde olduğu.",
-        "Pay 0 ise çıkış orada sabit tutulur. Pay artıysa polinom aralığın 0,9'una kadar kullanılır; sonrası, orada aynı",
-        "değeri ve aynı eğimi olan ve verilen düzeyde doyan bir Rapp eğrisidir. Polinomun bittiği yerden sonra faz sabit tutulur.",
+        "Bu yüzden doyum payı ayrı bir parametredir. Pay 0 ise çıkış orada sabit tutulur. Pay artıysa ölçülmüş eğri aralığın 0,9'una",
+        "kadar kullanılır, oradan sonra bir Rapp eğrisine geçilir. Bu eğri geçiş noktasında aynı çıkışı ve aynı eğimi verir, sonra",
+        "seçilen düzeyde doyar. Faz geçişten sonra sabit tutulur.",
+        "",
+        "**Neden 0,9?** Makale eğrinin 1 dB sıkışma noktasının 9,7 dB üstünde, −3,5 dB kazanç ve 16,1 derece fazla bittiğini yazıyor.",
+        f"Katsayılar |x| = 1'de {num(over_db, 1)} dB, −{num(edge_db, 1)} dB ve {num(edge_deg, 1)} derece veriyor; makalenin değerleri |x| ≈ 0,89'a denk geliyor. Aradaki",
+        "bölgede polinom birden bükülür: dB başına kazanç kaybı 0,30'dan 0,95'e sıçrar. Bu büyük olasılıkla uydurmanın etkisidir,",
+        "yükseltecin değil; nedenini belirleyemedik. Pay 0 satırları bu bükülmeyi içerir ve daha az güvenilirdir.",
+        "",
+        "**Tek sürüş düzeyi.** GaN katsayıları on bir sürüş düzeyinden yalnız birinindir (−20 dBm). Makaleye göre sürüş arttıkça küçük",
+        "işaret kazancı 1,4 dB düşer ve düzeyler tek bir eğri üstünde değildir. Biz bu tek eğriyi bütün sürüşlerde ve iki sinyal için de",
+        "kullanıyoruz; gerçek yükselteçte eğri sürüşle değişebilir. Bu etki burada yoktur.",
         "",
         f"GaN yükselteç için pay makaleden hesaplandı. Eğrinin sonu, 1 dB sıkışma noktasındaki çıkışın {num(above, 1)} dB üstündedir;",
-        f"o nokta 24,5–25,0 dBm olduğuna göre eğri yaklaşık {num(h['end'], 1)} dBm'de biter (±0,25 dB). Makalede ölçülen en büyük tepe",
-        f"34,5 dBm (pay {num(h['peak'], 1)} dB), üretici belgesindeki doyum 36,4 dBm'dir (pay {num(h['sat'], 1)} dB). Demek ki pay 0 bu yükselteç",
-        "için gerçekçi değildir: yükseltecin ölçülmüş tepeleri bunun üstündedir.",
+        f"o nokta 24,5–25,0 dBm olduğuna göre eğri yaklaşık {num(h['end'], 1)} dBm'de biter. Makalede ölçülen en büyük tepe",
+        f"34,5 dBm (pay {num(h['peak'], 1)} dB), üretici belgesindeki doyum 36,4 dBm'dir (pay {num(h['sat'], 1)} dB). Pay 0 bu yükselteç",
+        "için gerçekçi değildir: ölçülmüş tepeleri bunun üstündedir. Eğrinin sonu makalenin kendi sayılarıyla hesaplanırsa paylar yaklaşık",
+        "0,5 dB daha büyük çıkar; 1–6 dB arasındaki satırlar bu belirsizliği kapsar.",
         "",
-        f"*Yoklama.* Pay {num(h['sat'], 1)} dB ile kurulan eğri 34,5 dBm çıkışta {num(squeeze, 1)} dB sıkışıyor; makale en yüksek sürüşte 5,2 dB",
-        "yazıyor. O ölçüm başka bir sürüş düzeyindedir ve küçük işaret kazancı düzeyler arasında 1,4 dB değişir; uyum bu",
-        "yüzden ancak kabaca beklenebilir.",
+        f"*Yoklama.* Pay {num(h['sat'], 1)} dB ile kurulan eğri 34,5 dBm çıkışta, geçiş noktasına göre (0,8; 0,9; 0,95) {'; '.join(squeeze)} dB sıkışıyor.",
+        "Makale en yüksek sürüşte 5,2 dB yazıyor. İki değer farklı sürüş düzeylerine aittir; bu bir doğrulama değil, kaba bir yoklamadır.",
         "",
         "## Bütün satırlar",
         "",
-        "Değer: sabit zarf eksi Gauss, izinli ortalama çıkış gücü, dB. **\\*** : iki sinyalden en az birinin örneklerinin %1'inden",
-        "fazlası ölçülen aralığın üstünde; değer seçilen devama bağlıdır.",
+        "Değer: sabit zarf eksi Gauss, izinli ortalama çıkış gücü, dB. Parantezde ölçülen aralığın üstünde kalan örneklerin payı: Gauss /",
+        "sabit zarf. Pay büyüdükçe değer ölçüme değil, seçilen devama dayanır.",
         "",
         "| Yükselteç | Doyum payı | S, 24 dB ve maske | Ku, 16 dB ve maske | 30 dB, yalnız sızıntı |",
         "|---|---|---|---|---|",
@@ -284,7 +386,8 @@ def report(data: dict) -> str:
                 lines.append(line(label, f"{num(room, 1)} dB", f"{name}|{room}"))
     lines += [
         "",
-        "TLPA'nın doyum çıkışı makalede yok; 0, 2 ve 4 dB yalnızca örnektir.",
+        "TLPA, makaledeki ikinci yükselteçtir (Talent Microwave, geniş bantlı); faz kayması 1 derecenin altındadır. Doyum çıkışı makalede",
+        "yok; 0, 2 ve 4 dB yalnızca örnektir ve bu satırlardan hüküm çıkarılmaz.",
         "",
         "## Ayrıntı: GaN ve ana durum",
         "",
@@ -311,7 +414,7 @@ def report(data: dict) -> str:
         "",
         "## Sağlamlık",
         "",
-        "**Ek noktası.** Polinomdan Rapp eğrisine geçilen yer (S kuralı, dB):",
+        "**Geçiş noktası.** Polinomdan Rapp eğrisine geçilen yer (S kuralı, dB):",
         "",
         "| Doyum payı | 0,8 | 0,9 | 0,95 |",
         "|---|---|---|---|",
@@ -324,17 +427,25 @@ def report(data: dict) -> str:
         )
     lines += [
         "",
-        "**Simge dizisi.** Altı başka rastgele dizi, yalnız 24 dB sızıntı kuralı, 16 384 simge:",
+        "**Simge dizisi.** On iki başka rastgele dizi, yalnız sızıntı kuralı, 16 384 simge. Fark: aynı diziyle s = 2'den uzaklık.",
         "",
-        "| Yükselteç | Ortalama | En küçük – en büyük |",
-        "|---|---|---|",
+        "| Kural | Yükselteç | Oran, ortalama (en az – en çok) | Fark, ortalama (en az – en çok) |",
+        "|---|---|---|---|",
     ]
-    for name in dict.fromkeys(s["model"] for s in data["seeds"]):
-        v = [s["ratio_db"] for s in data["seeds"] if s["model"] == name]
-        label = (
-            "Rapp s = 2" if name == "rapp2" else f"GaN, pay {num(float(name.split('|')[1]), 1)} dB"
+
+    def spread(v, sign=False):
+        return (
+            f"{num(np.mean(v), sign=sign)} ({num(min(v), sign=sign)} – {num(max(v), sign=sign)}) dB"
         )
-        lines.append(f"| {label} | {num(np.mean(v))} dB | {num(min(v))} – {num(max(v))} dB |")
+
+    for aclr in (24.0, 30.0):
+        rows = [e for e in data["seeds"] if e["aclr"] == aclr]
+        for name in dict.fromkeys(e["model"] for e in rows):
+            v = [e["ratio_db"] for e in rows if e["model"] == name]
+            main = name == "rapp2"
+            label = "Rapp s = 2" if main else f"GaN, pay {num(float(name.split('|')[1]), 1)} dB"
+            change = "–" if main else spread(paired(aclr, name), True)
+            lines.append(f"| {num(aclr, 0)} dB | {label} | {spread(v)} | {change} |")
     lines += [
         "",
         "**Tek bir s değeri var mı?** Rapp eğrisi GaN polinomunun yalnızca bir bölümüne uydurulunca:",
@@ -345,6 +456,9 @@ def report(data: dict) -> str:
     for f in data["fits"]:
         lines.append(f"| {num(f['top'])} | {num(f['s'])} | {num(f['max_db'])} dB |")
     lines += [
+        "",
+        "Hayır. Her aralıkta kazanç iyi tutuyor, ama bulunan s aralık büyüdükçe düşüyor. Bütün değerler 2'den çok küçüktür: eğri",
+        "varsaydığımızdan daha yumuşaktır. Uydurma faz kaymasını ve doyumu içermez.",
         "",
         f"**Kontrol.** Rapp s = 2 satırı saklanan sonuçları yineliyor: S {num(stored_ratio('S'))}, Ku {num(stored_ratio('Ku'))} dB; fark en çok",
         f"{num(max(control.values()), 3)} dB. Bu, aynı kodun aynı biçimde çağrıldığını gösterir; bağımsız bir doğrulama değildir.",

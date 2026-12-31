@@ -106,6 +106,13 @@ def test_paper_values(script):
     phase = np.degrees(np.angle(amp.polynomial(r1) / GAN[0]))
     assert phase == pytest.approx(5.2, abs=0.3)
     assert script.headrooms()["end"] == pytest.approx(32.5, abs=0.1)
+    # end of the plotted curve (section III-B): 9.7 dB above P1dB, -3.5 dB, +16.1 degrees. The
+    # coefficients give these near 0.89 of the range, not at its end (see the report)
+    at = 0.891
+    g = amp.polynomial(at) / GAN[0]
+    assert 20 * np.log10(at / r1) == pytest.approx(9.7, abs=0.05)
+    assert 20 * np.log10(abs(g)) == pytest.approx(-3.5, abs=0.05)
+    assert np.degrees(np.angle(g)) == pytest.approx(16.1, abs=0.3)
 
 
 def test_stored_report_is_current(script):
@@ -116,8 +123,59 @@ def test_stored_report_is_current(script):
         assert script.stored_ratio(rule) == pytest.approx(stored, abs=0.005)
 
 
-def test_one_stored_row_is_reproduced(script):
-    data = json.loads((script.OUT / "data" / "pa_sensitivity.json").read_text(encoding="utf-8"))
-    name = f"gan|{script.headrooms()['sat']}|0.9|1"
-    old = next(r for r in data["rows"] if (r["model"], r["rule"]) == (name, "30"))
-    assert script.row((name, "30"))["ratio_db"] == pytest.approx(old["ratio_db"], abs=1e-6)
+def stored(script):
+    return json.loads((script.OUT / "data" / "pa_sensitivity.json").read_text(encoding="utf-8"))
+
+
+def test_stored_rows_belong_to_these_curves_and_functions(script):
+    assert stored(script)["sources"] == script.sources()
+
+
+@pytest.mark.parametrize(
+    ("model", "rule"),
+    [("gan|3.9|0.9|1", "30"), ("gan|2.0|0.9|1", "S"), ("TLPA, 15 GHz, 100 MHz|2.0", "Ku")],
+)
+def test_stored_rows_are_reproduced(script, model, rule):
+    old = next(e for e in stored(script)["rows"] if (e["model"], e["rule"]) == (model, rule))
+    new = script.row((model, rule))
+    assert new["ratio_db"] == pytest.approx(old["ratio_db"], abs=1e-6)
+    for kind in ("gaussian", "ce"):
+        assert new[kind]["binding"] == old[kind]["binding"]
+        for key in ("drive_db", "out_db", "beyond"):
+            assert new[kind][key] == pytest.approx(old[kind][key], abs=1e-6)
+
+
+def test_share_beyond_counts_input_amplitudes_above_the_measured_range(script, monkeypatch):
+    amp = MeasuredCurve(GAN, 3.9)
+    edge = amp.r_measured
+    x = np.array([0.94, 0.99, 1.01, 3.0]) * edge / np.sqrt(2.0)
+    monkeypatch.setattr(script.waveform, "_test_stream", lambda *a: x)
+    monkeypatch.setattr(script.waveform, "_stream_length", lambda *a: 4)
+    assert script.share_beyond(amp, 2.0, "gaussian", None) == 0.5
+    assert script.share_beyond(pa.Rapp(2.0), 2.0, "gaussian", None) is None
+
+
+def test_curve_ends_of_the_other_amplifier():
+    """Table III, second amplifier: compression at the end of the range, from the paper's table."""
+    ends = {
+        "TLPA, 7.225 GHz, 200 MHz": (0.991353, 0.991353 - 0.377013 + 0.191939),
+        "TLPA, 15 GHz, 100 MHz": (0.461264, 0.461264 - 0.0766644),
+        "TLPA, 15 GHz, 200 MHz": (0.518208, 0.518208 - 0.111147),
+    }
+    for name, (first, last) in ends.items():
+        g = MeasuredCurve(FR3_CURVES[name]).polynomial(np.array([0.0, 1.0]))
+        assert g.real == pytest.approx([first, last], abs=1e-6)
+
+
+@pytest.mark.parametrize("headroom", [0.0, 3.9])
+def test_numpy_and_jax_agree_and_the_gradient_is_finite(headroom):
+    import jax
+    import jax.numpy as jnp
+
+    from satisac.designs import firstorder  # noqa: F401  (double precision)
+
+    amp = MeasuredCurve(GAN, headroom)
+    r2 = np.concatenate([[0.0], np.logspace(-6, 3, 200)])
+    assert np.allclose(np.asarray(amp.complex_gain(jnp.asarray(r2), jnp)), amp.complex_gain(r2))
+    slope = jax.vmap(jax.grad(lambda t: jnp.abs(amp.complex_gain(t, jnp)) ** 2))(jnp.asarray(r2))
+    assert np.all(np.isfinite(slope))

@@ -117,9 +117,7 @@ class MeasuredCurve:
 
     def complex_gain(self, r2, xp=np):
         c = self.coeffs
-        u = (
-            xp.asarray(r2) * (self.out_sat / abs(c[0])) ** 2
-        )  # squared input, scale of the polynomial
+        u = xp.asarray(r2) * (self.out_sat / abs(c[0])) ** 2  # squared, scale of the polynomial
         inside, outside = xp.minimum(u, self.end**2), xp.maximum(u, self.end**2)
         g = c[-1] / c[0]
         for a in c[-2::-1]:

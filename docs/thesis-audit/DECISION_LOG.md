@@ -845,3 +845,18 @@ Entries DEC-08 to DEC-13 were taken on 9 and 10 Dec 2026, after a four-lens revi
   The review of DEC-58 found this, and a run with the cap at 25 dB confirms it: the constant-envelope ratio is then 0.26–0.28 dB
   against 0.25 dB with s = 2. The GaN rows of Ku therefore test a soft curve with a phase shift, not a measured amplifier.
   The share of samples beyond the range is given with every GaN row.
+- **Changed before the first run.** `both` designed for the DC cap is computed as well: it was the best baseline at some points of G1,
+  and leaving it out would favour D3. The list of baselines is now that of G1 without exception.
+
+### DEC-58, completion
+
+- **Completed (31 Dec 2026), after an independent recomputation and a review of code and text.** The recomputation, written without reading
+  the code here, agrees within the spread of the symbol draw. Largest change against s = 2 for the GaN curve with headrooms 2.0 and
+  3.9 dB: S 0.38 dB, 30 dB alone 0.40 dB; neither passes 0.5 dB. Report: `results/c3/PA_SENSITIVITY.md`.
+  - Ku is **not tested** by this curve: the cap of 10 dB stops the drive. With the cap at 25 dB the ratio is 0.26–0.28 dB.
+  - The 30 dB row lies close to the threshold: over twelve further symbol draws the change is 0.39 dB on average, 0.25 to 0.51 dB.
+  - Taking the verdict from the six GaN rows with phase was a choice made after the rule was written. Over all rows, eight at 30 dB
+    exceed 0.5 dB: the ideal clipper, the GaN curve without its phase shift (six) and the second amplifier at 7.225 GHz with headroom 0.
+  - Also known before the rule was written, and missing in the list above: 3.21 dB (GaN, headroom 0) against 2.70 dB at 30 dB, and 2.22 against
+    1.83 dB at 24 dB, from 8192 symbols (`AKADEMIKEKARASTIRMA.md`, 2.3). The 30 dB row is therefore not a blind test. Rules and results
+    entered the repository in one commit, so its history cannot show their order.
