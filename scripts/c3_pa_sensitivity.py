@@ -14,6 +14,7 @@ import hashlib
 import inspect
 import json
 import os
+import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -148,7 +149,9 @@ def uncapped_row(name: str) -> dict:
 def sources() -> str:
     """Hash of the curves and of the functions here that make the stored rows."""
     source = (ROOT / "src/satisac/post/pa_curves.py").read_text(encoding="utf-8")
-    text = ast.dump(ast.parse(source))
+    # Python 3.13 leaves empty fields out unless told otherwise; 3.12 always writes them
+    full = {"show_empty": True} if sys.version_info >= (3, 13) else {}
+    text = ast.dump(ast.parse(source), **full)
     makers = (headrooms, p1db, models, share_beyond, row, seed_row, uncapped_row, rapp_fits)
     text += repr(RULES) + "".join(inspect.getsource(f) for f in makers)
     return hashlib.sha256(text.encode()).hexdigest()[:16]
