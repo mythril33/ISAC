@@ -1,10 +1,13 @@
 # C3: devam notu
 
 Çalışma yarıda kesilirse buradan sürdürülür. Kararların tam metni `docs/thesis-audit/DECISION_LOG.md`
-içinde (bu nottakiler: DEC-36 … DEC-56). Adayın bakacağı sorular ve kontrol listesi `QUESTIONS.md` içinde.
+içinde (bu nottakiler: DEC-36 … DEC-57). Adayın bakacağı sorular ve kontrol listesi `QUESTIONS.md` içinde.
 
-## Durum (25 Aralık 2026, DEC-56 sonrası)
+## Durum (31 Aralık 2026, DEC-57 sonrası)
 
+- **Radyo yazılımı seçildi (DEC-57): UHD ve Python.** B210 için kayıt betiği yazıldı (`scripts/c3_bench_capture.py`,
+  plan sürüm 0.8). Yalnızca benzetilmiş radyoyla sınandı; ilk çalıştırma yükselteçsiz, en düşük kazançta, 40 dB
+  zayıflatmayla yapılır. Pluto desteği B210 denendikten sonra eklenir.
 - **Dört karar verildi (DEC-51, 25 Aralık).**
   - *Kapsam:* daraltılmış birleşik tez; danışmanla kesinleşecek. Aday dört hafta saat tutacak, plan ölçülen değere göre
     ölçeklenecek (`SAAT_KAYDI.md`). Ölçülmüş bir değer henüz yok.

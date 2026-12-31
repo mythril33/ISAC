@@ -261,7 +261,7 @@ gerekenler:
    ölçümünden (Adım 1) sonra.
 2. **Yardımcı parçalar.** `PARTS_LIST.md` Bölüm 2'deki Aşama 0 listesi şimdi alınsın mı? Zayıflatıcı, kablo,
    sonlandırıcı, DC kaynağı, spektrum analizörü ya da güç ölçerden hangileri var?
-3. **Yazılım.** Radyo hangi yazılımla sürülecek (UHD, GNU Radio, pyadi-iio, MATLAB), hangi işletim sisteminde?
+3. **Yazılım.** *Yanıt (DEC-57):* UHD ve Python. Açık kalan: laboratuvar bilgisayarının işletim sistemi ve UHD sürümü.
 4. **Kapsam.** Yalnızca E1–E3 mü, yoksa E4 (ve AB sınıfı yükselteçle E5) de mi? *DEC-51 bunu daraltılmış kapsamla
    yanıtladı:* bir küçük yükselteç, iki ana deney (E1 ve E2), E3 için tek ek örnekleme hızı, kısa bir yankı bölümü; E4 ve
    E5 bu kapsamda değil. Danışmanla kesinleşir (A7).

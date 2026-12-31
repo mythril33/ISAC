@@ -1,6 +1,6 @@
 # C3 deneysel ayak: ölçüm planı
 
-Sürüm 0.7 · 26 Aralık 2026 · Karar kayıtları: DEC-28, DEC-29, DEC-31, DEC-32, DEC-35, DEC-51, DEC-52
+Sürüm 0.8 · 31 Aralık 2026 · Karar kayıtları: DEC-28, DEC-29, DEC-31, DEC-32, DEC-35, DEC-51, DEC-52, DEC-57
 
 **Durum.** Bu belge bir plandır. Donanımla hiçbir ölçüm yapılmadı. Analiz kodu yazıldı ve
 benzetilmiş kayıtlar üzerinde sınandı ("kuru prova": `results/c3/bench_dryrun.md`; E6 için
@@ -13,7 +13,13 @@ bölümü (E6) bir kez ayrıca denetlendi ve bulguları işlendi; düzeltilmiş 
 onayı da yok. Donanım bilgilerinin
 çoğu arama özetlerinden alındı; veri sayfalarından doğrulanmaları gerekiyor (Bölüm 14).
 
-**Sürüm 0.7'de değişenler.** Bu sürüm de hiçbir ölçüm yapılmadan önce yazıldı.
+**Sürüm 0.8'de değişenler.** Bu sürüm de hiçbir ölçüm yapılmadan önce yazıldı.
+
+- Radyo yazılımı seçildi: UHD ve Python (DEC-57). B210 için kayıt betiği yazıldı: `scripts/c3_bench_capture.py`
+  (Bölüm 9). Yalnızca benzetilmiş radyoyla sınandı.
+- Hiçbir kural ve hiçbir eşik değişmedi.
+
+**Sürüm 0.7'de değişenler.** O sürüm de hiçbir ölçüm yapılmadan önce yazıldı.
 
 - Adım 1 ve Adım 3'ün kayıtlarını işleyen betik yazıldı: `scripts/c3_bench_steps.py` (Bölüm 9). Yalnızca benzetilmiş
   kayıtlarla sınandı. Radyonun açıklanamayan pay tablosunu ve sekiz sinyalden tek eğriyi yazar; E6'nın öngörüsü
@@ -900,7 +906,7 @@ Her adımın sonunda bir "geçti / kaldı" koşulu var. Kalan adım geçilmeden 
   checks of the table passed" satırını yazmalı (yaklaşık 3 dakika). Rapor, geçen denetimleri türüne
   göre ayırır: bilinen doğruya karşı, iç tutarlılık (iki taraf aynı kodu paylaşır) ve reddedilmesi
   gereken kayıtlar. Ölçütü olmayan satırları da sayar.
-- Radyo yazılımını kurun (UHD ya da pyadi-iio; Bölüm 13, soru 3).
+- Radyo yazılımını kurun: B210 için UHD ve Python arayüzü (DEC-57); Pluto için pyadi-iio.
 - **Geçti:** kuru prova geçer; radyo bilgisayarda görünür.
 
 ### Adım 1. Radyo tek başına (yükselteç yok)
@@ -1177,6 +1183,22 @@ Adım 1 ve Adım 3'ün kayıtlarını `scripts/c3_bench_steps.py` işler (52 tes
   bu eğrinin hatası tek sinyalinkinin yaklaşık yarısı (ayrıca hesaplandı).
 - Kayıtlardan biri reddedilirse hiçbir dosya yazılmaz ve reddedilenlerin hepsi nedeniyle sayılır.
 
+Kayıtları `scripts/c3_bench_capture.py` alır (B210; UHD ve Python, DEC-57). **Radyoda henüz çalıştırılmadı.**
+Güvenlik kuralları, adımların sırası ve dosyalar benzetilmiş radyoyla sınandı; UHD çağrıları kaynak koddan
+yazıldı.
+
+- `template`: boş düzen dosyası yazar (frekans, takılı zayıflatma, yalıtım, kapı gücü tablosu, yükselteç).
+- `tone`: kapı gücünü kazanca karşı ölçer; güç ölçerle ya da kural 9'daki gibi alıcıyla.
+- `plan`: Adım 1 ve Adım 3'ün kayıt listelerini yazar (`table`, `leakage`, `repeat`, `curve`).
+- `check`: Bölüm 5'in sayıyla denetlenebilen kurallarını (3, 4, 8, 9, 15) listedeki her kazanca uygular.
+- `run`: aynı denetimi yapar. Kural çiğneniyorsa radyo hiç açılmaz. Sonra kablo ve besleme adımlarını sorar,
+  radyoyu bir kez ayarlar, kazancı en düşükten en çok 5 dB'lik adımlarla artırır ve kayıtları yazar.
+  Örnek kaybı olan kayıt yinelenir; dosya değiştirilmez.
+
+Betik gerçekte ne takılı olduğunu göremez; düzen dosyasındaki sayılara güvenir. Takılı zayıflatma ve ön
+zayıflatıcı her değişiklikte dosyaya elle yazılır. `port_cap_dbm` günlükteki sınırdır; ön zayıflatıcı ya da
+giriş sınırı değişip bu sayı yenilenmezse betik RF'i açmaz.
+
 Analiz bir kaydı reddederse `CaptureError` verir ve nedenini yazar. O kayıt kullanılmaz; neden
 giderilir ve kayıt yinelenir.
 
@@ -1186,9 +1208,7 @@ denemenin dışında.
 
 **Yazılacak** (donanım ve yazılım yanıtlarınızdan sonra):
 
-- Yakalama betiği: çerçeveleri radyoya yükler, kaydeder, bilgileri yazar (B210 ve Pluto için).
-  Kapı gücü sınırını günlükteki ön zayıflatıcı ve giriş sınırından kendisi hesaplar; biri
-  değişmiş, kazanç karşılığı yenilenmemişse RF'i açmaz (kural 9).
+- Pluto için yakalama: B210 betiği radyoda bir kez çalıştıktan sonra aynı arayüze eklenir (pyadi-iio).
 - Ölçüm raporu betiği: süpürme kayıtlarını (Adım 4 ve 5) okur, Bölüm 2'deki E1–E3 kabul satırlarını üretir.
 - E4 için eleman sinyallerini dışa aktaran betik (daraltılmış kapsamda yok).
 - Sızmanın yazılımda çıkarılması seçeneği. Önce kuru provaya eklenir ve orada sınanır.
@@ -1266,7 +1286,8 @@ Parça tedarik süresi bilinmiyor; takvim parçalar geldiğinde başlar. Adım 0
 2. **Yardımcı parçalar.** `PARTS_LIST.md` Bölüm 2'deki Aşama 0 listesi şimdi alınsın mı?
    Laboratuvarda hangileri var (zayıflatıcılar, kablolar, sonlandırıcılar, DC kaynağı, spektrum
    analizörü ya da güç ölçer)?
-3. **Yazılım.** Radyoyu hangi yazılımla süreceksiniz: UHD (Python), GNU Radio, pyadi-iio,
+3. **Yazılım.** *Yanıt (DEC-57, 31 Aralık 2026):* UHD ve Python. Açık kalan: işletim sistemi ve UHD sürümü.
+   Soru şuydu: Radyoyu hangi yazılımla süreceksiniz: UHD (Python), GNU Radio, pyadi-iio,
    MATLAB? İşletim sistemi?
 4. **Kapsam.** Yalnızca E1–E3 mü, yoksa E4 (ve Kademe 2 ile E5) de mi? *Yanıt (DEC-51, 25 Aralık 2026):* daraltılmış
    kapsam; E1 ve E2, E3 için tek ek örnekleme hızı ve kısa bir yankı bölümü (`TAKVIM_VE_YAYIN.md`, A.2). E4 ve E5 bu

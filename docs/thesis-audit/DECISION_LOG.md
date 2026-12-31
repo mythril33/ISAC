@@ -777,3 +777,13 @@ Entries DEC-08 to DEC-13 were taken on 9 and 10 Dec 2026, after a four-lens revi
   Two works must be read in full before anything is written for submission: a student thesis of Lund University of
   2026 on distortion-aware power allocation, and Tsinos et al. 2020.
 - **Open, with the advisor.** Whether (b) is developed, and the venue: `docs/danisman/MAKALE_SECIM_NOTU.md`.
+
+### DEC-57 — C3 measurement: the radios are driven with UHD and Python
+
+- **Decision (31 Dec 2026, candidate).** "UHD ve Python", chosen over GNU Radio. The B210 is driven through the Python
+  interface of UHD. The ADALM-Pluto needs another library (pyadi-iio); its support is added after the B210 has been run once.
+- **Consequence.** `scripts/c3_bench_capture.py` plays the frames and stores captures in the format that
+  `scripts/c3_bench_steps.py` and `scripts/c3_echo.py` read. It applies the rules of `EXPERIMENT_PLAN.md`, Section 5, that can be
+  checked by numbers before the radio is opened. No rule and no threshold was changed.
+- **State.** Tested on a simulated radio only. The calls to UHD follow its source and have not met hardware.
+- **Open.** Operating system and UHD version of the laboratory computer.
