@@ -340,10 +340,11 @@ tabloları ve ekleri okunur. Kesin sayı danışmanla seçilir.
 
 - **Tam:** açık metnin tamamı kayda geçti. "Ön baskı" yazıyorsa okunan arXiv sürümüdür; sayfa ve bağıntı numaraları
   dergi sürümünde farklı olabilir.
-- **Kısmen:** yalnızca sayılan maddeler okundu.
+- **Kısmen:** yalnızca sayılan maddeler okundu ya da metnin tamamı okundu ama tablolar veya şekiller görülmedi
+  (2, 3 ve 15). Hangisi olduğu satırda yazar.
 - **Özet:** yalnızca özet okundu. Çalışmanın ne yaptığı kesin değildir.
 
-Künyeler `docs/c3/literature/` altındaki kayıtlardan ve kaynakça dosyalarından alındı. 3, 4, 5 ve 10 numaranın orada
+Künyeler `docs/c3/literature/` altındaki kayıtlardan ve kaynakça dosyalarından alındı. 4, 5 ve 10 numaranın orada
 kaydı yok: tanıtıcıları `OZGUNLUK.md`, `QUESTIONS.md` ve `DETECTION_MODEL.md` içinde, başlık, cilt ve sayfaları Crossref
 kaydındandır (25 Aralık 2026). Aşağıdaki bölüm numaraları bu
 iskeletin bölümleridir.
@@ -356,13 +357,14 @@ Biri çekirdek sonucu içeriyorsa ne olacağı bu dosyanın 4. bölümündeki ta
 | No | Künye | Tanıtıcı | Düzey | Bölüm | Okurken yanıtlanacak tek soru |
 |---|---|---|---|---|---|
 | 1 | Akca, Memişoğlu, Çırpan, Arslan, "Integrated Sensing and Communication with Power Amplifier Impairment", ICCSPA 2024, s. 1–6 | DOI 10.1109/iccspa61559.2024.10794378 | Özet | 2.5, 8 | Alıcının referansına yükselteç modelini koymanın tespitteki kazancı hangi çıkış gücünde ve hangi sızıntıda veriliyor? |
-| 2 | Akca, "Güç yükselteci destekli ISAC", tez, İstanbul Teknik Üniversitesi, 2024 | hdl.handle.net/11527/27367 (DOI yok) | Tam (şekiller görülmedi) | 2.5, 8 | Sinyaller eşit sızıntı oranında karşılaştırılıyor mu, ölçüm var mı? *Kayıttaki yanıt, aday okurken doğrular:* ikisi de yok. Tek dalga biçimi (CP-OFDM) var, sızıntı hesaplanmıyor; ikinci çalışma ortalama çıkış gücünü eşitliyor (s. 37). Yalnızca benzetim; Saleh modeli alıcıda biliniyor sayılıyor (s. 29). Kazanç yaklaşık 1,1 dB (s. 45); sürüş yazmıyor. Kayıt: `literature/records/akca2024tez.md` |
-| 3 | Michev, Sridhar, Hasch, Waldschmidt, "Enhancing the Dynamic Range of OFDM Radars Using Non-Linear Operation and Symbol-Based Equalization", IEEE Journal of Microwaves 3(2), 614–624, 2023 | DOI 10.1109/jmw.2023.3247128 | Tam (tablolar ve şekiller görülmedi) | 2.5, 7, 8 | Sıkışmış yükselteçle ölçülen kazanç, eşit sızıntıda mı yoksa yalnızca daha yüksek güçte mi veriliyor? *Kayıttaki yanıt, aday okurken doğrular:* daha yüksek güçte. Girişte 0 dB geri çekme 10 dB ile karşılaştırılıyor; bozulmayı içeren referansla durağan hedeflerde en az yaklaşık 5,8 dB (Bölüm V-C, Tablo 4). Sızıntı ölçülmüyor; bant dışı bilerek kapsam dışı (Bölüm IV). Kayıt: `literature/records/michev2023.md` |
+| 2 | Akca, "Güç yükselteci destekli ISAC", tez, İstanbul Teknik Üniversitesi, 2024 | hdl.handle.net/11527/27367 (DOI yok) | Kısmen (metnin tamamı; şekiller görülmedi) | 2.5, 8 | Sinyaller eşit sızıntı oranında karşılaştırılıyor mu, ölçüm var mı? *Kayıttaki yanıt, aday okurken doğrular:* ikisi de yok. Tek dalga biçimi (CP-OFDM) var, sızıntı hesaplanmıyor; ikinci çalışma ortalama çıkış gücünü eşitliyor (s. 37). Yalnızca benzetim; Saleh modeli alıcıda biliniyor sayılıyor (s. 29). Birinci çalışmada verilen sinyal aynı, yalnızca alıcının referansı değişiyor; kazanç yaklaşık 1,1 dB (s. 45), sürüş yazmıyor. Kayıt: `literature/records/akca2024tez.md` |
+| 3 | Michev, Sridhar, Hasch, Waldschmidt, "Enhancing the Dynamic Range of OFDM Radars Using Non-Linear Operation and Symbol-Based Equalization", IEEE Journal of Microwaves 3(2), 614–624, 2023 | DOI 10.1109/jmw.2023.3247128 | Kısmen (metnin tamamı; Tablo 1–4 ve şekiller görülmedi) | 2.5, 7, 8 | Sıkışmış yükselteçle ölçülen kazanç, eşit sızıntıda mı yoksa yalnızca daha yüksek güçte mi veriliyor? *Kayıttaki yanıt, aday okurken doğrular:* bildirilen kazanç daha yüksek güçte. Girişte 0 dB geri çekme 10 dB ile karşılaştırılıyor; bozulmayı içeren referansla durağan hedeflerde en az yaklaşık 5,8 dB (Bölüm V-C). Aynı sürüşte (0 dB) aynı ham veri iki referansla da işleniyor: hareketli hedef 14,02 dB'den 19 dB'nin üstüne çıkıyor (Bölüm V-B ve V-C). Verilen sinyal aynı olduğu için sızıntı da aynıdır, ama ölçülmüyor. Farklı sinyaller karşılaştırılmıyor; bant dışı bilerek kapsam dışı (Bölüm IV). Kayıt: `literature/records/michev2023.md` |
 | 4 | Michev, Shu, Werbunat, Hasch, Waldschmidt, "Adaptive Compensation of Hardware Impairments in Digitally Modulated Radars Using ML-Based Behavioral Models", IEEE Trans. Microwave Theory and Techniques 72(1), 421–434, 2024 | DOI 10.1109/tmtt.2023.3285438 | Özet | 2.5, 8 | Verici ve alıcı düzeltmesi geri çekmeyle hangi koşul eşitken karşılaştırılıyor? |
 | 5 | Searle, Lechner, Doğançay, "Clutter Cancellation in Passive Bistatic Radar With Transmitter Nonlinearity", IEEE Trans. Radar Systems 2, 979–990, 2024 | DOI 10.1109/trs.2024.3462471 | Özet | 5.6, 8 | Vericinin bozulması modellenmeyince bastırma ne kadar kötüleşiyor ve bunu hangi modelle öngörüyorlar? |
 
 Erişim: OpenAlex kaydına göre 3 numara açık erişimlidir, 2 ve 5 numaranın kurum arşivinde açık kopyası vardır
-(25 Aralık 2026'da bakıldı; dosyalar açılmadı). 1 ve 4 için üniversite kütüphanesi gerekiyor.
+(25 Aralık 2026'da bakıldı). 2 ve 3 numaranın metni 31 Aralık 2026'da web sürümünden kayda geçti; 5 numaranın
+dosyası açılmadı. 1 ve 4 için üniversite kütüphanesi gerekiyor.
 
 ### Blok 2. İlk ölçümden ve yankı planından önce (5 kaynak)
 
@@ -382,7 +384,7 @@ Erişim: OpenAlex kaydına göre 3 numara açık erişimlidir, 2 ve 5 numaranın
 | 12 | Chukkapalli, Sankar, Chepuri, "Distortion-Aware Transmit Precoding for Integrated Sensing and Communication Systems", IEEE Wireless Communications Letters 14(5), 1336–1340, 2025 | DOI 10.1109/LWC.2025.3541966 | Özet | 2.5, 5.2 | Bozulma modeli eklenen bir gürültü mü, yoksa bir yükselteçten mi türetiliyor? |
 | 13 | M. Zhang, Huang, Reissland, Maiwald, Franchi, Weigel, "PA-Aware Partially-Connected Hybrid Beamforming Design for Wideband Integrated Sensing and Communication", IEEE Journal of Microwaves 6(5), 1285–1298, 2026 | DOI 10.1109/jmw.2026.3728101 | Özet | 2.5, 5.2 | Çalışma bölgesi kısıtı her yükseltece ayrı bir sürüş sınırı mı koyuyor? |
 | 14 | Mollén, Larsson, Eriksson, "Waveforms for the Massive MIMO Downlink: Amplifier Efficiency, Distortion, and Performance", IEEE Trans. Communications 64(12), 5050–5063, 2016 | DOI 10.1109/tcomm.2016.2557781; arXiv 1510.01397 | Tam (ön baskı) | 2.4, 5.3, 5.4 | Sabit zarf ile doğrusal ön kodlama neyi eşit tutarak karşılaştırılıyor? |
-| 15 | Tsinos, Arora, Ottersten, "Constant-Envelope Precoding for Satellite Systems", ICASSP 2020, 8807–8811 | DOI 10.1109/icassp40776.2020.9053717 | Tam (yazar sürümü; şekildeki eğriler görülmedi) | 2.4, 2.5 | Bir yükselteç modeli var mı, doğrusal rakip geri çekiliyor mu? *Kayıttaki yanıt, aday okurken doğrular:* belleksiz Saleh tüp modeli var, ama yalnızca benzetimde; tasarımın içinde değil. Doğrusal MMSE, sabit zarfla aynı 10 dB giriş geri çekmesinde; kendi en iyi değeri aranmıyor, eşit sızıntı yok (Bölüm 4). Kayıt: `literature/records/tsinos2020.md` |
+| 15 | Tsinos, Arora, Ottersten, "Constant-Envelope Precoding for Satellite Systems", ICASSP 2020, 8807–8811 | DOI 10.1109/icassp40776.2020.9053717 | Kısmen (yazar sürümünün bütün metni; şekildeki eğriler görülmedi) | 2.4, 2.5 | Bir yükselteç modeli var mı, doğrusal rakip geri çekiliyor mu? *Kayıttaki yanıt, aday okurken doğrular:* belleksiz Saleh tüp modeli var, ama yalnızca benzetimde; tasarımın içinde değil. Doğrusal MMSE, sabit zarfla aynı 10 dB giriş geri çekmesinde; kendi en iyi değeri aranmıyor, eşit sızıntı yok (Bölüm 4). Kayıt: `literature/records/tsinos2020.md` |
 | 16 | Qureshi, Adam, Ha, Ntontin, Chatzinotas, "Physics-Driven Framework for QoS-Constrained Satellite System with Non-Linear PA Distortion", ön baskı, 2026 | arXiv 2610.26153 | Tam | 2.5, 3.2, 5.2 | Sürüşü sınırlayan bir yayın kuralı var mı, kıyas tasarımı bizim D2'mize denk mi? |
 | 17 | Aghdam, Jacobsson, Gustavsson, Durisi, Studer, Eriksson, "Distortion-Aware Linear Precoding for Massive MIMO Downlink Systems with Nonlinear Power Amplifiers", ön baskı, 2020 | arXiv 2012.13337 | Tam | 2.5, 4.2, 5.2 | Rakip tasarım gücünü kendisi seçebilince kazanç ne kadar küçülüyor? |
 | 18 | R. Liu, Li, Q. Liu, Swindlehurst, "Dual-Functional Radar-Communication Waveform Design: A Symbol-Level Precoding Approach", IEEE J. Selected Topics in Signal Processing 15(6), 1316–1331, 2021 | DOI 10.1109/JSTSP.2021.3111438; arXiv 2108.05043 | Tam (ön baskı) | 2.4, 4.2 | Karşılaştırmada bir yükselteç ya da geri çekme var mı, yoksa güçler anma değerinde mi eşit? |
@@ -402,7 +404,7 @@ Erişim: OpenAlex kaydına göre 3 numara açık erişimlidir, 2 ve 5 numaranın
 | 27 | 3GPP, "Solutions for NR to support non-terrestrial networks (NTN): Non-terrestrial networks (NTN) related RF and co-existence aspects", TR 38.863 V20.0.0, 2026 | 3GPP TR 38.863 | Kısmen (maddeler `docs/c3/literature/L5.bib` içinde) | 3.5, Ek B | Ku bandının uydu güç yoğunluğu (7 dBW/MHz), terminal kazancı (34,3 dBi) ve gürültü sayısı (2,5 dB) hangi tabloda yazıyor? |
 | 28 | 3GPP, "Study on new radio access technology: Radio Frequency (RF) and co-existence aspects", TR 38.803 V14.5.0, 2026 | 3GPP TR 38.803 | Kısmen (Ek A, Rapp, Saleh ve Ghorbani modelleri) | 2.2, 3.2 | Rapp bağıntısı nasıl yazılıyor; belge bir s değeri veriyor mu, modelin sınırları için ne diyor? |
 
-Depodaki düzeylerin dökümü: 14 tam, 4 kısmen, 10 özet.
+Depodaki düzeylerin dökümü: 14 tam, 7 kısmen, 7 özet.
 
 28 numara modelin biçimini verir, sayısını vermez: depodaki kayda göre metinde sayısal Rapp katsayısı yok
 (`docs/c3/literature/L5_parameters_and_standards.md`). Ana durumun s = 2 değeri bu yüzden kaynaksız bir varsayımdır.

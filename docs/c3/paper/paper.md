@@ -756,8 +756,11 @@ MIMO. Our limits (a leakage ratio of 24 dB in S band and 16 dB in Ku band, an em
 magnitude), geometry (line of sight, few users) and sensing objective differ; we did not reproduce their setting, so
 our comparisons at equal DC power, in either meaning of Section 2.2, neither confirm nor contradict theirs.
 Symbol-level and constant-envelope precoding have been proposed for satellite forward links [@spano2018; @tsinos2020]
-(both read as abstracts only) and constant-modulus waveforms for ISAC [@liu2021cm; @wu2025]. The two ISAC works, read
-as preprints in full text, have no amplifier model and no back-off in their comparisons with other designs.
+(the former read as an abstract only; the latter, whose text was read in the author version, without the curves of
+its figure, compares constant-envelope with linear MMSE precoding through a memoryless Saleh amplifier model at the
+same 10 dB input back-off, by uncoded symbol error rate, without an emission limit and without sensing) and
+constant-modulus waveforms for ISAC [@liu2021cm; @wu2025]. The two ISAC works, read as preprints in full text,
+have no amplifier model and no back-off in their comparisons with other designs.
 
 *Distortion as illumination.* @dong2026wcl point out for a single antenna that amplifier distortion known to
 the sensing receiver is signal, not noise. Our illumination metric counts the whole output for that reason; the

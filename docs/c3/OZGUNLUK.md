@@ -123,17 +123,19 @@ Süre yöneticisi puanlayıcının tahmini: toplam 24–29 hafta, 2 hafta yedekl
 
 ## 5. Konu kesinleşmeden önce tam metinden okunması gerekenler
 
-S2'nin katkısı bunlara bağlı; hepsi şu an yalnızca özet düzeyinde biliniyor:
+S2'nin katkısı bunlara bağlı. İkisinin (İTÜ tezi, Michev vd. 2023) açık metni 31 Aralık 2026'da kayda geçti; şekiller ve Michev'in tabloları görülmedi. İkisinde de verilen sinyal aynıyken yalnızca alıcının referansının değiştiği bir karşılaştırma var; ikisi de farklı sinyalleri karşılaştırmıyor ve sızıntı bildirmiyor. Öbür üçü yalnızca özet düzeyinde biliniyor. Aday hiçbirini henüz okumadı:
 
 | Çalışma | Tanıtıcı | Neden belirleyici |
 |---|---|---|
 | Akca, Memişoğlu, Çırpan, Arslan, "Integrated Sensing and Communication with Power Amplifier Impairment", ICCSPA 2024 | 10.1109/iccspa61559.2024.10794378 | Referansa yükselteç modelini koyan OFDM radar karşılaştırması |
-| "Güç yükselteci destekli ISAC", tez, İTÜ, 2024 | hdl.handle.net/11527/27367 | Aynı konu, Türkiye'den; eşit sızıntıda karşılaştırma içeriyor mu bilinmiyor |
-| Michev, Sridhar, Hasch, Waldschmidt, IEEE Journal of Microwaves 3, 2023 | 10.1109/jmw.2023.3247128 | Sıkıştırılmış yükselteçle ölçülmüş 78 GHz OFDM radar |
+| "Güç yükselteci destekli ISAC", tez, İTÜ, 2024 | hdl.handle.net/11527/27367 | Referansa yükselteç modelini koyan iki benzetim; sızıntı hesaplanmıyor, ölçüm yok, tek dalga biçimi (kayıt: `literature/records/akca2024tez.md`) |
+| Michev, Sridhar, Hasch, Waldschmidt, IEEE Journal of Microwaves 3, 2023 | 10.1109/jmw.2023.3247128 | Sıkıştırılmış vericiyle ölçülmüş 78 GHz OFDM radar; ideal ve bozulmuş referans aynı ham veride karşılaştırılıyor. Bildirilen en az yaklaşık 5,8 dB'lik kazanç daha yüksek sürüşte; sızıntı ölçülmüyor (kayıt: `literature/records/michev2023.md`) |
 | Michev, Shu, Werbunat, Hasch vd., IEEE TMTT, 2023–2024 | 10.1109/tmtt.2023.3285438 | Verici ve alıcı düzeltmesinin yüksek geri çekmeyle karşılaştırması |
 | Searle, Lechner, Doğançay, IEEE Trans. Radar Systems 2, 2024 | 10.1109/trs.2024.3462471 | Verici doğrusalsızlığı altında bistatik alıcıda bastırma (jüri puanlayıcısı bunu da istiyor) |
 
-Bu çalışmaların yayıncı sitelerine tarama sırasında erişilemedi; adayın üniversite kütüphanesinden alması gerekir. İTÜ tezi açık erişimli olabilir; denenmedi.
+**S2'nin durdurma ölçütü bu iki metinle gerçekleşmiş sayılmadı** ("eşit sızıntıda yankı tespitini ölçen bir çalışma bulunursa", Bölüm 4). Michev vd. aynı ham veriyi iki referansla işliyor; verilen sinyal aynı olduğu için sızıntı da aynıdır. Ama sızıntı ölçülmüyor ve sinyal aileleri eşit sızıntıda karşılaştırılmıyor; S2'nin sorusu budur. İTÜ tezi ölçüm içermiyor. Buna karşılık referans türlerini aynı sürüşte karşılaştırmak yeni değildir; S2 bu parçayı Michev vd.'ye dayandırmalıdır. Bu bir yorumdur; aday iki metni okuyunca kendisi karar verir.
+
+Kalan üç çalışmanın yayıncı sitelerine tarama sırasında erişilemedi; aday üniversite kütüphanesinden ister. İTÜ tezi ve Michev vd. 2023 açık erişimlidir.
 
 Mevcut çalışmanın savunması için ayrıca: Pang, Zhou, Zhang 2022 (IEEE TWC; yalnızca özet), Jee, Kwon, Park 2020 (10.1109/tvt.2020.3026752; yalnızca özet), Gökçeli vd. 2020 (IEEE Access; yalnızca özet).
 

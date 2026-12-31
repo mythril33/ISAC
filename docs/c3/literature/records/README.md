@@ -1,7 +1,7 @@
 # Reading records of the works nearest to the C3 study
 
-Status: 22 December 2026. Each record was written in one reading and checked in a second, separate reading (one
-exception under "Numbers"). The verbatim quotes were checked against the extracted texts by script, and the
+Status: 22 December 2026. Each record was written in one reading and checked in a second, separate reading (exceptions
+under "Numbers"). The verbatim quotes were checked against the extracted texts by script, and the
 deciding statements of the nearest works were compared with the source text one by one. **The candidate has read
 none of these works yet.** Nothing here may be cited in the thesis from these records alone (DEC-25): a work is
 cited after the candidate has read its full text.
@@ -31,9 +31,11 @@ cited after the candidate has read its full text.
   in the extracted files, except one (`mirabella2026`, claim D), which paraphrases numbers from several sentences.
 - Not read: 56 further candidates found by the searches (listed in the assessment document).
 - **Added on 31 December 2026, not in the counts above:** `michev2023` and `akca2024tez` are new, and `tsinos2020` was
-  raised from abstract to full text. All three were read once, from web text extractions of the open copies; figures
-  (and the tables of `michev2023`) were not seen. None has a second reading; `tsinos2020.check.md` belongs to the earlier
-  abstract-level record. Their overlap levels in the table are those of the only reading.
+  raised from abstract level. All three were read once, from web text extractions of the open copies: the whole text,
+  but not the figures (nor the tables of `michev2023`). The table therefore calls them "partial". The present table has
+  76 works: 56 full, 17 abstract, 3 partial. None of the three has a second reading of its own in this folder;
+  `tsinos2020.check.md` belongs to the earlier abstract-level record. Points raised in a later comparison of the three
+  records with the texts are worked in. Their overlap levels in the table are those of the first reading.
 - The papers themselves are not in the repository.
 
 ## The claims the overlap columns refer to
@@ -49,7 +51,7 @@ Levels: p = partial, S = substantial, X = anticipates; empty = none. The level i
 | Key | Read | Checked | A | B | C | D | E | F | G | H | Citation |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | [aghdam2020](aghdam2020.md) ([check](aghdam2020.check.md)) | full | yes | p | p | p |  |  | p |  |  | S. Rezaei Aghdam, S. Jacobsson, U. Gustavsson, G. Durisi, C. Studer, T. Eriksson, "Distortion-Aware Linear Precoding for Massive MIMO Downlink Systems with Nonlinear Power Amplifiers," arXiv:2012.13337v2 [cs.IT], v1 24 Dec 2020, v |
-| [akca2024tez](akca2024tez.md) | full (31 Dec. 2026) | no | p |  |  |  |  |  |  |  | H. Akca, "Power Amplifier Assisted ISAC" ("Güç Yükselteci Destekli ISAC"), M.Sc. thesis, Istanbul Technical University, 2024. hdl.handle.net/11527/27367. |
+| [akca2024tez](akca2024tez.md) | partial: text without figures (31 Dec. 2026) | no | p |  |  |  |  |  |  |  | H. Akca, "Power Amplifier Assisted ISAC" ("Güç Yükselteci Destekli ISAC"), M.Sc. thesis, Istanbul Technical University, 2024. hdl.handle.net/11527/27367. |
 | [bouziane2025](bouziane2025.md) ([check](bouziane2025.check.md)) | full | yes | p |  |  | p |  | p |  |  | A. Bouziane and H. Arslan, "Constant-Envelope ISAC via FM-OFDM: Analytical Framework and Receiver Design," arXiv:2508.16107v2 [eess.SP], v1 22 Aug 2025 (different title, "FM OFDM Unifying High Mobility Communications and Sensing") |
 | [chukkapalli2025](chukkapalli2025.md) ([check](chukkapalli2025.check.md)) | abstract | yes | p |  | p |  |  |  |  |  | S. H. Chukkapalli, R. S. P. Sankar, S. P. Chepuri, "Distortion-Aware Transmit Precoding for Integrated Sensing and Communication Systems," IEEE Wireless Commun. Lett., vol. 14, no. 5, pp. 1336-1340, May 2025, doi 10.1109/LWC.2025. |
 | [demir2021](demir2021.md) ([check](demir2021.check.md)) | full | yes | p | p |  |  |  |  |  |  | Ö. T. Demir and E. Björnson, "The Bussgang Decomposition of Nonlinear Systems: Basic Theory and MIMO Extensions [Lecture Notes]," IEEE Signal Processing Magazine, vol. 38, no. 1, pp. 131-136, Jan. 2021, DOI 10.1109/MSP.2020.302553 |
@@ -59,7 +61,7 @@ Levels: p = partial, S = substantial, X = anticipates; empty = none. The level i
 | [hua2023](hua2023.md) | full | no check file | p | p |  |  |  |  | p |  | H. Hua, J. Xu, T. X. Han, "Optimal Transmit Beamforming for Integrated Sensing and Communication", IEEE Transactions on Vehicular Technology, vol. 72, no. 8, pp. 10588-10603, Aug. 2023, doi 10.1109/TVT.2023.3262513; arXiv 2104.118 |
 | [isac_hwi_survey2026](isac_hwi_survey2026.md) ([check](isac_hwi_survey2026.check.md)) | abstract | yes | p |  | p |  |  |  |  |  | B. Li, J. Yang, L. Liang, H. Zhang, Y. Huang, T. Du, Y. Li, H. Que, S. Jin, G. Y. Li, "Hardware Impairments in ISAC Systems: A Comprehensive Survey," IEEE Communications Surveys & Tutorials, vol. 28, pp. 7315-7353, 2026. DOI 10.11 |
 | [lukito2025](lukito2025.md) ([check](lukito2025.check.md)) | abstract | yes |  |  |  |  |  |  |  |  | W. D. Lukito, W. Xiang, C. Liu, P. Lai, P. Cheng, G. Mao, "Learning to Design Transceiver for Integrated Sensing and Communications: A Satellite Communications Perspective", IEEE Trans. Wireless Commun., vol. 24, no. 9, pp. 7409-7 |
-| [michev2023](michev2023.md) | full text without tables (31 Dec. 2026) | no | p |  |  |  |  |  |  | p | R. Michev, R. N. Sridhar, J. Hasch, C. Waldschmidt, "Enhancing the Dynamic Range of OFDM Radars Using Non-Linear Operation and Symbol-Based Equalization," IEEE J. Microwaves, vol. 3, no. 2, pp. 614-624, Apr. 2023, doi 10.1109/jmw.2023.3247128. |
+| [michev2023](michev2023.md) | partial: text without tables and figures (31 Dec. 2026) | no | p |  |  |  |  |  |  | p | R. Michev, R. N. Sridhar, J. Hasch, C. Waldschmidt, "Enhancing the Dynamic Range of OFDM Radars Using Non-Linear Operation and Symbol-Based Equalization," IEEE J. Microwaves, vol. 3, no. 2, pp. 614-624, Apr. 2023, doi 10.1109/jmw.2023.3247128. |
 | [mirabella2026](mirabella2026.md) ([check](mirabella2026.check.md)) | full | yes | p |  |  | p |  |  |  |  | M. Mirabella, P. Di Viesti, C. Masouros, G. M. Vitetta, "Impairment-Aware Sensing in SETFS: Bounds, Hardware-Informed Estimation and Hardware Reuse", arXiv:2612.15339v1 [eess.SP], 9 Dec 2026, 17 pages (preprint; no peer-reviewed v |
 | [mohammed2013](mohammed2013.md) ([check](mohammed2013.check.md)) | full | yes | p | p |  | p | S | p | p |  | S. K. Mohammed and E. G. Larsson, "Per-Antenna Constant Envelope Precoding for Large Multi-User MIMO Systems," IEEE Transactions on Communications, vol. 61, no. 3, pp. 1059-1071, March 2013, doi 10.1109/tcomm.2013.012913.110827; a |
 | [mollen2016](mollen2016.md) ([check](mollen2016.check.md)) | full | yes | S |  | p | S | p | S |  |  | C. Mollen, E. G. Larsson, T. Eriksson, "Waveforms for the Massive MIMO Downlink: Amplifier Efficiency, Distortion, and Performance," IEEE Trans. Commun., vol. 64, no. 12, pp. 5050-5063, Dec. 2016, doi 10.1109/tcomm.2016.2557781; p |
@@ -114,7 +116,7 @@ Levels: p = partial, S = substantial, X = anticipates; empty = none. The level i
 | [salman2025](salman2025.md) ([check](salman2025.check.md)) | full | yes | p |  | p |  |  |  |  |  | M. B. Salman, E. Björnson, Ö. T. Demir, "Hardware Distortion Aware Precoding for ISAC Systems", 59th Asilomar Conference on Signals, Systems, and Computers, 2025, pp. 918-922, doi 10.1109/ieeeconf67917.2025.11443693; arXiv:2512.02 |
 | [sharma2026](sharma2026.md) ([check](sharma2026.check.md)) | abstract | yes | p |  | p |  |  |  |  |  | P. Sharma, A. Singh, M. K. Shukla, A. Trivedi, O. J. Pandey, "Graph Neural Network-Based Real-Time Hybrid Beamforming for Distortion-Aware Integrated Sensing and Communication," IEEE Wireless Communications Letters, vol. 15, pp. 6 |
 | [spano2018](spano2018.md) ([check](spano2018.check.md)) | abstract | yes | p |  | p | p |  |  |  |  | D. Spano, M. Alodeh, S. Chatzinotas, B. Ottersten, "Symbol-Level Precoding for the Nonlinear Multiuser MISO Downlink Channel", IEEE Trans. Signal Process., vol. 66, no. 5, pp. 1331-1345, Mar. 2018, doi 10.1109/TSP.2017.2781647 (no |
-| [tsinos2020](tsinos2020.md) ([check](tsinos2020.check.md)) | full (31 Dec. 2026) | abstract version only | p |  |  | p |  |  |  |  | C. G. Tsinos, A. Arora, B. Ottersten, "Constant-Envelope Precoding for Satellite Systems," Proc. IEEE ICASSP 2020, pp. 8807-8811, DOI 10.1109/icassp40776.2020.9053717. No arXiv version found. |
+| [tsinos2020](tsinos2020.md) ([check](tsinos2020.check.md)) | partial: text without the curves of its figure (31 Dec. 2026) | abstract version only | p |  |  | p |  |  |  |  | C. G. Tsinos, A. Arora, B. Ottersten, "Constant-Envelope Precoding for Satellite Systems," Proc. IEEE ICASSP 2020, pp. 8807-8811, DOI 10.1109/icassp40776.2020.9053717. No arXiv version found. |
 | [tvt2026satisac](tvt2026satisac.md) ([check](tvt2026satisac.check.md)) | abstract | yes |  |  |  |  |  |  |  |  | Y. Zhang, Y. Gang, T. Mao, R. Liu, M. Hua, Q. Wu, "LEO Satellite-Enabled ISAC: Bistatic Framework and Beamforming Design," IEEE Trans. Veh. Technol., vol. 75, no. 9, pp. 20104-20119, Sept. 2026, doi 10.1109/TVT.2026.3686270 (no ar |
 | [wei2024slp](wei2024slp.md) ([check](wei2024slp.check.md)) | abstract | yes | p |  | p |  |  |  |  |  | G. Wei, A. Li, C. Masouros, "Exploiting Power Amplifier Nonlinearities Through Symbol-Level Interference Exploitation Precoding in the MU-MIMO Downlink", IEEE Transactions on Wireless Communications, vol. 23, no. 8, pp. 8432-8446, |
 | [wu2025](wu2025.md) ([check](wu2025.check.md)) | full | yes | p |  |  | p | p |  |  |  | Z. Wu, Y.-F. Liu, W.-K. Chen, C. Masouros, "Quantized Constant-Envelope Waveform Design for Massive MIMO DFRC Systems", IEEE J. Sel. Areas Commun., vol. 43, no. 4, pp. 1056-1073, Apr. 2025, doi 10.1109/jsac.2025.3531562; arXiv 240 |

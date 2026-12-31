@@ -1,7 +1,7 @@
 # tsinos2020 - reading record
 
 This record replaces the abstract-level reading of 22 December 2026. The check file `tsinos2020.check.md` belongs to that
-earlier reading; the full-text reading below has no second reading yet. Page numbers are missing on purpose: the author
+earlier reading; the reading of the whole text below has no second reading yet. Page numbers are missing on purpose: the author
 copy was read as a web extraction without page breaks. Places are given by section, equation and figure; the published
 pages are 8807-8811. The student adds the page numbers while reading.
 
@@ -11,7 +11,7 @@ pages are 8807-8811. The student adds the page numbers while reading.
 - Open copy: orbilu.uni.lu, handle 10993/46216 (author version, CC BY-NC-SA). A second open copy is listed at KTH DiVA (diva-286860).
 
 ## 2. What was read
-- Read level: FULL for the text, of the author copy. Source: text extraction of the open PDF, <scratch>/reading-records/tsinos/. Read: abstract, Sections 1 to 4 (the last one is headed "Numerical results and conclusions"), Algorithms 1 and 2, reference list (27 entries). The equations came out partly garbled.
+- Read level: PARTIAL: the whole text of the author copy; the curves of its figure not seen. Source: text extraction of the open PDF, <scratch>/reading-records/tsinos/. Read: abstract, Sections 1 to 4 (the last one is headed "Numerical results and conclusions"), Algorithms 1 and 2, reference list (27 entries). The equations came out partly garbled.
 - **Not seen:** the curves of Fig. 1; only its legend, axes and caption. No error rate can therefore be quoted from it. The published IEEE version was not compared.
 - The quotes were compared with the extracted text by script.
 
@@ -37,7 +37,7 @@ pages are 8807-8811. The student adds the page numbers while reading.
 - Fig. 1(a): constant-envelope designs against linear MMSE precoding, each with fixed and with adaptive on-board beamformer, all at 10 dB back-off. The constant-envelope designs are "significantly better than the corresponding MMSE-based ones that present floor error even for low SNR values" (Sec. 4). No number is given in the text.
 - Fig. 1(b): block length L = 10, 20, 30 at 10, 11 and 12 dB back-off: a longer block is slightly worse, and less so at higher back-off.
 - Price: "the required overhead is much higher than that of a linear precoder since now the precoder must be adapted on a symbol time basis" (Sec. 4).
-- Reader's note: at 10 dB input back-off a constant-envelope signal passes an amplifier without memory undistorted apart from a common gain and phase, while the linear signal with its peaks does not. The error floor of the linear design is thus a consequence of this fixed back-off; the paper does not show whether it stays at a higher one.
+- Reader's note: within one symbol time all feeds have the same level, so an amplifier without memory adds only a gain and a phase common to all feeds. The level q is chosen for each symbol, so this gain and phase can differ between symbols, and Fig. 1(b) shows that the constant-envelope design still depends on the back-off: "the phase and noise corruptions due to the TWTAs are more severe for higher L values" (Sec. 4). That the error floor of the linear design comes from the fixed back-off is the reader's inference; the paper does not test it.
 
 ## 7. Claim by claim
 - A partial. Satellite, per-feed saturating amplifier, constant envelope and linear precoding in one simulation; no drive limit from an emission rule, no sensing, and the amplifier is not in the design.
@@ -53,7 +53,7 @@ Consequence: the study must not present constant-envelope symbol-level precoding
 
 ## 8. Answers to the specific questions
 - **Is there an amplifier model?** Yes: a Saleh travelling-wave-tube model without memory (their ref. [27]), used in the simulations only.
-- **Is the linear competitor backed off?** Yes, by the same 10 dB input back-off as the constant-envelope design; not to its own best value and not at equal leakage. This favours the constant envelope: it is given a back-off it does not need, and the linear design is not allowed the one it might need.
+- **Is the linear competitor backed off?** Yes, by the same 10 dB input back-off as the constant-envelope design; not to its own best value and not at equal leakage. The linear design may need more back-off than 10 dB; the paper does not test this.
 - **Which metric?** Uncoded symbol error rate; no rate, no error vector magnitude, no sensing quantity.
 - **What do we share?** Satellite downlink, constant-envelope symbol-level design with a common level, a saturating amplifier without memory, linear precoding as the comparison.
 - **What does it lack that the study has?** Emission limit, pulse shaping, sensing, solid-state amplifier model, search of the linear design's drive, amplifier-aware linear design, clipping baseline, upper bound, DC power, LEO geometry.
@@ -72,9 +72,9 @@ None has an arXiv version (arXiv author search for Domouchtsidis returns only 19
 - "Constant Envelope MIMO-OFDM Precoding for Low Complexity Large-Scale Antenna Array Systems", IEEE TWC 19(12), pp. 7973-7985, 2020, DOI 10.1109/twc.2020.3018431 (open PDF listed at ieeexplore). Constant envelope with OFDM; least squares with unit modulus; coordinate descent and Gauss-Newton; nonlinear amplifiers as motivation.
 - "Symbol Level Precoding With Low Resolution DACs for Constant Envelope OFDM MU-MIMO Systems", IEEE Access 8, pp. 12856-12866, 2020, DOI 10.1109/access.2019.2963857 (open access). Cyclic coordinate descent.
 - "Joint Symbol Level Precoding and Combining for MIMO-OFDM Transceiver Architectures Based on One-Bit DACs and ADCs", IEEE TWC 20(7), pp. 4601-4613, 2021, DOI 10.1109/twc.2021.3060627.
-- "Symbol-Level Precoding for Low Complexity Transmitter Architectures in Large-Scale Antenna Array Systems", IEEE TWC 18(2), 2019 (known only through ref. [245] of the tutorial below; not looked up).
+- "Symbol-Level Precoding for Low Complexity Transmitter Architectures in Large-Scale Antenna Array Systems", IEEE TWC 18(2), pp. 852-863, 2019 (ref. [17] of this paper and [245] of the tutorial below; not read).
 - S. Domouchtsidis, PhD thesis, Univ. Luxembourg, 2020 (orbilu 10993/44188), collects these.
-- Correction from the check file: Spano, Alodeh, Chatzinotas, Ottersten, "Symbol-Level Precoding for the Nonlinear Multiuser MISO Downlink Channel", IEEE Trans. Signal Process. (DOI 10.1109/tsp.2017.2781647), does join symbol-level precoding with an amplifier model.
+- Correction from the check file: Spano, Alodeh, Chatzinotas, Ottersten, "Symbol-Level Precoding for the Nonlinear Multiuser MISO Downlink Channel", IEEE Trans. Signal Process. (DOI 10.1109/tsp.2017.2781647), treats symbol-level precoding for nonlinear amplifiers. The amplifier appears in the evaluation, not in the design problems, and the model used there is not established; see `spano2018.md` (abstract level).
 - Tutorial: A. Li, D. Spano, J. Krivochiza, S. Domouchtsidis, C. G. Tsinos et al., arXiv:1907.05530v1 (38 pp.; IEEE COMST 2020, DOI 10.1109/comst.2020.2980570). Read: Section V-A (constant envelope, pp. 20-21) and V-E (nonlinearities, pp. 23-24) only. Constant envelope: per-antenna equality |x_n| = sqrt(P0/N_T), constraint C3 of eq. (59). V-E reviews symbol-level precoders that limit per-antenna power variation or spatial PAPR (eqs. (67), (68)), compared by spatial PAPR, dynamic range and symbol error rate over nonlinear channels; p. 23 says constant-envelope schemes "achieve the best possible PAPR (unit) at the symbol level".
 
 ## 9. What the authors leave open
@@ -83,7 +83,7 @@ None has an arXiv version (arXiv author search for Domouchtsidis returns only 19
 - Not discussed: spectrum after pulse shaping, emission limits.
 
 ## 10. What the study can reuse
-- Citation for constant-envelope precoding on a multi-beam satellite, now from the full text, including the comparison with linear MMSE precoding through a Saleh amplifier.
+- Citation for constant-envelope precoding on a multi-beam satellite, now from the whole text, including the comparison with linear MMSE precoding through a Saleh amplifier.
 - From the tutorial in Section 8c: the remark that unit PAPR holds "at the symbol level" (arXiv:1907.05530v1, Sec. V-E, p. 23), which supports reporting symbol-rate and pulse-shaped results separately.
 - Its reference list includes Mollen et al., "Waveforms for the Massive MIMO Downlink" and Mohammed and Larsson on constant envelope, so the authors knew that comparison literature.
 

@@ -8,8 +8,8 @@ section, equation, figure and table; the article covers pp. 614-624. The student
 - Verified: Crossref and OpenAlex (title, authors, volume, issue, pages agree).
 
 ## 2. What was read
-- Read level: FULL for the text; tables and pictures not seen. Source: text extraction of the open article, <scratch>/reading-records/michev/. Read: abstract, Sections I to VI, figure captions, reference list. The equations came out garbled; they were read by their structure and by the sentences around them.
-- **Not seen:** the contents of Tables 1 to 4 (waveform, transmitter, targets, signal-to-noise ratios), all figures as pictures, page breaks. Numbers below come from the running text only.
+- Read level: PARTIAL: the whole text; tables and pictures not seen. Source: text extraction of the open article, <scratch>/reading-records/michev/. Read: abstract, Sections I to VI, figure captions, reference list. The equations came out garbled; they were read by their structure and by the sentences around them.
+- **Not seen:** the contents of Tables 1 to 4 (waveform, transmitter, targets, signal-to-noise ratios), all figures as pictures, page breaks. Numbers below come from the running text only, also where the text refers to a table.
 - One reading; there is no second reading (no check file). The quotes were compared with the extracted text by script.
 
 ## 3. System model
@@ -41,16 +41,18 @@ section, equation, figure and table; the article covers pp. 614-624. The student
 ## 5. Metrics and design method
 - Metrics: in-band signal-to-noise ratio of the constellation; standard deviation of magnitude and phase of received over ideal codes; noise floor and target signal-to-noise ratio in the range-Doppler map. No probability of detection, no false-alarm rate.
 - Method: characterise 8 fixed OFDM symbols once in a separate cabled set-up; send a radar frame that is a random order of these 8 symbols; divide the echo by the stored distorted codes.
-- **Held equal between the two references at 0 dB back-off:** hardware, scene, waveform and the raw data themselves. **Not held equal between 10 dB and 0 dB back-off:** the average input power, which differs by 10 dB. Leakage is neither held equal nor reported.
+- **Held equal between the two references at 0 dB back-off:** hardware, scene, waveform and the raw data themselves. **Not held equal between 10 dB and 0 dB back-off:** the average input power, which differs by 10 dB. Leakage is not reported; it is the same for the two references at 0 dB, because the transmitted signal is the same, and it is not held equal between the two drives.
 
 ## 6. Baselines compared and main numerical results
 - Characterisation (Sec. IV, Fig. 7): in-band signal-to-noise ratio 15.84 dB at 10 dB back-off, 11.82 dB at 0 dB, a drop of 4.02 dB. The authors attribute the low first value to the set-up (weak received signal), not to the transmitter.
 - Fig. 8: standard deviation of the magnitude 0.129 to 0.19 (+47 %), of the phase 5.6 to 10.1 degrees (+80 %).
 - Radar set-up (Sec. V-A, Fig. 9): anechoic chamber; a direct connection of about 20 cm through 20 dB stands in for the cross-talk, total cross-talk attenuation 35 dB; echo generator at 2 m, corner reflector at 6.1 m, one emulated static target (25 m) and one moving target (13.5 m/s).
-- 10 dB back-off, ideal reference: target at 2 m 22.47 dB, emulated static target 12.97 dB (Sec. V-B, Table 4).
+- 10 dB back-off, ideal reference: target at 2 m 22.47 dB, emulated static target 12.97 dB (text of Sec. V-B). These are the only two detected; the conclusion says of the four targets "two of which remain undetected with state-of-the-art operation" (Sec. VI).
 - 0 dB back-off, ideal reference: floor 13 dB higher in the zero-velocity slice, where only the 2 m target is left; about 6 dB higher at 13.5 m/s, moving target 14.02 dB (Fig. 10).
 - 0 dB back-off, distorted reference: floor back at the level of the 10 dB case and all targets visible: "All target peaks after processing, however, are visible above the noise floor due to the increased transmit power and the successful equalization" (Sec. V-B).
-- Gain over the 10 dB case (Sec. V-C, Table 4): at least about 5.8 dB for static targets; the moving target stands above 19 dB. Reader's note: this is less than the 10 dB by which the input power was raised; how much of the gap is compression is not said in the text.
+- **Same drive (0 dB), same raw data, only the reference changes:** the moving target goes from 14.02 dB with the ideal reference (Sec. V-B) to above 19 dB with the distorted one (Sec. V-C), so about 5 dB (reader's subtraction). For the static targets the text gives no pair of numbers at 0 dB; with the ideal reference only the target at 2 m is left.
+- Gain over the 10 dB case (text of Sec. V-C; Table 4 itself not seen): at least about 5.8 dB for static targets; the moving target stands above 19 dB. Reader's note: this is less than the 10 dB by which the input power was raised; how much of the gap is compression is not said in the text.
+- How to read Table 4 (rule from Sec. V-B): an entry with an asterisk is not a gain. It is given where the target was not detected at 10 dB back-off, and is then the signal-to-noise ratio reached at 0 dB with the distorted reference.
 - The effect is larger at zero velocity because only 8 symbols repeat and because all symbols share one frequency response (Sec. V-B). It is therefore partly a property of this frame.
 
 ## 7. Claim by claim
@@ -64,9 +66,9 @@ section, equation, figure and table; the article covers pp. 614-624. The student
 - H partial. A cabled measurement of a compressed transmitter, analysed in band. Not measured there: leakage, signal families, permitted power.
 
 ## 8. Answers to the specific questions
-- **Is the measured gain given at equal leakage or only at higher power?** At higher power. 0 dB is compared with 10 dB input back-off, and the reference that contains the distortion makes the higher drive usable. Leakage is not reported at either drive and is declared outside the focus.
+- **Is the measured gain given at equal leakage or only at higher power?** The stated gain (at least about 5.8 dB) is at higher power: 0 dB is compared with 10 dB input back-off, and the reference that contains the distortion makes the higher drive usable. There is also a comparison at one drive: at 0 dB the same raw data are processed with both references, and the moving target goes from 14.02 dB to above 19 dB. The transmitted signal is the same there, so the leakage is the same too, but it is not measured. Different signals are not compared. Leakage is not reported at either drive and is declared outside the focus.
 - **What do we share?** The statement that detection behind a compressed amplifier depends on whether the reference contains the distortion, that a strong direct or leaked path turns distortion into a floor, and a measured comparison of an ideal with a measured reference on the same raw data. **The study must cite this paper for these points and must not present them as its own.**
-- **What does it lack that the study has?** Equal measured leakage, constant-envelope and clipped signals, probability of detection, an array, a separate receiver, the communication user.
+- **What does it lack that the study has?** Different signals at equal measured leakage, constant-envelope and clipped signals, probability of detection, an array, a separate receiver, the communication user.
 - **How does their reference differ from ours?** Theirs: 8 known symbols, measured in advance in another set-up, averaged 100 times. In `../../EXPERIMENT_PLAN.md`, E6, reference K: the first frames of the same record. Theirs has to survive the change of set-up; ours does not and therefore cannot show that.
 
 ### 8b. Questions for the student while reading (add the page numbers)
@@ -75,7 +77,7 @@ section, equation, figure and table; the article covers pp. 614-624. The student
 3. Sec. IV and Fig. 7: what limits 15.84 dB, and why does this matter for the difference of 4.02 dB? (page: __)
 4. Fig. 8: which part is amplitude compression, which part is the frequency response of the whole chain? (page: __)
 5. Sec. V-A: how strong is the direct connection against the targets? Compare with the 12 and 22 dB in E6. (page: __)
-6. Table 4: write down all signal-to-noise ratios. Does "at least ca. 5.8 dB" follow from them? (page: __)
+6. Table 4: write down all signal-to-noise ratios and mark the entries with an asterisk (they are not gains). Does "at least ca. 5.8 dB" follow from the others? (page: __)
 7. Fig. 10: why is the floor higher by 13 dB at zero velocity but only by 6 dB at 13.5 m/s? (page: __)
 8. Sec. V-C: which part of the gain comes from more power and which from the reference? Is there a row with 10 dB back-off AND the measured reference? (page: __)
 
