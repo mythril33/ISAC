@@ -1199,6 +1199,26 @@ Betik gerçekte ne takılı olduğunu göremez; düzen dosyasındaki sayılara g
 zayıflatıcı her değişiklikte dosyaya elle yazılır. `port_cap_dbm` günlükteki sınırdır; ön zayıflatıcı ya da
 giriş sınırı değişip bu sayı yenilenmezse betik RF'i açmaz.
 
+Adım 4 ve 5'in süpürmelerini `scripts/c3_bench_report.py` işler (36 test). **Gerçek kayıtla henüz çalıştırılmadı;**
+yalnızca benzetilmiş kayıtlarla sınandı.
+
+- `plan`: Adım 4'ün kayıt listesini `c3_bench_capture.py run` biçiminde yazar. Seviyeler Adım 3'ün eğrisinden, sinyaller
+  E6'nın öngörü dosyasından gelir; dosya yoksa liste yazılmaz. `--second-run`, E1a "tekrar" derse çalınacak ikinci sekiz
+  sinyali; `--extra-rate`, Adım 5'in ek hızındaki listeyi verir.
+- `report`: bir örnekleme hızının kayıtlarını okur, E1a, E1b, E2a, E2b ve E3 satırlarını Bölüm 2'deki eşiklerle yazar
+  (`SWEEP.md`, `sweep.json`). Ek hızda yalnızca E3'e hüküm verir. Radyonun sızıntı koşulunu `step1.json` dosyasından okur;
+  24 dB sınırının koşulu tutmuyorsa durur, 30 dB sınırınınki tutmuyorsa o satırlar betimleyici kalır.
+- Taşan ya da örnek kaybı olan kayıt, verici kapalı kaydı bulunmayan kayıt, eksik sinyal, yarım kalmış süpürme ve sınırı
+  kesmeyen süpürme reddedilir. Reddedilenlerin hepsi nedeniyle sayılır ve rapor yazılmaz.
+- Plan iki noktada iki türlü okunabiliyor. E3'teki "bütün aileler" kuru provanın üç ailesi mi, Adım 4'ün altı sinyali mi?
+  E1a tekrar isterse E2 ve E3 ilk sekiz kayıtla mı, on altısıyla mı hesaplanır? Betik iki okumayı da yazar; sonuçları
+  farklıysa "belirsiz" der. İlk ölçümden önce biri seçilmeli.
+- **Liste eksik.** `c3_bench_capture.py` −3, 0 ve +3 dB kırpma sinyallerini reddediyor. Onlar olmadan rapor
+  `--without-other-clips` ile yazılır ve E3'ün altı sinyalli okuması "hüküm yok" kalır.
+
+Kasıtlı hata denemesi (31 Aralık 2026): bu betiğe tek tek konan 36 hatanın 35'ini testler yakaladı; yakalanmayan hata
+(gürültü tabanı çıkarılmıyor) için bir test eklendi, o da artık yakalanıyor.
+
 Analiz bir kaydı reddederse `CaptureError` verir ve nedenini yazar. O kayıt kullanılmaz; neden
 giderilir ve kayıt yinelenir.
 
@@ -1209,7 +1229,8 @@ denemenin dışında.
 **Yazılacak** (donanım ve yazılım yanıtlarınızdan sonra):
 
 - Pluto için yakalama: B210 betiği radyoda bir kez çalıştıktan sonra aynı arayüze eklenir (pyadi-iio).
-- Ölçüm raporu betiği: süpürme kayıtlarını (Adım 4 ve 5) okur, Bölüm 2'deki E1–E3 kabul satırlarını üretir.
+- Kayıt betiğinde Adım 4 için iki eksik: −3, 0 ve +3 dB kırpma sinyalleri, ve her süpürmenin başında ve sonunda birer
+  gürültü kaydı (betik bugün bütün koşu için tek gürültü kaydı alıyor).
 - E4 için eleman sinyallerini dışa aktaran betik (daraltılmış kapsamda yok).
 - Sızmanın yazılımda çıkarılması seçeneği. Önce kuru provaya eklenir ve orada sınanır.
 
