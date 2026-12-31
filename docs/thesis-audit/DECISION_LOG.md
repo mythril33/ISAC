@@ -787,3 +787,5 @@ Entries DEC-08 to DEC-13 were taken on 9 and 10 Dec 2026, after a four-lens revi
   checked by numbers before the radio is opened. No rule and no threshold was changed.
 - **State.** Tested on a simulated radio only. The calls to UHD follow its source and have not met hardware.
 - **Open.** Operating system and UHD version of the laboratory computer.
+- **Completed (31 Dec 2026, candidate).** The laboratory computer runs Windows. UHD 4.11.0.0 with Python 3.13: of the
+  Windows packages of UHD only this pair accepts numpy 2, which the project needs. Steps: `docs/c3/KURULUM_WINDOWS.md`.

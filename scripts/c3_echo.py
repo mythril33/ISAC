@@ -580,7 +580,7 @@ def main(argv=None) -> int:
         with np.load(args.curve, allow_pickle=False) as c:
             curve = c["r"], c["gain"], c["count"]
             curve_gain = float(c["tx_gain_db"]) if "tx_gain_db" in c else None
-        radio_table = json.loads(args.radio.read_text())
+        radio_table = json.loads(args.radio.read_text(encoding="utf-8"))
         if curve_gain is not None and not (
             abs(curve_gain - radio_table["tx_gain_db"]) <= SAME_SETTING_DB
         ):

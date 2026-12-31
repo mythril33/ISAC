@@ -906,7 +906,7 @@ Her adımın sonunda bir "geçti / kaldı" koşulu var. Kalan adım geçilmeden 
   checks of the table passed" satırını yazmalı (yaklaşık 3 dakika). Rapor, geçen denetimleri türüne
   göre ayırır: bilinen doğruya karşı, iç tutarlılık (iki taraf aynı kodu paylaşır) ve reddedilmesi
   gereken kayıtlar. Ölçütü olmayan satırları da sayar.
-- Radyo yazılımını kurun: B210 için UHD ve Python arayüzü (DEC-57); Pluto için pyadi-iio.
+- Radyo yazılımını kurun: [`KURULUM_WINDOWS.md`](KURULUM_WINDOWS.md). B210 için UHD ve Python arayüzü (DEC-57); Pluto için pyadi-iio.
 - **Geçti:** kuru prova geçer; radyo bilgisayarda görünür.
 
 ### Adım 1. Radyo tek başına (yükselteç yok)
@@ -1286,7 +1286,8 @@ Parça tedarik süresi bilinmiyor; takvim parçalar geldiğinde başlar. Adım 0
 2. **Yardımcı parçalar.** `PARTS_LIST.md` Bölüm 2'deki Aşama 0 listesi şimdi alınsın mı?
    Laboratuvarda hangileri var (zayıflatıcılar, kablolar, sonlandırıcılar, DC kaynağı, spektrum
    analizörü ya da güç ölçer)?
-3. **Yazılım.** *Yanıt (DEC-57, 31 Aralık 2026):* UHD ve Python. Açık kalan: işletim sistemi ve UHD sürümü.
+3. **Yazılım.** *Yanıt (DEC-57, 31 Aralık 2026):* UHD ve Python. Laboratuvar bilgisayarı Windows; UHD 4.11.0.0 ve Python 3.13
+   (`KURULUM_WINDOWS.md`).
    Soru şuydu: Radyoyu hangi yazılımla süreceksiniz: UHD (Python), GNU Radio, pyadi-iio,
    MATLAB? İşletim sistemi?
 4. **Kapsam.** Yalnızca E1–E3 mü, yoksa E4 (ve Kademe 2 ile E5) de mi? *Yanıt (DEC-51, 25 Aralık 2026):* daraltılmış
