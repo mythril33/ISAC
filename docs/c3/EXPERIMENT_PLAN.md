@@ -20,6 +20,10 @@ onayı da yok. Donanım bilgilerinin
 - **Eğri faz ile birlikte ve doyuma kadar ölçülmeli.** Adım 3 bunu zaten ister; önemi yeni hesapla ortaya çıktı. Yayımlanmış bir GaN
   eğrisinde faz atılınca sabit zarfın 30 dB sınırındaki güç üstünlüğü 3,11 yerine 3,61 dB çıkıyor; eğri doyumdan önce bittiği için de
   24 dB'deki değer varsayıma kalıyor (`results/c3/PA_SENSITIVITY.md`).
+- Kayıt betiği Adım 4'ün altı sinyalini çalar ve her süpürmenin başında ve sonunda birer gürültü kaydı alır (Bölüm 9). Rapor
+  iki gürültü kaydını karşılaştırır. Yalnızca benzetilmiş radyoyla denendi.
+- Buradan iki yeni karar çıktı: iki gürültü kaydı ayrılırsa hangisi geçerli, alıcı kazancı Adım 2'de nereye ayarlanacak (Bölüm
+  13, madde 10 ve 11).
 - Hiçbir kural ve hiçbir eşik değişmedi.
 
 **Sürüm 0.8'de değişenler.** O sürüm de hiçbir ölçüm yapılmadan önce yazıldı.
@@ -994,7 +998,8 @@ hesaplandı (kural 9), toplam zayıflatma seviye planına uyuyor mu
    ön zayıflatıcı için tam ölçek +13,0 dBm olmalıdır, üst sınır +12 dBm'dir (`PARTS_LIST.md`, Ek A,
    2. komut); doyum −15 dB'de kalır. Uyum reddedilirse (Bölüm 10) 1 dB
    noktası kullanılır ve tampon tepesi −1 dB sınırı ayrıca denetlenir.
-5. Alıcı kazancı, kayıttaki tepe tam ölçeğin 6–10 dB altında olacak biçimde ayarlanır.
+5. Alıcı kazancı, kayıttaki tepe tam ölçeğin 6–10 dB altında olacak biçimde ayarlanır. Doyumdaki tepe 8–10 dB altında
+   bırakılmalı; yoksa kayıt betiği Adım 3'ün sinyalini reddedebilir (Bölüm 9; öneridir: Bölüm 13, madde 11).
 6. Ayarlar kaydedilir ve sonraki adımlarda değiştirilmez.
 
 - **Geçti:** verilerdeki en büyük sürüş doyumun en az 6 dB üstünde; hiçbir kayıt kırpılmıyor;
@@ -1203,20 +1208,52 @@ yazıldı.
 - `run`: aynı denetimi yapar. Kural çiğneniyorsa radyo hiç açılmaz. Sonra kablo ve besleme adımlarını sorar,
   radyoyu bir kez ayarlar, kazancı en düşükten en çok 5 dB'lik adımlarla artırır ve kayıtları yazar.
   Örnek kaybı olan kayıt yinelenir; dosya değiştirilmez.
+- **Sinyaller.** Betik Adım 4'ün altı sinyalini çalar. Üçü E6'nındır ve `c3_echo.py`'deki hâliyle kalır; −3, 0 ve +3 dB
+  kırpma bu betikte tanımlıdır. Tohum kuralı altısı için tektir (`signal_seed`): kırpılmış sinyal, aynı kayıt numarasındaki
+  Gauss sinyalinin kırpılmışıdır. Güvenlik ve tepe kuralları altısına da aynen uygulanır.
+- **Gürültü kayıtları.** Her süpürmenin ilk kaydından önce ve son kaydından sonra, verici kapalıyken beş çerçeve kaydedilir.
+  Süpürme: tek sinyalin, tek kazanç ayarında art arda gelen kayıtları. Her dosyada ikisi de bulunur: `noise` (baştaki) ve
+  `noise_end` (sondaki). Süpürmenin dosyaları ancak sondaki kayıt alınınca yazılır; yarıda duran süpürmeden dosya kalmaz.
+  Sondaki kayıt alınırken verici hâlâ açıksa süpürme reddedilir. Adım 1'in ve E6'nın betikleri yalnızca baştakini okur.
+
+**Kazanç artırılırken duran denetim (`go_to`).** Betik her adımdan önce, alıcıda görülen tepenin adımın tamamı kadar (en çok
+5 dB) yükseleceğini varsayar; sonuç tam ölçeğin 3 dB altını aşacaksa durur ve alıcı kazancının düşürülmesini ister. Doymuş bir
+yükselteçte tepe aslında daha az yükselir. Bu yüzden Adım 3'ün sinyali, son tepesi pencerenin içinde kalacak olsa da
+reddedilebilir. İncelendi ve **kural değiştirilmedi:**
+
+- *Neden gevşetilmedi?* Betik yalnızca tepeyi görür. Tepenin adımdan az yükselmesi yükseltecin doyması da olabilir, alıcının
+  kendi girişinin sıkışması da; ikincisi denetimin yakalaması gereken durumdur. Düşünülen seçenek, sınıra yaklaşınca adımı
+  küçültmekti. Alıcısı −5 dB'de sıkışan, yükselteci doğrusal bir benzetimde bugünkü kural duruyor; o seçenekte ise görülen
+  tepe −5 dB'yi geçmediği için betik planlanan kazanca kadar çıkardı. Gevşetmenin güvenli olduğu gösterilemez.
+- *Ne yapılmalı?* Adım 2'de alıcı kazancı, doyumdaki tepe tam ölçeğin **8–10 dB** altında kalacak biçimde ayarlanır (Adım
+  2'nin 6–10 dB'lik penceresinin alt yarısı). Çıkışı sürüşle azalmayan bir yükselteç orada reddedilmez: önceki adımın
+  tepesi son tepeyi aşmaz, adım da en çok 5 dB'dir. Tam 8 dB'de gürültü yüzünden yine de ret gelebilir. Benzetimde geçen en yüksek son tepe s = 1 için −7,1 … −7,5, s = 2 için
+  −7,6 … −7,9, ideal kırpıcı için −7,8 … −8,0 dB'dir (sekiz sinyal, dört verici kazancı; ayrıca hesaplandı). Ret iletisi, bir
+  sonraki adım için alıcı kazancının en az kaç dB düşürüleceğini yazar; sonraki denemede biraz daha istenebilir.
+- *Denetim neyi korumaz?* Yalnızca sayısal taşmayı önler. Tam ölçeğe göre dB, dBm değildir: −15 dBm sınırını bu denetim değil,
+  radyo açılmadan uygulanan kural 3, 4, 9 ve 15 korur. Alıcı 8 dB'den daha aşağıda sıkışıyorsa denetim bunu görmez.
 
 Betik gerçekte ne takılı olduğunu göremez; düzen dosyasındaki sayılara güvenir. Takılı zayıflatma ve ön
 zayıflatıcı her değişiklikte dosyaya elle yazılır. `port_cap_dbm` günlükteki sınırdır; ön zayıflatıcı ya da
 giriş sınırı değişip bu sayı yenilenmezse betik RF'i açmaz.
 
-Adım 4 ve 5'in süpürmelerini `scripts/c3_bench_report.py` işler (49 test). **Gerçek kayıtla henüz çalıştırılmadı;**
+Kayıt betiğindeki bu değişiklikler de yalnızca benzetilmiş radyoyla denendi (1 Ocak 2027). Önceki sürümle karşılaştırma:
+rastgele seçilmiş 250 düzen ve planda (E6'nın üç sinyali) yeni betik aynı planları reddetti, geçenlerde aynı kazançları aynı
+sırayla kullandı. Yeni üç sinyalin 250 planında kazanca bağlı kurallar, aynı seviyedeki Gauss sinyalindekilerle aynı sonucu
+verdi (ayrıca hesaplandı).
+
+Adım 4 ve 5'in süpürmelerini `scripts/c3_bench_report.py` işler (60 test). **Gerçek kayıtla henüz çalıştırılmadı;**
 yalnızca benzetilmiş kayıtlarla sınandı.
 
-- `plan`: Adım 4'ün kayıt listesini `c3_bench_capture.py run` biçiminde yazar. Seviyeler Adım 3'ün eğrisinden, sinyaller
-  E6'nın öngörü dosyasından gelir; dosya yoksa liste yazılmaz. `--second-run`, E1a "tekrar" derse çalınacak ikinci sekiz
-  sinyali; `--extra-rate`, Adım 5'in ek hızındaki listeyi verir. Sınırı kesmeyen süpürme için liste
-  `--only ce:3 --extend-down 2` (ya da `--extend-up 2`) ile yeniden yazılır: yalnızca o aile ve kayıt, 2 dB daha geniş
-  pencere. Yukarıda tepe kuralı (−1 dB) yine keser; uzatmaya hiç yer kalmıyorsa betik durur. Aynı süpürmenin eski
-  kayıtları rapordan önce klasörden çıkarılır, çünkü rapor aynı seviyede iki kaydı reddeder.
+- `plan`: Adım 4'ün kayıt listesini `c3_bench_capture.py run` biçiminde, altı sinyalin hepsi için yazar. Seviyeler Adım 3'ün
+  eğrisinden, Gauss, sabit zarf ve −6 dB kırpma sinyalleri E6'nın öngörü dosyasından gelir; dosya yoksa liste yazılmaz. Öteki
+  üç sinyalin tohumu aynı kuraldan hesaplanır; rapor başka tohumlu bir kaydı reddeder. Benzetimde (s = 2) liste 48 süpürme ve
+  775 kayıttır; dosyalar toplam yaklaşık 1,4 GB tutar (ayrıca hesaplandı).
+- `plan --second-run`: E1a "tekrar" derse çalınacak ikinci sekiz sinyali verir, yalnızca Adım 4'ün tekrar için adını andığı üç
+  aileyle. `plan --extra-rate`: Adım 5'in ek hızındaki listeyi verir.
+- Sınırı kesmeyen süpürme için liste `--only ce:3 --extend-down 2` (ya da `--extend-up 2`) ile yeniden yazılır: yalnızca o
+  aile ve kayıt, 2 dB daha geniş pencere. Yukarıda tepe kuralı (−1 dB) yine keser; uzatmaya hiç yer kalmıyorsa betik durur.
+  Aynı süpürmenin eski kayıtları rapordan önce klasörden çıkarılır, çünkü rapor aynı seviyede iki kaydı reddeder.
 - `report`: bir örnekleme hızının kayıtlarını okur, E1a, E1b, E2a, E2b ve E3 satırlarını Bölüm 2'deki eşiklerle yazar
   (`SWEEP.md`, `sweep.json`). Ek hızda yalnızca E3'e hüküm verir. Radyonun sızıntı koşulunu `step1.json` dosyasından okur;
   24 dB sınırının koşulu tutmuyorsa durur, 30 dB sınırınınki tutmuyorsa o satırlar betimleyici kalır.
@@ -1239,12 +1276,26 @@ yalnızca benzetilmiş kayıtlarla sınandı.
   E1a tekrar isterse E2 ve E3 ilk sekiz kayıtla mı, on altısıyla mı hesaplanır? Betik iki okumayı da yazar; sonuçları
   farklıysa "belirsiz" der. İlk ölçümden önce biri seçilmeli. Ek hız (Bölüm 0.1) okumaların hepsi aynı hızı veriyorsa
   yazılır; "kaldı" ile "hüküm yok" ikisi de 5 MS/s demektir.
-- **Liste eksik.** `c3_bench_capture.py` −3, 0 ve +3 dB kırpma sinyallerini reddediyor. Onlar olmadan rapor
-  `--without-other-clips` ile yazılır ve E3'ün altı sinyalli okuması "hüküm yok" kalır.
+- **İki gürültü kaydı ayrılırsa.** Sayılar ve hükümler baştaki kayıtla hesaplanır; E6 da onu okur. Sonra aynı hesap sondaki
+  kayıtla yinelenir. Rapor gürültü gücündeki ve izinli güçteki en büyük değişimi yazar. Bu değişimler için eşik yoktur; sonucu
+  iki kayıtla farklı çıkan satır "belirsiz" yazılır ve kabul ölçütü sağlanmış sayılmaz. 24 dB sınırı iki kayıtla da okunmalıdır,
+  yoksa rapor yazılmaz. E1a'nın tekrar isteyip istemediğine baştaki kayıt karar verir; yalnızca sondaki kayıt tekrar
+  isterse rapor tekrar yapılmayacağını yazar. Adım 1'in ölçtüğü en yüksek seviye yalnızca sondaki kayıtla aşılıyorsa ret iletisi
+  bunu, süpürmeleri ve gürültü gücündeki değişimi yazar: önce neden bulunur ve o süpürmeler yinelenir. Bu okuma bir öneridir (Bölüm
+  13, madde 10). İkinci kaydı olmayan süpürme baştakiyle
+  okunur ve rapor bunu yazar.
+- −3, 0 ve +3 dB kırpma kayıtları yoksa rapor `--without-other-clips` ile yazılır ve E3'ün altı sinyalli okuması "hüküm yok"
+  kalır.
 
 Kasıtlı hata denemesi (31 Aralık 2026): bu betiğe tek tek konan 36 hatanın 35'ini testler yakaladı; yakalanmayan hata
 (gürültü tabanı çıkarılmıyor) için bir test eklendi, o da artık yakalanıyor. İncelemeden sonra değişen yerlere konan
-20 hatanın 20'sini testler yakaladı (1 Ocak 2027).
+20 hatanın 20'sini testler yakaladı (1 Ocak 2027). Altı sinyal ve iki gürültü kaydı eklenince yeni bir deneme yapıldı
+(1 Ocak 2027, betiklerin kopyalarında): kayıt betiğine 27, rapor betiğine 17 hata tek tek kondu. Testler önce 40'ını yakaladı.
+Yakalanmayan dördü: kazancın her süpürmede sıfırdan başlatılması, yalnızca ilk kaydın tepe denetimi, alıcı taşmasının
+denetlenmemesi ve Adım 1'in ulaşması gereken seviyede sondaki gürültü kaydının atlanması. Her biri için test eklendi; dördü de
+artık yakalanıyor. Aynı gün yapılan ayrı bir incelemede, yakalanmayan bir hata daha bulundu: iki süpürme arasında yalnızca alıcı
+kazancı değişince yeni kazancın uygulanmaması. Onun için de test eklendi. Bu incelemeden sonra değişen yerlere konan 8 hatanın
+8'ini testler yakaladı.
 
 Analiz bir kaydı reddederse `CaptureError` verir ve nedenini yazar. O kayıt kullanılmaz; neden
 giderilir ve kayıt yinelenir.
@@ -1256,8 +1307,6 @@ denemenin dışında.
 **Yazılacak** (donanım ve yazılım yanıtlarınızdan sonra):
 
 - Pluto için yakalama: B210 betiği radyoda bir kez çalıştıktan sonra aynı arayüze eklenir (pyadi-iio).
-- Kayıt betiğinde Adım 4 için iki eksik: −3, 0 ve +3 dB kırpma sinyalleri, ve her süpürmenin başında ve sonunda birer
-  gürültü kaydı (betik bugün bütün koşu için tek gürültü kaydı alıyor).
 - E4 için eleman sinyallerini dışa aktaran betik (daraltılmış kapsamda yok).
 - Sızmanın yazılımda çıkarılması seçeneği. Önce kuru provaya eklenir ve orada sınanır.
 
@@ -1369,6 +1418,14 @@ Parça tedarik süresi bilinmiyor; takvim parçalar geldiğinde başlar. Adım 0
    Adım 5 "her sinyal" diyor. **Öneri: altısı** (daha sıkı olan). Seçilene kadar betik iki okumayı da yazar ve ayrılırlarsa "belirsiz" der.
 9. **E1a tekrar isterse E2 ve E3 kaç kayıtla hükme bağlanır?** İlk sekiz mi, on altının hepsi mi? Plan ikisi için de "sekiz" yazar ve
    birleştirmeden söz etmez. **Öneri: ilk sekiz**; yazılı metin budur. On altılık değer yanında gösterilir.
+10. **Bir süpürmenin iki gürültü kaydı ayrılırsa hangisi geçerli?** Adım 4 başta ve sonda birer kayıt ister, ayrılırlarsa ne
+    olacağını söylemez. **Öneri: baştaki**; E6 da onu okur. Hesap sondaki kayıtla yinelenir; hükmü değişen satır "belirsiz"
+    yazılır ve sağlanmış sayılmaz. E1a'nın tekrar isteyip istemediğine yalnızca baştaki karar verir. Değişimin kendisi için eşik
+    önerilmiyor. Betik bugün bunu uygular (Bölüm 9).
+11. **Alıcı kazancı Adım 2'de nereye ayarlansın?** Adım 2 tepe için tam ölçeğin 6–10 dB altını ister. Doyumdaki tepe 6–8 dB
+    altındaysa kayıt betiği, kazancı artırırken Adım 3'ün sinyalini reddedebilir (Bölüm 9, `go_to`). **Öneri: doyumdaki tepe 8–10
+    dB altında.** Bu, aynı pencerenin alt yarısıdır; pencere ve eşikler değişmez. Karşılığı, alıcının sayısal aralığından en çok
+    4 dB'nin kullanılmamasıdır.
 
 **Kontroller.**
 

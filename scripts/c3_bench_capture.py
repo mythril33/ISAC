@@ -36,12 +36,24 @@ must reach it. The result is copied into the setup file by hand.
 
 A plan is a list of entries: family, record, seed, n_symbols, level_dbfs, tx_gain_db, rx_gain_db, frames,
 repeat. ``plan`` writes the lists of Steps 1 and 3; the choice of the gains stays with the operator.
+``c3_bench_report.py plan`` writes those of Steps 4 and 5.
 
-Files: one ``.npz`` per capture with the fields that ``c3_bench_steps.py`` and ``c3_echo.py`` read, and
-one ``.json`` with the settings. No serial number is read or stored, and no file is replaced.
+Signals: the three of ``c3_echo.FAMILIES``, unchanged, and the clipping levels -3, 0 and +3 dB, which only
+Step 4 uses. Seed rule of the sweeps, for all six (``signal_seed``): ``c3_echo.signal_seed`` with the kind
+of the symbols, so a clipped signal is the Gaussian signal of the same record, clipped.
+``c3_bench_report.py`` takes the list, the signals and the rule from here.
+
+Noise, transmitter off: once before the first and once after the last capture of every sweep. A sweep is an
+uninterrupted run of plan entries with one signal at one setting of the gains. Its captures are
+written together when the second noise capture is there; a sweep that stops half way leaves no file.
+
+Files: one ``.npz`` per capture with the fields that ``c3_bench_steps.py`` and ``c3_echo.py`` read
+(``noise`` is the capture at the start of the sweep) and ``noise_end``, the one at its end; and one
+``.json`` with the settings. No serial number is read or stored, and no file is replaced.
 """
 
 import argparse
+import itertools
 import json
 import math
 import threading
@@ -67,7 +79,7 @@ STEP1_ATTENUATION_DB = 40.0  # rule 3 for a B210
 TX_GAIN_RANGE = (0.0, 89.75)
 SAME = 0.05  # dB, Hz relative
 MIN_FRAMES = 4
-NOISE_FRAMES = 2
+NOISE_FRAMES = 5  # Step 4: at least two, better five
 TRIES = 3
 READING_RANGE_DB = 40.0  # readings of the sweep without a meter, below the highest one
 SETUP_FIELDS = ("freq_hz", "rate_hz", "path", "attenuation_db", "isolation_db", "port_power")
@@ -76,6 +88,10 @@ AMP_FIELDS = ("model", "pad_db", "max_input_dbm", "saturation_dbm", "port_cap_db
 AMP_FIELDS += ("supply_v", "supply_a")
 ENTRY_FIELDS = ("family", "record", "seed", "n_symbols", "level_dbfs", "tx_gain_db", "rx_gain_db")
 ENTRY_FIELDS += ("frames", "repeat")
+SWEEP_FIELDS = ("family", "record", "seed", "n_symbols", "tx_gain_db", "rx_gain_db")
+# signals of Step 4 that E6 does not use: Gaussian symbols, clipped at this level [dB]
+STEP4_CLIPS = {"clip-3": -3.0, "clip+0": 0.0, "clip+3": 3.0}
+FAMILIES = tool.FAMILIES | {name: ("gaussian", clip) for name, clip in STEP4_CLIPS.items()}
 
 
 class Refused(ValueError):
@@ -226,6 +242,21 @@ def _same_fields(got, want, name: str) -> None:
         raise Refused(f"{name}: missing {missing or 'nothing'}, unknown {extra or 'nothing'}")
 
 
+# ----------------------------------------------------------------------------- signals
+def signal_seed(settings: dict, family: str, record: int) -> list[int]:
+    """Seed of a signal of the sweeps, the one rule for all six: that of ``c3_echo.py`` for the kind
+    of the symbols. All clipped families share the symbols of the Gaussian signal of their record."""
+    return tool.signal_seed(settings, FAMILIES[family][0], record)
+
+
+def signal(settings: dict, family: str, seed) -> bench.ProbeWave:
+    """``c3_echo.signal`` for all six signals of Step 4."""
+    kind, clip = FAMILIES[family]
+    rng = np.random.default_rng(list(seed))
+    occupancy = settings["occupancy"]
+    return bench.probe_wave(kind, settings["n_symbols"], rng, clip_db=clip, occupancy=occupancy)
+
+
 # ----------------------------------------------------------------------------- plans
 def entry(family, record, n_symbols, level, tx_gain, rx_gain, frames, repeat=1, name="S") -> dict:
     seed = tool.signal_seed(tool.SETTINGS, name + "-" + family, record)
@@ -263,7 +294,7 @@ def checked_plan(plan: list[dict]) -> list[dict]:
         raise Refused("the plan is empty")
     for i, e in enumerate(plan):
         _same_fields(e, ENTRY_FIELDS, f"plan entry {i}")
-        if e["family"] not in tool.FAMILIES:
+        if e["family"] not in FAMILIES:
             raise Refused(f"plan entry {i}: unknown family {e['family']!r}")
         for key in ("level_dbfs", "tx_gain_db", "rx_gain_db"):
             _number(e, key, f"plan entry {i}, {key}")
@@ -275,8 +306,13 @@ def checked_plan(plan: list[dict]) -> list[dict]:
 def frame_of(e: dict) -> bench.Frame:
     """The frame of an entry; refuses one that peaks above -1 dB full scale."""
     settings = tool.SETTINGS | {"n_symbols": e["n_symbols"]}
-    wave = tool.signal(settings, e["family"], e["seed"])
+    wave = signal(settings, e["family"], e["seed"])
     return bench.sweep_frame(wave, e["level_dbfs"], settings["pilot_dbfs"])
+
+
+def sweeps_of(plan: list[dict]) -> list[list[dict]]:
+    """The plan cut into sweeps: neighbouring entries with one signal at one setting of the gains."""
+    return [list(run) for _, run in itertools.groupby(plan, lambda e: [e[k] for k in SWEEP_FIELDS])]
 
 
 def refuse_unsafe(setup: dict, plan: list[dict]) -> None:
@@ -486,7 +522,11 @@ def seen(capture: np.ndarray) -> dict:
 
 
 def go_to(radio, gain: float, now: float, rx_gain: float, x: np.ndarray) -> None:
-    """Raises the transmit gain step by step and stops before the receiver overloads."""
+    """Raises the transmit gain step by step and stops before the receiver overloads.
+
+    The peak is expected to rise by the whole step, also if it has not done so before: the script sees the
+    peak alone and cannot tell a saturated amplifier from a receiver whose own input stage gives
+    way, and the second is what it has to stop (plan, Section 9)."""
     path = ramp(now, gain)
     for i, g in enumerate(path):
         radio.set_gains(g, rx_gain)
@@ -496,9 +536,11 @@ def go_to(radio, gain: float, now: float, rx_gain: float, x: np.ndarray) -> None
         rise = path[i + 1] - g if i + 1 < len(path) else 0.0
         if peak + rise > steps.PEAK_DBFS[1]:
             radio.set_gains(0.0, rx_gain)
+            least = max(1, math.ceil(peak + rise - steps.PEAK_DBFS[1]))
+            step = f", next step {rise:.2f} dB" if rise else ""
             raise Refused(
-                f"receiver peak {peak:+.1f} dB full scale at transmit gain {g:g} dB: "
-                "lower the receive gain"
+                f"receiver peak {peak:+.1f} dB full scale at transmit gain {g:g} dB{step}: "
+                f"lower the receive gain by at least {least} dB"
             )
 
 
@@ -520,6 +562,54 @@ def store(folder: Path, name: str, arrays: dict, meta: dict) -> None:
 def ask_operator(text: str) -> None:
     if input(text + "\n  [evet/hayır] ").strip().lower() != "evet":
         raise Refused("stopped by the operator")
+
+
+def utc() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def play_sweep(radio, sweep: list[dict]) -> list[tuple[str, dict, dict]]:
+    """Name, arrays and settings of every capture of one sweep, between two noise captures.
+
+    Nothing is written here: the files hold both noise captures, and the second comes last."""
+    n = NOISE_FRAMES * frame_of(sweep[0]).buffer.size
+    times = [utc()]
+    noise = _steady(radio, lambda: radio.listen(n))
+    done = []
+    for e in sweep:
+        fr = frame_of(e)
+        x = fr.buffer
+        for k in range(e["repeat"]):
+            got = _steady(radio, lambda x=x, e=e: radio.play(x, e["frames"]))
+            bench.align(got, x)  # refuses lost samples and drifting clocks
+            tool.check_samples(got, noise, fr)
+            level = seen(got)
+            if level["clipped_fraction"] > 0.0:
+                raise Refused("the receiver is overloaded: lower the receive gain")
+            arrays = {
+                "capture": got,
+                "noise": noise,
+                "buffer": x,
+                "full_scale": 1.0,
+                "simulated": radio.simulated,
+            }
+            arrays |= {key: e[key] for key in ("family", "record", "seed")}
+            arrays |= {key: e[key] for key in ("level_dbfs", "tx_gain_db")}
+            meta = {
+                "time_utc": utc(),
+                "radio": radio.name,
+                "simulated": radio.simulated,
+                "peak_dbfs": round(level["peak_dbfs"], 2),
+                "entry": e,
+                "repetition": k,
+            }
+            done.append((file_name(e, k), arrays, meta))
+            print(f"  {file_name(e, k)}  peak {level['peak_dbfs']:+.1f} dB full scale")
+    times.append(utc())
+    end = _steady(radio, lambda: radio.listen(n))
+    tool.check_samples(None, end, fr)  # refuses a capture with the transmitter still on
+    both = {"noise_times_utc": times}
+    return [(name, arrays | {"noise_end": end}, meta | both) for name, arrays, meta in done]
 
 
 def session(setup: dict, plan: list[dict], folder: Path, open_radio, ask=ask_operator) -> int:
@@ -548,43 +638,20 @@ def session(setup: dict, plan: list[dict], folder: Path, open_radio, ask=ask_ope
         radio.tune(setup["freq_hz"], setup["rate_hz"])
         radio.set_gains(TX_GAIN_RANGE[0], plan[0]["rx_gain_db"])
         ask(_connect_text(setup))
-        now, noise_at, noise = TX_GAIN_RANGE[0], None, None
-        for e in plan:
-            fr, rx = frame_of(e), e["rx_gain_db"]
-            x = fr.buffer
-            if (e["tx_gain_db"], rx, x.size) != noise_at:
-                go_to(radio, e["tx_gain_db"], now, rx, x)
-                now = e["tx_gain_db"]
-                noise = _steady(radio, lambda n=NOISE_FRAMES * x.size: radio.listen(n))
-                noise_at = now, rx, x.size
-            for k in range(e["repeat"]):
-                got = _steady(radio, lambda x=x, e=e: radio.play(x, e["frames"]))
-                bench.align(got, x)  # refuses lost samples and drifting clocks
-                tool.check_samples(got, noise, fr)
-                level = seen(got)
-                if level["clipped_fraction"] > 0.0:
-                    raise Refused("the receiver is overloaded: lower the receive gain")
-                arrays = {
-                    "capture": got,
-                    "noise": noise,
-                    "buffer": x,
-                    "full_scale": 1.0,
-                    "simulated": radio.simulated,
-                }
-                arrays |= {key: e[key] for key in ("family", "record", "seed")}
-                arrays |= {key: e[key] for key in ("level_dbfs", "tx_gain_db")}
-                meta = {
-                    "time_utc": datetime.now(UTC).isoformat(timespec="seconds"),
-                    "radio": radio.name,
-                    "simulated": radio.simulated,
-                    "peak_dbfs": round(level["peak_dbfs"], 2),
-                    "setup": setup,
-                    "entry": e,
-                    "repetition": k,
-                }
-                store(folder, file_name(e, k), arrays, meta)
-                count += 1
-                print(f"  {file_name(e, k)}  peak {level['peak_dbfs']:+.1f} dB full scale")
+        now, setting = TX_GAIN_RANGE[0], None
+        for sweep in sweeps_of(plan):
+            tx, rx, x = sweep[0]["tx_gain_db"], sweep[0]["rx_gain_db"], frame_of(sweep[0]).buffer
+            if (tx, rx, x.size) != setting:
+                go_to(radio, tx, now, rx, x)
+                now, setting = tx, (tx, rx, x.size)
+            try:
+                done = play_sweep(radio, sweep)
+            except ValueError:
+                print(f"  {sweep[0]['family']}, record {sweep[0]['record']}: sweep not stored")
+                raise
+            for name, arrays, meta in done:
+                store(folder, name, arrays, meta | {"setup": setup})
+            count += len(done)
     finally:
         radio.close()
     return count

@@ -22,7 +22,8 @@ signals are shorter than planned; 2, stopped, nothing written.
 Files. A capture is an ``.npz`` with the fields of ``c3_echo.py`` and the transmit gain:
 
     capture       whole frames as received, complex: at least four; Step 1 is read from five
-    noise         the same receiver with the transmitter off, at least two frames (Step 1 only)
+    noise         the same receiver with the transmitter off, at least two frames (Step 1 only);
+                  ``noise_end``, the second one of ``c3_bench_capture.py``, is not read here
     buffer        the frame as played, full scale 1, before or after rounding to the converter
     family        "gaussian", "ce" or "clip-6"; Step 3 takes "gaussian" only
     record        number of the signal
@@ -96,12 +97,13 @@ class Refused(ValueError):
 
 
 # ----------------------------------------------------------------------------- captures
-def load(path: Path, fields) -> dict:
-    """The fields of one capture file, checked for what the analysis itself does not notice."""
+def load(path: Path, fields, optional=()) -> dict:
+    """The fields of one capture file, checked for what the analysis itself does not notice.
+    A field of ``optional`` that the file does not have is left out."""
     try:
         with np.load(path, allow_pickle=False) as c:
             missing = [k for k in fields if k not in c]
-            got = {k: c[k] for k in fields if k in c}
+            got = {k: c[k] for k in (*fields, *optional) if k in c}
     except UNREADABLE as err:
         raise Refused(f"unreadable ({err})") from err
     if missing:
@@ -112,7 +114,7 @@ def load(path: Path, fields) -> dict:
             raise Refused(f"{key} is not a number")
     if got["full_scale"] <= 0.0:
         raise Refused("full_scale must be positive")
-    for key in ("capture", "noise", "buffer"):
+    for key in ("capture", "noise", "noise_end", "buffer"):
         # a sample that is not a number passes every check of ``satisac.bench``
         if key in got and (got[key].ndim != 1 or not np.all(np.isfinite(got[key]))):
             raise Refused(f"{key} is not a row of finite samples")

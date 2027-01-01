@@ -1,16 +1,16 @@
 # C3 — What is verified, by what, and what is not
 
-Status: 24 Dec 2026, for the results of the complete rerun (seed 20261222; scenario of DEC-32 and DEC-35: main
+Status: 1 Jan 2027, for the results of the complete rerun (seed 20261222; scenario of DEC-32 and DEC-35: main
 case S band, 2 GHz, 20 MHz; second case Ku band, 11 GHz, 100 MHz). "Verified" here means: a test or a generated
 report line checks it on every run; Section 3 lists what was checked once. It does not mean that the candidate or
 the supervisor has checked it. Results of the study are not repeated here; they are in `results/c3/RESULTS.md`
-(generated). The counts of checks below were read on 24 Dec 2026, those of the tests on 25 Dec 2026.
+(generated). The counts of checks below were read on 24 Dec 2026, those of the tests on 1 Jan 2027.
 
 ## 1. Verification ladder: claim → test
 
 The tests are in `tests/test_satisac_*.py` (model, designs, search, waveform, detection, bench) and
 `tests/test_c3_*.py` (reports and texts). The CI runs the whole suite on Python 3.12 and 3.13 (`uv run pytest`).
-Number of test cases as collected by `pytest --collect-only -q`, 994 in all; a parametrised test function counts
+Number of test cases as collected by `pytest --collect-only -q`, 1110 in all; a parametrised test function counts
 once per parameter set:
 
 | File | Cases | File | Cases |
@@ -26,7 +26,8 @@ once per parameter set:
 | `test_c3_alphabet_check.py` | 9 | `test_c3_texts.py` | 130 |
 | `test_satisac_echo.py` | 65 | `test_c3_gate_baselines.py` | 24 |
 | `test_c3_gate_accounting.py` | 24 | `test_c3_bench_steps.py` | 52 |
-| `test_c3_bench_capture.py` | 43 | | |
+| `test_c3_bench_capture.py` | 60 | `test_c3_bench_report.py` | 60 |
+| `test_c3_pa_curves.py` | 35 | `test_c3_curve_designs.py` | 4 |
 
 The table names the test functions behind the main claims; it is not a complete list of the tests.
 
@@ -74,6 +75,7 @@ The table names the test functions behind the main claims; it is not a complete 
 | 11 | What a sensing receiver can explain of the waveform; the detection ratio against closed forms and against a simulated receiver | `detect: test_one_element_coherence_is_the_bussgang_value`, `test_hard_limiter_coherence_is_a_quarter_of_pi`, `test_record_against_the_time_domain_definitions`; `post_detection: test_full_receiver_against_the_formula`, `test_probability_against_simulated_threshold_crossings` | closed forms, Monte Carlo |
 | 12 | Generated texts state a cause, a sign or a scope only where the stored data support it | `c3_texts:` and the text tests of `c3_report:` | behaviour |
 | 13 | Alphabet check (DEC-48, DEC-53): the route with Gaussian symbols gives back a stored D4 record; the solver of the package is put back after the exchange of the symbols; leads are counted per target; the stored result is complete and its text follows from it | `c3_alphabet_check: test_quick_control_agrees_with_the_stored_record`, `test_block_solver_changes_the_symbols_and_is_put_back`, `test_verdict_goes_target_by_target`, `test_stored_result_is_complete_and_the_text_follows_from_it` | comparison with stored data, behaviour |
+| 14 | Published amplifier curves (DEC-58, DEC-59): normalised to small-signal gain and saturation one, continued without a jump in value or slope, the gradient used by D3 is finite; the stored rows of both sensitivity reports belong to these curves and the texts follow from them | `c3_pa_curves: test_normalisation_and_saturation`, `test_continuation_matches_value_and_slope`, `test_numpy_and_jax_agree_and_the_gradient_is_finite`, `test_stored_rows_are_reproduced`, `test_stored_report_is_current`; `c3_curve_designs: test_configure_changes_the_amplifier_only`, `test_equal_load_rows_hold_the_load_of_the_baseline`, `test_the_stored_report_is_current` | identities, recomputation of stored rows (the designs of DEC-59 are not recomputed) |
 | — | Geometry and link budget | `link: test_nadir_geometry`, `test_slant_range_matches_the_elevation_formula`, `test_ground_distance_round_trip_and_direction`, `test_link_budget_against_a_hand_calculation`, `test_echo_snr_scales_as_the_radar_equation` | hand calculation |
 | — | Array | `array:` seven tests (steering, derivatives, beamwidth, element gain) | identities |
 | — | 3GPP anchoring | `scenarios: test_payload_powers_follow_from_the_3gpp_eirp`, `test_handheld_noise_temperature`, `test_3gpp_beam_centre_cnr_is_reproduced` | reproduction of a published budget |
@@ -297,7 +299,7 @@ No hardware was used, and there is no measured capture.
   symbol-level ratio of permitted powers as the value a bench would show; the shaped waveform gives less. (2) The first
   transmitter model was a cubic that folds back and could not show a leakage ratio worse than 36 dB; the model now
   saturates, and the calibration refuses a target it cannot reach.
-- **Echo part E6** (`src/satisac/post/echo.py`, `scripts/c3_echo.py`): `tests/test_satisac_echo.py` (64 cases) and a dry
+- **Echo part E6** (`src/satisac/post/echo.py`, `scripts/c3_echo.py`): `tests/test_satisac_echo.py` (65 cases) and a dry
   run of its own on simulated captures (`scripts/c3_echo_dryrun.py` → `results/c3/echo/ECHO_DRYRUN.md`, 25 Dec 2026).
   Five chains without memory pass every criterion; three chains with an echo of 0.1 or 0.2 one symbol later get the
   verdicts written in the plan. The numerical echo agrees with the detection formula within 0.10 dB in the 130 cells
@@ -306,6 +308,20 @@ No hardware was used, and there is no measured capture.
   new simulated records per family; plan, Section 2, E6, and Section 13, item 6). The echo chains are self-consistency:
   prediction and judgement share the detection code. A trial with 36 single errors placed by hand in a private copy of
   `echo.py` and `c3_echo.py` (25 Dec 2026): the tests caught all 36. It is not part of `scripts/c3_mutation_trial.py`.
+- **Scripts of the measurement steps**, tested on simulated captures and on a simulated radio only; the calls of the radio
+  driver are not tested:
+  - `scripts/c3_bench_capture.py` (`tests/test_c3_bench_capture.py`, 60 cases): every safety rule of the plan that can be
+    checked by number stops what it is for, before the radio is opened; order of the steps; every capture is played at
+    the gains that its file states; a noise capture before and after every sweep; no file is left by a sweep that stops
+    half way, and none is replaced.
+  - `scripts/c3_bench_steps.py` (`tests/test_c3_bench_steps.py`, 52 cases): Steps 1 and 3, the table of the radio alone and
+    one curve from eight signals.
+  - `scripts/c3_bench_report.py` (`tests/test_c3_bench_report.py`, 60 cases): list of the captures of Step 4; the criteria of
+    E1, E2 and E3 against cases computed by hand; a row whose verdict changes with the noise capture at the end of the
+    sweeps counts as undetermined, and only the capture at the start orders a repetition; refusals with their reason.
+  - Errors placed by hand in copies of these scripts are reported in the plan, Section 9. They are not part of
+    `scripts/c3_mutation_trial.py`.
 - **Not verified:** everything that needs hardware. The imperfection values of the "typical radio" are assumptions, not
-  measurements of a B210 or a Pluto. The capture scripts do not exist yet. Part of the hardware limits quoted in the plan
+  measurements of a B210 or a Pluto. The scripts that take and read the captures exist, but
+  have met no radio. Part of the hardware limits quoted in the plan
   comes from search summaries, not from data sheets read in full (read levels in the plan, Section 4.1).

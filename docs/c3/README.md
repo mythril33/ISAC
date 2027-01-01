@@ -142,6 +142,7 @@ second pass of the optimisation review).
 | `src/satisac/post/echo.py`, `scripts/c3_echo.py` | Echo part of the measurement (E6): sensing record and detection ratio from a capture of one amplifier, a numerical echo that checks the formula, the acceptance criteria; the script writes the prediction before the sweeps (`predict`, never overwrites a file) and compares the captures with it (`judge`) |
 | `scripts/c3_bench_capture.py` | Plays the frames on a USRP B210 (UHD, Python) and stores the captures; applies the safety rules of the plan before the radio is opened. Tested on a simulated radio only, not yet run on hardware |
 | `scripts/c3_bench_steps.py` | Steps 1 and 3 of the measurement: conditions of the radio alone and its table (`radio`), one amplifier curve from eight signals (`curve`); from stored captures to the inputs of `c3_echo.py predict`. Tested on simulated captures only |
+| `scripts/c3_bench_report.py` | Steps 4 and 5 of the measurement: writes the list of captures (`plan`) and the verdicts of E1, E2 and E3 from the stored sweeps (`report`), with the noise capture at the start and at the end of every sweep. Tested on simulated captures only |
 | `scripts/c3_echo_dryrun.py` | Dry run of E6 on simulated captures, without and with faults of the chain; writes `ECHO_DRYRUN.md` (Turkish) and `echo_dryrun.json` in `results/c3/echo` |
 | `scripts/c3_gate_baselines.py`, `scripts/c3_gate_accounting.py` | The two computed conditions of the gate of DEC-51 (G1, G2) on five user layouts; write `results/c3/gate/` |
 | `src/satisac/post/pa_curves.py`, `scripts/c3_pa_sensitivity.py`, `scripts/c3_curve_designs.py` | Published amplifier curves; the permitted powers and the designs D2 and D3 with them; write `PA_SENSITIVITY.md` and `CURVE_DESIGNS.md` in `results/c3` |
@@ -157,9 +158,11 @@ Tests:
 | `test_satisac_designs.py`, `test_satisac_backoff_search.py`, `test_satisac_study.py` | Designs and bounds, search of the baseline D2, the operating-point driver |
 | `test_satisac_detect.py`, `test_satisac_post_detection.py`, `test_satisac_post_fronts.py` | Stored sensing record, detection from stored records, reading of the fronts |
 | `test_satisac_bench.py`, `test_c3_bench_levels.py` | Analysis and level plan of the bench measurement |
+| `test_c3_bench_capture.py`, `test_c3_bench_steps.py`, `test_c3_bench_report.py` | Scripts of the measurement steps on simulated captures: safety rules and order of the steps, curve and table of the radio alone, verdicts of E1 to E3 and refusals |
 | `test_satisac_echo.py` | Echo part E6: records, numerical echo, criteria on both sides of their thresholds, prediction and judgement from files, verdicts of the stored dry run |
 | `test_c3_report.py`, `test_c3_detection.py`, `test_c3_texts.py` | Report and detection report, and which sentences the numbers permit in the paper and the notes |
 | `test_c3_pa_curves.py`, `test_c3_curve_designs.py` | Published curves against their paper, stored rows of the two sensitivity reports |
+| `test_c3_gate_baselines.py`, `test_c3_gate_accounting.py` | The two computed conditions of the gate (G1, G2): stronger variants of D2, the same error accounting for D3 and D4, stored reports |
 | `test_c3_alphabet_check.py` | The QPSK check: control against stored records, counting of leads, rendering |
 
 ## Run
