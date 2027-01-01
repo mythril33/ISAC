@@ -37,7 +37,7 @@ cited after the candidate has read its full text.
   `tsinos2020.check.md` belongs to the earlier abstract-level record. Points raised in a later comparison of the three
   records with the texts are worked in. Their overlap levels in the table are those of the first reading.
 - **Added on 1 January 2027, not in the counts above:** `lund2026`, read once from a web text extraction of the open PDF,
-  the whole delivered text without the figures; no second reading. The present table has 77 works: 56 full, 17 abstract, 4 partial.
+  the whole delivered text without the figures, and compared once more with the same text. The present table has 77 works: 56 full, 17 abstract, 4 partial.
 - The papers themselves are not in the repository.
 
 ## The claims the overlap columns refer to
