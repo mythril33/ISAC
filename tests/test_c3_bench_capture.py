@@ -11,6 +11,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 import c3_bench_capture as cap  # noqa: E402
 import c3_bench_steps as steps  # noqa: E402
+import c3_echo as tool  # noqa: E402
+
+from satisac import bench, pa  # noqa: E402
 
 FREQ, RATE = 450e6, 20e6
 
@@ -137,7 +140,7 @@ def test_order_disconnect_tune_connect_then_rise_in_small_steps(tmp_path):
     assert order[1][1] == [("tune", FREQ, RATE), ("gain", 0.0)]  # lowest gain when connected
     assert [k[0] for k in radio.log].count("tune") == 1
     gains = [0.0] + [k[1] for k in radio.log if k[0] == "gain"]
-    assert np.max(np.diff(gains)) <= 5.0 + 1e-9
+    assert np.max(np.diff(gains)) <= 5.0 + 1e-9 and np.min(np.diff(gains)) >= 0.0
     assert gains[-1] == 62.0 and radio.log[-1] == ("close",)
 
 
@@ -218,6 +221,248 @@ def test_files_are_those_the_analysis_reads_and_are_never_replaced(tmp_path):
     with pytest.raises(cap.Refused, match="exist already"):
         cap.session(alone(), plan_of(repeat=2), tmp_path, cap.Simulated, yes([]))
     assert files[0].read_bytes() == before
+
+
+# ----------------------------------------------------------------------------- the rise of the gain
+class Driven(cap.Simulated):
+    """A chain at 57 dB of transmit gain with saturation 16 dB below full scale. The received peak
+    of a saturated amplifier lies at ``top_dbfs``; ``front_dbfs`` is where the receiver's own input
+    stage gives way."""
+
+    def __init__(self, amp, top_dbfs, front_dbfs=None):
+        super().__init__()
+        self.amp, self.top = amp, 10.0 ** (top_dbfs / 20.0)
+        self.front = None if front_dbfs is None else 10.0 ** (front_dbfs / 20.0)
+        self.arriving = []  # peak that reaches the receiver, before its own compression
+
+    def _receive(self, x, frames):
+        drive = 10.0 ** ((self.tx_db - 57.0 + 16.0) / 20.0)
+        y = np.tile(x, frames) * drive
+        if self.amp is not None:
+            y = bench.Chain(self.amp).nonlinearity(y)
+        y = y * self.top * 10.0 ** ((self.rx_db - 20.0) / 20.0)
+        self.arriving.append(cap.seen(y)["peak_dbfs"])
+        if self.front is not None:
+            y = bench.Chain(pa.Rapp(2.0)).nonlinearity(y / self.front) * self.front
+        return y
+
+
+def step_3_frame():
+    e = cap.entry("gaussian", 0, steps.CURVE_SYMBOLS, -15.0, 57.0, 20.0, 4, name="S3")
+    return cap.frame_of(e).buffer  # peak 11.8 dB above the saturation
+
+
+@pytest.mark.parametrize("p", [1.0, 2.0, 6.0])
+def test_a_saturated_amplifier_needs_its_peak_8_db_below_full_scale(p):
+    """The guard counts the whole step, so it refuses a peak that would stay inside the window of
+    Step 1. That is on purpose; 8 to 10 dB below full scale, inside the window of Step 2, passes."""
+    x = step_3_frame()
+    radio = Driven(pa.Rapp(p), -6.0)
+    with pytest.raises(cap.Refused, match="by at least [1-3] dB") as stop:
+        cap.go_to(radio, 57.0, 0.0, 20.0, x)
+    assert max(radio.arriving) < -6.0  # no overload: the refusal is the price of not guessing
+    assert radio.log[-1] == ("gain", 0.0)
+    assert "next step 4.75 dB" in str(stop.value)
+    for top in (-8.0, -10.0):
+        radio = Driven(pa.Rapp(p), top)
+        cap.go_to(radio, 57.0, 0.0, 20.0, x)
+        assert radio.tx_db == 57.0 and top - 1.0 < radio.arriving[-1] <= top + 0.1
+
+
+def test_following_the_refusal_ends_near_8_db_below_full_scale():
+    """The number in the message belongs to the next step alone; the next try may ask for more."""
+    x, rx, tries = step_3_frame(), 20.0, 0
+    while True:
+        radio = Driven(pa.Rapp(2.0), -4.0)
+        try:
+            cap.go_to(radio, 57.0, 0.0, rx, x)
+            break
+        except cap.Refused as err:
+            rx -= int(str(err).split("by at least ")[1].split(" dB")[0])
+            tries += 1
+    assert radio.tx_db == 57.0 and tries <= 3
+    assert -9.0 < radio.arriving[-1] < -7.0
+
+
+def test_a_receiver_that_gives_way_is_not_taken_for_a_saturated_amplifier():
+    """Why the guard gives no credit for a peak that rises by less than the step: here the amplifier
+    is linear and the receiver limits at -5 dB. Smaller steps near the limit would never stop."""
+    x = step_3_frame()
+    radio = Driven(None, 0.0, front_dbfs=-5.0)  # the plan would put +11.8 dB on the receiver
+    with pytest.raises(cap.Refused, match="lower the receive gain"):
+        cap.go_to(radio, 57.0, 0.0, 20.0, x)
+    assert max(radio.arriving) < steps.PEAK_DBFS[1] + 1.0
+    assert radio.log[-1] == ("gain", 0.0)
+
+
+@pytest.mark.parametrize("off_db, passes", [(-0.1, True), (0.1, False)])
+def test_the_edge_of_the_guard(off_db, passes):
+    """A linear chain is let through up to 3 dB below full scale, and no further."""
+    x = step_3_frame()
+    at_57 = Driven(None, 0.0)
+    at_57.set_gains(57.0, 20.0)
+    at_57.play(x, 1)
+    radio = Driven(None, steps.PEAK_DBFS[1] - at_57.arriving[0] + off_db)
+    if passes:
+        cap.go_to(radio, 57.0, 0.0, 20.0, x)
+        assert radio.arriving[-1] == pytest.approx(steps.PEAK_DBFS[1] + off_db, abs=1e-6)
+    else:
+        with pytest.raises(cap.Refused):
+            cap.go_to(radio, 57.0, 0.0, 20.0, x)
+        assert max(radio.arriving) < steps.PEAK_DBFS[1]
+
+
+# ----------------------------------------------------------------------------- signals of Step 4
+SETTINGS = tool.SETTINGS | {"n_symbols": 512}
+
+
+def test_six_signals_and_one_seed_rule():
+    assert list(cap.FAMILIES) == ["gaussian", "ce", "clip-6", "clip-3", "clip+0", "clip+3"]
+    assert {k: cap.FAMILIES[k] for k in tool.FAMILIES} == tool.FAMILIES  # those of E6, unchanged
+    for family, (kind, _) in tool.FAMILIES.items():
+        for record in (0, 9):
+            seed = cap.signal_seed(SETTINGS, family, record)
+            assert seed == tool.signal_seed(SETTINGS, kind, record)
+            one, two = (f(SETTINGS, family, seed) for f in (cap.signal, tool.signal))
+            assert np.array_equal(one.x, two.x)
+    # the clipped ones are the Gaussian signal of their record, clipped at 20 log10 (peak / rms)
+    for record in (0, 9):
+        plain = cap.signal(SETTINGS, "gaussian", cap.signal_seed(SETTINGS, "gaussian", record))
+        peaks = [plain.papr_db]
+        for family, level in (("clip+3", 3.0), ("clip+0", 0.0), ("clip-3", -3.0), ("clip-6", -6.0)):
+            wave = cap.signal(SETTINGS, family, cap.signal_seed(SETTINGS, family, record))
+            assert np.array_equal(wave.symbols, plain.symbols) and wave.clip_db == level
+            peaks.append(wave.papr_db)
+        assert np.all(np.diff(peaks) < 0.0)
+
+
+def four_signals(levels=(-16.0, -15.5), gain=50.0):
+    """Two levels each of the clipping levels that only Step 4 uses, and of one signal of E6."""
+    return [
+        {"family": f, "record": 0, "seed": cap.signal_seed(SETTINGS, f, 0), "n_symbols": 512}
+        | {"level_dbfs": v, "tx_gain_db": gain, "rx_gain_db": 20.0, "frames": 5, "repeat": 1}
+        for f in ("clip-3", "clip+0", "clip+3", "clip-6")
+        for v in levels
+    ]
+
+
+def test_the_added_signals_obey_the_same_rules(tmp_path):
+    opened = []
+    for plan, setup, why in (
+        (four_signals((-3.0,)), alone(), "lower its level"),  # above the peak rule of -1 dB
+        (four_signals(gain=80.0), alone(isolation_db=30.0), "rule 15"),
+        ([four_signals()[0] | {"family": "clip-1"}], alone(), "unknown family"),
+        (four_signals((-16.0, -3.0)), alone(), "plan entry 1: the frame peaks"),  # not the first
+    ):
+        with pytest.raises(cap.Refused, match=why):
+            cap.session(setup, plan, tmp_path, lambda: opened.append(1), yes([]))
+    assert not opened and not list(tmp_path.iterdir())
+
+
+# ----------------------------------------------------------------------------- two noise captures
+class Noisy(cap.Simulated):
+    """Enough noise for the converter to see, and more of it in every noise capture."""
+
+    def __init__(self):
+        super().__init__(bench.Chain(amp=None, path=0.3, rx_noise=1e-3, adc_bits=12))
+        self.listened = 0
+
+    def listen(self, n):
+        self.listened += 1
+        return super().listen(n) * self.listened
+
+
+def test_noise_is_captured_before_and_after_every_sweep(tmp_path):
+    radio, plan = Noisy(), four_signals()
+    assert cap.session(alone(), plan, tmp_path, lambda: radio, yes([])) == 8
+    log = [k[0] for k in radio.log]
+    first = log.index("listen")
+    assert log[first:] == ["listen", "play", "play", "listen"] * 4 + ["close"]
+    size = cap.frame_of(plan[0]).buffer.size
+    assert {k[1] for k in radio.log if k[0] == "listen"} == {5 * size}
+    for i, family in enumerate(("clip-3", "clip+0", "clip+3", "clip-6")):
+        files = sorted(tmp_path.glob(f"{family}_s00_*.npz"))
+        assert len(files) == 2
+        for path in files:
+            c = np.load(path)
+            # the captures are numbered by their noise power: 2 i + 1 and 2 i + 2
+            power = [np.mean(np.abs(c[k]) ** 2) for k in ("noise", "noise_end")]
+            expected = (1e-3 * np.array([2 * i + 1, 2 * i + 2])) ** 2
+            assert np.allclose(power, 2.0 * expected, rtol=0.1)
+            times = json.loads(path.with_suffix(".json").read_text())["noise_times_utc"]
+            assert len(times) == 2 and times[0] <= times[1]
+
+
+def test_what_ends_a_sweep(tmp_path):
+    plan = four_signals()
+    assert [len(v) for v in cap.sweeps_of(plan)] == [2, 2, 2, 2]
+    keys = ("family", "record", "seed", "n_symbols", "tx_gain_db", "rx_gain_db")
+    others = ("clip+0", 1, [1], 256, 51.0, 21.0)
+    for key, other in zip(keys, others, strict=True):
+        assert len(cap.sweeps_of([plan[0], plan[0] | {key: other}])) == 2
+    for key, other in (("level_dbfs", -17.0), ("repeat", 2), ("frames", 6)):
+        assert len(cap.sweeps_of([plan[0], plan[0] | {key: other}])) == 1
+    with pytest.raises(StopIteration):  # an empty plan never gets here: checked_plan
+        next(iter(cap.sweeps_of([])))
+
+
+def test_a_sweep_that_does_not_end_leaves_no_file(tmp_path, capsys):
+    class Keeps(Noisy):
+        """The transmitter is still on during the noise capture number ``at``."""
+
+        at = 4
+
+        def play(self, x, frames):
+            self.last = x
+            return super().play(x, frames)
+
+        def listen(self, n):
+            self.listened += 1
+            if self.listened == self.at:
+                return self._receive(self.last, n // self.last.size)
+            return self._receive(np.zeros(n, dtype=complex), 1)
+
+    with pytest.raises(ValueError, match="the transmitter was on"):
+        cap.session(alone(), four_signals(), tmp_path, Keeps, yes([]))
+    # the first sweep is whole; the second has both levels but no noise capture at its end
+    assert {p.name.split("_")[0] for p in tmp_path.iterdir()} == {"clip-3"}
+    assert len(list(tmp_path.glob("*.npz"))) == 2
+    assert "clip+0, record 0: sweep not stored" in capsys.readouterr().out
+
+
+def test_a_level_that_overloads_the_receiver_stops_the_sweep(tmp_path):
+    """The gain was raised at the lowest level; the receiver is watched at every later one too."""
+    radio = cap.Simulated()
+    plan = [cap.entry("ce", 0, 512, v, 50.0, 37.0, 4) for v in (-16.0, -6.0)]
+    with pytest.raises(cap.Refused, match="the receiver is overloaded"):
+        cap.session(alone(), plan, tmp_path, lambda: radio, yes([]))
+    assert radio.log[-1] == ("close",) and not list(tmp_path.iterdir())
+
+
+def test_lost_samples_in_the_last_noise_capture_are_captured_again(tmp_path):
+    class Drops(Noisy):
+        def listen(self, n):
+            self.listened += 1
+            if self.listened in (2, 3):
+                raise cap.StreamFault("overflow")
+            return self._receive(np.zeros(n, dtype=complex), 1)
+
+    radio = Drops()
+    assert cap.session(alone(), four_signals()[:2], tmp_path, lambda: radio, yes([])) == 2
+    assert radio.listened == 4
+
+
+def test_the_files_still_serve_step_1_and_e6(tmp_path):
+    """Both read ``noise``, the capture at the start; neither is disturbed by the added field."""
+    cap.session(alone(), plan_of(repeat=2), tmp_path, Noisy, yes([]))
+    settings = tool.SETTINGS | {"n_symbols": 512}
+    rows = steps.measure_all(tmp_path, steps.STEP1_FIELDS, settings, steps.measure_radio)
+    assert len(rows) == 2
+    cap.session(alone(), four_signals(), tmp_path / "six", Noisy, yes([]))
+    got = tool.load_captures(tmp_path / "six")
+    assert list(got) == [("clip-6", 0)]  # E6 passes over the signals that it does not use
+    c = got["clip-6", 0][0]
+    assert all(k in c for k in tool.FIELDS) and not np.array_equal(c["noise"], c["noise_end"])
 
 
 # ----------------------------------------------------------------------------- plans

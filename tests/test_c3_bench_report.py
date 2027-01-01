@@ -30,6 +30,7 @@ import c3_echo_dryrun as run  # noqa: E402
 SHORT = 256  # symbols of a sweep signal; the plan has 4096
 FREQ, RATE, GAIN, RX = 450e6, 20e6, 57.0, 20.0
 SETTINGS = tool.SETTINGS | {"n_symbols": SHORT}
+CLIPS = ("clip-3", "clip+0", "clip+3")  # signals of Step 4 that the prediction file does not hold
 SAT_DBFS = 20.0 * np.log10(dry.X_SAT)
 
 
@@ -141,7 +142,11 @@ def test_the_plan_holds_the_sweeps_of_step_4(session):
     assert gain == GAIN and {(e["tx_gain_db"], e["rx_gain_db"]) for e in plan} == {(GAIN, RX)}
     assert {(e["frames"], e["repeat"], e["n_symbols"]) for e in plan} == {(5, 1, SHORT)}
     keys = {(e["family"], e["record"]) for e in plan}
-    assert keys == {(f, r) for f in ("gaussian", "ce", "clip-6") for r in range(8)}
+    assert keys == {(f, r) for f in ("gaussian", "ce", "clip-6", *CLIPS) for r in range(8)}
+    # the prediction file does not hold these: the same symbols as the Gaussian signal of the record
+    for e in plan:
+        if e["family"] in CLIPS:
+            assert e["seed"] == prediction["signals"]["gaussian"][e["record"]]["seed"]
     for family, record in (("gaussian", 0), ("clip-6", 7)):
         sweep = [e for e in plan if (e["family"], e["record"]) == (family, record)]
         level = np.array([e["level_dbfs"] for e in sweep])
@@ -156,11 +161,54 @@ def test_the_plan_holds_the_sweeps_of_step_4(session):
     cap.refuse_unsafe(setup(), plan)  # no rule of the bench is broken
 
 
-def test_a_run_that_passes(session, tmp_path):
+def without_clips(session, folder):
+    """The captures of the three signals of E6 alone."""
+    shutil.copytree(session / "adim4", folder, copy_function=os.link)
+    for path in folder.iterdir():
+        if path.name.startswith(CLIPS):
+            path.unlink()
+    return folder
+
+
+def test_six_signals_from_the_plan_to_the_report(session, tmp_path):
     out = tmp_path / "out"
+    assert command(session, out, "--prediction", session / "prediction.json") == 1  # short signals
+    got = result_of(out)
+    assert got["bench"]["captures"] == len(plan_of(session)) and got["bench"]["sweeps"] == 48
+    three, six = got["E3"]["readings"]
+    assert six["families"] == "six" and six["verdict"] == "passed" and not six["missing"]
+    assert three["verdict"] == "passed" and got["E3"]["verdict"] == "passed"
+    assert got["met"] and got["provisional"] and got["E1"]["question_1"]
+    clips = [t for t in got["table"] if t["family"] in CLIPS]
+    assert len(clips) == 6 and all(abs(t["difference_db"]) < 0.1 for t in clips)
+    # the looser the clipping, the less power at the limit
+    power = [t["measured_p_out_db"] for t in clips if t["limit_db"] == "24"]
+    assert power == sorted(power, reverse=True)
+    # every sweep has two noise captures; the simulated noise does not change
+    noise = got["noise"]
+    assert noise["captures_per_sweep"] == 2 and noise["sweeps_compared"] == 48
+    assert abs(noise["largest_noise_change"]["db"]) < 0.5 and not noise["changed"]
+    assert 0.0 < abs(noise["largest_power_change"]["db"]) < 0.02
+    text = text_of(out)
+    for part in (
+        "E3: **geçti**",
+        "40 MS/s",
+        "(48 / 48 süpürme)",
+        "Hiçbir satırın sonucu değişmiyor",
+    ):
+        assert part in text
+    assert "tek gürültü" not in text and "Kaydı olmayan sinyaller" not in text
+
+
+def test_a_run_that_passes(session, tmp_path):
+    out, folder = tmp_path / "out", without_clips(session, tmp_path / "in")
+    for path in folder.glob("gaussian_s03_*.npz"):
+        rewrite(path, noise_end=None)  # a sweep without the second noise capture is named
     extra = ["--prediction", session / "prediction.json"]
     # the three other clipping levels are named, not passed over
-    assert command(session, out, "--without-other-clips", *extra) == 1  # short signals
+    assert (
+        command(session, out, "--without-other-clips", *extra, folder=folder) == 1
+    )  # short signals
     got = result_of(out)
     assert got["judged"] == ["E1", "E2", "E3"] and got["tested_limits_db"] == ["24", "30"]
     e1, e2, e3 = got["E1"], got["E2"], got["E3"]
@@ -175,7 +223,9 @@ def test_a_run_that_passes(session, tmp_path):
     assert e3["verdict"] == "undetermined" and not got["met"]  # the two readings differ
     assert got["provisional"] and got["bench"]["simulated"]
     assert got["bench"]["channel_hz"] == pytest.approx(3.2757e6, rel=1e-3)  # Section 3: 3.28 MHz
-    assert got["bench"]["captures"] == len(plan_of(session)) and got["bench"]["sweeps"] == 24
+    three_signals = [e for e in plan_of(session) if e["family"] not in CLIPS]
+    assert got["bench"]["captures"] == len(three_signals) and got["bench"]["sweeps"] == 24
+    assert got["noise"]["captures_per_sweep"] == 1 and got["noise"]["sweeps_compared"] == 23
     text = text_of(out)
     for part in ("Benzetilmiş kayıt", "Geçici sonuç", "evet", "E3: **belirsiz**", "tek gürültü"):
         assert part in text
@@ -194,7 +244,8 @@ def test_a_run_that_passes(session, tmp_path):
 def test_a_ratio_that_lies_off(session, tmp_path):
     """An echo of 0.2 one symbol before the amplifier, as in the dry run: the curve still reads the
     static law, the sweeps do not follow it."""
-    play(plan_of(session), tmp_path / "in", amplifier(pre_taps=dry.ECHO))
+    plan = [e for e in plan_of(session) if e["family"] not in CLIPS]
+    play(plan, tmp_path / "in", amplifier(pre_taps=dry.ECHO))
     out = tmp_path / "out"
     extra = ["--without-other-clips", "--prediction", session / "prediction.json"]
     assert command(session, out, *extra, folder=tmp_path / "in") == 1
@@ -224,8 +275,7 @@ def rewrite(path, meta=None, **change):
 
 
 def test_every_refusal_is_named_and_nothing_is_written(session, tmp_path, capsys):
-    folder = tmp_path / "in"
-    shutil.copytree(session / "adim4", folder, copy_function=os.link)
+    folder = without_clips(session, tmp_path / "in")
 
     def files(family, record):
         got = [p for p in folder.glob(f"{family}_s{record:02d}_*.npz")]
@@ -286,7 +336,17 @@ def test_every_refusal_is_named_and_nothing_is_written(session, tmp_path, capsys
     expect(None, "rx_gain_db differs between the captures: [20.0, 21.0]")
     rewrite(files("clip-6", 1)[5], tx_gain_db=GAIN + 0.5)
     expect(None, "tx_gain_db differs between the captures")
-    # a good capture of a family that the capture script does not play yet
+    bad = files("clip-6", 3)[5]
+    rewrite(bad, noise_end=capture(bad))
+    expect(bad, "the noise capture holds the signal")
+    bad = files("clip-6", 4)[5]
+    with np.load(bad) as c:
+        end = c["noise_end"]
+    end[7] = np.nan
+    rewrite(bad, noise_end=end)
+    expect(bad, "noise_end is not a row of finite samples")
+    expect(None, "clip-6, record 4: unfinished sweep: no capture between")
+    # a good capture, but not of the signal that the seed rule gives
     wave = rep.signal(SETTINGS, "clip+3", [7, 7])
     fr = bench.sweep_frame(wave, -18.0, SETTINGS["pilot_dbfs"])
     chain, rng = amplifier(), np.random.default_rng(3)
@@ -297,6 +357,7 @@ def test_every_refusal_is_named_and_nothing_is_written(session, tmp_path, capsys
     fields |= {"record": 0, "level_dbfs": -18.0, "full_scale": 1.0, "tx_gain_db": GAIN}
     np.savez(good, **fields)
     shutil.copy(like.with_suffix(".json"), good.with_suffix(".json"))
+    expect(None, "clip+3, record 0: not the seed of the rule of the sweeps")
     expect(None, "clip+3: no captures of the records [1, 2, 3, 4, 5, 6, 7]")
     expect(None, "clip+3, record 0: unfinished sweep: starts at")
     expect(None, "clip+3, record 0: unfinished sweep: ends at")
@@ -641,6 +702,21 @@ def test_step_1_has_to_reach_every_level_that_is_read(session, given, tmp_path):
     assert f"okunan en yüksek seviye {tool.number(need)} dB" in text_of(out)
 
 
+def test_step_1_has_to_reach_the_levels_of_the_second_noise_capture_too(given):
+    """With the noise of the end a limit can be met up to a higher level, and a verdict uses it."""
+    base = result_of(given()[1])["radio_alone"]["highest_read_dbfs"]
+
+    def change(sweeps, common):
+        second_noise(sweeps, *sweeps, aclr_db=lambda row: row["aclr_db"] + 1.0)
+
+    got = result_of(given(change)[1])
+    assert got["radio_alone"]["highest_read_dbfs"] > base
+    read = [
+        m["24"]["upper_dbfs"] for s in got["signals"] for m in (s["measured"], s["measured_end"])
+    ]
+    assert got["radio_alone"]["highest_read_dbfs"] == max(read)
+
+
 @pytest.mark.parametrize(
     "kind, code, tested",
     [
@@ -883,8 +959,9 @@ def test_what_the_plan_command_refuses(session, tmp_path, capsys):
     code, _ = plan(*known, *short)  # exists: nothing is replaced
     assert code == 2 and plan_of(tmp_path, "p.json") == entries
     code, text = plan("--extra-rate", *short, out="extra.json")
-    assert code == 0 and "clip-3, clip+0, clip+3" in text
-    assert {e["record"] for e in plan_of(tmp_path, "extra.json")} == set(range(8))
+    assert code == 0
+    extra = {(e["family"], e["record"]) for e in plan_of(tmp_path, "extra.json")}
+    assert extra == {(f, r) for f in rep.FAMILIES for r in range(8)}
 
 
 def test_the_list_of_an_extended_sweep(session, tmp_path, capsys, monkeypatch):
@@ -921,7 +998,7 @@ def test_the_list_of_an_extended_sweep(session, tmp_path, capsys, monkeypatch):
     assert set(got) == set(base)
     cut = 0
     for (family, _), entries in got.items():
-        wave = tool.signal(SETTINGS, family, entries[0]["seed"])
+        wave = rep.signal(SETTINGS, family, entries[0]["seed"])
         assert levels(entries)[-1] + wave.papr_db < bench.MAX_PEAK_DBFS
         if family == "gaussian":
             cut += len(entries) < len(base[family, entries[0]["record"]]) + 16
@@ -929,8 +1006,13 @@ def test_the_list_of_an_extended_sweep(session, tmp_path, capsys, monkeypatch):
     # the sweep alone, as it was; and one of the second run
     assert plan("--only", "ce:3")[1] == {("ce", 3): base["ce", 3]}
     assert list(plan("--second-run", "--only", "ce:9")[1]) == [("ce", 9)]
-    for name, reason in (("ce:9", "belong to --second-run"), ("clip+3:0", "refuses the family")):
-        code, got, text = plan("--only", name)
+    assert plan("--only", "clip+3:0")[1] == {("clip+3", 0): base["clip+3", 0]}
+    # the repetition is that of the three signals of the prediction file
+    for name, more, reason in (
+        ("ce:9", [], "belong to --second-run"),
+        ("clip+3:9", ["--second-run"], "the second run has no clip+3"),
+    ):
+        code, got, text = plan("--only", name, *more)
         assert code == 2 and not got and reason in text
     for wrong in (["--only", "qpsk:1"], ["--only", "ce"], ["--extend-down=-1"]):
         with pytest.raises(SystemExit):
@@ -957,12 +1039,138 @@ def test_the_report_takes_an_extended_sweep(given, planned):
     assert sweep_from(0.0) == [{"30": "low"}] and sweep_from(2.0) == []
 
 
-def test_the_capture_script_still_refuses_the_other_clips():
-    """If this fails, the clipping levels can be played, and the plan holds them by itself."""
-    entry = cap.entry("gaussian", 0, SHORT, -20.0, GAIN, RX, 5) | {"family": "clip-3"}
-    with pytest.raises(cap.Refused, match="unknown family"):
-        cap.checked_plan([entry])
-    assert rep.playable() == ["gaussian", "ce", "clip-6"]
+def test_signals_and_seeds_have_one_source():
+    """The report takes them from the capture script, so the two cannot drift apart."""
+    assert rep.FAMILIES is cap.FAMILIES and rep.signal is cap.signal
+    assert set(rep.ACCEPTANCE) == set(tool.FAMILIES)  # E6 and the acceptance rows: unchanged
+
+
+# ----------------------------------------------------------------------------- two noise captures
+def second_noise(sweeps, *keys, **fields):
+    """A second noise capture 0.3 dB stronger, which changes nothing unless ``fields`` says so;
+    ``fields`` holds functions of a row, for the sweeps ``keys``."""
+    for key, sweep in sweeps.items():
+        for row in sweep["rows"]:
+            row["noise_end"] = {k: row[k] for k in rep.NOISE_FIELDS} | {"change_db": 0.3}
+            if key in keys:
+                row["noise_end"] |= {k: f(row) for k, f in fields.items()}
+
+
+def test_a_second_noise_capture_that_changes_nothing(given):
+    base = result_of(given()[1])
+    code, out, text = given(lambda s, c: second_noise(s))
+    got = result_of(out)
+    assert code == 1 and got["met"] and "another verdict" not in text
+    assert got["E1"] == base["E1"] and got["noise"]["end"]["E1"] == base["E1"]
+    assert got["noise"]["largest_noise_change"]["db"] == 0.3
+    assert got["noise"]["largest_power_change"]["db"] == 0.0
+    assert base["noise"]["sweeps_compared"] == 0 and got["noise"]["sweeps_compared"] == 48
+    assert "Gürültü kayıtları" in text_of(out) and "**belirsiz**" not in text_of(out)
+
+
+def test_a_verdict_that_hangs_on_the_noise_capture_is_not_given(given):
+    """No threshold for the change: what counts is whether a row comes out the same."""
+    ce = [("ce", r) for r in range(8)]
+
+    def shifted(by):
+        return given(lambda s, c: second_noise(s, *ce, p_out_db=lambda row: row["p_out_db"] + by))
+
+    base = result_of(given()[1])
+    _, out, _ = shifted(-0.1)  # every verdict stays
+    got, text = result_of(out), text_of(out)
+    assert got["met"] and not got["noise"]["changed"]
+    assert got["noise"]["largest_power_change"]["db"] == pytest.approx(-0.1)
+    assert "en büyük değişim: −0,10 dB (Sabit zarf, kayıt" in text and "eşik yoktur" in text
+
+    code, out, console = shifted(0.4)  # E1b (0.3 dB), E2a and E3 (0.2 dB) do not stay
+    got, text = result_of(out), text_of(out)
+    assert code == 1 and not got["met"]
+    # the numbers and the verdicts of the first capture are kept as they are
+    assert got["E1"] == base["E1"] and got["E1"]["agrees"] and got["E3"]["verdict"] == "passed"
+    assert [name.split(",")[0] for name in got["noise"]["changed"]] == [
+        "E1b",
+        "E2a",
+        "“Kırpma en az sabit zarf kadar güç verir” cümlesi",
+        "E3",
+        "E3",
+    ]
+    assert "**belirsiz** (gürültü kaydı başta: geçti; sonda: kaldı)" in text
+    assert "yanıtı:** belirsiz; gürültü kaydı başta: “evet”" in text and "E3: **belirsiz**" in text
+    assert "hız belli değil" in text and "5 rows give another verdict" in console
+
+
+def test_a_floor_that_rises_during_a_sweep(given):
+    def covered(limit):
+        def change(sweeps, common):
+            rows = sweeps["ce", 3]["rows"]  # the 30 dB limit lies at the fifth level
+            row = rows[4] if limit == 30.0 else next(r for r in rows if r["aclr_db"] < limit)
+            second_noise(sweeps, ("ce", 3), floor_clamped=lambda r: r is row)
+
+        return change
+
+    # at 24 dB the value is needed with both noise captures
+    code, out, text = given(covered(24.0))
+    lines = refusals(text)
+    assert code == 2 and not out.exists() and len(lines) == 1
+    assert (
+        "covers an adjacent channel at the 24 dB limit (with the noise capture at the" in lines[0]
+    )
+    # at 30 dB the row has a value with the first capture only: E3 has no verdict
+    code, out, _ = given(covered(30.0))
+    got, text = result_of(out), text_of(out)
+    assert code == 1 and not got["met"] and got["E3"]["verdict"] == "passed"
+    assert (
+        got["noise"]["end"]["E3"]["verdict"] == "no verdict" and len(got["noise"]["changed"]) == 2
+    )
+    assert "E3: **belirsiz**" in text
+    assert "kayıt 3, 30 dB sınırı sondaki gürültü kaydıyla okunamadı: gürültü tabanı" in text
+
+
+def test_the_repetition_is_decided_with_the_first_noise_capture():
+    both = by_hand((1.2, 1.7), 16)  # 'repeat' after eight
+    for (family, _), sweep in both.items():
+        end = copy.deepcopy(sweep["measured"])
+        end["24"]["p_out_db"] += 0.5 * (family != "gaussian")  # 'supported' at once
+        sweep |= {"measured_end": end, "rows": [], "noise": {b"1", b"2"}}
+    got = rep.judge_both(both, ["24"])
+    assert got["E1"]["first_run"]["advantage"] == "repeat"
+    assert got["noise"]["end"]["E1"]["first_run"]["advantage"] == "supported"
+    assert "E1a, oran" in got["noise"]["changed"] and not got["met"]
+
+
+def test_the_second_noise_capture_is_subtracted_in_its_turn():
+    """Two captures with noise 6 dB apart: each reading takes off the floor that it is given."""
+    wave, rng = rep.signal(SETTINGS, "clip+0", [5, 5]), np.random.default_rng(8)
+    fr = bench.sweep_frame(wave, SAT_DBFS - 6.0, SETTINGS["pilot_dbfs"])
+    noise = {k: 0.01 * k * abs(dry.PATH) for k in (1, 2)}
+    c = {"buffer": fr.buffer, "full_scale": 1.0, "level_dbfs": SAT_DBFS - 6.0}
+    c["capture"] = amplifier(rx_noise=noise[1]).run(fr.buffer, rng, 5)
+    for name, k in (("noise", 1), ("noise_end", 2)):
+        c[name] = amplifier(rx_noise=noise[k]).run(fr.buffer, rng, 5, transmit=False)
+    row = rep.measure_capture(c, wave, SETTINGS)
+    assert 5.0 < row["noise_end"]["change_db"] < 6.0  # the offset of the receiver stays the same
+    swapped = rep.measure_capture(c | {"noise": c["noise_end"]}, wave, SETTINGS)
+    assert {k: row["noise_end"][k] for k in rep.NOISE_FIELDS} == {
+        k: swapped[k] for k in rep.NOISE_FIELDS
+    }
+    assert row["noise_end"]["p_out_db"] < row["p_out_db"]
+    del c["noise_end"]
+    assert rep.measure_capture(c, wave, SETTINGS)["noise_end"] is None
+
+
+def test_e6_reads_the_same_folder(session, tmp_path):
+    """``c3_echo.py judge`` passes over the three added signals and reads the noise of the start."""
+    prediction = plan_of(session, "prediction.json")
+    got = tool.load_captures(session / "adim4")
+    assert got.keys() == {(f, r) for f in tool.FAMILIES for r in range(8)}
+    one = tool.measure_signal(prediction, "clip-6", 2, got["clip-6", 2], 0)
+    curve, _ = rep.read_curve(session / "curve" / "curve.npz")
+    for path in (session / "adim4").glob("clip-6_s02_*"):
+        os.link(path, tmp_path / path.name)
+    sweeps, _, bad = rep.read_sweeps(tmp_path, SETTINGS)
+    assert not bad and rep.evaluate(sweeps, curve) == ([], [])
+    mine = sweeps["clip-6", 2]["measured"]["24"]
+    assert one["sweep"]["level_db"] == pytest.approx(mine["level_db"], abs=1e-9)
 
 
 def test_thresholds_are_those_of_the_plan():

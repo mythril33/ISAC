@@ -15,9 +15,10 @@ apart, below the peak rule of -1 dB. The signals are those of the prediction fil
 exist before the first sweep; ``--second-run`` gives the second eight, for the one repetition that E1a may
 ask for. ``--extra-rate`` takes the place of ``--prediction`` for Step 5: E6 is planned for the main rate
 only. A sweep that missed a limit is extended and repeated: ``--only FAMILY:RECORD`` (more than once, if
-needed) with ``--extend-down 2`` or ``--extend-up 2``, still below the peak rule. NOT IN THE LIST: the
-clipping levels -3, 0 and +3 dB. ``c3_bench_capture.py`` refuses them, because it takes the families of
-``c3_echo.FAMILIES``, which are those of E6.
+needed) with ``--extend-down 2`` or ``--extend-up 2``, still below the peak rule. The list holds all six
+signals of Step 4; ``--second-run`` holds the three of E6, which are the ones that the plan names for the
+repetition. The signals, and the seeds of the clipping levels -3, 0 and +3 dB, which the prediction file
+does not hold, come from ``c3_bench_capture.py`` (``signal_seed``, the same rule as in the file).
 
 ``report`` reads one folder of captures of one sampling rate and writes ``sweep.json`` and ``SWEEP.md``.
 At the main rate (20 MS/s) E1, E2 and E3 are judged, at another rate E3 alone (Step 5). A capture is the
@@ -25,6 +26,12 @@ At the main rate (20 MS/s) E1, E2 and E3 are judged, at another rate E3 alone (S
 ``--without-other-clips`` writes the report without the three clipping levels named above. Records 0 to 7
 are the first run, 0 to 15 both runs. ``--prediction`` is required at the main rate: that file alone shows
 that the curve belongs to these sweeps.
+
+Every sweep has two noise captures. The one at its start is subtracted and gives the numbers and the
+verdicts, as in ``c3_echo.py judge``. Everything is then computed again with the one at the end: the report
+gives the largest change of the noise power and of a permitted power, and a verdict that is not the same
+with both is written as "belirsiz" and counts as not met. There is no threshold for the change itself.
+A capture without ``noise_end`` is read with the first one alone, and the report says so.
 
 Where the plan can be read in two ways the report gives both results, and "belirsiz" (undetermined) if
 they differ:
@@ -58,8 +65,7 @@ from satisac.post import echo
 
 Refused = steps.Refused
 ACCEPTANCE = ("gaussian", "ce", "clip-6")  # E1, E2 and the dry run of E3
-OTHER_CLIPS = {"clip-3": -3.0, "clip+0": 0.0, "clip+3": 3.0}
-FAMILIES = tool.FAMILIES | {name: ("gaussian", clip) for name, clip in OTHER_CLIPS.items()}
+FAMILIES = cap.FAMILIES
 FAMILY_TEXT = tool.FAMILY_TEXT | {
     "clip-3": "Kırpma −3 dB",
     "clip+0": "Kırpma 0 dB",
@@ -72,6 +78,7 @@ FRAMES = 5  # frames of every capture (Step 4)
 MAIN_RATE = 20e6
 RATES = (5e6, 10e6, 20e6, 30e6, 40e6)  # Section 3
 EDGE_DB = 0.01  # rounding of a planned level
+NOISE_FIELDS = ("p_out_db", "aclr_db", "floor_clamped")  # what a noise capture enters
 
 # why a sweep gives no value at a limit: for the refusal, for the report
 NOT_READ = {
@@ -110,12 +117,7 @@ class NotRead(Refused):
 
 
 # ----------------------------------------------------------------------------- inputs
-def signal(settings: dict, family: str, seed) -> bench.ProbeWave:
-    """``c3_echo.signal`` for all six signals of Step 4."""
-    kind, clip = FAMILIES[family]
-    rng = np.random.default_rng(list(seed))
-    occupancy = settings["occupancy"]
-    return bench.probe_wave(kind, settings["n_symbols"], rng, clip_db=clip, occupancy=occupancy)
+signal = cap.signal  # all six signals of Step 4
 
 
 def read_json(path: Path) -> dict:
@@ -197,16 +199,17 @@ def extension(text: str) -> float:
 def make_plan(
     curve, tx_gain, rx_gain, settings, prediction=None, second_run=False, only=(), down=0.0, up=0.0
 ) -> list[dict]:
-    """Entries for ``c3_bench_capture.py run``, for the families that it can play.
+    """Entries for ``c3_bench_capture.py run``: all six signals, or those of E6 in the second run.
 
     ``only`` names the sweeps (family, record) of the list, all if empty; ``down`` and ``up`` extend
     their windows."""
     if settings["pilot_dbfs"] != tool.SETTINGS["pilot_dbfs"]:
         raise Refused(f"c3_bench_capture.py plays the pilot at {tool.SETTINGS['pilot_dbfs']} dB")
     records = range(N_RECORDS, 2 * N_RECORDS) if second_run else range(N_RECORDS)
+    families = tuple(tool.FAMILIES if second_run else FAMILIES)
     for family, record in only:
-        if family not in playable():
-            raise Refused(f"c3_bench_capture.py refuses the family {family}")
+        if family not in families:
+            raise Refused(f"the second run has no {family}: it repeats {', '.join(families)}")
         if record not in records:
             raise Refused(
                 f"record {record} is not one of {records[0]} to {records[-1]}; "
@@ -214,10 +217,10 @@ def make_plan(
             )
     entries = []
     for record in records:
-        for family in playable():
+        for family in families:
             if only and (family, record) not in only:
                 continue
-            seed = tool.signal_seed(settings, FAMILIES[family][0], record)
+            seed = cap.signal_seed(settings, family, record)
             if prediction is not None and family in prediction["signals"]:
                 signals = prediction["signals"][family]
                 if record >= len(signals):
@@ -238,10 +241,6 @@ def make_plan(
     return cap.checked_plan(entries)
 
 
-def playable() -> list[str]:
-    return [family for family in FAMILIES if family in tool.FAMILIES]
-
-
 def run_plan(args) -> int:
     settings = tool.SETTINGS | {"n_symbols": args.symbols}
     curve, tx_gain = read_curve(args.curve)
@@ -254,14 +253,10 @@ def run_plan(args) -> int:
     cap.write_json(args.out, entries)
     sweeps = len({(e["family"], e["record"]) for e in entries})
     print(f"wrote {args.out}: {len(entries)} captures, {sweeps} sweeps")
-    left_out = [f for f in FAMILIES if f not in playable()]
     if args.only or args.extend_down or args.extend_up:
         print(
             "move the earlier captures of these sweeps out of the folder before the report is made"
         )
-    if left_out and not args.only:
-        print(f"not in the list: {', '.join(left_out)}; c3_bench_capture.py refuses these families")
-    print("c3_bench_capture.py records one noise capture per run; the plan wants two per sweep")
     return 0
 
 
@@ -286,14 +281,28 @@ def side_file(path: Path) -> dict:
 
 
 def measure_capture(c: dict, wave: bench.ProbeWave, settings: dict) -> dict:
-    """One level of a sweep; a damaged or overloaded capture raises."""
+    """One level of a sweep; a damaged or overloaded capture raises.
+
+    ``noise_end`` holds what the second noise capture changes, or ``None`` if there is none."""
     fr = tool._frame(settings, wave, c)  # stops if another signal was played
     if c["capture"].size < FRAMES * fr.buffer.size:
         raise Refused(f"fewer than {FRAMES} frames")
     tool.check_samples(c["capture"], c["noise"], fr)
     got = bench.measure_frame(c["capture"], fr, wave, c["noise"], c["full_scale"])
     keep = ("p_out_db", "aclr_db", "sdr_db", "pilot_gain_db", "floor_clamped", "peak_dbfs")
-    return {"level_dbfs": c["level_dbfs"]} | {k: got[k] for k in keep}
+    row = {"level_dbfs": c["level_dbfs"]} | {k: got[k] for k in keep} | {"noise_end": None}
+    if "noise_end" in c:
+        tool.check_samples(None, c["noise_end"], fr)
+        got = bench.measure_frame(c["capture"], fr, wave, c["noise_end"], c["full_scale"])
+        row["noise_end"] = {k: got[k] for k in NOISE_FIELDS}
+        row["noise_end"]["change_db"] = power_change_db(c["noise"], c["noise_end"])
+    return row
+
+
+def power_change_db(one: np.ndarray, two: np.ndarray) -> float | None:
+    """Mean power of ``two`` over that of ``one``; ``None`` if either holds nothing but zeros."""
+    one, two = (float(np.mean(np.abs(v) ** 2)) for v in (one, two))
+    return 10.0 * math.log10(two / one) if one > 0.0 and two > 0.0 else None
 
 
 def read_sweeps(folder: Path, settings: dict) -> tuple[dict, dict, list[str]]:
@@ -308,7 +317,7 @@ def read_sweeps(folder: Path, settings: dict) -> tuple[dict, dict, list[str]]:
     for path in paths:
         sweep = None
         try:
-            c = steps.load(path, steps.STEP1_FIELDS)
+            c = steps.load(path, steps.STEP1_FIELDS, ("noise_end",))
             if c["family"] not in FAMILIES:
                 raise Refused(f"unknown family {c['family']!r}")
             key = c["family"], c["record"]
@@ -325,7 +334,9 @@ def read_sweeps(folder: Path, settings: dict) -> tuple[dict, dict, list[str]]:
             seen[digest] = path.name
             common = side_file(path) | {"tx_gain_db": c["tx_gain_db"]}
             sweep["rows"].append(measure_capture(c, sweep["wave"], settings))
-            sweep["noise"].add(hashlib.sha256(c["noise"].tobytes()).digest())
+            for name in ("noise", "noise_end"):
+                if name in c:
+                    sweep["noise"].add(hashlib.sha256(c[name].tobytes()).digest())
             for name, value in common.items():
                 found.setdefault(name, set()).add(value)
         except (ValueError, TypeError) as err:
@@ -404,11 +415,19 @@ def permitted(rows: list[dict], name: str) -> dict:
     return got | {"upper_dbfs": rows[above]["level_dbfs"]}
 
 
+def with_noise_end(rows: list[dict]) -> list[dict]:
+    """The rows as the second noise capture gives them; a row without one stays as it is."""
+    return [
+        r | {k: v for k, v in (r.get("noise_end") or {}).items() if k in NOISE_FIELDS} for r in rows
+    ]
+
+
 def evaluate(sweeps: dict, curve) -> tuple[list[str], list[str]]:
     """Adds ``predicted`` and ``measured`` to every sweep; returns the refusals and what is not read.
 
     At 24 dB every value is needed. A sweep without a value at 30 dB alone is not refused: its entry
-    is ``None``, and ``not_read`` holds the reason."""
+    is ``None``, and ``not_read`` holds the reason. ``measured_end`` and ``not_read_end`` are the
+    same with the noise capture at the end of the sweep."""
     bad, absent = [], []
     for (family, record), sweep in sorted(sweeps.items()):
         try:
@@ -421,6 +440,8 @@ def evaluate(sweeps: dict, curve) -> tuple[list[str], list[str]]:
         rows = sweep["rows"]
         why = unfinished(rows, planned_levels(sweep["predicted"], sweep["wave"]))
         sweep["measured"], sweep["not_read"] = {}, {}
+        sweep["measured_end"], sweep["not_read_end"] = {}, {}
+        at_end = with_noise_end(rows)
         # an unfinished sweep is not also blamed for the limit that it did not reach
         for name in LIMITS if not why else ():
             try:
@@ -431,13 +452,21 @@ def evaluate(sweeps: dict, curve) -> tuple[list[str], list[str]]:
                     why.append(str(err))
                 else:
                     absent.append(f"{family}, record {record}: {err}")
+            try:
+                sweep["measured_end"][name] = permitted(at_end, name)
+            except NotRead as err:
+                sweep["measured_end"][name], sweep["not_read_end"][name] = None, err.kind
+                # not named twice if the first noise capture gives no value either
+                if name == JUDGED_LIMIT and sweep["measured"][name] is not None:
+                    why.append(f"{err} (with the noise capture at the end of the sweep)")
         bad += [f"{family}, record {record}: {text}" for text in why]
     return bad, absent
 
 
 def highest_read(sweeps: dict) -> float:
     """Highest capture level from which a value is read, over all families and both limits."""
-    got = [m for s in sweeps.values() for m in s.get("measured", {}).values() if m is not None]
+    sides = ("measured", "measured_end")
+    got = [m for s in sweeps.values() for k in sides for m in s.get(k, {}).values() if m]
     return max((m["upper_dbfs"] for m in got), default=-math.inf)
 
 
@@ -498,10 +527,11 @@ def _met(ok: bool) -> str:
     return echo.PASSED if ok else echo.FAILED
 
 
-def judge(sweeps: dict, tested: list[str], main_rate: bool = True) -> dict:
+def judge(sweeps: dict, tested: list[str], main_rate=True, second_noise=False) -> dict:
     """The rows of E1, E2 and E3 from ``measured`` and ``predicted`` of every sweep.
 
-    ``tested`` names the limits that the radio allows to test; the others stay descriptive."""
+    ``tested`` names the limits that the radio allows to test; the others stay descriptive.
+    ``second_noise``: these are the values of the second noise capture (:func:`judge_both`)."""
     present = [f for f in FAMILIES if any(g == f for g, _ in sweeps)]
     records = {f: sorted(r for g, r in sweeps if g == f) for f in present}
     first = records["gaussian"][:N_RECORDS]
@@ -535,7 +565,8 @@ def judge(sweeps: dict, tested: list[str], main_rate: bool = True) -> dict:
     e1 = ratio("24", last)
     if last == "both":
         before = ratio("24", "first")
-        if before["advantage"] != "repeat":
+        # whether a repetition was due is decided with the first noise capture alone
+        if before["advantage"] != "repeat" and not second_noise:
             raise Refused(
                 f"sixteen records, but the first eight already give '{before['advantage']}'; the plan "
                 "repeats only after 'repeat': evaluate the records 0 to 7 alone"
@@ -614,6 +645,40 @@ def judge(sweeps: dict, tested: list[str], main_rate: bool = True) -> dict:
     }
 
 
+def judge_both(sweeps: dict, tested: list[str], main_rate: bool = True) -> dict:
+    """:func:`judge` with the noise capture at the start of every sweep; ``noise`` holds the same with
+    the one at the end, and how far the two differ. Met is what is met with both."""
+    result = judge(sweeps, tested, main_rate)
+    at_end = {key: s | {"measured": s["measured_end"]} for key, s in sweeps.items()}
+    end = judge(at_end, tested, main_rate, second_noise=True)
+    floors, powers, compared = [], [], 0
+    for (family, record), s in sorted(sweeps.items()):
+        where = {"family": family, "record": record}
+        second = [r["noise_end"] for r in s["rows"] if r.get("noise_end")]
+        compared += len(second) == len(s["rows"])
+        floors += [where | {"db": n["change_db"]} for n in second if n["change_db"] is not None]
+        for limit, one in s["measured"].items():
+            two = s["measured_end"][limit]
+            if second and one is not None and two is not None:
+                by = two["p_out_db"] - one["p_out_db"]
+                powers.append(where | {"limit_db": limit, "db": by})
+    largest = [max(v, key=lambda x: abs(x["db"]), default=None) for v in (floors, powers)]
+    result["noise"] = {
+        "captures_per_sweep": min(len(s["noise"]) for s in sweeps.values()),
+        "sweeps_compared": compared,
+        "largest_noise_change": largest[0],
+        "largest_power_change": largest[1],
+        "end": end,
+    }
+    result["noise"]["changed"] = [
+        one[0]
+        for one, two in zip(acceptance_rows(result), acceptance_rows(end), strict=True)
+        if one[-1] != two[-1]
+    ]
+    result["met"] = result["met"] and end["met"]
+    return result
+
+
 # ----------------------------------------------------------------------------- text
 NUM = tool.number
 RUN_TEXT = {"first": "ilk sekiz kayıt", "both": "on altı kayıt"}
@@ -688,6 +753,43 @@ def acceptance_rows(result: dict) -> list[list[str]]:
     return rows
 
 
+def rows_of_both(result: dict) -> list[list[str]]:
+    """The acceptance rows; one whose verdict hangs on the choice of the noise capture has none."""
+    out = []
+    pairs = zip(acceptance_rows(result), acceptance_rows(result["noise"]["end"]), strict=True)
+    for (*row, verdict), (*_, other) in pairs:
+        if other != verdict:
+            verdict = f"**belirsiz** (gürültü kaydı başta: {verdict}; sonda: {other})"
+        out.append([*row, verdict])
+    return out
+
+
+def noise_text(noise: dict, sweeps: int) -> list[str]:
+    """What the two noise captures of a sweep change; empty if no sweep has a second one."""
+    if not noise["sweeps_compared"]:
+        return []
+
+    def most(found) -> str:
+        if found is None:
+            return "–"
+        limit = f", {found['limit_db']} dB sınırı" if "limit_db" in found else ""
+        where = f"{FAMILY_TEXT[found['family']]}, kayıt {found['record']}{limit}"
+        return f"{_signed(found['db'])} dB ({where})"
+
+    changed = "; ".join(noise["changed"])
+    return _wrap(
+        "**Gürültü kayıtları (verici kapalı).** Hükümler ve sayılar süpürmenin başındaki kayıtla",
+        "hesaplandı; E6 da onu okur. Aynı hesap sondaki kayıtla yinelendi",
+        f"({noise['sweeps_compared']} / {sweeps} süpürme). Gürültü gücündeki en büyük değişim, sonda eksi başta:",
+        f"{most(noise['largest_noise_change'])}. Okunan izinli güçte en büyük değişim:",
+        f"{most(noise['largest_power_change'])}. Bu iki değişim için eşik yoktur.",
+        f"**Sonucu kayda göre değişen satırlar: {changed}. Bunlar “belirsiz” yazıldı; kabul ölçütü sağlanmış "
+        "sayılmaz.**"
+        if changed
+        else "Hiçbir satırın sonucu değişmiyor.",
+    )
+
+
 def extra_rate_text(verdicts: list[str]) -> str:
     """The proposal of Section 0.1 for the one extra rate, which follows from E3 at the main rate: known
     as soon as every reading of E3 gives the same rate, also if their verdicts differ."""
@@ -699,11 +801,13 @@ def not_read_notes(result: dict) -> list[str]:
     """One line per sweep that gives no value at the 30 dB limit."""
     out = []
     for s in result["signals"]:
-        for limit, kind in s["not_read"].items():
+        end = {k: v for k, v in s["not_read_end"].items() if k not in s["not_read"]}
+        for limit, kind in (*s["not_read"].items(), *end.items()):
             use = "Bu kaydı içeren okumada E3'e hüküm verilmez"
             if limit not in result["tested_limits_db"]:
                 use = "Satır betimleyicidir, hükümleri etkilemez"
             where = f"{FAMILY_TEXT[s['family']]}, kayıt {s['record']}, {limit} dB sınırı"
+            where += " sondaki gürültü kaydıyla" if limit in end else ""
             out.append(f"{where} okunamadı: {NOT_READ[kind][1]}. {use}.")
     return out
 
@@ -711,6 +815,7 @@ def not_read_notes(result: dict) -> list[str]:
 def report(result: dict) -> str:
     code, bench_info, radio = result["code"], result["bench"], result["radio_alone"]
     e1, e2, e3 = (result[k] for k in ("E1", "E2", "E3"))
+    noise, end = result["noise"], result["noise"]["end"]
     main = "E1" in result["judged"]
     lines = ["# Adım 4 ve 5: süpürmeler, E1–E3", ""]
     lines += _wrap(
@@ -750,25 +855,29 @@ def report(result: dict) -> str:
         if peak["outside"]
         else "",
     )
+    lines += noise_text(noise, bench_info["sweeps"])
     lines += ["## Kabul satırları", ""]
     if not main:
         lines += _wrap("Ek hızda yalnızca E3'e hüküm verilir (Bölüm 6, Adım 5).")
-    lines += [tool.table(["Ölçüt", "Bulunan", "Gereken", "Sonuç"], acceptance_rows(result)), ""]
+    lines += [tool.table(["Ölçüt", "Bulunan", "Gereken", "Sonuç"], rows_of_both(result)), ""]
     if main:
-        lines += _wrap(f"**Bölüm 1'deki birinci sorunun yanıtı:** {question_text(e1)}.")
+        answer, other = question_text(e1), question_text(end["E1"])
+        if other != answer:
+            answer = f"belirsiz; gürültü kaydı başta: “{answer}”, sonda: “{other}”"
+        lines += _wrap(f"**Bölüm 1'deki birinci sorunun yanıtı:** {answer}.")
         if "first_run" in e1:
             b = e1["first_run"]
             lines += _wrap(
                 f"İlk sekiz çift: {NUM(b['mean_db'])} ± {NUM(b['se_db'])} dB, tekrar. E1'in hükmü on altı",
                 "çiftin tamamındandır.",
             )
-        if e2["b"] != echo.PASSED:
+        if e2["b"] != echo.PASSED or end["E2"]["b"] != echo.PASSED:
             lines += _wrap(
                 "E2b tutmuyor ya da iki okuması ayrılıyor: SDR farkından yükselteç hakkında bir şey",
                 "söylenmez; önce zincirdeki yankı ve hatalar aranır.",
             )
     lines += _wrap(
-        f"E3: **{tool.VERDICT_TEXT[e3['verdict']]}**. Plan “bütün aileler” ile kuru provadaki üç aileyi",
+        f"E3: **{tool.VERDICT_TEXT[one_verdict([e3['verdict'], end['E3']['verdict']])]}**. Plan “bütün aileler” ile kuru provadaki üç aileyi",
         "mi, Adım 4'ün altı sinyalini mi kastettiğini söylemez"
         + (
             "; tekrardan sonra E2 ve E3'ün hangi kayıtlarla hesaplanacağını da söylemez"
@@ -778,7 +887,11 @@ def report(result: dict) -> str:
         + ". Okumalar farklı sonuç verirse “belirsiz” yazılır.",
     )
     if main:
-        rate = extra_rate_text([r["verdict"] for r in e3["readings"]])
+        rate, other = (
+            extra_rate_text([r["verdict"] for r in e["readings"]]) for e in (e3, end["E3"])
+        )
+        if rate != other:
+            rate = "iki gürültü kaydı ayrı sonuç veriyor, hız belli değil"
         again = any(set(s["not_read"]) & set(result["tested_limits_db"]) for s in result["signals"])
         lines += _wrap(
             f"Ek örnekleme hızı, Bölüm 0.1'deki öneriye göre: {rate}.",
@@ -826,9 +939,10 @@ def report(result: dict) -> str:
         f"Eğri ({result['curve_file']}) ve Adım 1'in dosyası ({result['radio_file']}) örnekleme hızını "
         "taşımaz; süpürmelerle aynı hızda ölçüldükleri denetlenmedi.",
     ]
-    if bench_info["noise_captures_per_sweep"] < 2:
+    if noise["captures_per_sweep"] < 2:
         notes.append(
-            "Süpürme başına tek gürültü kaydı var; plan başta ve sonda birer kayıt ister (Adım 4)."
+            "En az bir süpürmede tek gürültü kaydı var ya da ikincisi birincinin aynısı; plan başta ve "
+            "sonda birer kayıt ister (Adım 4)."
         )
     if not result["compared_with_prediction_file"]:
         notes.append(
@@ -882,6 +996,10 @@ def run_report(args) -> dict:
         except Refused as err:
             more = [str(err)]
         bad += more
+    for (family, record), sweep in sorted(sweeps.items()):
+        rule = cap.signal_seed(settings, family, record)
+        if family not in tool.FAMILIES and sweep["seed"] != rule:
+            bad.append(f"{family}, record {record}: not the seed of the rule of the sweeps")
     if bad:
         bad += [f"{text} (alone, this would not stop the report)" for text in absent]
         raise Refused(f"{total} captures read, nothing is evaluated\n  " + "\n  ".join(bad))
@@ -893,9 +1011,7 @@ def run_report(args) -> dict:
         "code": tool.code_version() | {"script": own},
         "n_symbols": args.symbols,
         "provisional": args.symbols != tool.SETTINGS["n_symbols"] or radio["provisional"],
-        "bench": common
-        | {"captures": total, "sweeps": len(sweeps), "channel_hz": channel}
-        | {"noise_captures_per_sweep": min(len(s["noise"]) for s in sweeps.values())},
+        "bench": common | {"captures": total, "sweeps": len(sweeps), "channel_hz": channel},
         "radio_alone": radio,
         "received_peak": received_peaks(sweeps),
         "curve_file": args.curve.name,
@@ -903,8 +1019,8 @@ def run_report(args) -> dict:
         "compared_with_prediction_file": prediction is not None,
         "records": max(r for _, r in sweeps) + 1,
     }
-    result |= judge(sweeps, radio["tested"], main_rate)
-    kept = ("seed", "rows", "predicted", "measured", "not_read")
+    result |= judge_both(sweeps, radio["tested"], main_rate)
+    kept = ("seed", "rows", "predicted", "measured", "not_read", "measured_end", "not_read_end")
     result["signals"] = [
         {"family": f, "record": r} | {k: s[k] for k in kept} for (f, r), s in sorted(sweeps.items())
     ]
@@ -923,6 +1039,12 @@ def print_verdicts(result: dict) -> None:
         largest = "-" if r["largest_db"] is None else f"{r['largest_db']:.2f} dB, {r['where']}"
         print(f"E3, {r['families']} families, {r['run']} run(s): {r['verdict']} ({largest})")
     print(f"E3: {e3['verdict']}")
+    changed = len(result["noise"]["changed"])
+    if changed:
+        print(
+            f"{changed} rows give another verdict with the noise capture at the end of the sweeps: "
+            "undetermined, see SWEEP.md"
+        )
     for s in result["signals"]:
         for limit, kind in s["not_read"].items():
             print(
