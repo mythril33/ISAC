@@ -294,7 +294,7 @@ def below_cap(data: dict) -> str:
     left = [job[0] for job, _ in unequal_loads(data)]
     n = len(gate.LAYOUTS) * len(TARGETS_DB["Ku"])
     short = {"rapp2": "s = 2", "rapp1": "s = 1", "gan3.9": "GaN (3,9 dB)"}
-    return ", ".join(f"{name} için {n} noktanın {left.count(c)}'inde" for c, name in short.items())
+    return ", ".join(f"{name} için {left.count(c)}/{n}" for c, name in short.items())
 
 
 def load_range(data: dict, curve: str) -> tuple[float, float]:
@@ -386,9 +386,9 @@ def render(data: dict) -> str:
     if "equal_load" in data:
         lines += [
             "",
-            f"**Bu sınır eşit güç demek değildir.** D2'yi DC sınırından önce hata vektörü kuralı durdurabilir; D3 sınıra kadar kullanır. D2",
-            f"{below_cap(data)} sınırın altında kalıyor. Aşağıda D3, aynı arama ve kalibrasyonla, D2'nin gerçek DC yükünde yeniden",
-            "tasarlandı. Bu hesap sonuçlar görüldükten sonra eklendi; hüküm verilmez.",
+            "**Bu sınır eşit güç demek değildir.** D2'yi DC sınırından önce hata vektörü kuralı durdurabilir; D3 sınıra kadar kullanır.",
+            f"D2'nin sınırın altında kaldığı Ku noktaları: {below_cap(data)}. Aşağıda D3, aynı arama ve kalibrasyonla,",
+            "D2'nin gerçek DC yükünde yeniden tasarlandı. Bu hesap sonuçlar görüldükten sonra eklendi; hüküm verilmez.",
             "",
             "| Eğri | D2'nin yükü | "
             + " | ".join(f"{num(t, 1)} dB" for t in TARGETS_DB["Ku"])
