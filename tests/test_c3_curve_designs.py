@@ -64,5 +64,7 @@ def test_equal_load_rows_hold_the_load_of_the_baseline(script):
     for key, e in rows.items():
         assert e["load"] == wanted[key]
         assert e["D3"]["feasible"] and e["D2"]["feasible"]
-        assert wanted[key] * 0.995 < e["D3"]["dc_load"] <= wanted[key] * (1 + 1e-6)
+        # the designs are accepted up to the slack of the study
+        slack = script.exp.study.SINDR_SLACK
+        assert wanted[key] * 0.995 < e["D3"]["dc_load"] <= wanted[key] * (1 + slack)
     assert script.redesign_spread(data) < 0.1
