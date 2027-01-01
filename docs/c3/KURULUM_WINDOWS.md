@@ -1,9 +1,12 @@
 # Laboratuvar bilgisayarının kurulumu (Windows, USRP B210)
 
-31 Aralık 2026 · Karar: DEC-57 · İlgili plan: [`EXPERIMENT_PLAN.md`](EXPERIMENT_PLAN.md), Adım 0 ve Adım 1
+1 Ocak 2027 · Karar: DEC-57 · İlgili plan: [`EXPERIMENT_PLAN.md`](EXPERIMENT_PLAN.md), Adım 0 ve Adım 1
 
 **Durum.** Bu adımlar UHD el kitabından ve paket bilgilerinden yazıldı. Windows'ta ve radyoyla **denenmedi**.
 Sürüm uyumu Windows için çözdürülerek denetlendi. Komutlar PowerShell içindir.
+
+**Sıra:** Bölüm 1 → 3 → 2 → 4 → 5 → 6. Bölüm 3, radyodan önce gelir, çünkü radyonun dosyalarını indiren komut projenin
+ortamında çalışır. Bölüm 7 yalnızca kurucu sorun çıkarırsa gerekir.
 
 ## Sürümler neden önemli?
 
@@ -17,9 +20,8 @@ Sürüm uyumu Windows için çözdürülerek denetlendi. Komutlar PowerShell iç
 
 1. <https://files.ettus.com/binaries/uhd/> adresinden 4.11.0.0 sürümünün Windows kurucusunu indirin (dosya adında
    `Win64` ve Visual Studio yılı yazar).
-   **Doğrulanmadı:** klasör listesinin görülebilen (belki eski) kopyasında en yeni sürüm 4.10.0.0'dı; 4.11.0.0'ın Python
-   paketi ise 10 Eylül 2026'da yayımlanmış. Listede 4.11 kurucusu yoksa 4.10 kurmayın, [Bölüm 7'deki](#7-411-kurucusu-yoksa)
-   yolu izleyin.
+   4.11.0.0 klasörü indirme sayfasında var (1 Ocak 2027'de tarayıcıdan bakıldı). Başka sürüm kurmayın. Kurucu sorun
+   çıkarırsa [Bölüm 7'deki](#7-411-kurucusu-yoksa) yolu izleyin.
 2. Kurucuyu çalıştırın. Varsayılan yer `C:\Program Files\UHD`. 4.9'dan beri USB sürücüsünü de kendisi kurar.
 3. Adında yazan Visual Studio yılının "MSVC Redistributable" paketini Microsoft'tan kurun.
 4. Yeni bir PowerShell penceresi açın.
@@ -41,9 +43,9 @@ onu depoya ya da günlüğe yazmayın.
 Radyo görünmüyorsa Aygıt Yöneticisi'nde tanınmayan bir USB aygıtı arayın. Sağ tıklayıp sürücüyü güncelleyin ve
 `C:\Program Files\UHD\share\uhd\usbdriver` klasörünü gösterin.
 
-FPGA dosyası bulunamadı hatası gelirse:
-
-Bölüm 3'ü (projenin kurulumu) bitirdikten sonra PowerShell'i **yönetici olarak** açın ve proje klasöründe çalıştırın:
+**Dosya bulunamadı hatası gelirse** (metinde `usrp_b200_fw.hex`, `usrp_b210_fpga.bin` ya da `images` geçer): radyonun
+dosyaları eksiktir. Kurucunun bunları getirip getirmediği doğrulanmadı. PowerShell'i **yönetici olarak** açın, proje
+klasöründe (Bölüm 3) çalıştırın ve radyoyu yeniden arayın:
 
 ```powershell
 uv run --with requests python "C:\Program Files\UHD\lib\uhd\utils\uhd_images_downloader.py"
@@ -51,7 +53,17 @@ uv run --with requests python "C:\Program Files\UHD\lib\uhd\utils\uhd_images_dow
 
 ## 3. Projeyi kur
 
-`git` ve `uv` kurulu olmalı. Kayıt betiği `claude/happy-mccarthy-fnxmdy` dalındadır.
+`git` ve `uv` kurulu olmalı. Yoksa şunlarla kurun ve PowerShell'i yeniden açın:
+
+```powershell
+winget install --id Git.Git -e
+```
+
+```powershell
+winget install --id astral-sh.uv -e
+```
+
+Kayıt betiği `claude/happy-mccarthy-fnxmdy` dalındadır.
 
 ```powershell
 git clone https://github.com/mythril33/ISAC.git
