@@ -2534,8 +2534,13 @@ def dc_cost_text(r: Results, brief: bool = False) -> str:
         return ""
     low = rows[0]
     below = low["capped_loads"][0] < cap * (1 - curves.LOAD_TOL)
+    if brief and below and (equal := equal_load_text(r, brief=True)):
+        return (
+            f"{equal} At the lowest common rate (one layout) the cap leaves {f(low['capped'])} dB, where the "
+            f"baseline draws only {f(low['capped_loads'][0])}."
+        )
     text = (
-        f" With the DC load held to at most {f(cap)} {'(1 at full saturation) ' if brief else ''}"
+        f" With the DC load held to at most {f(cap)}{' (1 at full saturation)' if brief else ', in the stored layout,'} "
         f"{'the gain over the baseline' if brief else 'D3 − D2'} is {f(low['capped'])} dB at the lowest common rate"
     )
     if below:
@@ -2619,8 +2624,12 @@ def percent(pair) -> str:
     return f"{values([100 * x for x in pair], 0)} %"
 
 
-def equal_load_medians(r: Results, curve: str) -> list[float] | None:
-    """Medians of D3 - D2 with D3 designed again at the DC load of D2; None if not stored."""
+def equal_load(r: Results, curve: str) -> list[dict] | None:
+    """D3 - D2 per target at the DC load that D2 draws under the cap, None if not stored.
+
+    Where the two loads differ, D3 is the one designed again for the load of D2. ``median``,
+    ``least`` and ``most`` are taken over the five layouts.
+    """
     if "equal_load" not in (r.curves or {}) or (at := ku_points(r)) is None:
         return None
     again = {(e["curve"], e["layout"], e["target_db"]): e["D3"] for e in r.curves["equal_load"]}
@@ -2631,8 +2640,59 @@ def equal_load_medians(r: Results, curve: str) -> list[float] | None:
             d = at[curve, "Ku", layout, t]["designs"]
             d3 = again.get((curve, layout, t), d["D3" + curves.CAPPED])
             v.append(curves.gate.difference(d3, d["D2" + curves.CAPPED]))
-        out.append(curves.gate.median_of(v)["median_db"])
+        m = curves.gate.median_of(v)
+        out.append({k: m[f"{k}_db"] for k in ("median", "least")} | {"most": m["largest_db"]})
     return out
+
+
+def redesign_change(r: Results) -> float:
+    """Largest change of D2 when it is designed again for the load it already had (dB)."""
+    at = ku_points(r)
+    return max(
+        abs(
+            e["D2"]["gs_db"]
+            - at[e["curve"], "Ku", e["layout"], e["target_db"]]["designs"]["D2" + curves.CAPPED][
+                "gs_db"
+            ]
+        )
+        for e in r.curves["equal_load"]
+    )
+
+
+def spread(rows: list[dict]) -> str:
+    """Smallest and largest single layout over the targets."""
+    return f"{f(min(x['least'] for x in rows))} to {f(max(x['most'] for x in rows))} dB"
+
+
+IN_SHORT = "given amplifiers and no DC limit: gain; at equal DC load with the main curve: none"
+
+
+def equal_load_text(r: Results, brief: bool = False) -> str:
+    """Ku band, main curve: what is left at the DC load of D2, over the layouts; empty if not stored.
+
+    The short form of the result is added only if it is true: the rule of the gate is met, and no
+    median at equal load is larger than the change that a second design of D2 brings.
+    """
+    main = equal_load(r, "rapp2")
+    if main is None:
+        return ""
+    change, medians = redesign_change(r), join_db(x["median"] for x in main)
+    if brief:
+        text = (
+            f" At the DC load that the baseline draws under a cap of {f(curves.gate.DC_CAP)} (1 at full saturation), "
+            f"{medians} dB are left (single layouts up to "
+            f"{f(max(x['most'] for x in main))} dB)."
+        )
+    else:
+        text = (
+            f" At the DC load that D2 draws under a cap of {f(curves.gate.DC_CAP)} the medians of D3 − D2 over the "
+            f"{COUNT[len(curves.gate.LAYOUTS)]} layouts are {medians} dB at these targets, with single layouts from "
+            f"{spread(main)}. Differences of {f(change)} dB or less carry no meaning, because D2 designed again for the "
+            "same load moves by up to that much."
+        )
+    if holds(ku_medians(r, "rapp2")) and max(x["median"] for x in main) <= change:
+        text += f" In short, {'' if brief else 'for these targets in Ku band: '}{IN_SHORT}."
+    return text
 
 
 def holds(m: dict) -> bool:
@@ -2651,20 +2711,60 @@ def ku_gain_text(r: Results, brief: bool = False) -> str:
         return ""
     return (
         " In Ku band, with given amplifiers and no limit on the DC power, "
-        f"{'a design with the amplifier model in the optimisation' if brief else 'D3'} gains "
+        f"{'an amplifier-aware design' if brief else 'D3'} gains "
         f"{join_db(m['best'])} dB over the best of several baselines at SINDR targets of {targets_db(GATE_TARGETS)} "
         f"(medians over {COUNT[len(curves.gate.LAYOUTS)]} user layouts) and draws {percent(m['dc_best'])} more DC power."
     )
 
 
-def soft_curves_text(r: Results) -> str:
-    """One sentence on the softer amplifier curves, for the abstract, discussion and conclusion."""
+def _soft_equal_text(r: Results, brief: bool) -> str:
+    """The softer curves at the DC load of D2. The GaN fit never stands without its reservation."""
+    rows = [equal_load(r, c) for c in SOFT]
+    if None in rows:
+        return ""
+    if brief:
+        every = [x for v in rows for x in v]
+        a, b = (values(sorted(x["median"] for x in v)[:: len(v) - 1]) for v in rows)
+        return (
+            f"; at equal DC load it is {a} dB with one and {b} dB with the other (single layouts {spread(every)}), "
+            "which is assumed above its measured range."
+        )
+    return (
+        " At the DC load that D2 draws under the cap, the medians are "
+        + " and ".join(
+            f"{join_db(x['median'] for x in v)} dB (single layouts {spread(v)}) with the "
+            + ("Rapp curve $s = 1$" if c == "rapp1" else "GaN fit")
+            for c, v in zip(SOFT, rows, strict=True)
+        )
+        + f". {gan_note(r)}"
+    )
+
+
+def gan_note(r: Results) -> str:
+    """Why the GaN rows at equal load are no finding about a measured amplifier."""
+    at, tag = ku_points(r), "D3" + curves.CAPPED
+    v = [
+        at["gan3.9", "Ku", n, t]["designs"][tag]["beyond"]
+        for n in curves.gate.LAYOUTS
+        for t in GATE_TARGETS
+    ]
+    return (
+        f"Under the cap {percent((min(v), max(v)))} of the input samples of D3 lie above the measured range of that "
+        "fit, where the curve is assumed, so its values are no finding about a measured amplifier."
+    )
+
+
+def soft_curves_text(r: Results, brief: bool = False) -> str:
+    """The softer amplifier curves, for the abstract (``brief``), discussion and conclusion."""
     found = [m for c in SOFT if (m := ku_medians(r, c))]
     if len(found) < len(SOFT):
         return ""
     least = math.floor(100 * min(min(m["best"]) for m in found) + 1e-9) / 100
     if all(holds(m) for m in found):
-        return f" With two softer amplifier curves this median gain without a DC limit is at least {f(least)} dB."
+        text = f" With two softer amplifier curves this median gain without a DC limit is at least {f(least)} dB"
+        if not (more := _soft_equal_text(r, brief)):
+            return text + "."
+        return text + (more if brief else "." + more)
     return (
         " With softer amplifier curves the median gain falls below "
         f"{curves.gate.GATE_DB:g} dB at some target ({f(least)} dB), so the statement holds for the main curve only."
@@ -2681,7 +2781,12 @@ def s_dc_text(r: Results) -> str:
     return (
         f" In the main S-band case D3 − D2 is {join_db(e['gain'] for e in rows)} dB at the SINDR targets "
         f"{targets_db(e['target'] for e in rows)} without a DC limit, where D3 draws up to {f(100 * extra, 0)} % "
-        f"more DC power, and {join_db(e['capped'] for e in rows)} dB with the DC load held to at most 0.60."
+        f"more DC power, and {join_db(e['capped'] for e in rows)} dB with the DC load held to at most 0.60"
+        + (
+            ", which both designs use fully."
+            if all(min(e["capped_loads"]) >= 0.6 * (1 - curves.LOAD_TOL) for e in rows)
+            else "."
+        )
     )
 
 
@@ -2762,7 +2867,8 @@ def _gate_section(r: Results) -> list[str]:
         f"values from {f(m['least'])} to {f(m['most'])} dB; the best baseline lies at most {at_most(m['above_d2'])} dB "
         f"above D2. This again holds for given amplifiers without a DC limit: D3 draws {percent(m['dc_best'])} more DC "
         f"power than the best baseline. Per unit of DC power the medians are {join_db(m['per_dc'])} dB, and D3 − D2 with "
-        f"the DC load held to at most {curves.gate.DC_CAP:.2f} has the medians {join_db(m['capped'])} dB.",
+        f"the DC load held to at most {curves.gate.DC_CAP:.2f} has the medians {join_db(m['capped'])} dB."
+        + equal_load_text(r),
         "",
     ]
 
@@ -2774,7 +2880,7 @@ def _curves_section(r: Results) -> list[str]:
     s_targets = curves.TARGETS_DB["S"]
     if main is None or len(soft) < len(SOFT):
         return []
-    equal = {c: equal_load_medians(r, c) for c in ("rapp2", *SOFT)}
+    equal = {c: equal_load(r, c) for c in ("rapp2", *SOFT)}
     with_equal = all(equal.values())
 
     def cell(v):
@@ -2783,7 +2889,7 @@ def _curves_section(r: Results) -> list[str]:
     rows = []
     for c, m in (("rapp2", main), *soft.items()):
         row = ["Ku, 5 layouts", CURVE_TEXT[c], cell(m["d2"]), cell(m["best"]), percent(m["dc"])]
-        rows.append([*row, cell(m["capped"]), *([cell(equal[c])] if with_equal else [])])
+        rows.append([*row, cell(m["capped"])])
     s_rows = {}
     for c in curves.CURVES:
         pts = [at.get((c, "S", "stored", t)) for t in s_targets]
@@ -2800,8 +2906,7 @@ def _curves_section(r: Results) -> list[str]:
         }
         e = s_rows[c]
         row = ["S, 1 layout", CURVE_TEXT[c], cell(e["d2"]), cell(e["best"])]
-        row += [percent((max(0.0, min(e["dc"])), max(e["dc"]))), cell(e["capped"])]
-        rows.append([*row, *(["–"] if with_equal else [])])
+        rows.append([*row, percent((max(0.0, min(e["dc"])), max(e["dc"]))), cell(e["capped"])])
     beyond = [
         at["gan3.9", "Ku", n, t]["designs"]["D3"]["beyond"]
         for n in curves.gate.LAYOUTS
@@ -2837,14 +2942,14 @@ def _curves_section(r: Results) -> list[str]:
     )
     if with_equal:
         ku += (
-            " With D3 designed again at the DC load that D2 draws there, a run added after these results were seen, the "
-            "medians are "
-            + join(f"{join_db(equal[c])} dB ({CURVE_TEXT[c]})" for c in ("rapp2", *SOFT))
-            + "."
+            " D3 was therefore designed again, with the same search and calibration, at the DC load that D2 draws there; "
+            "this run was added after the results were seen and carries no verdict (second table). With the main curve "
+            f"the medians are {join_db(x['median'] for x in equal['rapp2'])} dB."
+            f"{_soft_equal_text(r, brief=False)} Differences of {f(redesign_change(r))} dB or less carry no meaning."
         )
     ku += (
-        f" In the GaN rows {percent((min(beyond), max(beyond)))} of the input samples of D3 lie above the measured range, "
-        "so these rows describe a soft curve with a phase shift and not a measured amplifier."
+        f" Without a DC limit {percent((min(beyond), max(beyond)))} of the input samples of D3 lie above the measured range "
+        "in the GaN rows, so these rows describe a soft curve with a phase shift and not a measured amplifier."
     )
     out = ["## Sensitivity to the amplifier curve", "", text, "", ku, ""]
     if len(s_rows) == len(curves.CURVES):
@@ -2872,10 +2977,7 @@ def _curves_section(r: Results) -> list[str]:
         "D3 − D2",
         "D3 − best baseline",
         "additional DC power of D3 over D2",
-    ]
-    head += [
         "D3 − D2, DC load ≤ 0.60",
-        *(["D3 − D2, D3 at the DC load of D2"] if with_equal else []),
     ]
     out += [
         table(head, rows),
@@ -2885,6 +2987,32 @@ def _curves_section(r: Results) -> list[str]:
         "fit: the number is the assumed distance of the saturation above the end of the measured curve.",
         "",
     ]
+    if with_equal:
+        out += [
+            table(
+                [
+                    "Amplifier curve (Ku band)",
+                    "DC load of both",
+                    *(f"target {f(t, 1)} dB" for t in GATE_TARGETS),
+                ],
+                [
+                    [
+                        CURVE_TEXT[c],
+                        values(m["loads"], 2),
+                        *(
+                            f"{f(x['median'])} ({values((x['least'], x['most']), 2)})"
+                            for x in equal[c]
+                        ),
+                    ]
+                    for c, m in (("rapp2", main), *soft.items())
+                ],
+            ),
+            "",
+            ": D3 − D2 in dB with D3 at the DC load that D2 draws under the cap of 0.60: median over the five layouts "
+            "and, in brackets, the smallest and the largest layout. Added after the results were seen. The GaN fit is "
+            "assumed above its measured range.",
+            "",
+        ]
     return [*out, *_explanation_text(r)]
 
 
@@ -3697,11 +3825,11 @@ def s_gain_text(r: Results) -> str:
     if len(rows) < len(S_USABLE):
         return ""
     text = (
-        f" In the main S-band case the gain over the baseline is {join_db(e['gain'] for e in rows)} dB at "
+        f" In the main S-band case the gain is {join_db(e['gain'] for e in rows)} dB at "
         f"{targets_db(e['target'] for e in rows)}"
     )
     if all(e["capped"] is not None for e in rows):
-        text += f", and {join_db(e['capped'] for e in rows)} dB under this DC cap"
+        text += f", and {join_db(e['capped'] for e in rows)} dB under the DC cap"
     return text + "."
 
 
@@ -3713,18 +3841,20 @@ def abstract(r: Results, lim: dict) -> str:
     that the discussion and the conclusion carry.
     """
     d4 = r.need(MAIN, "D4 - D3, shaped")
-    ku = ku_gain_text(r, brief=True)
+    ku, gain_s = ku_gain_text(r, brief=True), s_gain_text(r)
     text = (
-        "Precoders for integrated sensing and communication from low-Earth-orbit satellites are usually designed for "
-        "ideal amplifiers. We simulate an array with a saturating amplifier per element, under limits on leakage, "
-        "out-of-band emission and error-vector magnitude, and compare the power sent towards a sensing direction at a "
-        "given signal-to-interference-noise-and-distortion ratio (SINDR) of every user. The baseline "
-        "is a linear precoder that compensates the gain curve of each amplifier and uses the best back-off, but does "
-        "not model where the array radiates the distortion."
-        + (ku + dc_cost_text(r, brief=True) + soft_curves_text(r) if ku else linear_gain_text(r))
-        + s_gain_text(r)
-        + " There, constant-envelope transmission illuminates the sensing direction "
-        f"{more_text(d4['middle'])} than the amplifier-aware design at the middle rate"
+        "We simulate a low-Earth-orbit array for integrated sensing and communication with saturating "
+        "amplifiers under emission and error-vector rules, and compare the power sent towards a sensing direction at "
+        "equal signal-to-interference-noise-and-distortion ratio (SINDR). The baseline, linear precoding with the "
+        "best back-off, knows the gain curve of each amplifier but not where the array radiates the distortion."
+        + (
+            ku + dc_cost_text(r, brief=True) + soft_curves_text(r, brief=True)
+            if ku
+            else linear_gain_text(r)
+        )
+        + gain_s
+        + (" There," if gain_s else " In the main S-band case")
+        + f" constant-envelope transmission gives {more_text(d4['middle'])} than the amplifier-aware design at the middle rate"
     )
     s = dc_signs(r, MAIN)
     if s["capped"]:
@@ -3732,11 +3862,8 @@ def abstract(r: Results, lim: dict) -> str:
     text += "." + behind_text(d4)
     d4c = r.gap(MAIN, "D4 - D2c, shaped")
     if d4c is not None:
-        text += f" Clipping and filtering stays within {at_most(within(d4c))} dB of the constant-envelope design."
-    return text + (
-        " The amplifier models are memoryless, the sensing metric is illumination only, and the literature basis is "
-        "preliminary."
-    )
+        text += f" Clipping and filtering stays within {at_most(within(d4c))} dB of the constant envelope."
+    return text + " Amplifiers are memoryless; the metric is illumination only."
 
 
 def _finding_text(r: Results, p2: dict, free: list[float]) -> str:
@@ -3798,7 +3925,7 @@ def _finding_text(r: Results, p2: dict, free: list[float]) -> str:
 def ku_summary_text(r: Results) -> str:
     """Gain of D3 in Ku band against the strongest baselines, its DC cost and the softer curves."""
     if gain := ku_gain_text(r):
-        return gain + dc_cost_text(r) + soft_curves_text(r) + s_dc_text(r)
+        return gain + dc_cost_text(r) + equal_load_text(r) + soft_curves_text(r) + s_dc_text(r)
     return ""
 
 

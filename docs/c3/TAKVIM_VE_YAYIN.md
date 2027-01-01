@@ -226,7 +226,8 @@ ifadeleri geçicidir. Hafta değerleri haftada 10 saat içindir.
   var.
 - *En zayıf nokta:* Kazanç, D2'nin zayıflığını ve D3'ün daha çok yükselteç gücü kullanmasını ölçüyor olabilir
   (G1: denenen güçlendirmeler D2'yi en çok 0,09 dB iyileştirdi). DC yükü 0,60'ta sınırlanınca ana Ku durumunda (s = 2)
-  en çok 0,43 dB kalıyor; bu değer D2'nin yükünün 0,58'de kaldığı en düşük hedeftedir.
+  en çok 0,43 dB kalıyor; bu değer D2'nin yükünün 0,58'de kaldığı en düşük hedeftedir. D2'nin gerçek
+  yükünde kapının üç hedefinde ortanca 0,02 / 0,00 / 0,00 dB (DEC-59).
 - *En yakın çalışma:* Mollén vd. 2016, Kant vd. 2022, Qureshi vd. 2026 (ön baskıların tam metni); Aghdam vd. 2020
   (tam metin). Bir değerlendirme atlanmış bir çalışma ekledi: Lund öğrenci tezi, 2026 (yalnızca özet).
 - *QPSK ile (B.3):* Ku'da düşük ve orta hedeflerde kazanç kalıyor: kapının üç hedefinde (2,44 / 4,44 / 5,94 dB) en az

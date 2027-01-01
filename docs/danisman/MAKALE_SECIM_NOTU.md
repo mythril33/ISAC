@@ -29,6 +29,9 @@ kullanıcı yerleşiminin ortancası olarak 1,50 / 1,32 / 1,14 dB.
   üstünde: 2,27 / 2,04 / 1,79 dB (Rapp s = 1) ve 2,09 / 1,87 / 1,62 dB (ölçülmüş bir GaN yükselteçten uydurulan eğri;
   girişin çoğu ölçülen aralığın üstünde kaldığı için ölçülmüş bir yükselteci sınamaz; DEC-59).
 - **Aleyhte:** kazanç, %23–46 daha çok DC gücü çekilerek geliyor. Hakem ilk bunu sorar; makale bunu kendisi söylemeli.
+  D2'nin 0,60 sınırı altında gerçekten çektiği DC yükünde ana eğriyle kazanç kalmıyor: ortanca 0,02 / 0,00 / 0,00 dB, tek
+  tek 0,00–0,11 dB. Yumuşak eğrilerde 0,22 / 0,12 / 0,04 dB (Rapp s = 1; tek tek −0,01–0,94 dB) ve 0,71 / 0,38 / 0,06 dB
+  (GaN; 0,00–0,84 dB) kalıyor; GaN eğrisi ölçülen aralığın üstünde varsayımdır, bu yüzden olumlu bir bulgu sayılmaz.
 - **Aleyhte:** ilke yeni değil. Yenilik en çok "uydu durumunda sayısal örnek çalışma" düzeyinde. Belirleyici iki
   kaynağı öğrenci henüz okumadı: Lund Üniversitesi öğrenci tezi (Gunasekaran ve Sakalani, 2026) ve Tsinos vd. (2020).
   Hazırlık taramasında Tsinos vd.'nin yazar sürümünün bütün metni okundu, şekildeki eğriler görülmedi (kısmen; kayıt:

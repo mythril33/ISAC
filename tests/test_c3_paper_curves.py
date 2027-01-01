@@ -103,9 +103,12 @@ def test_no_text_gives_the_ku_gain_without_its_cost(stored):
     r, lim = stored
     for text in (paper.abstract(r, lim), paper.discussion(r, lim), paper.conclusion(r, lim)):
         at = text.index("In Ku band, with given amplifiers and no limit on the DC power")
-        part = text[at : at + 900]
-        assert "more DC power" in part and "With the DC load held to at most 0.60" in part
-        assert "draws only 0.58" in part and "it is at most 0.03 dB" in part
+        part = text[at : at + 1100]
+        assert "more DC power" in part and "draws only 0.58" in part
+        assert paper.IN_SHORT in part and "0.02, 0.00 and 0.00 dB" in part
+        if text != paper.abstract(r, lim):
+            assert "With the DC load held to at most 0.60" in part
+            assert "it is at most 0.03 dB" in part
 
 
 def test_the_dc_rows_are_those_of_the_front(stored):
@@ -247,7 +250,9 @@ def test_the_sentence_on_the_curves_follows_the_verdict(stored):
         f"this median gain without a DC limit is at least {math.floor(100 * least) / 100:.2f} dB."
     )
     parts = (paper.abstract, paper.discussion, paper.conclusion)
-    assert all(words in part(r, lim) for part in parts)
+    assert all(words in part(r, lim) for part in parts[1:])
+    assert words[:-1] + "; at equal DC load" in paper.abstract(r, lim)
+    words = words[:-1]
     assert "it is met on both" in section(r, "_curves_section")
     for p in r.curves["points"]:
         if p["curve"] == "gan3.9" and p["case"] == "Ku" and p["target_db"] == TARGETS[2]:
@@ -261,33 +266,91 @@ def test_the_sentence_on_the_curves_follows_the_verdict(stored):
     assert "It is not met: the medians are 0.30" in section(r, "_gate_section")
 
 
-def test_the_column_at_equal_load_appears_with_the_field(stored):
-    r, _ = copy.deepcopy(stored)
-    head = "D3 at the DC load of D2"
-    data = {k: v for k, v in r.curves.items() if k != "equal_load"}
-    r.curves = data
+def at_the_load_of_d2(data, gate):
+    """D3 - D2 by curve and target over the layouts, from the files without the code under test."""
+    again = {(e["curve"], e["layout"], e["target_db"]): e for e in data["equal_load"]}
+    out = {}
+    for curve in ("rapp2", "rapp1", "gan3.9"):
+        points = gate["points"] if curve == "rapp2" else data["points"]
+        for p in points:
+            if p.get("curve", "rapp2") != curve or p.get("case", "Ku") != "Ku":
+                continue
+            e = again.get((curve, p["layout"], p["target_db"]))
+            d2, d3 = p["designs"]["D2" + CAP], (e or {"D3": p["designs"]["D3" + CAP]})["D3"]
+            assert d3["feasible"] and d3["dc_load"] <= 1.001 * d2["dc_load"]
+            out.setdefault((curve, p["target_db"]), []).append(d3["gs_db"] - d2["gs_db"])
+    return out
+
+
+def test_the_values_at_the_load_of_d2_are_given_with_their_spread(stored):
+    r, lim = stored
+    data = json.loads((RESULTS / "data/curve_designs.json").read_text())
+    known = at_the_load_of_d2(data, json.loads((RESULTS / "gate/g1.json").read_text()))
+    assert len(known) == 9 and all(len(v) == 5 for v in known.values())
     text = section(r, "_curves_section")
-    assert head not in text and "These are not values at equal DC power" in text
-    data["equal_load"] = []
-    for (curve, _, layout, t), load in curves.unequal_loads(data):
-        d = copy.deepcopy(paper.ku_points(r)[curve, "Ku", layout, t]["designs"])
-        again = d["D3" + CAP] | {"gs_db": d["D2" + CAP]["gs_db"] + 0.2 + 0.01 * t}
-        entry = {"curve": curve, "layout": layout, "target_db": t, "load": load}
-        data["equal_load"].append(entry | {"D2": d["D2" + CAP], "D3": again})
-    text = section(r, "_curves_section")
-    known = curves.at_equal_load(data)
     for curve in ("rapp2", *paper.SOFT):
-        v = [known[curve][t]["median_db"] for t in TARGETS]
-        row = next(
-            x
-            for x in text.split("\n")
-            if x.startswith(f"| Ku, 5 layouts | {paper.CURVE_TEXT[curve]}")
-        )
-        assert row.endswith(f"| {' / '.join(paper.f(x) for x in v)} |")
-        assert f"{listed(v)} dB ({paper.CURVE_TEXT[curve]})" in text
-    assert head in text and "a run added after these results were seen" in text
-    table = [x for x in text.split("\n") if x.startswith("|")]
-    assert len({x.count("|") for x in table}) == 1
+        v = [known[curve, t] for t in TARGETS]
+        row = next(x for x in text.split("\n") if x.startswith(f"| {paper.CURVE_TEXT[curve]} |"))
+        for x in v:
+            assert f"| {paper.f(statistics.median(x))} ({paper.values((min(x), max(x)))}) |" in row
+        medians = listed(statistics.median(x) for x in v)
+        least, most = min(map(min, v)), max(map(max, v))
+        for part in (paper.discussion(r, lim), paper.conclusion(r, lim)):
+            assert f"{medians} dB" in part
+            assert f"{paper.f(least)} to {paper.f(most)} dB" in part
+    gain = {(c, t): statistics.median(v) for (c, t), v in known.items()}
+    short = paper.abstract(r, lim)
+    for curve, words in (("rapp1", "with one"), ("gan3.9", "with the other (")):
+        v = [gain[curve, t] for t in TARGETS]
+        assert f"{min(v):.2f} to {max(v):.2f} dB {words}" in short
+    both = [x for (c, _), v in known.items() if c != "rapp2" for x in v]
+    assert f"(single layouts {paper.f(min(both))} to {paper.f(max(both))} dB)" in short
+
+
+def test_no_gain_at_equal_load_with_the_main_curve(stored):
+    """The short form of the result stands only while the numbers carry it."""
+    r, lim = copy.deepcopy(stored)
+    parts = (paper.abstract, paper.discussion, paper.conclusion)
+    assert paper.IN_SHORT == (
+        "given amplifiers and no DC limit: gain; at equal DC load with the main curve: none"
+    )
+    assert all(part(r, lim).count(paper.IN_SHORT) == 1 for part in parts)
+    change = paper.redesign_change(r)
+    assert change == pytest.approx(curves.redesign_spread(r.curves)) and change < 0.07
+    for p in r.gate["points"]:
+        p["designs"]["D3" + CAP]["gs_db"] += 0.2
+    assert not any(paper.IN_SHORT in part(r, lim) for part in parts)
+
+
+def test_the_gan_fit_at_equal_load_never_stands_without_its_reservation(stored):
+    r, lim = stored
+    assert "the other (single" in paper.abstract(r, lim)
+    assert "dB), which is assumed above its measured range" in paper.abstract(r, lim)
+    data = json.loads((RESULTS / "data/curve_designs.json").read_text())["points"]
+    v = [
+        100 * p["designs"]["D3" + CAP]["beyond"]
+        for p in data
+        if (p["curve"], p["case"]) == ("gan3.9", "Ku")
+    ]
+    note = f"Under the cap {min(v):.0f} to {max(v):.0f} % of the input samples of D3 lie above"
+    for text in (
+        paper.discussion(r, lim),
+        paper.conclusion(r, lim),
+        section(r, "_curves_section"),
+    ):
+        at = text.index("with the GaN fit. ") + len("with the GaN fit. ")
+        assert text[at:].startswith(note)
+        assert "where the curve is assumed, so its values are no finding" in text[at : at + 250]
+
+
+def test_without_the_runs_at_equal_load_nothing_is_said_about_them(stored):
+    r, lim = copy.deepcopy(stored)
+    r.curves = {k: v for k, v in r.curves.items() if k != "equal_load"}
+    text = section(r, "_curves_section")
+    assert "DC load of both" not in text and "These are not values at equal DC power" in text
+    for part in (paper.abstract, paper.discussion, paper.conclusion):
+        assert paper.IN_SHORT not in part(r, lim) and "equal DC load" not in part(r, lim)
+        assert "With the DC load held to at most 0.60" in part(r, lim)
 
 
 def test_without_the_files_the_texts_fall_back(stored):

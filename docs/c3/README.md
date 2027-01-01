@@ -160,7 +160,7 @@ Tests:
 | `test_satisac_bench.py`, `test_c3_bench_levels.py` | Analysis and level plan of the bench measurement |
 | `test_satisac_echo.py` | Echo part E6: records, numerical echo, criteria on both sides of their thresholds, prediction and judgement from files, verdicts of the stored dry run |
 | `test_c3_report.py`, `test_c3_detection.py`, `test_c3_texts.py`, `test_c3_paper_curves.py` | Report and detection report, and which sentences the numbers permit in the paper and the notes |
-| `test_c3_pa_curves.py`, `test_c3_curve_designs.py` | Published curves against their paper, stored rows of the two sensitivity reports |
+| `test_c3_pa_curves.py`, `test_c3_curve_designs.py`, `test_c3_curve_explanation.py` | Published curves against their paper, stored rows of the two sensitivity reports, distortion ratios behind the explanation in the paper |
 | `test_c3_alphabet_check.py` | The QPSK check: control against stored records, counting of leads, rendering |
 
 ## Run
