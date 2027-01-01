@@ -32,10 +32,12 @@ cited after the candidate has read its full text.
 - Not read: 56 further candidates found by the searches (listed in the assessment document).
 - **Added on 31 December 2026, not in the counts above:** `michev2023` and `akca2024tez` are new, and `tsinos2020` was
   raised from abstract level. All three were read once, from web text extractions of the open copies: the whole text,
-  but not the figures (nor the tables of `michev2023`). The table therefore calls them "partial". The present table has
+  but not the figures (nor the tables of `michev2023`). The table therefore calls them "partial". With them the table had
   76 works: 56 full, 17 abstract, 3 partial. None of the three has a second reading of its own in this folder;
   `tsinos2020.check.md` belongs to the earlier abstract-level record. Points raised in a later comparison of the three
   records with the texts are worked in. Their overlap levels in the table are those of the first reading.
+- **Added on 1 January 2027, not in the counts above:** `lund2026`, read once from a web text extraction of the open PDF,
+  the whole delivered text without the figures; no second reading. The present table has 77 works: 56 full, 17 abstract, 4 partial.
 - The papers themselves are not in the repository.
 
 ## The claims the overlap columns refer to
@@ -61,6 +63,7 @@ Levels: p = partial, S = substantial, X = anticipates; empty = none. The level i
 | [hua2023](hua2023.md) | full | no check file | p | p |  |  |  |  | p |  | H. Hua, J. Xu, T. X. Han, "Optimal Transmit Beamforming for Integrated Sensing and Communication", IEEE Transactions on Vehicular Technology, vol. 72, no. 8, pp. 10588-10603, Aug. 2023, doi 10.1109/TVT.2023.3262513; arXiv 2104.118 |
 | [isac_hwi_survey2026](isac_hwi_survey2026.md) ([check](isac_hwi_survey2026.check.md)) | abstract | yes | p |  | p |  |  |  |  |  | B. Li, J. Yang, L. Liang, H. Zhang, Y. Huang, T. Du, Y. Li, H. Que, S. Jin, G. Y. Li, "Hardware Impairments in ISAC Systems: A Comprehensive Survey," IEEE Communications Surveys & Tutorials, vol. 28, pp. 7315-7353, 2026. DOI 10.11 |
 | [lukito2025](lukito2025.md) ([check](lukito2025.check.md)) | abstract | yes |  |  |  |  |  |  |  |  | W. D. Lukito, W. Xiang, C. Liu, P. Lai, P. Cheng, G. Mao, "Learning to Design Transceiver for Integrated Sensing and Communications: A Satellite Communications Perspective", IEEE Trans. Wireless Commun., vol. 24, no. 9, pp. 7409-7 |
+| [lund2026](lund2026.md) | partial: text without figures (1 Jan. 2027) | no | p |  |  |  | p |  |  |  | D. Gunasekaran and F. D. Sakalani, "Distortion-Aware Power Allocation for 6G MIMO Transmitters," student thesis, Lund University, 2026. LUP Student Papers, record 9240762. |
 | [michev2023](michev2023.md) | partial: text without tables and figures (31 Dec. 2026) | no | p |  |  |  |  |  |  | p | R. Michev, R. N. Sridhar, J. Hasch, C. Waldschmidt, "Enhancing the Dynamic Range of OFDM Radars Using Non-Linear Operation and Symbol-Based Equalization," IEEE J. Microwaves, vol. 3, no. 2, pp. 614-624, Apr. 2023, doi 10.1109/jmw.2023.3247128. |
 | [mirabella2026](mirabella2026.md) ([check](mirabella2026.check.md)) | full | yes | p |  |  | p |  |  |  |  | M. Mirabella, P. Di Viesti, C. Masouros, G. M. Vitetta, "Impairment-Aware Sensing in SETFS: Bounds, Hardware-Informed Estimation and Hardware Reuse", arXiv:2612.15339v1 [eess.SP], 9 Dec 2026, 17 pages (preprint; no peer-reviewed v |
 | [mohammed2013](mohammed2013.md) ([check](mohammed2013.check.md)) | full | yes | p | p |  | p | S | p | p |  | S. K. Mohammed and E. G. Larsson, "Per-Antenna Constant Envelope Precoding for Large Multi-User MIMO Systems," IEEE Transactions on Communications, vol. 61, no. 3, pp. 1059-1071, March 2013, doi 10.1109/tcomm.2013.012913.110827; a |
