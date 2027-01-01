@@ -14,14 +14,17 @@ from 2 dB below the level predicted for the 30 dB limit to 2 dB above that for t
 apart, below the peak rule of -1 dB. The signals are those of the prediction file of E6, which has to
 exist before the first sweep; ``--second-run`` gives the second eight, for the one repetition that E1a may
 ask for. ``--extra-rate`` takes the place of ``--prediction`` for Step 5: E6 is planned for the main rate
-only. NOT IN THE LIST: the clipping levels -3, 0 and +3 dB. ``c3_bench_capture.py`` refuses them, because
-it takes the families of ``c3_echo.FAMILIES``, which are those of E6.
+only. A sweep that missed a limit is extended and repeated: ``--only FAMILY:RECORD`` (more than once, if
+needed) with ``--extend-down 2`` or ``--extend-up 2``, still below the peak rule. NOT IN THE LIST: the
+clipping levels -3, 0 and +3 dB. ``c3_bench_capture.py`` refuses them, because it takes the families of
+``c3_echo.FAMILIES``, which are those of E6.
 
 ``report`` reads one folder of captures of one sampling rate and writes ``sweep.json`` and ``SWEEP.md``.
 At the main rate (20 MS/s) E1, E2 and E3 are judged, at another rate E3 alone (Step 5). A capture is the
 ``.npz`` and the ``.json`` of ``c3_bench_capture.py``. All six signals of Step 4 are needed;
 ``--without-other-clips`` writes the report without the three clipping levels named above. Records 0 to 7
-are the first run, 0 to 15 both runs.
+are the first run, 0 to 15 both runs. ``--prediction`` is required at the main rate: that file alone shows
+that the curve belongs to these sweeps.
 
 Where the plan can be read in two ways the report gives both results, and "belirsiz" (undetermined) if
 they differ:
@@ -31,7 +34,9 @@ they differ:
 - E2 and E3 after a repetition: the first eight records, or all sixteen.
 
 If a capture or a sweep is refused, or a signal is missing, the command names every refusal with its
-reason and writes nothing. Existing files are never replaced. Exit code: 0, every criterion judged here is
+reason and writes nothing. A sweep that gives no value at the 30 dB limit alone does not stop the report,
+because E1 and E2 are judged at 24 dB: the value is left out, and E3 has no verdict if the radio allows the
+30 dB limit to be tested. Existing files are never replaced. Exit code: 0, every criterion judged here is
 met; 1, the report is written, but a criterion is not met or has no verdict, or the signals are shorter
 than planned; 2, stopped, nothing written.
 """
@@ -61,11 +66,31 @@ FAMILY_TEXT = tool.FAMILY_TEXT | {
     "clip+3": "Kırpma +3 dB",
 }
 LIMITS = {f"{limit:.0f}": limit for limit in sorted(steps.RADIO_ACLR_DB)}  # "24" and "30"
+JUDGED_LIMIT = "24"  # E1 and E2; the other limit counts for E3 alone (Section 2)
 N_RECORDS = tool.SETTINGS["n_records"]
 FRAMES = 5  # frames of every capture (Step 4)
 MAIN_RATE = 20e6
 RATES = (5e6, 10e6, 20e6, 30e6, 40e6)  # Section 3
 EDGE_DB = 0.01  # rounding of a planned level
+
+# why a sweep gives no value at a limit: for the refusal, for the report
+NOT_READ = {
+    "low": (
+        "misses the {} dB limit already at its lowest level: "
+        "extend the window by 2 dB downwards and repeat the sweep",
+        "en düşük seviyesinde bile sınır aşılmış; pencere 2 dB aşağı uzatılıp süpürme yinelenir",
+    ),
+    "high": (
+        "still meets the {} dB limit at its highest level: "
+        "extend the window by 2 dB upwards, as far as the peak rule allows, and repeat the sweep",
+        "en yüksek seviyesinde bile sınır aşılmamış; pencere, tepe kuralının izin verdiği kadar, 2 dB "
+        "yukarı uzatılıp süpürme yinelenir",
+    ),
+    "floor": (
+        "the noise floor covers an adjacent channel at the {} dB limit",
+        "gürültü tabanı bu sınırda bir komşu kanalı örtüyor",
+    ),
+}
 
 ADVANTAGE_TEXT = {
     "supported": "destekleniyor",
@@ -74,6 +99,14 @@ ADVANTAGE_TEXT = {
     "repeat": "tekrar",
     "undecided": "belirsiz",
 }
+
+
+class NotRead(Refused):
+    """A sweep that gives no value at one limit; ``kind`` is a key of ``NOT_READ``."""
+
+    def __init__(self, kind: str, limit: str):
+        super().__init__(NOT_READ[kind][0].format(limit))
+        self.kind = kind
 
 
 # ----------------------------------------------------------------------------- inputs
@@ -136,20 +169,54 @@ def predicted(curve, wave: bench.ProbeWave) -> dict:
     return {name: tool.permitted_drive(curve, wave, limit) for name, limit in LIMITS.items()}
 
 
-def planned_levels(prediction: dict, wave: bench.ProbeWave) -> np.ndarray:
-    """Levels of the sweep that covers both limits (Step 4), below the peak rule of a buffer."""
-    levels = bench.sweep_levels(prediction["30"]["drive_db"], prediction["24"]["drive_db"])
+def planned_levels(prediction: dict, wave: bench.ProbeWave, down=0.0, up=0.0) -> np.ndarray:
+    """Levels of the sweep that covers both limits (Step 4), below the peak rule of a buffer.
+
+    ``down`` and ``up`` extend the window in dB, for a sweep that missed a limit."""
+    low, high = (prediction[name]["drive_db"] for name in ("30", "24"))
+    levels = bench.sweep_levels(low - down, high + up)
     return levels[levels + wave.papr_db < bench.MAX_PEAK_DBFS]
 
 
 # ----------------------------------------------------------------------------- plan of Step 4
-def make_plan(curve, tx_gain, rx_gain, settings, prediction=None, second_run=False) -> list[dict]:
-    """Entries for ``c3_bench_capture.py run``, for the families that it can play."""
+def one_sweep(text: str) -> tuple[str, int]:
+    """``FAMILY:RECORD`` of the option ``--only``."""
+    family, _, record = text.partition(":")
+    if family not in FAMILIES or not record.isdecimal():
+        raise argparse.ArgumentTypeError(f"{text!r} is not FAMILY:RECORD, e.g. ce:3")
+    return family, int(record)
+
+
+def extension(text: str) -> float:
+    value = float(text)
+    if not (math.isfinite(value) and value >= 0.0):
+        raise argparse.ArgumentTypeError("an extension is a number of dB, at least 0")
+    return value
+
+
+def make_plan(
+    curve, tx_gain, rx_gain, settings, prediction=None, second_run=False, only=(), down=0.0, up=0.0
+) -> list[dict]:
+    """Entries for ``c3_bench_capture.py run``, for the families that it can play.
+
+    ``only`` names the sweeps (family, record) of the list, all if empty; ``down`` and ``up`` extend
+    their windows."""
     if settings["pilot_dbfs"] != tool.SETTINGS["pilot_dbfs"]:
         raise Refused(f"c3_bench_capture.py plays the pilot at {tool.SETTINGS['pilot_dbfs']} dB")
+    records = range(N_RECORDS, 2 * N_RECORDS) if second_run else range(N_RECORDS)
+    for family, record in only:
+        if family not in playable():
+            raise Refused(f"c3_bench_capture.py refuses the family {family}")
+        if record not in records:
+            raise Refused(
+                f"record {record} is not one of {records[0]} to {records[-1]}; "
+                f"{N_RECORDS} to {2 * N_RECORDS - 1} belong to --second-run"
+            )
     entries = []
-    for record in range(N_RECORDS, 2 * N_RECORDS) if second_run else range(N_RECORDS):
+    for record in records:
         for family in playable():
+            if only and (family, record) not in only:
+                continue
             seed = tool.signal_seed(settings, FAMILIES[family][0], record)
             if prediction is not None and family in prediction["signals"]:
                 signals = prediction["signals"][family]
@@ -157,7 +224,14 @@ def make_plan(curve, tx_gain, rx_gain, settings, prediction=None, second_run=Fal
                     raise Refused(f"the prediction file has no record {record} of {family}")
                 seed = [int(v) for v in signals[record]["seed"]]
             wave = signal(settings, family, seed)
-            for level in planned_levels(predicted(curve, wave), wave):
+            at = predicted(curve, wave)
+            levels = planned_levels(at, wave, down, up)
+            if up and levels[-1] <= planned_levels(at, wave, down)[-1] + EDGE_DB:
+                raise Refused(
+                    f"{family}, record {record}: the peak rule of {bench.MAX_PEAK_DBFS:g} dB leaves no "
+                    f"level above {levels[-1]:.2f} dB; this sweep cannot be extended upwards"
+                )
+            for level in levels:
                 values = (family, record, seed, settings["n_symbols"], float(level))
                 values += (float(tx_gain), float(rx_gain), FRAMES, 1)
                 entries.append(dict(zip(cap.ENTRY_FIELDS, values, strict=True)))
@@ -175,12 +249,17 @@ def run_plan(args) -> int:
     if args.prediction is not None:
         prediction = read_json(args.prediction)
         check_prediction(prediction, curve, settings)
-    entries = make_plan(curve, tx_gain, args.rx_gain, settings, prediction, args.second_run)
+    more = {"only": args.only, "down": args.extend_down, "up": args.extend_up}
+    entries = make_plan(curve, tx_gain, args.rx_gain, settings, prediction, args.second_run, **more)
     cap.write_json(args.out, entries)
     sweeps = len({(e["family"], e["record"]) for e in entries})
     print(f"wrote {args.out}: {len(entries)} captures, {sweeps} sweeps")
     left_out = [f for f in FAMILIES if f not in playable()]
-    if left_out:
+    if args.only or args.extend_down or args.extend_up:
+        print(
+            "move the earlier captures of these sweeps out of the folder before the report is made"
+        )
+    if left_out and not args.only:
         print(f"not in the list: {', '.join(left_out)}; c3_bench_capture.py refuses these families")
     print("c3_bench_capture.py records one noise capture per run; the plan wants two per sweep")
     return 0
@@ -311,28 +390,26 @@ def unfinished(rows: list[dict], planned: np.ndarray) -> list[str]:
 
 
 def permitted(rows: list[dict], name: str) -> dict:
-    """Measured value at one limit; refuses a sweep whose levels do not enclose the limit."""
+    """Measured value at one limit; ``upper_dbfs`` is the higher of the two captures it is read from.
+    Refuses a sweep whose levels do not enclose the limit."""
     limit = LIMITS[name]
     if rows[0]["aclr_db"] < limit:
-        raise Refused(
-            f"misses the {name} dB limit already at its lowest level: "
-            "extend the window by 2 dB downwards and repeat the sweep"
-        )
+        raise NotRead("low", name)
     got = bench.permitted_from_sweep(rows, limit)
     if got["censored"]:
-        raise Refused(
-            f"still meets the {name} dB limit at its highest level: "
-            "extend the window by 2 dB upwards, as far as the peak rule allows, and repeat the sweep"
-        )
+        raise NotRead("high", name)
     above = int(np.searchsorted([r["level_dbfs"] for r in rows], got["level_db"], side="left"))
     if any(r["floor_clamped"] for r in rows[max(above - 1, 0) : above + 1]):
-        raise Refused(f"the noise floor covers an adjacent channel at the {name} dB limit")
-    return got
+        raise NotRead("floor", name)
+    return got | {"upper_dbfs": rows[above]["level_dbfs"]}
 
 
-def evaluate(sweeps: dict, curve) -> list[str]:
-    """Adds ``predicted`` and ``measured`` to every sweep; returns the refusals."""
-    bad = []
+def evaluate(sweeps: dict, curve) -> tuple[list[str], list[str]]:
+    """Adds ``predicted`` and ``measured`` to every sweep; returns the refusals and what is not read.
+
+    At 24 dB every value is needed. A sweep without a value at 30 dB alone is not refused: its entry
+    is ``None``, and ``not_read`` holds the reason."""
+    bad, absent = [], []
     for (family, record), sweep in sorted(sweeps.items()):
         try:
             sweep["predicted"] = predicted(curve, sweep["wave"])
@@ -343,22 +420,43 @@ def evaluate(sweeps: dict, curve) -> list[str]:
             continue
         rows = sweep["rows"]
         why = unfinished(rows, planned_levels(sweep["predicted"], sweep["wave"]))
-        sweep["measured"] = {}
+        sweep["measured"], sweep["not_read"] = {}, {}
         # an unfinished sweep is not also blamed for the limit that it did not reach
         for name in LIMITS if not why else ():
             try:
                 sweep["measured"][name] = permitted(rows, name)
-            except Refused as err:
-                why.append(str(err))
+            except NotRead as err:
+                sweep["measured"][name], sweep["not_read"][name] = None, err.kind
+                if name == JUDGED_LIMIT:
+                    why.append(str(err))
+                else:
+                    absent.append(f"{family}, record {record}: {err}")
         bad += [f"{family}, record {record}: {text}" for text in why]
-    return bad
+    return bad, absent
+
+
+def highest_read(sweeps: dict) -> float:
+    """Highest capture level from which a value is read, over all families and both limits."""
+    got = [m for s in sweeps.values() for m in s.get("measured", {}).values() if m is not None]
+    return max((m["upper_dbfs"] for m in got), default=-math.inf)
+
+
+def received_peaks(sweeps: dict) -> dict:
+    """Lowest and highest peak at the receiver, and the captures outside the window of Step 1."""
+    rows = [
+        r | {"file": f"{family}, record {record}, {r['level_dbfs']:.2f} dB"}
+        for (family, record), sweep in sorted(sweeps.items())
+        for r in sweep["rows"]
+    ]
+    got = steps.judge_peak(rows)
+    return {k: got[k] for k in ("lowest_dbfs", "highest_dbfs", "outside")}
 
 
 def radio_limits(step1: dict, tx_gain_db: float, highest_dbfs: float) -> tuple[dict, list[str]]:
     """Which limits the radio alone allows to test (Section 2: 10 dB better than the limit).
 
-    Read from ``step1.json``. The condition belongs to every level in use; it is not shown if the
-    highest Gaussian level of the sweeps lies more than one step above those of Step 1."""
+    Read from ``step1.json``. The condition belongs to every level in use: ``highest_dbfs`` is the
+    highest one from which a value is read (``highest_read``), and Step 1 has to reach it."""
     try:
         gain, leak = step1["tx_gain_db"], step1["leakage"]
         verdicts = {name: leak["verdicts"][name]["verdict"] for name in LIMITS}
@@ -373,7 +471,8 @@ def radio_limits(step1: dict, tx_gain_db: float, highest_dbfs: float) -> tuple[d
         bad.append(
             f"Step 1 was judged at a transmit gain of {gain} dB, the sweeps ran at {tx_gain_db}"
         )
-    covered = top is not None and highest_dbfs <= top + tool.MAX_STEP_DB
+    covered = top is not None and highest_dbfs <= top + EDGE_DB
+    info["highest_read_dbfs"] = highest_dbfs
     info["tested"] = [n for n, v in verdicts.items() if v == echo.PASSED and covered]
     if verdicts["24"] != echo.PASSED:
         bad.append(
@@ -382,8 +481,9 @@ def radio_limits(step1: dict, tx_gain_db: float, highest_dbfs: float) -> tuple[d
         )
     elif not covered:
         bad.append(
-            f"Step 1 measured the leakage of the radio up to {top} dB full scale, the Gaussian "
-            f"sweeps go up to {highest_dbfs:.2f} dB: the condition of the limits is not shown there"
+            f"Step 1 measured the leakage of the radio up to {top} dB full scale, the sweeps are read "
+            f"up to {highest_dbfs:.2f} dB: the condition of the limits is not shown there; measure the "
+            "leakage of the radio up to that level and evaluate Step 1 again"
         )
     return info, bad
 
@@ -415,6 +515,11 @@ def judge(sweeps: dict, tested: list[str], main_rate: bool = True) -> dict:
         at = [r for r in records[family] if r in among]
         return np.array([sweeps[family, r][side][limit][quantity] for r in at])
 
+    def read(families, limit, among):
+        """Whether every sweep gave a value; a mean over the others alone would not be the plan's."""
+        at = [(f, r) for f in families for r in records.get(f, []) if r in among]
+        return bool(at) and all(sweeps[k]["measured"][limit] is not None for k in at)
+
     def paired(side, one, two, limit, among):
         """Differences of the output power, one per record."""
         return np.subtract(*(values(side, f, limit, "p_out_db", among) for f in (one, two)))
@@ -436,9 +541,10 @@ def judge(sweeps: dict, tested: list[str], main_rate: bool = True) -> dict:
                 "repeats only after 'repeat': evaluate the records 0 to 7 alone"
             )
         e1["first_run"] = before
-    low = ratio("30", last)
-    e1["at_30_db"] = {k: low[k] for k in ("mean_db", "se_db", "predicted_db", "pairs_db")}
-    e1["at_30_db"]["minus_predicted_db"] = low["minus_predicted_db"] if "30" in tested else None
+    low = dict.fromkeys(("mean_db", "se_db", "predicted_db", "pairs_db", "minus_predicted_db"))
+    if read(("gaussian", "ce"), "30", runs[last]):
+        low = {k: v for k, v in ratio("30", last).items() if k in low}
+    e1["at_30_db"] = low | ({} if "30" in tested else {"minus_predicted_db": None})
 
     # ---- E2
     e2 = {"readings": {}}
@@ -450,10 +556,10 @@ def judge(sweeps: dict, tested: list[str], main_rate: bool = True) -> dict:
             "a": a | {"predicted_db": guess},
             "b": bench.clipping_chain_check(*sdr),
         }
-    read = list(e2["readings"].values())
-    e2["a"] = one_verdict([_met(r["a"]["agrees"]) for r in read])
-    e2["at_least_ce"] = one_verdict([_met(r["a"]["at_least_ce"]) for r in read])
-    e2["b"] = one_verdict([_met(r["b"]["passed"]) for r in read])
+    given = list(e2["readings"].values())
+    e2["a"] = one_verdict([_met(r["a"]["agrees"]) for r in given])
+    e2["at_least_ce"] = one_verdict([_met(r["a"]["at_least_ce"]) for r in given])
+    e2["b"] = one_verdict([_met(r["b"]["passed"]) for r in given])
 
     # ---- E3
     def difference(family, limit, among, quantity="p_out_db"):
@@ -465,7 +571,7 @@ def judge(sweeps: dict, tested: list[str], main_rate: bool = True) -> dict:
         for group, families in (("three", ACCEPTANCE), ("six", tuple(FAMILIES))):
             means = {
                 f"{f}@{limit}": float(np.mean(difference(f, limit, among)))
-                if f in present
+                if read([f], limit, among)
                 else None
                 for f in families
                 for limit in tested
@@ -482,12 +588,17 @@ def judge(sweeps: dict, tested: list[str], main_rate: bool = True) -> dict:
             row = {"family": family, "limit_db": limit, "tested": limit in tested}
             among = records[family]
             row["records"] = len(among)
+            whole = read([family], limit, among)
             for side in ("predicted", "measured"):
+                got = side == "predicted" or whole
                 for q in ("p_out_db", "sdr_db"):
-                    row[f"{side}_{q}"] = float(np.mean(values(side, family, limit, q, among)))
-                crossings = values(side, family, limit, "n_crossings", among)
-                row[f"{side}_several_crossings"] = int(np.sum(crossings > 1))
-            mean, se = bench.mean_and_error(difference(family, limit, among))
+                    mean = float(np.mean(values(side, family, limit, q, among))) if got else None
+                    row[f"{side}_{q}"] = mean
+                crossings = values(side, family, limit, "n_crossings", among) if got else None
+                row[f"{side}_several_crossings"] = int(np.sum(crossings > 1)) if got else None
+            mean, se = None, None
+            if whole:
+                mean, se = bench.mean_and_error(difference(family, limit, among))
             table.append(row | {"difference_db": mean, "se_db": se})
     needed = [e3["verdict"]]
     if main_rate:
@@ -577,13 +688,24 @@ def acceptance_rows(result: dict) -> list[list[str]]:
     return rows
 
 
-def extra_rate_text(verdict: str) -> str:
-    """The proposal of Section 0.1 for the one extra rate, which follows from E3 at the main rate."""
-    if verdict == echo.PASSED:
-        return "40 MS/s (açılmazsa 30 MS/s)"
-    if verdict == echo.UNDETERMINED:
-        return "E3'ün okuması seçilmeden belli değil"
-    return "5 MS/s"
+def extra_rate_text(verdicts: list[str]) -> str:
+    """The proposal of Section 0.1 for the one extra rate, which follows from E3 at the main rate: known
+    as soon as every reading of E3 gives the same rate, also if their verdicts differ."""
+    rates = {"40 MS/s (açılmazsa 30 MS/s)" if v == echo.PASSED else "5 MS/s" for v in verdicts}
+    return rates.pop() if len(rates) == 1 else "E3'ün okuması seçilmeden belli değil"
+
+
+def not_read_notes(result: dict) -> list[str]:
+    """One line per sweep that gives no value at the 30 dB limit."""
+    out = []
+    for s in result["signals"]:
+        for limit, kind in s["not_read"].items():
+            use = "Bu kaydı içeren okumada E3'e hüküm verilmez"
+            if limit not in result["tested_limits_db"]:
+                use = "Satır betimleyicidir, hükümleri etkilemez"
+            where = f"{FAMILY_TEXT[s['family']]}, kayıt {s['record']}, {limit} dB sınırı"
+            out.append(f"{where} okunamadı: {NOT_READ[kind][1]}. {use}.")
+    return out
 
 
 def report(result: dict) -> str:
@@ -614,7 +736,19 @@ def report(result: dict) -> str:
         f"Radyonun tek başına sızıntı oranı en az {NUM(radio['aclr_db'], 1)} dB (Adım 1). Sınanan",
         f"sınırlar: {tested}."
         + ("" if "30" in result["tested_limits_db"] else " 30 dB satırları betimleyicidir."),
+        f"Adım 1 bu oranı tam ölçeğe göre {NUM(radio['highest_level_dbfs'])} dB'ye kadar ölçtü; süpürmelerden",
+        f"değer okunan en yüksek seviye {NUM(radio['highest_read_dbfs'])} dB.",
         "" if radio["met"] else "**Adım 1'in koşullarından biri sağlanmamış ya da hükümsüz.**",
+    )
+    peak, (least, most) = result["received_peak"], steps.PEAK_DBFS
+    lines += _wrap(
+        f"Alıcıdaki tepe seviye: tam ölçeğe göre {NUM(peak['lowest_dbfs'], 1)} …",
+        f"{NUM(peak['highest_dbfs'], 1)} dB.",
+        f"**{len(peak['outside'])} kayıtta tepe, Adım 1'in {NUM(least, 0)} … {NUM(most, 0)} dB'lik penceresinin "
+        "dışında. Zayıf kayıtta alıcının gürültüsü, güçlü kayıtta alıcının sıkışması sızıntıyı "
+        "ve SDR'yi değiştirir; tutmayan bir ölçüt için önce buna bakılır.**"
+        if peak["outside"]
+        else "",
     )
     lines += ["## Kabul satırları", ""]
     if not main:
@@ -644,8 +778,11 @@ def report(result: dict) -> str:
         + ". Okumalar farklı sonuç verirse “belirsiz” yazılır.",
     )
     if main:
+        rate = extra_rate_text([r["verdict"] for r in e3["readings"]])
+        again = any(set(s["not_read"]) & set(result["tested_limits_db"]) for s in result["signals"])
         lines += _wrap(
-            f"Ek örnekleme hızı, Bölüm 0.1'deki öneriye göre: {extra_rate_text(e3['verdict'])}."
+            f"Ek örnekleme hızı, Bölüm 0.1'deki öneriye göre: {rate}.",
+            "Okunamayan süpürme yinelenirse hız yeni hükümle seçilir." if again else "",
         )
     low = e1["at_30_db"]
     lines += ["## Betimleyici satırlar", ""]
@@ -655,12 +792,15 @@ def report(result: dict) -> str:
             f"{NUM(e1['predicted_db'])} dB).",
         )
     far = low["minus_predicted_db"]
-    lines += _wrap(
-        f"30 dB sınırında oran: {NUM(low['mean_db'])} ± {NUM(low['se_db'])} dB; hüküm verilmez.",
-        "Radyo 40 dB'yi vermediği için öngörüyle karşılaştırılmadı."
-        if far is None
-        else f"Ölçülen − öngörülen: {_signed(far)} dB (öngörü {NUM(low['predicted_db'])} dB).",
-    )
+    if low["mean_db"] is None:
+        lines += _wrap("30 dB sınırında oran: –; okunamayan süpürmeler en altta yazılıdır.")
+    else:
+        lines += _wrap(
+            f"30 dB sınırında oran: {NUM(low['mean_db'])} ± {NUM(low['se_db'])} dB; hüküm verilmez.",
+            "Radyo 40 dB'yi vermediği için öngörüyle karşılaştırılmadı."
+            if far is None
+            else f"Ölçülen − öngörülen: {_signed(far)} dB (öngörü {NUM(low['predicted_db'])} dB).",
+        )
     rows = []
     for t in result["table"]:
         several = [t[f"{side}_several_crossings"] for side in ("measured", "predicted")]
@@ -668,7 +808,9 @@ def report(result: dict) -> str:
         row += [f"{NUM(t[f'{side}_p_out_db'])}" for side in ("predicted", "measured")]
         row.append(f"{_signed(t['difference_db'])} ± {NUM(t['se_db'])}")
         row.append(" / ".join(NUM(t[f"{s}_sdr_db"], 1) for s in ("predicted", "measured")))
-        row.append("tek" if not any(several) else f"**birden çok** ({several[0]} / {several[1]})")
+        marked = " / ".join("–" if n is None else str(n) for n in several)
+        single = "–" if None in several else "tek"
+        row.append(f"**birden çok** ({marked})" if any(several) else single)
         rows.append(row)
     head = ["Sinyal", "Sınır [dB]", "Öngörülen güç [dB]", "Ölçülen güç [dB]"]
     head += ["Öngörü − ölçüm ± SE [dB]", "Bant içi SDR, öngörü / ölçüm [dB]", "Kesişim"]
@@ -680,14 +822,18 @@ def report(result: dict) -> str:
         "süpürme sayısı.",
     )
     notes = [
-        f"Eğri ({result['curve_file']}) örnekleme hızını taşımaz; aynı hızda ölçüldüğü denetlenmedi."
+        *not_read_notes(result),
+        f"Eğri ({result['curve_file']}) ve Adım 1'in dosyası ({result['radio_file']}) örnekleme hızını "
+        "taşımaz; süpürmelerle aynı hızda ölçüldükleri denetlenmedi.",
     ]
     if bench_info["noise_captures_per_sweep"] < 2:
         notes.append(
             "Süpürme başına tek gürültü kaydı var; plan başta ve sonda birer kayıt ister (Adım 4)."
         )
     if not result["compared_with_prediction_file"]:
-        notes.append("E6'nın öngörü dosyası verilmedi; tohumlar ve eğri onunla karşılaştırılmadı.")
+        notes.append(
+            "E6'nın öngörü dosyası verilmedi (ek hız); eğrinin bu yükseltece ait olduğu denetlenmedi."
+        )
     absent = [FAMILY_TEXT[f] for f in FAMILIES if f not in {t["family"] for t in result["table"]}]
     if absent:
         notes.append(f"Kaydı olmayan sinyaller: {', '.join(absent)}.")
@@ -704,7 +850,8 @@ def run_report(args) -> dict:
     sweeps, common, bad = read_sweeps(args.captures, settings)
     total = len(list(args.captures.glob("*.npz")))
     bad += missing_signals(sweeps, args.without_other_clips) + same_seeds(sweeps)
-    bad += evaluate(sweeps, curve)
+    refused, absent = evaluate(sweeps, curve)
+    bad += refused
     if prediction is not None:
         try:
             check_prediction(prediction, curve, settings)
@@ -717,6 +864,12 @@ def run_report(args) -> dict:
     rate = common.get("rate_hz")
     if rate is not None and not any(math.isclose(rate, r, rel_tol=1e-6) for r in RATES):
         bad.append(f"{rate:g} samples/s is not a sampling rate of the plan")
+    main_rate = rate is not None and math.isclose(rate, MAIN_RATE, rel_tol=1e-6)
+    if main_rate and prediction is None:
+        bad.append(
+            "--prediction is missing: at the main rate the prediction file of E6 exists before the first "
+            "sweep, and it alone shows that the curve belongs to these sweeps"
+        )
     radio = None
     if "tx_gain_db" in common:
         gain = common["tx_gain_db"]
@@ -724,20 +877,17 @@ def run_report(args) -> dict:
             bad.append(
                 f"the curve was measured at a transmit gain of {curve_gain} dB, not {gain} dB"
             )
-        levels = [
-            r["level_dbfs"] for (f, _), s in sweeps.items() if f == "gaussian" for r in s["rows"]
-        ]
         try:
-            radio, more = radio_limits(step1, gain, max(levels, default=-math.inf))
+            radio, more = radio_limits(step1, gain, highest_read(sweeps))
         except Refused as err:
             more = [str(err)]
         bad += more
     if bad:
+        bad += [f"{text} (alone, this would not stop the report)" for text in absent]
         raise Refused(f"{total} captures read, nothing is evaluated\n  " + "\n  ".join(bad))
 
     wave = sweeps["gaussian", 0]["wave"]
     channel = rate / wave.sps * (1.0 + wave.rolloff) / wave.occupancy
-    main_rate = math.isclose(rate, MAIN_RATE, rel_tol=1e-6)
     own = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()[:16]
     result = {
         "code": tool.code_version() | {"script": own},
@@ -747,12 +897,14 @@ def run_report(args) -> dict:
         | {"captures": total, "sweeps": len(sweeps), "channel_hz": channel}
         | {"noise_captures_per_sweep": min(len(s["noise"]) for s in sweeps.values())},
         "radio_alone": radio,
+        "received_peak": received_peaks(sweeps),
         "curve_file": args.curve.name,
+        "radio_file": args.radio.name,
         "compared_with_prediction_file": prediction is not None,
         "records": max(r for _, r in sweeps) + 1,
     }
     result |= judge(sweeps, radio["tested"], main_rate)
-    kept = ("seed", "rows", "predicted", "measured")
+    kept = ("seed", "rows", "predicted", "measured", "not_read")
     result["signals"] = [
         {"family": f, "record": r} | {k: s[k] for k in kept} for (f, r), s in sorted(sweeps.items())
     ]
@@ -771,6 +923,18 @@ def print_verdicts(result: dict) -> None:
         largest = "-" if r["largest_db"] is None else f"{r['largest_db']:.2f} dB, {r['where']}"
         print(f"E3, {r['families']} families, {r['run']} run(s): {r['verdict']} ({largest})")
     print(f"E3: {e3['verdict']}")
+    for s in result["signals"]:
+        for limit, kind in s["not_read"].items():
+            print(
+                f"no value: {s['family']}, record {s['record']}: {NOT_READ[kind][0].format(limit)}"
+            )
+    peak = result["received_peak"]
+    if peak["outside"]:
+        least, most = steps.PEAK_DBFS
+        print(
+            f"{len(peak['outside'])} captures peak outside {least:g} to {most:g} dB full scale at the "
+            f"receiver ({peak['lowest_dbfs']:.1f} to {peak['highest_dbfs']:.1f} dB)"
+        )
 
 
 OUTPUTS = ("sweep.json", "SWEEP.md")
@@ -786,13 +950,20 @@ def main(argv=None) -> int:
     which.add_argument("--extra-rate", action="store_true", help="Step 5, at another sampling rate")
     p.add_argument("--rx-gain", type=float, required=True)
     p.add_argument("--second-run", action="store_true", help="records 8 to 15, if E1a says so")
+    text = "this sweep alone, e.g. ce:3; may be given more than once"
+    p.add_argument(
+        "--only", type=one_sweep, action="append", default=[], metavar="FAMILY:RECORD", help=text
+    )
+    for way in ("down", "up"):
+        text = f"dB added to the window {way}wards; the plan extends by 2 dB if a limit is missed"
+        p.add_argument(f"--extend-{way}", type=extension, default=0.0, metavar="DB", help=text)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--symbols", type=int, default=tool.SETTINGS["n_symbols"])
     p = sub.add_parser("report", help="rows of E1, E2 and E3 from the captures of one rate")
     p.add_argument("--captures", type=Path, required=True)
     p.add_argument("--curve", type=Path, required=True, help="curve.npz of Step 3, same rate")
     p.add_argument("--radio", type=Path, required=True, help="step1.json of Step 1")
-    p.add_argument("--prediction", type=Path, help="prediction file of E6, to be compared")
+    p.add_argument("--prediction", type=Path, help="prediction file of E6; required at 20 MS/s")
     p.add_argument("--without-other-clips", action="store_true")
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--symbols", type=int, default=tool.SETTINGS["n_symbols"])

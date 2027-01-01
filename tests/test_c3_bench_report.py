@@ -70,8 +70,10 @@ def play(plan, folder, chain, amplifier=True):
 
 
 def amplifier(**kw):
-    """Typical radio and amplifier; received peaks lie about 9 dB below full scale."""
-    return bench.Chain(**dry.typical(**({"amp": pa.Rapp(2.0), "path": 0.7 * dry.PATH} | kw)))
+    """Amplifier and a typical radio; received peaks lie about 9 dB below full scale. The radio
+    alone leaks at 50 dB, not 45 dB: it then keeps 40 dB up to the highest level that is read."""
+    base = {"amp": pa.Rapp(2.0), "path": 0.7 * dry.PATH, "tx_c3": dry.radio_c3(50.0)}
+    return bench.Chain(**dry.typical(**(base | kw)))
 
 
 def command(root, out, *extra, folder=None, radio=None):
@@ -91,9 +93,10 @@ def refusals(text):
 def session(tmp_path_factory):
     """Steps 1, 3 and 4 in the order of the plan, every file written by the script it belongs to."""
     root = tmp_path_factory.mktemp("report")
-    # Step 1: the radio alone, 34 dB for the 24 dB limit and 40 dB for the 30 dB limit
+    # Step 1: the radio alone, 34 dB for the 24 dB limit and 40 dB for the 30 dB limit, up to the
+    # highest level that a value of Step 4 is read from
     alone = amplifier(amp=run.Linear(), path=dry.PATH / 3.0)
-    plan = cap.make_plan("leakage", [GAIN], RX, [-22.0, -18.0, -14.0])
+    plan = cap.make_plan("leakage", [GAIN], RX, [-22.0, -18.0, -12.0])
     play(plan, root / "adim1", alone, amplifier=False)
     args = ["radio", "--captures", root / "adim1", "--out", root / "radio", "--tx-gain-db", GAIN]
     assert steps.main([str(a) for a in args]) == 1  # table and repetitions are not measured here
@@ -177,6 +180,11 @@ def test_a_run_that_passes(session, tmp_path):
     for part in ("Benzetilmiş kayıt", "Geçici sonuç", "evet", "E3: **belirsiz**", "tek gürültü"):
         assert part in text
     assert "öngörü dosyası verilmedi" not in text and str(tmp_path) not in text
+    # "geçti" for three families, "hüküm yok" for six: the rule gives two different rates
+    assert "öneriye göre: E3'ün okuması seçilmeden belli değil" in text
+    peak = got["received_peak"]
+    assert -15.0 < peak["lowest_dbfs"] < peak["highest_dbfs"] < -5.0 and not peak["outside"]
+    assert "Alıcıdaki tepe seviye" in text and "penceresinin" not in text
     before = (out / "sweep.json").read_bytes()
     with pytest.raises(SystemExit) as stop:
         command(session, out, "--without-other-clips")
@@ -188,7 +196,8 @@ def test_a_ratio_that_lies_off(session, tmp_path):
     static law, the sweeps do not follow it."""
     play(plan_of(session), tmp_path / "in", amplifier(pre_taps=dry.ECHO))
     out = tmp_path / "out"
-    assert command(session, out, "--without-other-clips", folder=tmp_path / "in") == 1
+    extra = ["--without-other-clips", "--prediction", session / "prediction.json"]
+    assert command(session, out, *extra, folder=tmp_path / "in") == 1
     got = result_of(out)
     e1 = got["E1"]
     assert e1["minus_predicted_db"] < -0.3 and not e1["agrees"] and not e1["question_1"]
@@ -196,6 +205,8 @@ def test_a_ratio_that_lies_off(session, tmp_path):
     assert got["E3"]["readings"][0]["largest_db"] > 0.5
     text = text_of(out)
     assert "önce zincirdeki yankı" in text and "birinci sorunun yanıtı:** evet" not in text
+    # "kaldı" and "hüküm yok" differ, but both lead to the same extra rate
+    assert got["E3"]["verdict"] == "undetermined" and "öneriye göre: 5 MS/s." in text
 
 
 # ----------------------------------------------------------------------------- refused files
@@ -289,6 +300,7 @@ def test_every_refusal_is_named_and_nothing_is_written(session, tmp_path, capsys
     expect(None, "clip+3: no captures of the records [1, 2, 3, 4, 5, 6, 7]")
     expect(None, "clip+3, record 0: unfinished sweep: starts at")
     expect(None, "clip+3, record 0: unfinished sweep: ends at")
+    expect(None, "--prediction is missing")
 
     assert command(session, tmp_path / "out", "--without-other-clips", folder=folder) == 2
     lines = refusals(capsys.readouterr().out)
@@ -299,6 +311,20 @@ def test_every_refusal_is_named_and_nothing_is_written(session, tmp_path, capsys
 
 
 # ----------------------------------------------------------------------------- refused sweeps
+def drawn(at, levels, family):
+    """Rows of a sweep whose leakage falls linearly through the two predicted levels."""
+    low, high = at["30"], at["24"]
+    rows = []
+    for level in levels:
+        t = (level - low["drive_db"]) / (high["drive_db"] - low["drive_db"])
+        row = {"level_dbfs": float(level), "aclr_db": 30.0 - 6.0 * t}
+        row["sdr_db"] = 23.0 if family == "ce" else 8.0
+        row |= {"p_out_db": low["p_out_db"] + t * (high["p_out_db"] - low["p_out_db"])}
+        row |= {"pilot_gain_db": -9.0, "floor_clamped": False, "peak_dbfs": -9.0}
+        rows.append(row)
+    return rows
+
+
 @pytest.fixture(scope="module")
 def planned(session):
     """The sweeps of the plan with rows drawn from the curve itself: leakage falls linearly through
@@ -310,15 +336,7 @@ def planned(session):
             seed = tool.signal_seed(SETTINGS, rep.FAMILIES[family][0], record)
             wave = rep.signal(SETTINGS, family, seed)
             at = rep.predicted(curve, wave)
-            low, high = at["30"], at["24"]
-            rows = []
-            for level in rep.planned_levels(at, wave):
-                t = (level - low["drive_db"]) / (high["drive_db"] - low["drive_db"])
-                row = {"level_dbfs": float(level), "aclr_db": 30.0 - 6.0 * t}
-                row["sdr_db"] = 23.0 if family == "ce" else 8.0
-                row |= {"p_out_db": low["p_out_db"] + t * (high["p_out_db"] - low["p_out_db"])}
-                row |= {"pilot_gain_db": -9.0, "floor_clamped": False, "peak_dbfs": -9.0}
-                rows.append(row)
+            rows = drawn(at, rep.planned_levels(at, wave), family)
             out[family, record] = {"seed": seed, "wave": wave, "rows": rows, "refused": False}
             out[family, record]["noise"] = {b"start", b"end"}
             out[family, record]["at"] = at
@@ -332,15 +350,16 @@ COMMON |= {"simulated": False, "amplifier": "example", "supply_v": 15.0, "tx_gai
 @pytest.fixture
 def given(session, planned, tmp_path, monkeypatch, capsys):
     """Runs the command on ``planned`` after ``change(sweeps, common)``."""
+    known_file = ("--prediction", session / "prediction.json")
 
-    def call(change=lambda sweeps, common: None, *extra, radio=None):
+    def call(change=lambda sweeps, common: None, *extra, radio=None, prediction=known_file):
         sweeps, common = copy.deepcopy(planned), dict(COMMON)
         known = {complex(s["wave"].x[0]): s.pop("at") for s in sweeps.values()}
         monkeypatch.setattr(rep, "predicted", lambda curve, wave: known[complex(wave.x[0])])
         change(sweeps, common)
         monkeypatch.setattr(rep, "read_sweeps", lambda folder, settings: (sweeps, common, []))
         out = tmp_path / f"out{len(list(tmp_path.iterdir()))}"
-        code = command(session, out, *extra, radio=radio)
+        code = command(session, out, *prediction, *extra, radio=radio)
         return code, out, capsys.readouterr().out
 
     return call
@@ -383,6 +402,11 @@ def clamp(sweeps, common):
     sweeps["ce", 3]["rows"][4]["floor_clamped"] = True  # next to the 30 dB crossing
 
 
+def clamp_24(sweeps, common):
+    rows = sweeps["ce", 3]["rows"]
+    next(row for row in rows if row["aclr_db"] < 24.0)["floor_clamped"] = True
+
+
 def clamp_far(sweeps, common):
     sweeps["ce", 3]["rows"][0]["floor_clamped"] = True
 
@@ -420,12 +444,21 @@ def extra_record(sweeps, common):
         ),
         (shift("ce", 0, 9.0), ["ce, record 0: still meets the 24 dB limit at its highest level"]),
         (
-            shift("gaussian", 7, -7.0),
-            ["gaussian, record 7: misses the 30 dB limit already at its lowest level"],
+            shift("gaussian", 7, -14.0),
+            [
+                "gaussian, record 7: misses the 24 dB limit already at its lowest level",
+                "gaussian, record 7: misses the 30 dB limit already at its lowest level",
+            ],
         ),
-        (clamp, ["ce, record 3: the noise floor covers an adjacent channel at the 30 dB limit"]),
+        (clamp_24, ["ce, record 3: the noise floor covers an adjacent channel at the 24 dB limit"]),
         (double, ["ce, record 3: two captures at the same level"]),
-        (same_signal, ["ce: records 2 and 3 hold the same signal"]),
+        (
+            same_signal,
+            [
+                "ce: records 2 and 3 hold the same signal",
+                "ce, record 3: not the signal of the prediction file",
+            ],
+        ),
         (lambda s, c: c.update(rate_hz=25e6), ["2.5e+07 samples/s is not a sampling rate"]),
         (
             lambda s, c: c.update(tx_gain_db=GAIN + 0.2),
@@ -484,14 +517,130 @@ def test_the_signals_and_the_curve_of_the_prediction_file(session, given, tmp_pa
     prediction["curve"]["gain"][20][0] *= 1.001
     path = tmp_path / "other.json"
     path.write_text(json.dumps(prediction), encoding="utf-8")
-    code, _, text = given(lambda s, c: None, "--prediction", path)
+    code, _, text = given(prediction=("--prediction", path))
     assert code == 2 and refusals(text) == [
         "the curve is not the one of the prediction file",
         "ce, record 4: not the signal of the prediction file",
     ]
 
 
+def test_the_main_rate_needs_the_prediction_file(given):
+    """Only that file shows that the curve belongs to the amplifier of the sweeps."""
+    code, out, text = given(prediction=())
+    lines = refusals(text)
+    assert code == 2 and not out.exists() and len(lines) == 1 and "--prediction is missing" in text
+    code, out, _ = given(lambda s, c: c.update(rate_hz=40e6), prediction=())  # E6 has no other rate
+    text = text_of(out)
+    assert "E6'nın öngörü dosyası verilmedi (ek hız)" in text
+    assert "Eğri (curve.npz) ve Adım 1'in dosyası (step1.json) örnekleme hızını taşımaz" in text
+
+
+# ----------------------------------------------------------------------------- one limit alone
+@pytest.mark.parametrize(
+    "change, family, reason, words",
+    [
+        (clamp, "ce", "the noise floor covers", "gürültü tabanı bu sınırda"),
+        (shift("gaussian", 7, -7.0), "gaussian", "2 dB downwards", "2 dB aşağı uzatılıp"),
+    ],
+)
+def test_no_value_at_30_db_leaves_e1_and_e2(
+    session, given, tmp_path, change, family, reason, words
+):
+    base = result_of(given()[1])
+    code, out, text = given(change)
+    got = result_of(out)
+    assert code == 1 and not got["met"] and "no value: " + family in text and reason in text
+    first = base["E2"]["readings"]["first"], got["E2"]["readings"]["first"]
+    if family == "ce":  # its rows are the same: every number at 24 dB is that of the whole run
+        assert got["E1"]["mean_db"] == base["E1"]["mean_db"] and first[0] == first[1]
+    assert got["E1"]["question_1"] is not None and got["E2"]["b"] == "passed"
+    # the 30 dB limit is tested here: a row without a value leaves E3 without a verdict
+    assert got["tested_limits_db"] == ["24", "30"]
+    assert [r["verdict"] for r in got["E3"]["readings"]] == ["no verdict"] * 2
+    assert all(r["missing"] == [f"{family}@30"] for r in got["E3"]["readings"])
+    assert got["E1"]["at_30_db"]["mean_db"] is None
+    row = next(t for t in got["table"] if (t["family"], t["limit_db"]) == (family, "30"))
+    assert row["measured_p_out_db"] is row["difference_db"] is None
+    assert row["predicted_p_out_db"] is not None
+    text = text_of(out)
+    assert words in text and "E3'e hüküm verilmez" in text and "30 dB sınırında oran: –" in text
+    assert "öneriye göre: 5 MS/s. Okunamayan süpürme yinelenirse" in text
+
+    # the same rows, with a radio that leaves the 30 dB rows descriptive: E3 rests on 24 dB
+    step1 = json.loads((session / "radio" / "step1.json").read_text(encoding="utf-8"))
+    step1["leakage"]["verdicts"]["30"]["verdict"], step1["leakage"]["aclr_db"] = "failed", 36.0
+    path = tmp_path / "step1.json"
+    path.write_text(json.dumps(step1), encoding="utf-8")
+    code, out, _ = given(change, radio=path)
+    got, text = result_of(out), text_of(out)
+    assert all(not r["missing"] and "@24" in r["where"] for r in got["E3"]["readings"])
+    if family == "ce":
+        assert got["met"] and got["E3"]["verdict"] == "passed"
+    assert "Satır betimleyicidir, hükümleri etkilemez" in text and "yinelenirse hız" not in text
+
+
+def test_a_missing_value_of_the_second_run_leaves_the_first_reading():
+    rows = by_hand((1.2, 1.7), 16, gauss_30=0.05)
+    rows["ce", 12]["measured"]["30"] = None
+    got = rep.judge(rows, ["24", "30"])
+    missing = {(r["run"], r["families"]): r["missing"] for r in got["E3"]["readings"]}
+    assert missing["first", "three"] == [] and missing["both", "three"] == ["ce@30"]
+
+
+def test_a_refusal_at_24_db_names_the_other_limit_too(given):
+    def change(sweeps, common):
+        clamp(sweeps, common)
+        del sweeps["gaussian", 2]
+
+    code, out, text = given(change)
+    lines = refusals(text)
+    assert code == 2 and not out.exists() and len(lines) == 2
+    assert "at the 30 dB limit (alone, this would not stop the report)" in lines[1]
+
+
+# ----------------------------------------------------------------------------- the received peak
+@pytest.mark.parametrize("peak, count", [(-20.1, 1), (-2.9, 1), (-19.9, 0), (-3.1, 0)])
+def test_a_received_peak_outside_the_window_is_named(given, peak, count):
+    def change(sweeps, common):
+        sweeps["clip-3", 5]["rows"][2]["peak_dbfs"] = peak
+
+    _, out, text = given(change)
+    got = result_of(out)
+    assert got["met"] and len(got["received_peak"]["outside"]) == count  # no criterion
+    assert {peak, -9.0} == {got["received_peak"][k] for k in ("lowest_dbfs", "highest_dbfs")}
+    assert ("captures peak outside -20 to -3 dB" in text) == bool(count)
+    text = text_of(out)
+    assert ("**1 kayıtta tepe, Adım 1'in −20 … −3 dB'lik penceresinin dışında" in text) == count
+    assert tool.number(peak, 1) in text
+
+
 # ----------------------------------------------------------------------------- the radio alone
+def test_step_1_has_to_reach_every_level_that_is_read(session, given, tmp_path):
+    got = result_of(given()[1])
+    top = {}
+    for s in got["signals"]:
+        for m in s["measured"].values():
+            level = m["level_db"] - 1e-9  # of a crossing at a capture, that capture
+            above = min(r["level_dbfs"] for r in s["rows"] if r["level_dbfs"] >= level)
+            assert m["upper_dbfs"] == above
+            top[s["family"]] = max(top.get(s["family"], -99.0), above)
+    need = max(top.values())
+    assert got["radio_alone"]["highest_read_dbfs"] == need
+    # not the Gaussian signal, and not the top of the sweeps
+    assert need > top["gaussian"] + 1.0
+    assert need < max(r["level_dbfs"] for s in got["signals"] for r in s["rows"]) - 1.0
+    path = tmp_path / "step1.json"
+    for highest, code in ((top["gaussian"] + 0.5, 2), (need - 0.1, 2), (need, 1)):
+        step1 = json.loads((session / "radio" / "step1.json").read_text(encoding="utf-8"))
+        step1["leakage"]["by_gain"][0]["levels_dbfs"] = [-22.0, highest]
+        path.write_text(json.dumps(step1), encoding="utf-8")
+        got_code, out, text = given(radio=path)
+        assert got_code == code
+        if code == 2:
+            assert len(refusals(text)) == 1 and f"are read up to {need:.2f} dB" in text
+    assert f"okunan en yüksek seviye {tool.number(need)} dB" in text_of(out)
+
+
 @pytest.mark.parametrize(
     "kind, code, tested",
     [
@@ -554,8 +703,10 @@ def test_interpolation_by_hand():
     got = rep.permitted(rows, "24")  # a quarter of the way from the third to the fourth row
     assert got["level_db"] == pytest.approx(-18.875) and got["p_out_db"] == pytest.approx(-19.9)
     assert got["sdr_db"] == pytest.approx(14.5) and got["n_crossings"] == 1
+    assert got["upper_dbfs"] == -18.5
     got = rep.permitted(rows, "30")  # half way from the first to the second
     assert got["p_out_db"] == pytest.approx(-20.8) and got["sdr_db"] == pytest.approx(17.0)
+    assert got["upper_dbfs"] == -19.5
 
 
 def by_hand(ce=(1.7, 1.9), n=8, families=rep.ACCEPTANCE, gauss_30=0.25):
@@ -620,6 +771,16 @@ def test_both_readings_of_e3_must_agree():
     got = rep.judge(six, ["24"])["E3"]
     assert [r["verdict"] for r in got["readings"]] == ["passed", "failed"]
     assert got["verdict"] == "undetermined" and got["readings"][1]["where"] == "clip+3@24"
+
+
+def test_the_extra_rate_follows_from_every_reading():
+    """Section 0.1: 40 MS/s if E3 holds, 5 MS/s if it does not hold or has no verdict."""
+    fast, slow = "40 MS/s (açılmazsa 30 MS/s)", "5 MS/s"
+    assert rep.extra_rate_text(["passed", "passed"]) == fast
+    assert rep.extra_rate_text(["failed", "failed"]) == slow
+    assert rep.extra_rate_text(["failed", "no verdict"]) == slow
+    assert "seçilmeden belli değil" in rep.extra_rate_text(["passed", "no verdict"])
+    assert "seçilmeden belli değil" in rep.extra_rate_text(["failed", "passed"])
 
 
 def test_the_noise_capture_is_subtracted():
@@ -724,6 +885,76 @@ def test_what_the_plan_command_refuses(session, tmp_path, capsys):
     code, text = plan("--extra-rate", *short, out="extra.json")
     assert code == 0 and "clip-3, clip+0, clip+3" in text
     assert {e["record"] for e in plan_of(tmp_path, "extra.json")} == set(range(8))
+
+
+def test_the_list_of_an_extended_sweep(session, tmp_path, capsys, monkeypatch):
+    """Step 4: a sweep that misses a limit is extended by 2 dB in that direction and repeated."""
+    curve = session / "curve" / "curve.npz"
+    base = {}
+    for e in plan_of(session):
+        base.setdefault((e["family"], e["record"]), []).append(e)
+
+    def plan(*extra):
+        out = tmp_path / f"p{len(list(tmp_path.iterdir()))}.json"
+        args = ["plan", "--curve", curve, "--rx-gain", RX, "--out", out, "--symbols", SHORT]
+        args += ["--prediction", session / "prediction.json", *extra]
+        code = rep.main([str(a) for a in args])
+        got = {}
+        for e in plan_of(tmp_path, out.name) if out.exists() else []:
+            got.setdefault((e["family"], e["record"]), []).append(e)
+        return code, got, capsys.readouterr().out
+
+    def levels(entries):
+        return [e["level_dbfs"] for e in entries]
+
+    code, got, text = plan("--only", "ce:3", "--only", "clip-6:0", "--extend-down", 2)
+    assert code == 0 and list(got) == [("clip-6", 0), ("ce", 3)] and "out of the folder" in text
+    for key, entries in got.items():
+        old = levels(base[key])
+        assert np.allclose(levels(entries), [old[0] - 2.0 + 0.5 * k for k in range(4)] + old)
+        assert entries[0]["seed"] == base[key][0]["seed"]
+    code, got, _ = plan("--only", "ce:3", "--extend-up", 2)
+    old = levels(base["ce", 3])
+    assert np.allclose(levels(got["ce", 3]), old + [old[-1] + 0.5 * k for k in range(1, 5)])
+    # without --only every sweep of the list; the peak rule cuts the Gaussian ones
+    code, got, _ = plan("--extend-up", 8)
+    assert set(got) == set(base)
+    cut = 0
+    for (family, _), entries in got.items():
+        wave = tool.signal(SETTINGS, family, entries[0]["seed"])
+        assert levels(entries)[-1] + wave.papr_db < bench.MAX_PEAK_DBFS
+        if family == "gaussian":
+            cut += len(entries) < len(base[family, entries[0]["record"]]) + 16
+    assert cut == 8
+    # the sweep alone, as it was; and one of the second run
+    assert plan("--only", "ce:3")[1] == {("ce", 3): base["ce", 3]}
+    assert list(plan("--second-run", "--only", "ce:9")[1]) == [("ce", 9)]
+    for name, reason in (("ce:9", "belong to --second-run"), ("clip+3:0", "refuses the family")):
+        code, got, text = plan("--only", name)
+        assert code == 2 and not got and reason in text
+    for wrong in (["--only", "qpsk:1"], ["--only", "ce"], ["--extend-down=-1"]):
+        with pytest.raises(SystemExit):
+            plan(*wrong)
+    # a sweep that the peak rule already cuts gains nothing from an extension upwards
+    wave = tool.signal(SETTINGS, "ce", base["ce", 3][0]["seed"])
+    monkeypatch.setattr(bench, "MAX_PEAK_DBFS", old[-2] + wave.papr_db + 0.1)
+    code, got, text = plan("--only", "ce:3", "--extend-up", 2)
+    assert code == 2 and not got and "cannot be extended upwards" in text
+
+
+def test_the_report_takes_an_extended_sweep(given, planned):
+    """A sweep that starts below the 30 dB limit is read once its window is extended by 2 dB."""
+
+    def sweep_from(down):
+        def change(sweeps, common):
+            at, sweep = planned["gaussian", 7]["at"], sweeps["gaussian", 7]
+            sweep["rows"] = drawn(at, rep.planned_levels(at, sweep["wave"], down), "gaussian")
+            shift("gaussian", 7, -4.0)(sweeps, common)
+
+        got = result_of(given(change)[1])
+        return [s["not_read"] for s in got["signals"] if s["not_read"]]
+
+    assert sweep_from(0.0) == [{"30": "low"}] and sweep_from(2.0) == []
 
 
 def test_the_capture_script_still_refuses_the_other_clips():

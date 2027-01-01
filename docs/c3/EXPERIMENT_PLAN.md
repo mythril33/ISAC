@@ -1199,25 +1199,43 @@ Betik gerçekte ne takılı olduğunu göremez; düzen dosyasındaki sayılara g
 zayıflatıcı her değişiklikte dosyaya elle yazılır. `port_cap_dbm` günlükteki sınırdır; ön zayıflatıcı ya da
 giriş sınırı değişip bu sayı yenilenmezse betik RF'i açmaz.
 
-Adım 4 ve 5'in süpürmelerini `scripts/c3_bench_report.py` işler (36 test). **Gerçek kayıtla henüz çalıştırılmadı;**
+Adım 4 ve 5'in süpürmelerini `scripts/c3_bench_report.py` işler (49 test). **Gerçek kayıtla henüz çalıştırılmadı;**
 yalnızca benzetilmiş kayıtlarla sınandı.
 
 - `plan`: Adım 4'ün kayıt listesini `c3_bench_capture.py run` biçiminde yazar. Seviyeler Adım 3'ün eğrisinden, sinyaller
   E6'nın öngörü dosyasından gelir; dosya yoksa liste yazılmaz. `--second-run`, E1a "tekrar" derse çalınacak ikinci sekiz
-  sinyali; `--extra-rate`, Adım 5'in ek hızındaki listeyi verir.
+  sinyali; `--extra-rate`, Adım 5'in ek hızındaki listeyi verir. Sınırı kesmeyen süpürme için liste
+  `--only ce:3 --extend-down 2` (ya da `--extend-up 2`) ile yeniden yazılır: yalnızca o aile ve kayıt, 2 dB daha geniş
+  pencere. Yukarıda tepe kuralı (−1 dB) yine keser; uzatmaya hiç yer kalmıyorsa betik durur. Aynı süpürmenin eski
+  kayıtları rapordan önce klasörden çıkarılır, çünkü rapor aynı seviyede iki kaydı reddeder.
 - `report`: bir örnekleme hızının kayıtlarını okur, E1a, E1b, E2a, E2b ve E3 satırlarını Bölüm 2'deki eşiklerle yazar
   (`SWEEP.md`, `sweep.json`). Ek hızda yalnızca E3'e hüküm verir. Radyonun sızıntı koşulunu `step1.json` dosyasından okur;
   24 dB sınırının koşulu tutmuyorsa durur, 30 dB sınırınınki tutmuyorsa o satırlar betimleyici kalır.
-- Taşan ya da örnek kaybı olan kayıt, verici kapalı kaydı bulunmayan kayıt, eksik sinyal, yarım kalmış süpürme ve sınırı
-  kesmeyen süpürme reddedilir. Reddedilenlerin hepsi nedeniyle sayılır ve rapor yazılmaz.
+- 20 MS/s'te `--prediction` zorunludur: eğrinin bu süpürmelere ait olduğunu yalnızca E6'nın öngörü dosyası gösterir. Eğri
+  ve `step1.json` örnekleme hızını taşımaz; rapor bunu denetleyemez ve yazar.
+- **Adım 1 hangi seviyeye kadar ölçmeli?** Değer okunan en yüksek seviyeye kadar: bütün aileler ve iki sınır üzerinden,
+  sınırın hemen üstündeki kayıt. Adım 1 daha alçakta bitmişse rapor yazılmaz. Bu seviye Gauss sinyalininkinden 3–4 dB
+  yukarıdadır ve Adım 3'ün eğrisinden sonra bilinir; gerekirse Adım 1'in sızıntı ölçümü o seviyeye kadar yinelenir.
+  Benzetimde (Rapp s = 1, 2, 3, 6; doyum tam ölçeğin 16 dB altında; altı sinyal) en yüksek öngörülen değer −12,8 dB'dir
+  (s = 1, kırpma −6 dB). `step1.json` iki sınır için de bütün seviyelerin en kötüsünü kullanır. Bu yüzden sınırda bir
+  radyoda yüksek bir seviye 30 dB satırlarını betimleyici yapabilir: benzetilmiş tipik radyo −13 dB'de 40,2 dB,
+  −12 dB'de 38,5 dB verdi (ayrıca hesaplandı).
+- Rapor alıcıdaki en düşük ve en yüksek tepeyi yazar; Adım 1'in penceresinin (3–20 dB) dışında kayıt varsa uyarır. Bu bir
+  kabul ölçütü değildir.
+- Taşan ya da örnek kaybı olan kayıt, verici kapalı kaydı bulunmayan kayıt, eksik sinyal, yarım kalmış süpürme ve 24 dB
+  sınırını kesmeyen süpürme reddedilir. Reddedilenlerin hepsi nedeniyle sayılır ve rapor yazılmaz.
+- Yalnızca 30 dB sınırında okunamayan süpürme raporu durdurmaz, çünkü E1 ve E2'nin hükmü 24 dB'dedir. Değer boş kalır ve
+  nedeni yazılır. Radyo 30 dB sınırını sınamaya yetiyorsa E3'e hüküm verilmez; yetmiyorsa satır zaten betimleyicidir.
 - Plan iki noktada iki türlü okunabiliyor. E3'teki "bütün aileler" kuru provanın üç ailesi mi, Adım 4'ün altı sinyali mi?
   E1a tekrar isterse E2 ve E3 ilk sekiz kayıtla mı, on altısıyla mı hesaplanır? Betik iki okumayı da yazar; sonuçları
-  farklıysa "belirsiz" der. İlk ölçümden önce biri seçilmeli.
+  farklıysa "belirsiz" der. İlk ölçümden önce biri seçilmeli. Ek hız (Bölüm 0.1) okumaların hepsi aynı hızı veriyorsa
+  yazılır; "kaldı" ile "hüküm yok" ikisi de 5 MS/s demektir.
 - **Liste eksik.** `c3_bench_capture.py` −3, 0 ve +3 dB kırpma sinyallerini reddediyor. Onlar olmadan rapor
   `--without-other-clips` ile yazılır ve E3'ün altı sinyalli okuması "hüküm yok" kalır.
 
 Kasıtlı hata denemesi (31 Aralık 2026): bu betiğe tek tek konan 36 hatanın 35'ini testler yakaladı; yakalanmayan hata
-(gürültü tabanı çıkarılmıyor) için bir test eklendi, o da artık yakalanıyor.
+(gürültü tabanı çıkarılmıyor) için bir test eklendi, o da artık yakalanıyor. İncelemeden sonra değişen yerlere konan
+20 hatanın 20'sini testler yakaladı (1 Ocak 2027).
 
 Analiz bir kaydı reddederse `CaptureError` verir ve nedenini yazar. O kayıt kullanılmaz; neden
 giderilir ve kayıt yinelenir.
