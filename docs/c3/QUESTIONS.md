@@ -27,7 +27,7 @@ bu, saklanan hiçbir sayıyı değiştirmedi. **Sayılar yine de geçicidir:** h
 | K2 | Benzetime tespit modeli eklendi; karşılaştırma eşit kullanıcı SINDR'ında | DEC-32, DEC-43 | Kayıpların türü (A3); 0,5 dB ayırma kuralı (A9); simge alfabesi: yanıtlandı (A12) |
 | K3 | İki "eşit DC güç" tanımı yan yana raporlanıyor, hiçbiri asıl ilan edilmiyor | DEC-32 | Faydalı yükte hangisinin geçerli olduğu (isteğe bağlı görüş) |
 | K4 | Ana durum S bandı, 20 MHz, 24 dB; ikinci durum Ku bandı, 100 MHz, 16 dB. Yayın maskesi ve EVM sınırı da kural | DEC-32, DEC-34, DEC-36 | 16QAM duyarlılığı makalede ne kadar yer alsın (A8) |
-| K5 | Rapp modeli (s = 2 ve s = 3) örnek model olarak kalıyor; ölçülen yükselteç eğrisiyle yinelenecek | DEC-32 | Ölçüme bağlı (A4) |
+| K5 | Rapp modeli (s = 2 ve s = 3) örnek model olarak kalıyor; daha yumuşak iki eğriyle sınandı, ölçülen yükselteç eğrisiyle yinelenecek | DEC-32, DEC-58, DEC-59 | Ölçüme bağlı (A4) |
 | K6 | 5 dB referans geri çekme varsayım olarak kalıyor; 3 ve 7 dB duyarlılık noktaları koşuldu | DEC-32 | — |
 | K7 | Deneysel ayak tezin çekirdeği; ölçüm planlandı, yapılmadı | DEC-28, DEC-32 | Donanım ve plan soruları (A4) |
 | K8 | Ölçümü beklemeyen, yalnızca benzetime dayanan bir makale, tezin tesliminden önce denenecek | DEC-32, DEC-51 | Kapının sonucu, aday ve gönderileceği yer (A6; `TAKVIM_VE_YAYIN.md`) |
@@ -105,7 +105,11 @@ bu, saklanan hiçbir sayıyı değiştirmedi. **Sayılar yine de geçicidir:** h
 
 - **Yanıt.** Rapp modeli (s = 2 ana, s = 3 değişke) kalıyor ve "örnek model" diye etiketleniyor; yumuşak
   sınırlayıcı da değişke olarak koşuldu. Ölçülen yükseltecin eğrisi elde edilince karşılaştırma yinelenecek.
-  Faz bozulması ve bellek yok; bütün elemanlar özdeş.
+  Ana durumda faz bozulması ve bellek yok; bütün elemanlar özdeş.
+- **Sınandı (DEC-58, DEC-59).** Yayımlanmış bir GaN eğrisi (8 GHz, faz kaymalı) ve Rapp s = 1 ile iki duyarlılık hesabı yapıldı; ana
+  durum değişmedi. Sabit zarfın S bandındaki güç üstünlüğü 1,84 dB yerine 2,14–2,22 dB. D3'ün Ku'daki üstünlüğü iki
+  eğride de sürüyor (beş yerleşimin ortancası, üç hedef: en az +1,62 dB). Raporlar: `results/c3/PA_SENSITIVITY.md`, `CURVE_DESIGNS.md`.
+  Kendi yükseltecimizde kazanç **ve faz** doyuma kadar ölçülmeli: fazsız eğri 30 dB'de 3,61, fazlı eğri 3,11 dB veriyor.
 - **Yardımcı olur, şart değil.** S ya da Ku bandında bir katı hâl yükselteç için kamuya açık AM/AM ve AM/PM
   verisi biliyorsanız iletin. Gizli ya da işverene ait veri kullanmayın.
 

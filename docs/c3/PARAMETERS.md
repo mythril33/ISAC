@@ -142,7 +142,7 @@ the sensing direction. `s16_mid` is in the code and in tests; the experiments do
 
 | # | Parameter | S band | Ku band | Code | Status | Origin |
 |---|---|---|---|---|---|---|
-| P1 | Rapp smoothness | 2 (main); 3; soft limiter | 2 (main); 3 | `pa:Rapp.p`, `ex:front_specs` | ASSUMPTION | C, S |
+| P1 | Rapp smoothness | 2 (main); 3; soft limiter; 1 and a GaN curve as sensitivity | 2 (main); 3; 1 and a GaN curve as sensitivity | `pa:Rapp.p`, `ex:front_specs` | ASSUMPTION | C, S |
 | P2 | Leakage-ratio limit | 24 dB | 16 dB | `sc:ACLR_MIN_BELOW_10GHZ_DB`, `sc:ACLR_MIN_KU_DB` | STANDARD | C, Q, S |
 | P3 | Roll-off; samples/symbol; span | 0.25; 8; 12 symbols a side | the same | `sc:Payload.rolloff`, `wf:evaluate_block` | ASSUMPTION | C |
 | P4 | Overdrive cap | 10 dB | 10 dB | `st:drive_limits`, `wf:compliant_drive` | ASSUMPTION | C |
@@ -154,7 +154,12 @@ the sensing direction. `s16_mid` is in the code and in tests; the experiments do
   p = 2 has no source (an example model, DEC-32, K5). p = 3: [R1] Proposal 2, "Smoothness factor p | 3", a
   terrestrial base station below 6 GHz, "assuming 46 dBm total output power and 57.6 dBm saturation power (this
   model considers DPD and CFR)". No satellite value was found (L5 3.9). If wrong: drive limits; gaps between
-  designs D2, D3, D4.
+  designs D2, D3, D4. Two checks of this assumption exist, both without a change of the main case:
+  - *Permitted output power* (DEC-58, `results/c3/PA_SENSITIVITY.md`). A published curve of a GaN amplifier at 8 GHz, with its
+    phase shift, gives the constant envelope 2.14 to 2.22 dB more permitted power than the Gaussian signal in S band, against 1.84 dB with p = 2.
+    With the 30 dB leakage limit alone it is 3.11 against 2.70 dB. Ku could not be tested with that curve. No single p fits it.
+  - *Gain of D3* (DEC-59, `results/c3/CURVE_DESIGNS.md`). In Ku the median of D3 minus the best baseline over five layouts is 1.50/1.32/1.14 dB
+    with p = 2, 2.27/2.04/1.79 dB with p = 1 and 2.09/1.87/1.62 dB with the GaN curve; above the measured range that curve is assumed.
 - P2, S band: [108] Table 6.6.3.2-2, "SAN ACLR limit for LEO class": channel bandwidths "3, 5, 10, 15, 20" MHz,
   "BW_Channel | NR of same BW (NOTE 2) | Square (BW_Config) (NOTE 1) | 24"; the next row has 24 dB at "2 x
   BW_Channel" too. Clause 9.7.3.2 applies the table to SAN type 1-O below 10 GHz. The 20 MHz channel of the case

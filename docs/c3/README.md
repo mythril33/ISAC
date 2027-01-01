@@ -66,6 +66,10 @@ are in `results/c3/data`, and `RESULTS.md`, `RESULTS_NOTES.md` and `detection/DE
   the best baseline tried over five user layouts is 1.50, 1.32 and 1.14 dB. G2 (the same error accounting for D3 and D4) fails:
   the loss of array gain of D4 changes its sign with the layout, so no text may claim that a constant envelope costs array
   gain (DEC-56; `results/c3/gate/G1.md`, `G2.md`).
+- *Amplifier curve (DEC-58, DEC-59).* The smoothness s = 2 has no source, so two checks were made with softer curves (Rapp s = 1; a published
+  GaN curve with phase shift). The rule of G1 holds for both in Ku: the medians of D3 minus the best baseline are 1.62 dB or more. In S no target
+  moves by more than 0.5 dB (one layout). On soft curves a DC load of at most 0.60 is not a comparison at equal power; the report gives
+  D3 at the load of D2 as well. The main case is unchanged.
 - *Still open.*
   - The search of D2c is weaker than that of D2, and the amplitude search of D4 has limits
     (`QUESTIONS.md`, A1).
@@ -74,7 +78,7 @@ are in `results/c3/data`, and `RESULTS.md`, `RESULTS_NOTES.md` and `detection/DE
   - Nothing has been measured on hardware, and neither the candidate nor the advisor has checked the study.
 
 Where a text written by hand and a generated report disagree, the report and the decision log
-(`../thesis-audit/DECISION_LOG.md`, DEC-25 to DEC-56) hold; where two entries of the log disagree, the later one holds.
+(`../thesis-audit/DECISION_LOG.md`, DEC-25 to DEC-59) hold; where two entries of the log disagree, the later one holds.
 
 Every novelty statement is provisional (`OZGUNLUK.md`); the works a statement rests on carry their read
 level, and the items to check are in `QUESTIONS.md`.
@@ -95,6 +99,7 @@ level, and the items to check are in `QUESTIONS.md`.
 | 6a | `OZGUNLUK.md` | Turkish assessment of the novelty of each claim, and candidate directions (basis of DEC-32). Its numbers are those of 22 Dec 2026, before the rerun, and its schedule is superseded by `TAKVIM_VE_YAYIN.md` |
 | 6b | `TAKVIM_VE_YAYIN.md` | Turkish: estimate of the schedule, the candidates for a publication from simulation alone (K8), the decisions of DEC-51 and the gate |
 | 6b2 | `../../results/c3/gate/G1.md`, `G2.md` | Results of the gate of DEC-51: stronger rivals for D3, and one error accounting for D3 and D4 (DEC-56); `../danisman/MAKALE_SECIM_NOTU.md` is the one-page note for the advisor (Turkish) |
+| 6b3 | `../../results/c3/PA_SENSITIVITY.md`, `CURVE_DESIGNS.md` | Turkish: what changes with other amplifier curves, for the permitted power (DEC-58) and for D3 against its baselines (DEC-59) |
 | 6c | `SAAT_KAYDI.md` | Turkish: template of the four-week log of hours, and how the plan is scaled from it |
 | 6d | `TEZ_ISKELETI.md` | Turkish: outline of the master's thesis at the reduced scope of DEC-51, for discussion with the advisor: chapters with their sources in this repository, what the thesis may and may not claim, the version without a measurement, and 28 sources in four reading blocks. The candidate has read none of them yet |
 | 7 | `VALIDATION.md` | What is verified, by which test, and what is not |
@@ -139,6 +144,7 @@ second pass of the optimisation review).
 | `scripts/c3_bench_steps.py` | Steps 1 and 3 of the measurement: conditions of the radio alone and its table (`radio`), one amplifier curve from eight signals (`curve`); from stored captures to the inputs of `c3_echo.py predict`. Tested on simulated captures only |
 | `scripts/c3_echo_dryrun.py` | Dry run of E6 on simulated captures, without and with faults of the chain; writes `ECHO_DRYRUN.md` (Turkish) and `echo_dryrun.json` in `results/c3/echo` |
 | `scripts/c3_gate_baselines.py`, `scripts/c3_gate_accounting.py` | The two computed conditions of the gate of DEC-51 (G1, G2) on five user layouts; write `results/c3/gate/` |
+| `src/satisac/post/pa_curves.py`, `scripts/c3_pa_sensitivity.py`, `scripts/c3_curve_designs.py` | Published amplifier curves; the permitted powers and the designs D2 and D3 with them; write `PA_SENSITIVITY.md` and `CURVE_DESIGNS.md` in `results/c3` |
 | `scripts/c3_bench_levels.py` | Level plan of the bench measurement from an amplifier's data-sheet numbers: drive, attenuation, required isolation, warnings (arithmetic only) |
 | `scripts/c3_mutation_trial.py` | Deliberate errors applied to a temporary copy of the package, to see whether the tests notice (154 errors) |
 
@@ -153,6 +159,7 @@ Tests:
 | `test_satisac_bench.py`, `test_c3_bench_levels.py` | Analysis and level plan of the bench measurement |
 | `test_satisac_echo.py` | Echo part E6: records, numerical echo, criteria on both sides of their thresholds, prediction and judgement from files, verdicts of the stored dry run |
 | `test_c3_report.py`, `test_c3_detection.py`, `test_c3_texts.py` | Report and detection report, and which sentences the numbers permit in the paper and the notes |
+| `test_c3_pa_curves.py`, `test_c3_curve_designs.py` | Published curves against their paper, stored rows of the two sensitivity reports |
 | `test_c3_alphabet_check.py` | The QPSK check: control against stored records, counting of leads, rendering |
 
 ## Run

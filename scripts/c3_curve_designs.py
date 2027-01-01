@@ -116,7 +116,9 @@ def run(job, stage: str, work: str, state: dict) -> tuple:
 def pa_curves_hash() -> str:
     """Hash of the code of the curves; comments and layout do not count."""
     text = (ROOT / "src/satisac/post/pa_curves.py").read_text(encoding="utf-8")
-    return hashlib.sha256(ast.dump(ast.parse(text)).encode()).hexdigest()[:16]
+    # Python 3.13 leaves empty fields out unless told otherwise; 3.12 always writes them
+    full = {"show_empty": True} if sys.version_info >= (3, 13) else {}
+    return hashlib.sha256(ast.dump(ast.parse(text), **full).encode()).hexdigest()[:16]
 
 
 def beyond(amp, w_in) -> float | None:
@@ -158,6 +160,42 @@ def checked(job, work: str) -> dict:
     return out
 
 
+# --------------------------------------------------------------------------- the same DC load
+
+
+def unequal_loads(data: dict) -> list[tuple]:
+    """(job, DC load of D2) of the Ku points where D2 stays below the cap that D3 uses fully."""
+    out = []
+    for (curve, case, layout, t), p in sorted(results(data).items()):
+        d2, d3 = (p["designs"][n + CAPPED] for n in ("D2", "D3"))
+        if case != "Ku" or not (d2["feasible"] and d3["feasible"]):
+            continue
+        if d3["dc_load"] > d2["dc_load"] * (1 + LOAD_TOL):
+            out.append(((curve, case, layout, t), d2["dc_load"]))
+    return out
+
+
+def equal_load(task, work: str, state: dict) -> dict:
+    """D3 designed again with the DC load of D2 as the cap; same search and calibration."""
+    job, load = task
+    curve, case, layout, gamma_db = job
+    state = {k: v for k, v in state.items() if k != "commit"} | {"curves": pa_curves_hash()}
+    key = {"job": list(job), "load": load, "state": state, "curve": repr(CURVES[curve])}
+    path = Path(work) / "equal" / f"{curve}_{layout}_{gamma_db:g}.json"
+    if path.exists() and (kept := json.loads(path.read_text()))["key"] == key:
+        return kept["result"]
+    spec = configure(curve, case)
+    scn = gate.scenario(spec, layout)
+    made = exp._point(scn, spec, gamma_db, exp._limits(spec), (load,), ("D2", "D3"))
+    tag = f"@dc{load:.2f}"
+    result = {"curve": curve, "layout": layout, "target_db": gamma_db, "load": load}
+    for n in ("D2", "D3"):
+        result[n] = gate.numbers(made["designs"][n + tag], gamma_db)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"key": key, "result": result}))
+    return result
+
+
 # --------------------------------------------------------------------------- text
 
 
@@ -171,6 +209,7 @@ CAPPED = f"@dc{gate.DC_CAP:.2f}"
 CONTROL_TOL_DB = 0.05  # DEC-59
 MC_TOL_DB = 0.1  # DEC-59
 SENSITIVE_DB = 0.5  # DEC-59
+LOAD_TOL = 1e-3  # smaller differences of the DC load are left alone
 
 
 def num(x, digits: int = 2, sign: bool = False) -> str:
@@ -227,6 +266,37 @@ def controls(data: dict) -> dict:
             if d["feasible"]:
                 worst["mc"] = max(worst["mc"], abs(d["mc_gs_db"]), abs(d["mc_sindr_db"]))
     return worst
+
+
+def at_equal_load(data: dict) -> dict:
+    """D3 at the DC load of D2 minus D2: medians over the layouts, by curve and target."""
+    at = results(data)
+    again = {(e["curve"], e["layout"], e["target_db"]): e for e in data["equal_load"]}
+
+    def over(curve, layout, t):
+        p = at[curve, "Ku", layout, t]
+        e = again.get((curve, layout, t))
+        if e is None:
+            return over_d2(p, CAPPED)
+        return gate.difference(e["D3"], p["designs"]["D2" + CAPPED])
+
+    return {
+        curve: {
+            t: gate.median_of([over(curve, layout, t) for layout in gate.LAYOUTS])
+            for t in TARGETS_DB["Ku"]
+        }
+        for curve in ("rapp2", "rapp1", "gan3.9")
+    }
+
+
+def load_range(data: dict, curve: str) -> tuple[float, float]:
+    at = results(data)
+    loads = [
+        at[curve, "Ku", layout, t]["designs"]["D2" + CAPPED]["dc_load"]
+        for layout in gate.LAYOUTS
+        for t in TARGETS_DB["Ku"]
+    ]
+    return min(loads), max(loads)
 
 
 def summary(data: dict) -> dict:
@@ -305,6 +375,22 @@ def render(data: dict) -> str:
     for curve, r in found["ku"].items():
         cells = " | ".join(median_text(r["capped"][t]) for t in TARGETS_DB["Ku"])
         lines.append(f"| {NAMES[curve]} | {cells} |")
+    if "equal_load" in data:
+        lines += [
+            "",
+            "**Bu sınır eşit güç demek değildir.** Yumuşak eğrilerde D2'yi çoğu yerleşimde DC sınırından önce hata vektörü kuralı durdurur;",
+            "D3 ise sınıra kadar kullanır. Aşağıda D3, aynı arama ve kalibrasyonla, D2'nin gerçek DC yükünde yeniden tasarlandı. Bu hesap",
+            "sonuçlar görüldükten sonra eklendi; hüküm verilmez.",
+            "",
+            "| Eğri | D2'nin yükü | "
+            + " | ".join(f"{num(t, 1)} dB" for t in TARGETS_DB["Ku"])
+            + " |",
+            "|---|---|---|---|---|",
+        ]
+        for curve, r in at_equal_load(data).items():
+            low, high = load_range(data, curve)
+            cells = " | ".join(median_text(r[t]) for t in TARGETS_DB["Ku"])
+            lines.append(f"| {NAMES[curve]} | {num(low)} – {num(high)} | {cells} |")
     lines += [
         "",
         "## S bandı: tek yerleşim, hüküm yok",
@@ -356,10 +442,11 @@ def render(data: dict) -> str:
         f"- s = 2 ile koşulan beş noktada D2 ve D3 saklanan değerlerden en çok {num(c['stored'], 3)} dB ayrılıyor (izin verilen 0,05 dB).",
         f"- Her tasarımda çözümsel aydınlatma ve SINDR, eğrinin benzetimiyle en çok {num(c['mc'])} dB ayrılıyor (izin verilen 0,1 dB).",
         "- D2 de D3 de yükselteç eğrisini tam bilir. Eğrinin yanlış bilinmesi ve bellek etkisi burada yoktur.",
-        "- Ku'da GaN satırları ölçülmüş bir yükselteci sınamaz: girişin çoğu ölçülen aralığın üstündedir, orada varsayılan devam",
-        "  geçerlidir. Bu satırlar faz kaydıran yumuşak bir eğrinin sonucudur.",
+        "- Ku'da GaN satırları ölçülmüş bir yükselteci sınamaz: D3'ün girişinin çoğu ölçülen aralığın üstündedir, orada varsayılan",
+        "  devam geçerlidir. Bu satırlar faz kaydıran yumuşak bir eğrinin sonucudur.",
         "- GaN eğrisi 8 GHz'te ölçülmüş bir yer yükselteci örneğidir; uydu yükselteci değildir (`PA_SENSITIVITY.md`).",
-        "- Yayın sızıntısı ve maske her elemanda aynı kuralla sınırlıdır; sürüş tavanı ana durumlardaki gibi 10 dB'dir.",
+        "- Yayın sızıntısı ve maske her elemanda aynı kuralla sınırlıdır; sürüş tavanı ana durumlardaki gibi 10 dB'dir. Ku'da sürüşü",
+        "  yayın kuralı değil bu tavan keser. Tavana yalnızca D3'ün elemanları değer, yani tavan D3'ün lehine çalışmaz.",
         "",
     ]
     return "\n".join(lines)
@@ -371,11 +458,25 @@ def main() -> int:
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--stage", choices=STAGES, default="capped")
     parser.add_argument("--render", action="store_true", help="write the text from the json only")
+    parser.add_argument(
+        "--equal-load", action="store_true", help="after the run: D3 at the DC load of D2"
+    )
     args = parser.parse_args()
     path = OUT / "data" / "curve_designs.json"
-    if not args.render:
-        if args.work is None:
-            parser.error("--work is needed to compute")
+    if not args.render and args.work is None:
+        parser.error("--work is needed to compute")
+    if args.equal_load:
+        data, state = json.loads(path.read_text()), gate.code_state()
+        todo = unequal_loads(data)
+        with ProcessPoolExecutor(args.workers, mp_context=get_context("spawn")) as pool:
+            again = []
+            tasks = [pool.submit(equal_load, t, str(args.work), state) for t in todo]
+            for t in as_completed(tasks):
+                again.append(t.result())
+                print(f"equal load {len(again)}/{len(todo)}", flush=True)
+        data["equal_load"] = sorted(again, key=lambda e: (e["curve"], e["layout"], e["target_db"]))
+        path.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")
+    elif not args.render:
         state, todo = gate.code_state(), jobs()
         with ProcessPoolExecutor(args.workers, mp_context=get_context("spawn")) as pool:
             for stage in list(STAGES)[: list(STAGES).index(args.stage) + 1]:

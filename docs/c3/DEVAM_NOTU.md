@@ -1,21 +1,16 @@
 # C3: devam notu
 
 Çalışma yarıda kesilirse buradan sürdürülür. Kararların tam metni `docs/thesis-audit/DECISION_LOG.md`
-içinde (bu nottakiler: DEC-36 … DEC-57). Adayın bakacağı sorular ve kontrol listesi `QUESTIONS.md` içinde.
+içinde (bu nottakiler: DEC-36 … DEC-59). Adayın bakacağı sorular ve kontrol listesi `QUESTIONS.md` içinde.
 
-## Yarım kalan işler (1 Ocak 2027, 01.00)
+## Durum (1 Ocak 2027, DEC-59 sonrası)
 
-Bitince bu bölüm silinir.
-
-1. **DEC-59 koşusu** (D2 ve D3, yumuşak yükselteç eğrileri). `study` ve `variants` aşamaları bitti, `both` ve `capped` sürüyor. Sürdürmek için:
-   `uv run python scripts/c3_curve_designs.py --work KLASÖR` (aynı klasörle biten parçalar korunur). Ara sonuç
-   `results/c3/data/curve_designs.json`; içindeki `stage` alanı `capped` olmadan hüküm verilmez.
-2. **Dört yan iş:** tasarımların bağımsız hesabı; süpürme raporu betiği (`scripts/c3_bench_report.py`); Michev 2023, Akca 2024 ve
-   Tsinos 2020 okuma kayıtları; UHD 4.11 kurucusu yoksa Windows için yedek kurulum. Her birinin bulguları doğrulanıp dala alınacak.
-3. **Belgeler:** DEC-58 ve DEC-59'un sonuçları PARAMETERS (P1), QUESTIONS (K5), VALIDATION, README ve bu nota işlenecek.
-
-## Durum (31 Aralık 2026, DEC-57 sonrası)
-
+- **Yükselteç eğrisi varsayımı sınandı (DEC-58, DEC-59).** D3'ün Ku'daki üstünlüğü daha yumuşak iki eğride de sürüyor (Rapp s = 1 ve faz
+  kaydıran GaN eğrisi): beş yerleşimin ortancası, en iyi rakibe göre, her hedefte en az +1,62 dB; kural 0,5 dB idi. S bandında hiçbir hedef 0,5 dB'den
+  çok değişmiyor (tek yerleşim). Ana durum değişmedi. Raporlar: `results/c3/PA_SENSITIVITY.md`, `results/c3/CURVE_DESIGNS.md`.
+  - Yumuşak eğrilerde "DC yükü en çok 0,60" eşit güç demek değildir; rapor D3'ü D2'nin gerçek yükünde de verir.
+  - "Eğri yumuşadıkça kazanç büyür" bir bulgu olarak sunulmaz: yön başka düzenlerde yayımlanmış, bizde de yalnızca Ku'da görülüyor.
+  - Michev 2023, Akca 2024 ve Tsinos 2020'nin okuma kayıtları yazıldı; adayın okumasının yerine geçmez.
 - **Radyo yazılımı seçildi (DEC-57): UHD ve Python.** B210 için kayıt betiği yazıldı (`scripts/c3_bench_capture.py`,
   plan sürüm 0.8). Yalnızca benzetilmiş radyoyla sınandı; ilk çalıştırma yükselteçsiz, en düşük kazançta, 40 dB
   zayıflatmayla yapılır. Pluto desteği B210 denendikten sonra eklenir.
