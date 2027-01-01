@@ -289,6 +289,14 @@ def at_equal_load(data: dict) -> dict:
     }
 
 
+def below_cap(data: dict) -> str:
+    """Of how many Ku points D2 under the cap draws less than D3, curve by curve."""
+    left = [job[0] for job, _ in unequal_loads(data)]
+    n = len(gate.LAYOUTS) * len(TARGETS_DB["Ku"])
+    short = {"rapp2": "s = 2", "rapp1": "s = 1", "gan3.9": "GaN (3,9 dB)"}
+    return ", ".join(f"{name} için {n} noktanın {left.count(c)}'inde" for c, name in short.items())
+
+
 def load_range(data: dict, curve: str) -> tuple[float, float]:
     at = results(data)
     loads = [
@@ -378,9 +386,9 @@ def render(data: dict) -> str:
     if "equal_load" in data:
         lines += [
             "",
-            "**Bu sınır eşit güç demek değildir.** Yumuşak eğrilerde D2'yi çoğu yerleşimde DC sınırından önce hata vektörü kuralı durdurur;",
-            "D3 ise sınıra kadar kullanır. Aşağıda D3, aynı arama ve kalibrasyonla, D2'nin gerçek DC yükünde yeniden tasarlandı. Bu hesap",
-            "sonuçlar görüldükten sonra eklendi; hüküm verilmez.",
+            f"**Bu sınır eşit güç demek değildir.** D2'yi DC sınırından önce hata vektörü kuralı durdurabilir; D3 sınıra kadar kullanır. D2",
+            f"{below_cap(data)} sınırın altında kalıyor. Aşağıda D3, aynı arama ve kalibrasyonla, D2'nin gerçek DC yükünde yeniden",
+            "tasarlandı. Bu hesap sonuçlar görüldükten sonra eklendi; hüküm verilmez.",
             "",
             "| Eğri | D2'nin yükü | "
             + " | ".join(f"{num(t, 1)} dB" for t in TARGETS_DB["Ku"])
@@ -445,8 +453,9 @@ def render(data: dict) -> str:
         "- Ku'da GaN satırları ölçülmüş bir yükselteci sınamaz: D3'ün girişinin çoğu ölçülen aralığın üstündedir, orada varsayılan",
         "  devam geçerlidir. Bu satırlar faz kaydıran yumuşak bir eğrinin sonucudur.",
         "- GaN eğrisi 8 GHz'te ölçülmüş bir yer yükselteci örneğidir; uydu yükselteci değildir (`PA_SENSITIVITY.md`).",
-        "- Yayın sızıntısı ve maske her elemanda aynı kuralla sınırlıdır; sürüş tavanı ana durumlardaki gibi 10 dB'dir. Ku'da sürüşü",
-        "  yayın kuralı değil bu tavan keser. Tavana yalnızca D3'ün elemanları değer, yani tavan D3'ün lehine çalışmaz.",
+        "- Yayın sızıntısı ve maske her elemanda aynı kuralla sınırlıdır; sürüş tavanı ana durumlardaki gibi 10 dB'dir. Ku'da",
+        "  yumuşak eğrilerde sürüşü yayın kuralı değil bu tavan keser; s = 2'de sızıntı kuralı 9,8 dB'de durdurur. Tavana yalnızca",
+        "  D3'ün elemanları değer, yani tavan D3'ün lehine çalışmaz.",
         "",
     ]
     return "\n".join(lines)

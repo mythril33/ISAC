@@ -86,5 +86,6 @@ Aydınlatma, doyumda çalışan ideal diziye göre dB. DC yükü tam sürüşe g
 - Ku'da GaN satırları ölçülmüş bir yükselteci sınamaz: D3'ün girişinin çoğu ölçülen aralığın üstündedir, orada varsayılan
   devam geçerlidir. Bu satırlar faz kaydıran yumuşak bir eğrinin sonucudur.
 - GaN eğrisi 8 GHz'te ölçülmüş bir yer yükselteci örneğidir; uydu yükselteci değildir (`PA_SENSITIVITY.md`).
-- Yayın sızıntısı ve maske her elemanda aynı kuralla sınırlıdır; sürüş tavanı ana durumlardaki gibi 10 dB'dir. Ku'da sürüşü
-  yayın kuralı değil bu tavan keser. Tavana yalnızca D3'ün elemanları değer, yani tavan D3'ün lehine çalışmaz.
+- Yayın sızıntısı ve maske her elemanda aynı kuralla sınırlıdır; sürüş tavanı ana durumlardaki gibi 10 dB'dir. Ku'da
+  yumuşak eğrilerde sürüşü yayın kuralı değil bu tavan keser; s = 2'de sızıntı kuralı 9,8 dB'de durdurur. Tavana yalnızca
+  D3'ün elemanları değer, yani tavan D3'ün lehine çalışmaz.

@@ -1,6 +1,6 @@
 # C3 deneysel ayak: ölçüm planı
 
-Sürüm 0.8 · 31 Aralık 2026 · Karar kayıtları: DEC-28, DEC-29, DEC-31, DEC-32, DEC-35, DEC-51, DEC-52, DEC-57
+Sürüm 0.9 · 1 Ocak 2027 · Karar kayıtları: DEC-28, DEC-29, DEC-31, DEC-32, DEC-35, DEC-51, DEC-52, DEC-57, DEC-58, DEC-59
 
 **Durum.** Bu belge bir plandır. Donanımla hiçbir ölçüm yapılmadı. Analiz kodu yazıldı ve
 benzetilmiş kayıtlar üzerinde sınandı ("kuru prova": `results/c3/bench_dryrun.md`; E6 için
@@ -13,7 +13,16 @@ bölümü (E6) bir kez ayrıca denetlendi ve bulguları işlendi; düzeltilmiş 
 onayı da yok. Donanım bilgilerinin
 çoğu arama özetlerinden alındı; veri sayfalarından doğrulanmaları gerekiyor (Bölüm 14).
 
-**Sürüm 0.8'de değişenler.** Bu sürüm de hiçbir ölçüm yapılmadan önce yazıldı.
+**Sürüm 0.9'da değişenler.** Bu sürüm de hiçbir ölçüm yapılmadan önce yazıldı.
+
+- Adım 4 ve Adım 5'in süpürmelerini işleyen betik yazıldı: `scripts/c3_bench_report.py` (Bölüm 9). Yalnızca benzetilmiş kayıtlarla
+  sınandı. Karara bağlı iki okumayı iki türlü de yazar (Bölüm 13, madde 8 ve 9).
+- **Eğri faz ile birlikte ve doyuma kadar ölçülmeli.** Adım 3 bunu zaten ister; önemi yeni hesapla ortaya çıktı. Yayımlanmış bir GaN
+  eğrisinde faz atılınca sabit zarfın 30 dB sınırındaki güç üstünlüğü 3,11 yerine 3,61 dB çıkıyor; eğri doyumdan önce bittiği için de
+  24 dB'deki değer varsayıma kalıyor (`results/c3/PA_SENSITIVITY.md`).
+- Hiçbir kural ve hiçbir eşik değişmedi.
+
+**Sürüm 0.8'de değişenler.** O sürüm de hiçbir ölçüm yapılmadan önce yazıldı.
 
 - Radyo yazılımı seçildi: UHD ve Python (DEC-57). B210 için kayıt betiği yazıldı: `scripts/c3_bench_capture.py`
   (Bölüm 9). Yalnızca benzetilmiş radyoyla sınandı.
@@ -1356,6 +1365,10 @@ Parça tedarik süresi bilinmiyor; takvim parçalar geldiğinde başlar. Adım 0
      sayısıyla büyür, bu yüzden bir dağılım ölçüsü olarak kayıt sayısına bağlıdır.
    - *Adım 3, "s değerleri %5 içinde tutarlı".* En büyük ile en küçüğün farkı mı, ortalamadan sapma mı? Benzetimde
      ikisi de %1'in altında. **Öneri: en büyük ile en küçüğün farkı** (daha sıkı olan).
+8. **E3'te "bütün aileler" hangileri?** Kuru provadaki üç aile mi (Gauss, sabit zarf, −6 dB kırpma), Adım 4'ün altı sinyali mi?
+   Adım 5 "her sinyal" diyor. **Öneri: altısı** (daha sıkı olan). Seçilene kadar betik iki okumayı da yazar ve ayrılırlarsa "belirsiz" der.
+9. **E1a tekrar isterse E2 ve E3 kaç kayıtla hükme bağlanır?** İlk sekiz mi, on altının hepsi mi? Plan ikisi için de "sekiz" yazar ve
+   birleştirmeden söz etmez. **Öneri: ilk sekiz**; yazılı metin budur. On altılık değer yanında gösterilir.
 
 **Kontroller.**
 
