@@ -1,6 +1,6 @@
 # Makale konusu ve yeri: danışman için seçim notu
 
-25 Aralık 2026. Ayrıntı: [`docs/c3/TAKVIM_VE_YAYIN.md`](../c3/TAKVIM_VE_YAYIN.md), Bölüm B; karar kaydı DEC-51 ve DEC-56.
+25 Aralık 2026; yumuşak eğriler ve kaynakların okuma düzeyi 1 Ocak 2027'de güncellendi. Ayrıntı: [`docs/c3/TAKVIM_VE_YAYIN.md`](../c3/TAKVIM_VE_YAYIN.md), Bölüm B; karar kaydı DEC-51 ve DEC-56.
 
 **Sorulan karar.** Tezin tesliminden önce, yalnızca benzetime dayanan bir makale denensin mi? Denenecekse aşağıdaki tek
 konu geliştirilsin mi ve nereye gönderilsin?
@@ -8,7 +8,7 @@ konu geliştirilsin mi ve nereye gönderilsin?
 ## Kalan tek konu
 
 Uydu vericisinin her anten elemanında doyan bir yükselteç var. İki tasarım karşılaştırılıyor: yükseltecin bozulmasını
-hesaba katan ve katmayan. İkisi de kullanıcılara aynı sinyal kalitesini veriyor; ölçülen, algılama yönüne giden güç.
+hesaba katan ve katmayan. İkisi de kullanıcılarda aynı sinyal kalitesi hedefini tutuyor; ölçülen, algılama yönüne giden güç.
 
 *Savunulabilecek cümle:* 8 × 8 elemanlı bir LEO dizisinde, 11 GHz'te, dört kullanıcıyla, Gauss simgelerle ve %17,5 EVM
 (hata vektörü) sınırıyla, yükselteçler verilmişken ve DC gücüne sınır yokken, bozulmayı hesaba katan tasarım algılama
@@ -25,10 +25,21 @@ kullanıcı yerleşiminin ortancası olarak 1,50 / 1,32 / 1,14 dB.
 
 - **Lehte:** sonuç hazır; rakip güçlendirildi; QPSK simgelerle, tasarımlar yenilenmeden, ortanca aynı
   büyüklükte (1,64 / 1,29 / 1,04 dB; tek tek 0,56–1,78 dB). Bu yalnızca bir göstergedir.
+- **Lehte:** Daha yumuşak iki yükselteç eğrisinde de, yine DC gücüne sınır yokken, ortanca kazanç her hedefte 0,5 dB'nin
+  üstünde: 2,27 / 2,04 / 1,79 dB (Rapp s = 1) ve 2,09 / 1,87 / 1,62 dB (ölçülmüş bir GaN yükselteçten uydurulan eğri;
+  girişin çoğu ölçülen aralığın üstünde kaldığı için ölçülmüş bir yükselteci sınamaz; DEC-59).
 - **Aleyhte:** kazanç, %23–46 daha çok DC gücü çekilerek geliyor. Hakem ilk bunu sorar; makale bunu kendisi söylemeli.
+  D2'nin 0,60 sınırı altında gerçekten çektiği DC yükünde ana eğriyle kazanç kalmıyor: ortanca 0,02 / 0,00 / 0,00 dB, tek
+  tek 0,00–0,11 dB. Yumuşak eğrilerde 0,22 / 0,12 / 0,04 dB (Rapp s = 1; tek tek −0,01–0,94 dB) ve 0,71 / 0,38 / 0,06 dB
+  (GaN; 0,00–0,84 dB) kalıyor; GaN eğrisi ölçülen aralığın üstünde varsayımdır, bu yüzden olumlu bir bulgu sayılmaz.
+  Ayrıca 0,24 dB'nin üstündeki değerler yalnızca D2'nin SINDR hedefini 1 dB'den çok aştığı 12 noktada (30 noktanın)
+  çıkıyor: orada hedef eşit, sinyal kalitesi eşit değil.
 - **Aleyhte:** ilke yeni değil. Yenilik en çok "uydu durumunda sayısal örnek çalışma" düzeyinde. Belirleyici iki
-  kaynak yalnızca özetinden biliniyor: Lund Üniversitesi öğrenci tezi (Gunasekaran ve Sakalani, 2026) ve Tsinos vd.
-  (2020). Alıntılanacak öbür çalışmaları da öğrenci henüz okumadı.
+  kaynağı öğrenci henüz okumadı: Lund Üniversitesi öğrenci tezi (Gunasekaran ve Sakalani, 2026) ve Tsinos vd. (2020).
+  Hazırlık taramasında Tsinos vd.'nin yazar sürümünün bütün metni okundu, şekildeki eğriler görülmedi (kısmen; kayıt:
+  `docs/c3/literature/records/tsinos2020.md`); Lund tezinin metni de okundu, şekilleri ve bir tablosu görülmedi
+  (kayıt: `docs/c3/literature/records/lund2026.md`): makalenin ana cümlesi orada yok, altındaki genel düşünce var. İkisini
+  de öğrenci gönderimden önce okumalı. Alıntılanacak öbür çalışmaları da öğrenci henüz okumadı.
 - **Bedeli:** 87–110 saat; haftada 10 saatle 9–11 hafta. Çekirdek tez bu kadar gecikir.
 
 ## Yer seçenekleri

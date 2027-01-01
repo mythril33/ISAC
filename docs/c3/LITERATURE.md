@@ -5,7 +5,8 @@ files, set against `docs/c3/FORMULATION.md` v1.0 and DEC-25/DEC-26. The notes we
 re-checked (Section 1 says which). **The candidate has read none of the works below. Every "not found" and every novelty
 statement in this file is provisional** until the candidate has read the nearest works in full (Section 5).
 Statements about this study's own scenario were brought to DEC-32 to DEC-45 on 24 Dec 2026; no work was
-added, removed or read again for that.
+added, removed or read again for that. Three entries of Section 2.2 were added on 1 January 2027 from a later search;
+they give their own read level.
 
 **The study now, where this file refers to it.**
 
@@ -90,6 +91,25 @@ envelope with linear precoding was covered by two queries (L8); passive-radar wo
   SINDR, one power budget. Qureshi et al. 2026 (A, L3, L4; B+, L1): LEO, modified Rapp per antenna,
   Itô–Hermite covariance series, per-antenna input cap; a design that ignores the amplifier needs 8.3 to
   52 % more power. Liu et al. 2020 (Saleh model; B+, L1; B, L4). Xiao et al. 2024 is unread (C everywhere).
+- Dependence on the curve (added 1 January 2027). Zhang et al. 2026 (below): the gap to the distortion-unaware
+  version grows with the third-order coefficient. Liu, Shao and Ma 2025 (arXiv 2309.00289; read in part): spatial
+  sigma-delta precoding, modified Rapp model with smoothness 1, 1.5 and 2; the advantage over a backed-off
+  precoder shrinks as the smoothness grows. Qi and Aïssa 2012 (IEEE Trans. Commun. 60(3), 876-887, DOI
+  10.1109/tcomm.2012.021712.110006; abstract only, the first author's thesis in excerpts): single-stream beamforming
+  that knows the amplifier, and the effect of its parameters. Wei, Li and Masouros 2024 (abstract; `wei2024slp`).
+  Marwaha et al. 2026 (arXiv 2509.06491; full, `n08_s2025`): power allocation whose ranking survives a second
+  curve. So "more non-linear amplifier, larger gain of a distortion-aware design" is published and no finding of ours.
+- Measured curve in linear precoding (added 1 January 2027). Vidal Alegría, Sheikhi and Edfors 2025 (arXiv
+  2512.02573, DOI 10.1109/ieeeconf67917.2025.11443522; full): zero forcing under a cubic fit to a measured GaN
+  amplifier at 2.1 GHz; for 8 antennas and 2 users a slight degradation against plain zero forcing at low SNR.
+- Equal consumed power or equal rate (added 1 January 2027). Aghdam et al. 2020, Fig. 8 (read off the figure): about
+  0.3 dB for two designs scaled to one rate, about 0.8 dB for the design made for low consumption. Rezaei Aghdam and
+  Eriksson 2021 (Sensors 21(16), 5534, DOI 10.3390/s21165534; text almost in full, figures not seen). Feys et al. 2025
+  (DOI 10.1109/tccn.2024.3440921; full as arXiv 2312.04591v1, `n12_thomas2024`): amplifiers resized for each
+  precoder, phase law not scaled with the saturation power. Qureshi et al. 2026: the 8.3 to 52 % above go with
+  served instances of 8 to 100 %. All against zero forcing or a rescaled linear-amplifier design, by rate, without an
+  error-vector rule or a drive cap from an emission rule. Our Ku-band case (`results/c3/gate/G1.md`) has almost no
+  gain left at the targets of the gate with a DC load of at most 0.60; the settings were not reproduced.
 - Terrestrial ISAC. Zhang et al. 2026 (A, L8; Ap, L3, L2\*; B, L7\*): third-order polynomial, Bussgang,
   SINDR, one equality on total radiated power (eq. (14c)), distortion in the denominator of the sensing
   ratio (eq. (11)), comparison with a distortion-unaware version. Variants: Xiu et al. 2025 (Ap, L3, L8),

@@ -20,7 +20,10 @@ streams are not cancelled at the users.
 
 Every element has the same memoryless amplifier $y = x\,G(|x|^2)$. We use the Rapp model [@rapp1991],
 $|y| = r / (1 + r^{2s})^{1/(2s)}$ for an input amplitude $r$, with smoothness $s = 2$ in the main case, $s = 3$
-as a variant, and the soft limiter ($s \to \infty$) as the ideally predistorted amplifier. The mean input power
+as a variant, and the soft limiter ($s \to \infty$) as the ideally predistorted amplifier. As a sensitivity check
+D2 and D3 are also designed on two softer curves: the Rapp law with $s = 1$, and a polynomial with phase distortion
+fitted to a measured GaN amplifier at 8 GHz (@thys2026, a preprint), which is continued above its measured range by
+an assumed law (Section 5.10). The mean input power
 of element $n$, $p_n = \mathrm{E}|x_n|^2$, is its *drive*.
 
 *Emission rules.* An amplifier may not be driven arbitrarily hard, because the distortion it creates falls
@@ -64,14 +67,16 @@ in which a drive of up to 10 dB above saturation is allowed.
 
 *DC power.* We use the class-B law as a model: the supply current of an amplifier follows its output envelope,
 so that $P_{\mathrm{dc},n} \propto \sqrt{P_\mathrm{sat}}\;\mathrm{E}|y_n|$. The *DC load* of a design is the mean
-over the elements of $\mathrm{E}|y_n| / \sqrt{P_\mathrm{sat}}$; it is one when every element is saturated.
+over the elements of $\mathrm{E}|y_n| / \sqrt{P_\mathrm{sat}}$; it is one when every element is saturated. It counts
+the final stages only, not the stages that drive them (Section 7).
 
 "Equal DC power" has two meanings, and neither is taken as the main one. With *given amplifiers*, the DC load
 of all designs is held below the same cap (0.6 or 0.45), and D2, D2c, D3 and D4 are designed under this cap.
-With *resized amplifiers*, the saturation power is chosen for each design so that both draw the same power. No
-designs were made for this second meaning; the difference is estimated from the designs without a cap in two
-ways, by the illumination per unit DC power and by an estimate that also scales the SINDR of the users as in a
-link limited by noise (Section 5.5).
+Such a cap describes a limit of the supply and is not equal consumption: where another rule stops a design first, it
+draws less than the cap. With *resized amplifiers*, the saturation power is chosen for each design so that both draw
+the same power. No designs were made for this second meaning; the difference is estimated from the designs without a
+cap in two ways, by the illumination per unit DC power and by an estimate that also scales the SINDR of the users as
+in a link limited by noise (Section 5.5).
 
 ## 2.3 Linear precoding of Gaussian streams through the amplifiers
 

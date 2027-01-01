@@ -92,7 +92,8 @@ içinde (bu nottakiler: DEC-36 … DEC-59). Adayın bakacağı sorular ve kontro
 ## Kalan adımlar, sırasıyla
 
 1. **Makale:** konu ve yer danışmanla seçilir (`docs/danisman/MAKALE_SECIM_NOTU.md`). Önce aday iki
-   çalışmayı tam metninden okur: Lund öğrenci tezi (2026) ve Tsinos vd. 2020 (DEC-56).
+   çalışmayı tam metninden okur: Lund öğrenci tezi (2026) ve Tsinos vd. 2020 (DEC-56). Okuma kayıtları hazır
+   (`literature/records/lund2026.md`, `tsinos2020.md`); ana cümle Lund tezinde bulunmadı.
 2. **Saat kaydı:** dört hafta (`SAAT_KAYDI.md`), sonra planın yeniden ölçeklenmesi.
 3. **Danışmanla:** kapsam, teslim tarihi, deneyin iki kapısının tarihleri, makalenin adayı ve gönderileceği yer
    (`QUESTIONS.md`, A6 ve A7).
