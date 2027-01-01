@@ -106,9 +106,14 @@ def test_no_text_gives_the_ku_gain_without_its_cost(stored):
         part = text[at : at + 1100]
         assert "more DC power" in part and "draws only 0.58" in part
         assert paper.IN_SHORT in part and "0.02, 0.00 and 0.00 dB" in part
-        if text != paper.abstract(r, lim):
+        if text == paper.discussion(r, lim):
             assert "With the DC load held to at most 0.60" in part
             assert "it is at most 0.03 dB" in part
+        else:  # the short form: what the cap leaves, and what is left at the load of the baseline
+            assert (
+                "the cap leaves 0.43 dB, but the baseline draws only 0.58; at that load 0.2 dB"
+                in part
+            )
 
 
 def test_the_dc_rows_are_those_of_the_front(stored):
@@ -250,8 +255,9 @@ def test_the_sentence_on_the_curves_follows_the_verdict(stored):
         f"this median gain without a DC limit is at least {math.floor(100 * least) / 100:.2f} dB."
     )
     parts = (paper.abstract, paper.discussion, paper.conclusion)
-    assert all(words in part(r, lim) for part in parts[1:])
-    assert words[:-1] + "; at equal DC load" in paper.abstract(r, lim)
+    assert words in paper.discussion(r, lim)
+    for part in (paper.abstract, paper.conclusion):
+        assert words[:-1] + "; at equal DC load" in part(r, lim)
     words = words[:-1]
     assert "it is met on both" in section(r, "_curves_section")
     for p in r.curves["points"]:
@@ -295,16 +301,142 @@ def test_the_values_at_the_load_of_d2_are_given_with_their_spread(stored):
             assert f"| {paper.f(statistics.median(x))} ({paper.values((min(x), max(x)))}) |" in row
         medians = listed(statistics.median(x) for x in v)
         least, most = min(map(min, v)), max(map(max, v))
-        for part in (paper.discussion(r, lim), paper.conclusion(r, lim)):
-            assert f"{medians} dB" in part
-            assert f"{paper.f(least)} to {paper.f(most)} dB" in part
+        part = paper.discussion(r, lim)
+        assert f"{medians} dB" in part
+        assert f"{paper.f(least)} to {paper.f(most)} dB" in part
+        if curve == "rapp2":
+            for short in (paper.abstract(r, lim), paper.conclusion(r, lim)):
+                assert f"{medians} dB remain (largest layout {paper.f(most)} dB)" in short
+            intro = section_text("sections_intro.md", r, lim)
+            assert f"over five arrangements of the users are {medians} dB at SINDR targets" in intro
+            assert most < 0.5 and "nothing is left with the main amplifier curve" in intro
     gain = {(c, t): statistics.median(v) for (c, t), v in known.items()}
-    short = paper.abstract(r, lim)
-    for curve, words in (("rapp1", "with one"), ("gan3.9", "with the other (")):
-        v = [gain[curve, t] for t in TARGETS]
-        assert f"{min(v):.2f} to {max(v):.2f} dB {words}" in short
     both = [x for (c, _), v in known.items() if c != "rapp2" for x in v]
-    assert f"(single layouts {paper.f(min(both))} to {paper.f(max(both))} dB)" in short
+    for short in (paper.abstract(r, lim), paper.conclusion(r, lim)):
+        for curve, words in (("rapp1", "with one"), ("gan3.9", "with the other (")):
+            v = [gain[curve, t] for t in TARGETS]
+            assert f"{min(v):.2f} to {max(v):.2f} dB {words}" in short
+        assert f"(single layouts {paper.f(min(both))} to {paper.f(max(both))} dB)" in short
+
+
+def over_the_target(data, gate):
+    """(excess of D2, excess of D3, D3 - D2 at the DC load of D2) by curve, from the files alone."""
+    again = {(e["curve"], e["layout"], e["target_db"]): e["D3"] for e in data["equal_load"]}
+    out = {c: [] for c in ("rapp2", "rapp1", "gan3.9")}
+    soft = [p for p in data["points"] if p["case"] == "Ku" and p["curve"] in ("rapp1", "gan3.9")]
+    for p in [p | {"curve": "rapp2"} for p in gate["points"]] + soft:
+        d2 = p["designs"]["D2" + CAP]
+        d3 = again.get((p["curve"], p["layout"], p["target_db"]), p["designs"]["D3" + CAP])
+        v = (d2["sindr_excess_db"], d3["sindr_excess_db"], d3["gs_db"] - d2["gs_db"])
+        out[p["curve"]].append((p["target_db"], *v, d2["evm"]))
+    return out
+
+
+def test_what_is_left_at_equal_load_is_tied_to_the_overshoot_of_d2(stored):
+    """An equal target is not equal SINDR: the large values stand where D2 exceeds it."""
+    r, lim = stored
+    data = json.loads((RESULTS / "data/curve_designs.json").read_text())
+    points = over_the_target(data, json.loads((RESULTS / "gate/g1.json").read_text()))
+    assert all(len(v) == 15 for v in points.values())
+    soft = points["rapp1"] + points["gan3.9"]
+    over, rest = [x for x in soft if x[1] > 1.0], [x for x in soft if x[1] <= 1.0]
+    gains = [[x[3] for x in v] for v in (over, rest)]
+    assert (len(over), len(rest)) == (12, 18)
+    assert min(x[4] for x in over) > 0.97 * 0.175  # the rule acts on D2 at all of them
+    words = (
+        "at 12 of the 30 points on the two softer curves D2, which the error-vector magnitude "
+        "rule stops, exceeds its target by more than 1 dB (by up to "
+        f"{max(x[1] for x in over):.2f} dB), and there D3 − D2 is "
+        f"{min(gains[0]):.2f} to {max(gains[0]):.2f} dB. At the other 18 points it is "
+        f"{paper.f(min(gains[1]))} to {max(gains[1]):.2f} dB."
+    )
+    assert "3.85 dB), and there D3 − D2 is 0.22 to 0.94 dB." in words
+    assert "it is −0.01 to 0.24 dB" in words
+    text = section(r, "_curves_section")
+    assert words in text and words in paper.discussion(r, lim)
+    assert "no gains at equal rate" in text and "no gains at equal rate" in paper.discussion(r, lim)
+    brief = "; above 0.24 dB only where the baseline exceeds its target by over 1 dB."
+    assert brief in paper.abstract(r, lim) and brief in paper.conclusion(r, lim)
+    assert "at equal target signal-to-interference" in paper.abstract(r, lim)
+    everywhere = paper.at_most(max(x[2] for v in points.values() for x in v))
+    main = paper.at_most(max(x[1] for x in points["rapp2"]))
+    assert f"D3 exceeds its target by at most {everywhere} dB, and with the main curve D2" in text
+    assert f"with the main curve D2 by at most {main} dB" in text
+    for c, v in points.items():  # last column of the second table
+        row = next(x for x in text.split("\n") if x.startswith(f"| {paper.CURVE_TEXT[c]} |"))
+        top = [max(x[1] for x in v if x[0] == t) for t in TARGETS]
+        assert row.endswith(f"| {' / '.join(f'{x:.2f}' for x in top)} |")
+
+
+def test_the_overshoot_is_named_only_while_the_numbers_show_it(stored):
+    r, lim = copy.deepcopy(stored)
+    assert paper.overshoot_text(r) and paper.overshoot_text(r, brief=True)
+    for p in r.curves["points"]:
+        p["designs"]["D2" + CAP]["sindr_excess_db"] = 0.03
+    assert paper.overshoot_text(r) == paper.overshoot_text(r, brief=True) == ""
+    assert "exceeds its target by over" not in paper.abstract(r, lim)
+
+
+def test_the_overshoot_in_s_band_and_at_the_lowest_ku_targets_is_given(stored):
+    r, _ = stored
+    data = json.loads((RESULTS / "data/curve_designs.json").read_text())["points"]
+    text, found = section(r, "_curves_section"), []
+    for t in curves.TARGETS_DB["S"]:
+        v = [
+            p["designs"]["D2"]["sindr_excess_db"]
+            for p in data
+            if (p["case"], p["target_db"]) == ("S", t)
+        ]
+        assert len(v) == 4
+        if min(v) > 1.0:
+            found.append(f"{min(v):.1f} to {max(v):.1f} dB at the target {paper.f(t, 1)} dB")
+    assert len(found) == 2
+    assert f"without a DC limit D2 exceeds its target by {' and '.join(found)}" in text
+    low = json.loads((RESULTS / "data/curve_explanation.json").read_text())["lowest"]
+    v = [e["D2"]["sindr_excess_db"] for e in low]
+    assert v[0] > 1.0 and v[1] > 1.0 and v[2] < 1.0
+    words = f"D2 exceeds the target by {v[0]:.1f} and {v[1]:.1f} dB at −9.6 and −4.6 dB"
+    assert words in section(r, "_ku_cost_section")
+
+
+def test_the_conclusion_is_short_and_points_to_the_sections(stored):
+    r, lim = stored
+    text = paper.conclusion(r, lim)
+    s_band, ku_band, envelope = text.strip().split("\n\n")[1:]
+    assert "main S-band case" in s_band and "Ku band" not in s_band
+    assert ku_band.startswith("In Ku band, with given amplifiers and no limit on the DC power")
+    for name in ("Second case: Ku band", "Sensitivity to the amplifier curve"):
+        assert f"“{name}”" in ku_band and f"## {name}" in "\n".join(
+            [*paper._ku_text(r), *paper._curves_section(r)]
+        )
+    assert envelope.startswith("Constant-envelope transmission")
+    assert len(text.split()) < 640
+    gap = r.gap(paper.KU[0], "D4 - D3, shaped")
+    low, middle = (paper.f(gap[k], 2, True) for k in ("low", "middle"))
+    assert f"(D4 − D3) is {low} dB at the lowest common rate and {middle} dB in the" in envelope
+
+
+def test_the_abstract_names_both_meanings_of_equal_dc_power(stored):
+    """Neither fixed nor resized amplifiers are the main meaning, so both stand side by side."""
+    r, lim = stored
+    label = ("D4 - D3 per unit DC power, shaped", "D4 - D3 resized, noise-limited, shaped")
+    a, b = sorted(r.gap(paper.MAIN, x)["middle"] for x in label)
+    words = (
+        f"under the DC cap (resized amplifiers: {paper.f(a, 2, True)} and {paper.f(b, 2, True)} dB)"
+    )
+    assert words in paper.abstract(r, lim)
+    assert (
+        f"two estimates give {paper.f(a, 2, True)} and {paper.f(b, 2, True)} dB"
+        in paper.conclusion(r, lim)
+    )
+
+
+def test_the_capped_candidates_of_the_best_baseline_are_named(stored):
+    r, _ = stored
+    n = sum("@" in p["compared"]["illumination"]["best"] for x in raw_points("rapp2") for p in x)
+    assert n == 2 and f"also valid without it ({n} of 15 points here)" in section(
+        r, "_gate_section"
+    )
 
 
 def test_no_gain_at_equal_load_with_the_main_curve(stored):
@@ -324,8 +456,9 @@ def test_no_gain_at_equal_load_with_the_main_curve(stored):
 
 def test_the_gan_fit_at_equal_load_never_stands_without_its_reservation(stored):
     r, lim = stored
-    assert "the other (single" in paper.abstract(r, lim)
-    assert "dB), which is assumed above its measured range" in paper.abstract(r, lim)
+    for short in (paper.abstract(r, lim), paper.conclusion(r, lim)):
+        assert "the other (single" in short
+        assert "dB), which is assumed above its measured range" in short
     data = json.loads((RESULTS / "data/curve_designs.json").read_text())["points"]
     v = [
         100 * p["designs"]["D3" + CAP]["beyond"]
@@ -333,11 +466,10 @@ def test_the_gan_fit_at_equal_load_never_stands_without_its_reservation(stored):
         if (p["curve"], p["case"]) == ("gan3.9", "Ku")
     ]
     note = f"Under the cap {min(v):.0f} to {max(v):.0f} % of the input samples of D3 lie above"
-    for text in (
-        paper.discussion(r, lim),
-        paper.conclusion(r, lim),
-        section(r, "_curves_section"),
-    ):
+    lower = sum(e["curve"] == "gan3.9" for e in r.curves["equal_load"])
+    assert lower == 6 and not any("beyond" in e["D3"] for e in r.curves["equal_load"])
+    for text in (paper.discussion(r, lim), section(r, "_curves_section")):
+        assert f"for the {lower} designs of D3 made again at a lower load it was not stored" in text
         at = text.index("with the GaN fit. ") + len("with the GaN fit. ")
         assert text[at:].startswith(note)
         assert "where the curve is assumed, so its values are no finding" in text[at : at + 250]
@@ -351,6 +483,7 @@ def test_without_the_runs_at_equal_load_nothing_is_said_about_them(stored):
     for part in (paper.abstract, paper.discussion, paper.conclusion):
         assert paper.IN_SHORT not in part(r, lim) and "equal DC load" not in part(r, lim)
         assert "With the DC load held to at most 0.60" in part(r, lim)
+        assert "exceeds its target by over" not in part(r, lim)
 
 
 def test_without_the_files_the_texts_fall_back(stored):
@@ -412,6 +545,20 @@ def test_the_explanation_gives_its_numbers_and_says_when_it_was_made(stored, eva
     for n, words in (("D2", "the radiated distortion of D2 lies"), ("D3", "while D3 works at")):
         v = [p[n]["distortion_db"] for p in every]
         assert f"{words} {paper.f(min(v), 0)} to {paper.f(max(v), 0)} dB" in text
+    gan = ku(evaluated, "gan3.9")  # the curve for which the same estimate is worse
+    lost = {
+        n: [main[p["layout"], p["target_db"]][n]["gs_db"] - p[n]["gs_db"] for p in gan]
+        for n in ("D2", "D3")
+    }
+    worse = max(abs(p["D2"]["even_loss_db"] - x) for p, x in zip(gan, lost["D2"], strict=True))
+    even = {n: statistics.median(p[n]["even_loss_db"] for p in gan) for n in ("D2", "D3")}
+    found = {n: statistics.median(lost[n]) for n in ("D2", "D3")}
+    assert worse > 3 * miss
+    assert (
+        f"misses the loss of D2 by up to {worse:.2f} dB (medians {even['D2']:.1f} dB "
+        f"estimated, {found['D2']:.1f} dB found) and gives {even['D3']:.1f} of the "
+        f"{found['D3']:.1f} dB of D3"
+    ) in text
     assert "does not carry over to S band" in text
     for words in ("only because of", "D3 reduces distortion", "loses radiated power"):
         assert words not in text
@@ -486,6 +633,43 @@ def test_the_limitations_give_the_effect_of_a_wrong_curve(stored, evaluated):
     a, b = change("rapp1", "D2"), change("rapp1", "D3")
     assert f"of D3 rises by {b[0]:.0f} to {b[1]:.0f} %" in text
     assert f"of D2 changes by {paper.f(a[0], 0)} to {paper.f(a[1], 0, True)} %" in text
+
+    at = paper.ku_points(r)
+
+    def reached(curve, n):  # calibrated value times the ratio at symbol rate, in per cent
+        return [
+            100
+            * at[curve, "Ku", p["layout"], p["target_db"]]["designs"][n]["evm"]
+            * p[n]["wrong"]["evm"]
+            / p[n]["evm"]
+            for p in ku(evaluated, curve)
+        ]
+
+    v = reached("rapp1", "D3")
+    assert min(v) > 17.5 and f"give {min(v):.1f} to {max(v):.1f} % at all 15 points for D3" in text
+    v = reached("rapp1", "D2")
+    above = sum(x > 17.5 for x in v)
+    assert f"up to {max(v):.1f} % and above the limit at {above} points for D2 made and" in text
+    v = reached("rapp2", "D2")
+    above = sum(x > 17.5 for x in v)
+    assert f"up to {max(v):.1f} % and above the limit at {above} of 15 points for D2 made" in text
+    assert max(reached("rapp2", "D3")) < 17.5 and "only D3 made for $s = 2$ stays within" in text
+
+    def moved(curve, n):
+        v = [abs(p[n]["wrong"]["gs_db"] - p[n]["gs_db"]) for p in ku(evaluated, curve)]
+        return paper.values((min(v), max(v)), 1)
+
+    assert all(
+        (p[n]["wrong"]["gs_db"] < p[n]["gs_db"]) is (c == "rapp2")
+        for c in ("rapp2", "rapp1")
+        for p in ku(evaluated, c)
+        for n in ("D2", "D3")
+    )
+    a, b = moved("rapp2", "D2"), moved("rapp2", "D3")
+    assert f"it falls by {a} dB for D2 and by {b} dB for D3" in text
+    a, b = moved("rapp1", "D2"), moved("rapp1", "D3")
+    assert f"it rises by {a} dB and {b} dB" in text
+    assert "were not measured on pulse-shaped signals" in text
     assert "made after the results were seen" in text
 
 

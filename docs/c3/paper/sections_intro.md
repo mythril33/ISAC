@@ -39,7 +39,9 @@ This paper studies that case by numerical experiment under one hardware model. I
 
 In S band the answers are less favourable to elaborate precoder designs than we expected. In Ku band the design
 with the amplifier model gains more over the baseline at low and middle rates than in the main S-band case, but it
-draws more DC power for it, and most of the gain is gone when the DC load is held to at most 0.60. We report both as
+draws more DC power for it, and most of the gain is gone when the DC load is held to at most 0.60. At equal DC load,
+the one that the baseline draws under this cap, nothing is left with the main amplifier curve: the medians over five
+arrangements of the users are 0.02, 0.00 and 0.00 dB at SINDR targets of 2.4, 4.4 and 5.9 dB. We report both as
 found.
 
 **Contributions.** The list says what the paper contains. No item is claimed to be new on its own: the

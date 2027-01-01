@@ -229,7 +229,8 @@ ifadeleri geçicidir. Hafta değerleri haftada 10 saat içindir.
   en çok 0,43 dB kalıyor; bu değer D2'nin yükünün 0,58'de kaldığı en düşük hedeftedir. D2'nin gerçek
   yükünde kapının üç hedefinde ortanca 0,02 / 0,00 / 0,00 dB (DEC-59).
 - *En yakın çalışma:* Mollén vd. 2016, Kant vd. 2022, Qureshi vd. 2026 (ön baskıların tam metni); Aghdam vd. 2020
-  (tam metin). Bir değerlendirme atlanmış bir çalışma ekledi: Lund öğrenci tezi, 2026 (yalnızca özet).
+  (tam metin). Bir değerlendirme atlanmış bir çalışma ekledi: Lund öğrenci tezi, 2026 (metni bir
+  hazırlık taramasında açıldı, okuma kaydı yok, öğrenci henüz okumadı; gönderimden önce okunmalı).
 - *QPSK ile (B.3):* Ku'da düşük ve orta hedeflerde kazanç kalıyor: kapının üç hedefinde (2,44 / 4,44 / 5,94 dB) en az
   2,17 / 1,05 / 1,09 dB. Daha yüksek Ku hedeflerinde düzenli değil. S'de 1,71 dB ve üstünde kazanç yok.
 - *Kapı (DEC-51, DEC-56):* G1 tuttu, G3 tutmadı (B.4). Aday, dar bir örnek çalışma olarak ayakta kaldı.

@@ -1563,7 +1563,7 @@ def test_the_scope_of_d4_against_d2c_in_other_cases_is_named(current):
     values = f"is {min(middle):+.2f} to {max(middle):+.2f} dB relative to it at the middle rate"
     assert f"{scope} the constant envelope {values}" in paper.conclusion(r, lim)
     short = paper.abstract(r, lim)  # the main case only, and it says so before the two comparisons
-    assert "other S-band case" not in short
+    assert "other S-band case" not in short and "dB of the constant-envelope design here." in short
     assert short.index("In the main S-band case") < short.index(
         "Clipping and filtering stays within"
     )
@@ -1751,10 +1751,12 @@ def test_the_abstract_quotes_the_ku_band(current):
     # with the gate the abstract gives the medians over five layouts, and their DC cost next to them
     short = paper.abstract(r, lim)
     assert paper.ku_gain_text(r, brief=True) in short and "more DC power." in short
-    assert text in paper.discussion(r, lim) and text in paper.conclusion(r, lim)
+    assert text in paper.discussion(r, lim)
+    assert paper.ku_gain_text(r, brief=True).strip() in paper.conclusion(r, lim)
     without = copy.copy(r)
     without.gate = None
     assert text in paper.abstract(without, lim)
+    assert text.strip() in paper.conclusion(without, lim)
     if text:
         d4 = r.gap(paper.KU[0], "D4 - D3, shaped")
         assert f"D4 − D3 is {paper.f(d4['low'], 2, True)} dB at the lowest common rate" in text

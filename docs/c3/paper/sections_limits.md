@@ -98,8 +98,14 @@ The findings hold inside the following model, and each item could change them.
   dB were evaluated at symbol rate on the other Rapp curve, without designing or calibrating them again. Made for
   $s = 2$ and used with $s = 1$, both designs end 0.8 to 1.3 dB below their SINDR target, and the error-vector magnitude
   of D2 rises by 1 to 8 % of its value, while that of D3 falls by 5 to 9 %. Made for $s = 1$ and used with $s = 2$, both
-  keep the target, but the error-vector magnitude of D3 rises by 12 to 16 %, while that of D2 changes by −7 to +4 %. A
-  design that has to work with an uncertain curve was not made.
+  keep the target, but the error-vector magnitude of D3 rises by 12 to 16 %, while that of D2 changes by −7 to +4 %.
+  Since the designs are made at or near the limit of 17.5 %, such a rise breaks the rule. Applied to the calibrated
+  values, the ratios give 19.4 to 19.9 % at all 15 points for D3 made for $s = 1$ and used with $s = 2$, up to 18.0 %
+  and above the limit at 7 points for D2 made and used in the same way, and up to 18.6 % and above the limit at 10 of 15
+  points for D2 made for $s = 2$ and used with $s = 1$; only D3 made for $s = 2$ stays within the rule. These values are
+  inferred from ratios at symbol rate and were not measured on pulse-shaped signals. The illumination changes as well:
+  with $s = 1$ in place of $s = 2$ it falls by 1.3 dB for D2 and by 0.7 to 1.0 dB for D3, and in the opposite case it
+  rises by 1.3 dB and 0.7 to 0.9 dB. A design that has to work with an uncertain curve was not made.
 - *DC power.* The class-B law is a textbook model without quiescent current or thermal limits. It counts the final
   stages only. D3 needs more input power than D2: in the main Ku-band case the mean input power per element is 6.3 to
   10.3 dB higher over the five arrangements of the users at 2.4, 4.4 and 5.9 dB (medians 8.6, 8.4 and 7.4 dB), and the

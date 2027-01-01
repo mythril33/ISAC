@@ -8,7 +8,7 @@ konu geliştirilsin mi ve nereye gönderilsin?
 ## Kalan tek konu
 
 Uydu vericisinin her anten elemanında doyan bir yükselteç var. İki tasarım karşılaştırılıyor: yükseltecin bozulmasını
-hesaba katan ve katmayan. İkisi de kullanıcılara aynı sinyal kalitesini veriyor; ölçülen, algılama yönüne giden güç.
+hesaba katan ve katmayan. İkisi de kullanıcılarda aynı sinyal kalitesi hedefini tutuyor; ölçülen, algılama yönüne giden güç.
 
 *Savunulabilecek cümle:* 8 × 8 elemanlı bir LEO dizisinde, 11 GHz'te, dört kullanıcıyla, Gauss simgelerle ve %17,5 EVM
 (hata vektörü) sınırıyla, yükselteçler verilmişken ve DC gücüne sınır yokken, bozulmayı hesaba katan tasarım algılama
@@ -32,11 +32,14 @@ kullanıcı yerleşiminin ortancası olarak 1,50 / 1,32 / 1,14 dB.
   D2'nin 0,60 sınırı altında gerçekten çektiği DC yükünde ana eğriyle kazanç kalmıyor: ortanca 0,02 / 0,00 / 0,00 dB, tek
   tek 0,00–0,11 dB. Yumuşak eğrilerde 0,22 / 0,12 / 0,04 dB (Rapp s = 1; tek tek −0,01–0,94 dB) ve 0,71 / 0,38 / 0,06 dB
   (GaN; 0,00–0,84 dB) kalıyor; GaN eğrisi ölçülen aralığın üstünde varsayımdır, bu yüzden olumlu bir bulgu sayılmaz.
+  Ayrıca 0,24 dB'nin üstündeki değerler yalnızca D2'nin SINDR hedefini 1 dB'den çok aştığı 12 noktada (30 noktanın)
+  çıkıyor: orada hedef eşit, sinyal kalitesi eşit değil.
 - **Aleyhte:** ilke yeni değil. Yenilik en çok "uydu durumunda sayısal örnek çalışma" düzeyinde. Belirleyici iki
   kaynağı öğrenci henüz okumadı: Lund Üniversitesi öğrenci tezi (Gunasekaran ve Sakalani, 2026) ve Tsinos vd. (2020).
   Hazırlık taramasında Tsinos vd.'nin yazar sürümünün bütün metni okundu, şekildeki eğriler görülmedi (kısmen; kayıt:
-  `docs/c3/literature/records/tsinos2020.md`); Lund tezinin metni de okundu, ama ayrı bir okuma kaydı yok
-  (`AKADEMIKEKARASTIRMA.md`, madde 41). Alıntılanacak öbür çalışmaları da öğrenci henüz okumadı.
+  `docs/c3/literature/records/tsinos2020.md`); Lund tezinin metni aynı hazırlık taramasında
+  açıldı, okuma kaydı yok, öğrenci henüz okumadı (`AKADEMIKEKARASTIRMA.md`, madde 41); ikisi de gönderimden önce
+  okunmalı. Alıntılanacak öbür çalışmaları da öğrenci henüz okumadı.
 - **Bedeli:** 87–110 saat; haftada 10 saatle 9–11 hafta. Çekirdek tez bu kadar gecikir.
 
 ## Yer seçenekleri
