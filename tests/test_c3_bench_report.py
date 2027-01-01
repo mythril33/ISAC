@@ -717,6 +717,40 @@ def test_step_1_has_to_reach_the_levels_of_the_second_noise_capture_too(given):
     assert got["radio_alone"]["highest_read_dbfs"] == max(read)
 
 
+def test_a_level_read_only_with_the_second_noise_capture_is_named_as_such(session, given, tmp_path):
+    """Step 1 reaches every level read with the noise at the start; that at the end passes it."""
+    need = result_of(given()[1])["radio_alone"]["highest_read_dbfs"]
+    step1 = json.loads((session / "radio" / "step1.json").read_text(encoding="utf-8"))
+    path = tmp_path / "step1.json"
+
+    def refusal(highest, *changed):
+        def change(sweeps, common):
+            raised = {"aclr_db": lambda row: row["aclr_db"] + 2.0, "change_db": lambda row: -12.0}
+            second_noise(sweeps, *changed, **raised)
+
+        step1["leakage"]["by_gain"][0]["levels_dbfs"] = [-22.0, highest]
+        path.write_text(json.dumps(step1), encoding="utf-8")
+        code, out, text = given(change, radio=path)
+        if code == 1:
+            return ""
+        assert code == 2 and not out.exists() and len(refusals(text)) == 1
+        return refusals(text)[0]
+
+    assert refusal(need) == ""
+    # the two sweeps of the signal that is read highest
+    top = ("clip-6", 2), ("clip-6", 5)
+    line = refusal(need, *top)
+    assert "Step 1 measured the leakage of the radio up to" in line
+    assert "only with the noise capture at the end of the sweep" in line
+    assert (
+        "(clip-6, record 2; clip-6, record 5; the noise power changed by up to -12.00 dB)" in line
+    )
+    assert "repeat these sweeps first" in line
+    # if the noise at the start reads too high a level as well, Step 1 is what is missing
+    line = refusal(need - 0.1, *top)
+    assert "noise capture" not in line and "evaluate Step 1 again" in line
+
+
 @pytest.mark.parametrize(
     "kind, code, tested",
     [
@@ -1136,6 +1170,29 @@ def test_the_repetition_is_decided_with_the_first_noise_capture():
     assert got["E1"]["first_run"]["advantage"] == "repeat"
     assert got["noise"]["end"]["E1"]["first_run"]["advantage"] == "supported"
     assert "E1a, oran" in got["noise"]["changed"] and not got["met"]
+
+
+@pytest.mark.parametrize("start, end", [("supported", "repeat"), ("repeat", "supported")])
+def test_only_the_first_noise_capture_orders_the_repetition(given, start, end):
+    """A second run that the noise at the end alone asks for would be refused by this report."""
+
+    def change(sweeps, common):
+        second_noise(sweeps)
+        for r in range(8):
+            for row in sweeps["ce", r]["rows"]:
+                low = row["p_out_db"] - 0.5 * (r % 2)  # the interval then holds 1.5 dB
+                if end == "repeat":
+                    row["noise_end"]["p_out_db"] = low
+                else:
+                    row["p_out_db"] = low
+
+    _, out, _ = given(change)
+    got, text = result_of(out), text_of(out)
+    assert got["E1"]["advantage"] == start and got["noise"]["end"]["E1"]["advantage"] == end
+    assert "yanıtı:** belirsiz; gürültü kaydı başta:" in text
+    assert ("--second-run" in text) == (start == "repeat")
+    done = "yapılır" if start == "repeat" else "yapılmaz"
+    assert f"yalnızca baştaki gürültü kaydı karar verir; burada tekrar {done}." in text
 
 
 def test_the_second_noise_capture_is_subtracted_in_its_turn():

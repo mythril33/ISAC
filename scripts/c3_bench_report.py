@@ -463,11 +463,26 @@ def evaluate(sweeps: dict, curve) -> tuple[list[str], list[str]]:
     return bad, absent
 
 
-def highest_read(sweeps: dict) -> float:
-    """Highest capture level from which a value is read, over all families and both limits."""
-    sides = ("measured", "measured_end")
+def highest_read(sweeps: dict, sides=("measured", "measured_end")) -> float:
+    """Highest capture level from which a value is read, over all families and both limits;
+    ``sides``: with the noise capture at the start of the sweep, at its end, or with either."""
     got = [m for s in sweeps.values() for k in sides for m in s.get(k, {}).values() if m]
     return max((m["upper_dbfs"] for m in got), default=-math.inf)
+
+
+def read_higher_at_end(sweeps: dict, top: float) -> str:
+    """The cause, if the levels read pass ``top`` with the noise capture at the end alone."""
+    if highest_read(sweeps, ("measured",)) > top + EDGE_DB:
+        return ""
+    over = [k for k, s in sorted(sweeps.items()) if highest_read({k: s}) > top + EDGE_DB]
+    found = [(r.get("noise_end") or {}).get("change_db") for k in over for r in sweeps[k]["rows"]]
+    largest = max((c for c in found if c is not None), key=abs, default=None)
+    change = "" if largest is None else f"; the noise power changed by up to {largest:+.2f} dB"
+    named = "; ".join(f"{family}, record {record}" for family, record in over)
+    return (
+        f"this level is reached only with the noise capture at the end of the sweep ({named}{change}): "
+        "look for the cause and repeat these sweeps first; if the level stays, "
+    )
 
 
 def received_peaks(sweeps: dict) -> dict:
@@ -481,11 +496,12 @@ def received_peaks(sweeps: dict) -> dict:
     return {k: got[k] for k in ("lowest_dbfs", "highest_dbfs", "outside")}
 
 
-def radio_limits(step1: dict, tx_gain_db: float, highest_dbfs: float) -> tuple[dict, list[str]]:
+def radio_limits(step1: dict, tx_gain_db: float, sweeps: dict) -> tuple[dict, list[str]]:
     """Which limits the radio alone allows to test (Section 2: 10 dB better than the limit).
 
-    Read from ``step1.json``. The condition belongs to every level in use: ``highest_dbfs`` is the
-    highest one from which a value is read (``highest_read``), and Step 1 has to reach it."""
+    Read from ``step1.json``. The condition belongs to every level in use: Step 1 has to reach the
+    highest one from which a value is read (:func:`highest_read`)."""
+    highest_dbfs = highest_read(sweeps)
     try:
         gain, leak = step1["tx_gain_db"], step1["leakage"]
         verdicts = {name: leak["verdicts"][name]["verdict"] for name in LIMITS}
@@ -511,8 +527,9 @@ def radio_limits(step1: dict, tx_gain_db: float, highest_dbfs: float) -> tuple[d
     elif not covered:
         bad.append(
             f"Step 1 measured the leakage of the radio up to {top} dB full scale, the sweeps are read "
-            f"up to {highest_dbfs:.2f} dB: the condition of the limits is not shown there; measure the "
-            "leakage of the radio up to that level and evaluate Step 1 again"
+            f"up to {highest_dbfs:.2f} dB: the condition of the limits is not shown there; "
+            + ("" if top is None else read_higher_at_end(sweeps, top))
+            + "measure the leakage of the radio up to that level and evaluate Step 1 again"
         )
     return info, bad
 
@@ -700,11 +717,15 @@ def _entry(label: str | None) -> str:
     return f"{FAMILY_TEXT[family]}, {limit} dB"
 
 
-def question_text(e1: dict) -> str:
-    """The answer to the first question of Section 1, in the words of the plan."""
+def question_text(e1: dict, decides=True) -> str:
+    """The answer to the first question of Section 1, in the words of the plan.
+
+    ``decides``: false for the noise capture at the end, which orders no repetition."""
     if e1["question_1"]:
         return "evet"
     if e1["advantage"] == "repeat":
+        if not decides:
+            return "henüz yok; E1a bu kayıtla “tekrar” veriyor"
         return "henüz yok; E1a tekrar istiyor (ikinci sekiz sinyal: `plan --second-run`)"
     if e1["advantage"] == "undecided":
         return "yok; E1a belirsiz, üçüncü koşu yapılmaz"
@@ -863,8 +884,16 @@ def report(result: dict) -> str:
     if main:
         answer, other = question_text(e1), question_text(end["E1"])
         if other != answer:
+            other = question_text(end["E1"], decides=False)
             answer = f"belirsiz; gürültü kaydı başta: “{answer}”, sonda: “{other}”"
-        lines += _wrap(f"**Bölüm 1'deki birinci sorunun yanıtı:** {answer}.")
+        again = [e["advantage"] == "repeat" for e in (e1, end["E1"])]
+        lines += _wrap(
+            f"**Bölüm 1'deki birinci sorunun yanıtı:** {answer}.",
+            "Tekrar gerekip gerekmediğine yalnızca baştaki gürültü kaydı karar verir; "
+            f"burada tekrar {'yapılır' if again[0] else 'yapılmaz'}."
+            if again[0] != again[1]
+            else "",
+        )
         if "first_run" in e1:
             b = e1["first_run"]
             lines += _wrap(
@@ -992,7 +1021,7 @@ def run_report(args) -> dict:
                 f"the curve was measured at a transmit gain of {curve_gain} dB, not {gain} dB"
             )
         try:
-            radio, more = radio_limits(step1, gain, highest_read(sweeps))
+            radio, more = radio_limits(step1, gain, sweeps)
         except Refused as err:
             more = [str(err)]
         bad += more

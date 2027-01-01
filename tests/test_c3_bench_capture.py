@@ -393,6 +393,31 @@ def test_noise_is_captured_before_and_after_every_sweep(tmp_path):
             assert len(times) == 2 and times[0] <= times[1]
 
 
+@pytest.mark.parametrize(
+    "field, values", [("rx_gain_db", (10.0, 20.0)), ("tx_gain_db", (40.0, 42.0))]
+)
+def test_every_capture_is_played_at_the_gains_of_its_entry(tmp_path, field, values):
+    """A capture at the earlier gain would carry the later one in its name and its settings."""
+
+    class Gains(cap.Simulated):
+        def play(self, x, frames):
+            self.log.append(("at", frames, self.tx_db, self.rx_db))
+            return super().play(x, frames)
+
+        def listen(self, n):
+            self.log.append(("quiet at", self.tx_db, self.rx_db))
+            return super().listen(n)
+
+    base = cap.entry("gaussian", 0, 512, -16.0, 40.0, 20.0, 4)
+    plan = [base | {field: v} for v in values]
+    radio = Gains()
+    assert cap.session(alone(), plan, tmp_path, lambda: radio, yes([])) == 2
+    want = [(e["tx_gain_db"], e["rx_gain_db"]) for e in plan]
+    # captures have four frames, the looks at the peak while the gain rises have one
+    assert [k[2:] for k in radio.log if k[0] == "at" and k[1] == 4] == want
+    assert [k[1:] for k in radio.log if k[0] == "quiet at"] == [w for w in want for _ in range(2)]
+
+
 def test_what_ends_a_sweep(tmp_path):
     plan = four_signals()
     assert [len(v) for v in cap.sweeps_of(plan)] == [2, 2, 2, 2]
