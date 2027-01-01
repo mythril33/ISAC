@@ -37,9 +37,10 @@ This paper studies that case by numerical experiment under one hardware model. I
   backed-off linear precoding under the same emission rules, at equal hardware and at equal DC power, after
   pulse shaping, and when the linear design is allowed crest-factor reduction?
 
-In S band the answers are less favourable to elaborate precoder designs than we expected; in Ku band the design
-with the amplifier model gains more over the baseline at low and middle rates than in the main S-band case. We
-report both as found.
+In S band the answers are less favourable to elaborate precoder designs than we expected. In Ku band the design
+with the amplifier model gains more over the baseline at low and middle rates than in the main S-band case, but it
+draws more DC power for it, and most of the gain is gone when the DC load is held to at most 0.60. We report both as
+found.
 
 **Contributions.** The list says what the paper contains. No item is claimed to be new on its own: the
 ingredients are largely known, the bound is a small step from known results, and every statement about what is
@@ -55,7 +56,9 @@ missing in the literature is provisional.
    the baseline reaches.
 3. Numerical findings for a satellite at 600 km in two cases anchored on 3GPP parameters (Sections 2.7 and 5),
    each with the emission rules of its band: S band (20 MHz, leakage ratio of 24 dB) and Ku band (100 MHz,
-   16 dB). For both: the size of that gain, and the comparison of constant-envelope and linear transmission
-   after pulse shaping and against a clipping-and-filtering baseline. For S band also the comparison at equal
-   DC power, with given amplifiers and with amplifiers resized for the waveform, a sweep of the leakage limit,
-   and the main case at other saturation powers. The two bands are reported apart from each other.
+   16 dB). For both: the size of that gain and its DC cost, and the comparison of constant-envelope and linear
+   transmission after pulse shaping and against a clipping-and-filtering baseline. For S band also the comparison
+   at equal DC power, with given amplifiers and with amplifiers resized for the waveform, a sweep of the leakage
+   limit, and the main case at other saturation powers. For Ku band also stronger baselines and four further
+   arrangements of the users. For both, designs on softer amplifier curves (S band with one arrangement only). The
+   two bands are reported apart from each other.

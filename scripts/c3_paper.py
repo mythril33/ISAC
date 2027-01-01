@@ -8,7 +8,8 @@ the scenario and the other numbers in the ``sections_*.md`` files are typed by h
 stops if a number it needs is missing or if the summary was written by an earlier report. If the
 stored results lack a rule or the calibration that the sections describe, the paper says so. The
 check with QPSK user symbols (DEC-48, DEC-53) is read from ``alphabet/alphabet.json`` next to the summary, if
-it is there.
+it is there; the same holds for the gate G1 (``gate/g1.json``), the softer amplifier curves (DEC-59,
+``data/curve_designs.json``) and their explanation (``data/curve_explanation.json``).
 
     uv run python scripts/c3_paper.py [--results results/c3] [--out docs/c3/paper/paper.md]
 
@@ -28,6 +29,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import c3_curve_designs as curves  # noqa: E402  (sets the thread counts before numpy)
 import c3_detection as detection  # noqa: E402
 import c3_report as rep  # noqa: E402
 import numpy as np  # noqa: E402
@@ -179,12 +181,19 @@ class Results:
         }
         sweep = root / "data" / "limits.json"
         self.sweep = json.loads(sweep.read_text()) if sweep.exists() else None
+        self.gate = self._optional("gate", "g1.json")
+        self.curves = self._optional("data", "curve_designs.json")
+        self.explanation = self._optional("data", "curve_explanation.json")
         if MAIN not in self.gaps:
             raise MissingResult(
                 f"{path} has no main case ({MAIN}), about which the texts are written"
             )
         if absent := sorted(set(self.gaps) - set(self.front)):
             raise MissingResult(f"no result file in {root / 'data'} for {', '.join(absent)}")
+
+    def _optional(self, *parts) -> dict | None:
+        path = self.root.joinpath(*parts)
+        return json.loads(path.read_text()) if path.exists() else None
 
     def points(self, cases):
         """(case, point) of the stored points. The sweep counts as one case per limit, named
@@ -1193,6 +1202,7 @@ def results_section(r: Results, lim: dict) -> str:
     out += _sensitivity_text(r)
     out += _checks_text(r)
     out += _evm16_text(r)
+    out += _curves_section(r)
     return "\n".join(out)
 
 
@@ -2458,7 +2468,479 @@ def _ku_text(r: Results) -> list[str]:
         "and in the middle of the common range; symbol rate unless marked. A dash: not computed or no common "
         "range.",
         "",
+        *(_ku_cost_section(r) if m == KU[0] else []),
+        *_gate_section(r),
     ]
+
+
+SOFT = ("rapp1", "gan3.9")  # the curves of DEC-59 that were run with the five layouts
+CURVE_TEXT = {
+    "rapp2": "Rapp, $s = 2$ (main curve)",
+    "rapp1": "Rapp, $s = 1$",
+    "gan3.9": "GaN fit, 3.9 dB",
+    "gan2.0": "GaN fit, 2.0 dB",
+}
+GATE_TARGETS = curves.gate.TARGETS_DB
+COUNT = {2: "two", 3: "three", 4: "four", 5: "five"}
+
+
+def join_db(v, nd: int = 2, sign: bool = False) -> str:
+    return join(f(x, nd, sign) for x in v)
+
+
+def targets_db(v) -> str:
+    return f"{join(f(t, 1) for t in v)} dB"
+
+
+def dc_rows(r: Results, case: str, cap: float = 0.6) -> list[dict]:
+    """D3 - D2 along one front with what it costs in DC power, design against design per target.
+
+    ``gain``, ``loads`` (D2, D3) and ``per_dc`` without a DC cap; ``capped`` and ``capped_loads`` under
+    the cap, None where one of the two is missing.
+    """
+    out = []
+    for p in r.front.get(case, {}).get("points", ()):
+        d = p["designs"]
+        pair = [d.get(n) or {} for n in ("D2", "D3")]
+        held = [d.get(f"{n}@dc{cap:.2f}") or {} for n in ("D2", "D3")]
+        if not all(x.get("feasible") for x in pair):
+            continue
+        e = {"target": p["gamma_db"], "loads": [x["dc_load"] for x in pair]}
+        e["gain"] = db(pair[1]["gs"] / pair[0]["gs"])
+        e["per_dc"] = e["gain"] - db(e["loads"][1] / e["loads"][0])
+        both = all(x.get("feasible") for x in held)
+        e["capped"] = db(held[1]["gs"] / held[0]["gs"]) if both else None
+        e["capped_loads"] = [x["dc_load"] for x in held] if both else None
+        out.append(e)
+    return out
+
+
+def _own_load_text(r: Results, target: float) -> str:
+    """D3 designed again at the DC load of the capped D2 at one target, if it was computed."""
+    for e in (r.explanation or {}).get("lowest", ()):
+        if abs(e["target_db"] - target) < 1e-3 and e["D3"]["feasible"]:
+            return f"; at D2's own load it is {f(e['D3']['gs_db'] - e['stored_d2_gs_db'], 1)} dB (one redesign)"
+    return ""
+
+
+def dc_cost_text(r: Results, brief: bool = False) -> str:
+    """What is left of D3 - D2 in the main Ku-band case under the larger DC cap; empty if not stored.
+
+    ``brief``: for the abstract, without the labels of the designs and the redesign.
+    """
+    cap = 0.6
+    rows = [e for e in dc_rows(r, KU[0], cap) if e["capped"] is not None]
+    if len(rows) < 2:
+        return ""
+    low = rows[0]
+    below = low["capped_loads"][0] < cap * (1 - curves.LOAD_TOL)
+    text = (
+        f" With the DC load held to at most {f(cap)} {'(1 at full saturation) ' if brief else ''}"
+        f"{'the gain over the baseline' if brief else 'D3 − D2'} is {f(low['capped'])} dB at the lowest common rate"
+    )
+    if below:
+        text += (
+            f", where {'the baseline' if brief else 'D2'} draws only {f(low['capped_loads'][0])}"
+        )
+        text += "" if brief else _own_load_text(r, low["target"])
+    rest = [e for e in rows if e["capped_loads"][0] >= cap * (1 - curves.LOAD_TOL)]
+    if below and rest and rest == rows[-len(rest) :]:
+        text += (
+            f"{' (one layout)' if brief else ''}. From {f(rest[0]['target'], 1)} to {f(rest[-1]['target'], 1)} dB it is "
+            f"at most {at_most(max(e['capped'] for e in rest))} dB"
+        )
+    return text + "."
+
+
+def ku_points(r: Results) -> dict | None:
+    """The Ku-band points by (curve, case, layout, target): those of the gate for the main curve, those
+    of the runs on softer curves if they are stored. None without the gate."""
+    if r.gate is None:
+        return None
+    at = {
+        (p["curve"], p["case"], p["layout"], p["target_db"]): p
+        for p in (r.curves or {}).get("points", ())
+    }
+    return at | {("rapp2", "Ku", p["layout"], p["target_db"]): p for p in r.gate["points"]}
+
+
+def _extra_dc(p: dict, base: str) -> float:
+    """DC power that D3 draws in addition to a baseline (ratio minus one)."""
+    return p["designs"]["D3"]["dc_load"] / p["designs"][base]["dc_load"] - 1.0
+
+
+def ku_medians(r: Results, curve: str) -> dict | None:
+    """Medians over the five layouts per target and ranges over all points; None if not stored.
+
+    ``d2``, ``best``, ``per_dc`` (against the best baseline by that measure) and ``capped`` (D3 - D2
+    under the DC cap): one value per target. ``least`` and ``most``: single values of ``best``.
+    ``dc`` and ``dc_best``: smallest and largest additional DC power against D2 and the best
+    baseline, ``above_d2``: largest lead of the best baseline over D2, ``loads``: smallest and
+    largest DC load of D2 under the cap, ``below_cap``: points at which it draws less than D3 there.
+    """
+    at = ku_points(r)
+    keys = [[(curve, "Ku", n, t) for n in curves.gate.LAYOUTS] for t in GATE_TARGETS]
+    if at is None or any(k not in at for row in keys for k in row):
+        return None
+    sets = [[at[k] for k in row] for row in keys]
+    points = [p for row in sets for p in row]
+
+    def median(what):
+        return [float(np.median([what(p) for p in row])) for row in sets]
+
+    def over(tag, key="gs_db"):
+        return lambda p: p["designs"]["D3" + tag][key] - p["designs"]["D2" + tag][key]
+
+    best = [p["compared"]["illumination"] for p in points]
+    capped = [[p["designs"][n + curves.CAPPED]["dc_load"] for n in ("D2", "D3")] for p in points]
+    lead = [
+        p["designs"][b["best"]]["gs_db"] - p["designs"]["D2"]["gs_db"]
+        for p, b in zip(points, best, strict=True)
+    ]
+    extra = [_extra_dc(p, b["best"]) for p, b in zip(points, best, strict=True)]
+    return {
+        "d2": median(over("")),
+        "best": median(lambda p: p["compared"]["illumination"]["db"]),
+        "per_dc": median(lambda p: p["compared"]["per_dc"]["db"]),
+        "capped": median(over(curves.CAPPED)),
+        "least": min(b["db"] for b in best),
+        "most": max(b["db"] for b in best),
+        "dc": (min(_extra_dc(p, "D2") for p in points), max(_extra_dc(p, "D2") for p in points)),
+        "dc_best": (min(extra), max(extra)),
+        "above_d2": max(lead),
+        "loads": (min(a for a, _ in capped), max(a for a, _ in capped)),
+        "below_cap": sum(b > a * (1 + curves.LOAD_TOL) for a, b in capped),
+        "points": len(points),
+    }
+
+
+def percent(pair) -> str:
+    """A range of ratios in whole per cent."""
+    return f"{values([100 * x for x in pair], 0)} %"
+
+
+def equal_load_medians(r: Results, curve: str) -> list[float] | None:
+    """Medians of D3 - D2 with D3 designed again at the DC load of D2; None if not stored."""
+    if "equal_load" not in (r.curves or {}) or (at := ku_points(r)) is None:
+        return None
+    again = {(e["curve"], e["layout"], e["target_db"]): e["D3"] for e in r.curves["equal_load"]}
+    out = []
+    for t in GATE_TARGETS:
+        v = []
+        for layout in curves.gate.LAYOUTS:
+            d = at[curve, "Ku", layout, t]["designs"]
+            d3 = again.get((curve, layout, t), d["D3" + curves.CAPPED])
+            v.append(curves.gate.difference(d3, d["D2" + curves.CAPPED]))
+        out.append(curves.gate.median_of(v)["median_db"])
+    return out
+
+
+def holds(m: dict) -> bool:
+    """The rule of the gate: a median of at least 0.5 dB over the best baseline at each target."""
+    return min(m["best"]) >= curves.gate.GATE_DB
+
+
+def ku_gain_text(r: Results, brief: bool = False) -> str:
+    """The Ku-band gain over the strongest baselines tried, with its DC cost; empty without the gate.
+
+    The DC statement stands in the same sentence or the next one, so that no text can quote the
+    gain without it.
+    """
+    m = ku_medians(r, "rapp2")
+    if m is None:
+        return ""
+    return (
+        " In Ku band, with given amplifiers and no limit on the DC power, "
+        f"{'a design with the amplifier model in the optimisation' if brief else 'D3'} gains "
+        f"{join_db(m['best'])} dB over the best of several baselines at SINDR targets of {targets_db(GATE_TARGETS)} "
+        f"(medians over {COUNT[len(curves.gate.LAYOUTS)]} user layouts) and draws {percent(m['dc_best'])} more DC power."
+    )
+
+
+def soft_curves_text(r: Results) -> str:
+    """One sentence on the softer amplifier curves, for the abstract, discussion and conclusion."""
+    found = [m for c in SOFT if (m := ku_medians(r, c))]
+    if len(found) < len(SOFT):
+        return ""
+    least = math.floor(100 * min(min(m["best"]) for m in found) + 1e-9) / 100
+    if all(holds(m) for m in found):
+        return f" With two softer amplifier curves this median gain without a DC limit is at least {f(least)} dB."
+    return (
+        " With softer amplifier curves the median gain falls below "
+        f"{curves.gate.GATE_DB:g} dB at some target ({f(least)} dB), so the statement holds for the main curve only."
+    )
+
+
+def s_dc_text(r: Results) -> str:
+    """D3 against D2 in the main S-band case with and without the larger DC cap; empty if not stored."""
+    rows = [e for e in dc_rows(r, MAIN) if e["capped"] is not None]
+    rows = [e for e in rows if min(abs(e["target"] - t) for t in curves.TARGETS_DB["S"]) < 1e-3]
+    if len(rows) < 2:
+        return ""
+    extra = max(e["loads"][1] / e["loads"][0] - 1.0 for e in rows)
+    return (
+        f" In the main S-band case D3 − D2 is {join_db(e['gain'] for e in rows)} dB at the SINDR targets "
+        f"{targets_db(e['target'] for e in rows)} without a DC limit, where D3 draws up to {f(100 * extra, 0)} % "
+        f"more DC power, and {join_db(e['capped'] for e in rows)} dB with the DC load held to at most 0.60."
+    )
+
+
+def _ku_cost_section(r: Results) -> list[str]:
+    """DC power beside the gain of D3 along the Ku-band front."""
+    rows = dc_rows(r, KU[0])
+    known = [e for e in rows if e["capped"] is not None]
+    if len(known) < 2:
+        return []
+    extra = [e["loads"][1] / e["loads"][0] - 1.0 for e in rows]
+    short = [e for e in known if e["capped_loads"][0] < 0.6 * (1 - curves.LOAD_TOL)]
+    text = (
+        "*What the gain of D3 costs in DC power.* The gain of D3 over D2 is a statement about given amplifiers "
+        "without a limit on the DC power: D3 drives the amplifiers harder and draws "
+        f"{percent((min(extra), max(extra)))} more DC power than D2 over the targets of the main Ku-band case "
+        f"(table below).{dc_cost_text(r)}"
+    )
+    if len(short) > 1:
+        text += (
+            f" At the {COUNT.get(len(short), len(short))} lowest targets, {targets_db(e['target'] for e in short)}, D2 "
+            "stays below the cap, because the error-vector magnitude rule stops it, while D3 uses the whole cap: the "
+            f"{join_db(e['capped'] for e in short)} dB there are not differences at equal consumption."
+        )
+    text += (
+        " A cap on the DC load describes a limit of the supply; per unit of DC power D3 − D2 is "
+        f"{_span((e['per_dc'] for e in rows), sign=True)} dB."
+    )
+
+    def loads(v):
+        return f"{f(v[0])} / {f(v[1])}" if v else "–"
+
+    return [
+        text,
+        "",
+        table(
+            [
+                "SINDR target [dB]",
+                "D3 − D2, no DC limit",
+                "DC load D2 / D3",
+                "D3 − D2 per unit DC power",
+                "D3 − D2, DC load ≤ 0.60",
+                "DC load D2 / D3",
+            ],
+            [
+                [
+                    f(e["target"]),
+                    f(e["gain"], 2, True),
+                    loads(e["loads"]),
+                    f(e["per_dc"], 2, True),
+                    "–" if e["capped"] is None else f(e["capped"], 2, True),
+                    loads(e["capped_loads"]),
+                ]
+                for e in rows
+            ],
+        ),
+        "",
+        ": Main Ku-band case, stored user layout: D3 − D2 in dB at equal SINDR target, symbol rate, each design as "
+        "computed for its own target. A dash: no design of one of the two.",
+        "",
+    ]
+
+
+def _gate_section(r: Results) -> list[str]:
+    """The Ku-band gain against stronger baselines and in further layouts (gate G1)."""
+    m = ku_medians(r, "rapp2")
+    if m is None:
+        return []
+    n = len(curves.gate.LAYOUTS)
+    verdict = "It is met" if holds(m) else "It is not met"
+    return [
+        f"*Stronger baselines and other user positions.* At the targets {targets_db(GATE_TARGETS)} the comparison was "
+        "repeated with baselines that have more freedom than D2, which has one back-off and one margin: a power knob "
+        "per user, a power limit per element, a distortion level added to the noise, and the first two together. Like "
+        "D2 they know the curve of a single element; none of them models where the distortion of the array goes. "
+        f"{COUNT[n].capitalize()} layouts of the four users were used, the stored one and {COUNT[n - 1]} drawn at random. "
+        "The rule was written before the run: the median over the layouts of D3 minus the best baseline is at least "
+        f"{curves.gate.GATE_DB:g} dB at each target. {verdict}: the medians are {join_db(m['best'])} dB, with single "
+        f"values from {f(m['least'])} to {f(m['most'])} dB; the best baseline lies at most {at_most(m['above_d2'])} dB "
+        f"above D2. This again holds for given amplifiers without a DC limit: D3 draws {percent(m['dc_best'])} more DC "
+        f"power than the best baseline. Per unit of DC power the medians are {join_db(m['per_dc'])} dB, and D3 − D2 with "
+        f"the DC load held to at most {curves.gate.DC_CAP:.2f} has the medians {join_db(m['capped'])} dB.",
+        "",
+    ]
+
+
+def _curves_section(r: Results) -> list[str]:
+    """D2, D3 and the stronger baselines on softer amplifier curves (DEC-59); needs the gate as well."""
+    at, main = ku_points(r), ku_medians(r, "rapp2")
+    soft = {c: m for c in SOFT if (m := ku_medians(r, c))}
+    s_targets = curves.TARGETS_DB["S"]
+    if main is None or len(soft) < len(SOFT):
+        return []
+    equal = {c: equal_load_medians(r, c) for c in ("rapp2", *SOFT)}
+    with_equal = all(equal.values())
+
+    def cell(v):
+        return " / ".join(f(x) for x in v)
+
+    rows = []
+    for c, m in (("rapp2", main), *soft.items()):
+        row = ["Ku, 5 layouts", CURVE_TEXT[c], cell(m["d2"]), cell(m["best"]), percent(m["dc"])]
+        rows.append([*row, cell(m["capped"]), *([cell(equal[c])] if with_equal else [])])
+    s_rows = {}
+    for c in curves.CURVES:
+        pts = [at.get((c, "S", "stored", t)) for t in s_targets]
+        if None in pts:
+            continue
+        d = [p["designs"] for p in pts]
+        s_rows[c] = {
+            "d2": [x["D3"]["gs_db"] - x["D2"]["gs_db"] for x in d],
+            "best": [p["compared"]["illumination"]["db"] for p in pts],
+            "dc": [_extra_dc(p, "D2") for p in pts],
+            "capped": [
+                x["D3" + curves.CAPPED]["gs_db"] - x["D2" + curves.CAPPED]["gs_db"] for x in d
+            ],
+        }
+        e = s_rows[c]
+        row = ["S, 1 layout", CURVE_TEXT[c], cell(e["d2"]), cell(e["best"])]
+        row += [percent((max(0.0, min(e["dc"])), max(e["dc"]))), cell(e["capped"])]
+        rows.append([*row, *(["–"] if with_equal else [])])
+    beyond = [
+        at["gan3.9", "Ku", n, t]["designs"]["D3"]["beyond"]
+        for n in curves.gate.LAYOUTS
+        for t in GATE_TARGETS
+    ]
+    verdict = (
+        "The rule stated in Section “Second case: Ku band”, a median of at least 0.5 dB over the best baseline at each "
+        "target, was applied to each curve; it is met on both."
+        if all(holds(m) for m in soft.values())
+        else "The rule of a median of at least 0.5 dB over the best baseline at each target is not met on both curves, so "
+        "the Ku-band statement is restricted to the main curve."
+    )
+    text = (
+        "The Rapp law with $s = 2$ is an assumption. D2, D3 and the stronger baselines were therefore designed again on "
+        "softer curves, with the rules, targets and search settings of the two main cases: the Rapp law with $s = 1$, "
+        "and a memoryless polynomial with phase shift that was fitted to a measured GaN amplifier at 8 GHz "
+        "[@thys2026], continued above its measured range by an assumed law that saturates 3.9 dB (as a check 2.0 dB) "
+        "above the end of the measured curve. Every design knows the curve it is used on. The reading was "
+        f"fixed before the run. {verdict}"
+    )
+    ku = (
+        "*Ku band.* The median gain over the best baseline is "
+        + " and ".join(f"{join_db(m['best'])} dB ({CURVE_TEXT[c]})" for c, m in soft.items())
+        + f" against {join_db(main['best'])} dB with the main curve, again with given amplifiers and no DC limit: D3 "
+        f"draws {' and '.join(percent(m['dc']) for m in soft.values())} more DC power than D2. With the DC load held to at "
+        f"most {curves.gate.DC_CAP:.2f} the medians of D3 − D2 are "
+        + " and ".join(f"{join_db(m['capped'])} dB" for m in soft.values())
+        + ". These are not values at equal DC power: D2 stays below the cap that D3 uses fully at "
+        + join(
+            f"{m['below_cap']} of {m['points']} points ({CURVE_TEXT[c]})" for c, m in soft.items()
+        )
+        + f", with a load down to {f(min(m['loads'][0] for m in soft.values()))}."
+    )
+    if with_equal:
+        ku += (
+            " With D3 designed again at the DC load that D2 draws there, a run added after these results were seen, the "
+            "medians are "
+            + join(f"{join_db(equal[c])} dB ({CURVE_TEXT[c]})" for c in ("rapp2", *SOFT))
+            + "."
+        )
+    ku += (
+        f" In the GaN rows {percent((min(beyond), max(beyond)))} of the input samples of D3 lie above the measured range, "
+        "so these rows describe a soft curve with a phase shift and not a measured amplifier."
+    )
+    out = ["## Sensitivity to the amplifier curve", "", text, "", ku, ""]
+    if len(s_rows) == len(curves.CURVES):
+        ref = s_rows["rapp2"]["d2"]
+        moved = max(
+            abs(a - b)
+            for c, e in s_rows.items()
+            for a, b in zip(e["d2"], ref, strict=True)
+            if c != "rapp2"
+        )
+        equal_dc = [c for c in s_rows if c != "rapp2" and max(map(abs, s_rows[c]["dc"])) < 0.005]
+        s_text = (
+            f"*S band.* Only the stored layout was run, so there is no verdict. D3 − D2 changes by at most {at_most(moved)} dB "
+            f"between the curves at the targets {targets_db(s_targets)}, and no trend is seen."
+        )
+        if equal_dc:
+            s_text += (
+                " On the softer curves the leakage rule stops both designs, which then draw the same DC power to within "
+                "0.5 %: there the differences are values at equal DC power as well."
+            )
+        out += [s_text, ""]
+    head = [
+        "Band",
+        "Amplifier curve",
+        "D3 − D2",
+        "D3 − best baseline",
+        "additional DC power of D3 over D2",
+    ]
+    head += [
+        "D3 − D2, DC load ≤ 0.60",
+        *(["D3 − D2, D3 at the DC load of D2"] if with_equal else []),
+    ]
+    out += [
+        table(head, rows),
+        "",
+        f": Illumination differences in dB at the SINDR targets {targets_db(GATE_TARGETS)} (Ku band, medians over five "
+        f"layouts) and {targets_db(s_targets)} (S band, one layout); symbol rate. Without a DC limit unless marked. GaN "
+        "fit: the number is the assumed distance of the saturation above the end of the measured curve.",
+        "",
+    ]
+    return [*out, *_explanation_text(r)]
+
+
+def explained(r: Results) -> dict | None:
+    """Numbers of the explanation, reduced over the points; None if they are not stored."""
+    points = (r.explanation or {}).get("points")
+    if not points:
+        return None
+    ku = {c: [p for p in points if (p["curve"], p["case"]) == (c, "Ku")] for c in ("rapp2", *SOFT)}
+    if any(len(v) != len(curves.gate.LAYOUTS) * len(GATE_TARGETS) for v in ku.values()):
+        return None
+    main = {(p["layout"], p["target_db"]): p for p in ku["rapp2"]}
+
+    def lost(p, n):
+        return main[p["layout"], p["target_db"]][n]["gs_db"] - p[n]["gs_db"]
+
+    every = [p for v in ku.values() for p in v]
+    return {
+        "no_evm": max(p["no_evm_db"] for p in every),
+        "distortion": {
+            n: (
+                min(p[n]["distortion_db"] for p in every),
+                max(p[n]["distortion_db"] for p in every),
+            )
+            for n in ("D2", "D3")
+        },
+        "loss": {n: float(np.median([lost(p, n) for p in ku["rapp1"]])) for n in ("D2", "D3")},
+        "misfit": max(abs(p["D2"]["even_loss_db"] - lost(p, "D2")) for p in ku["rapp1"]),
+        "even_d3": float(np.median([p["D3"]["even_loss_db"] for p in ku["rapp1"]])),
+        "drive": [
+            p["D3"]["mean_drive_db"] - p["D2"]["mean_drive_db"]
+            for p in sorted(ku["rapp2"], key=lambda p: p["target_db"])
+        ],
+    }
+
+
+def _explanation_text(r: Results) -> list[str]:
+    e, main, soft = explained(r), ku_medians(r, "rapp2"), ku_medians(r, "rapp1")
+    if e is None or main is None or soft is None:
+        return []
+    a, b = e["distortion"]["D2"], e["distortion"]["D3"]
+    text = (
+        "*An explanation, made after the results were seen.* It is restricted to the Ku-band case as computed (8 × 8 "
+        "elements, four users, Gaussian symbols, an error-vector magnitude limit of 17.5 %, no DC limit). There the "
+        f"median gain of D3 over D2 grows from {join_db(main['d2'])} dB with $s = 2$ to {join_db(soft['d2'])} dB with "
+        "$s = 1$. In the designs made without the error-vector magnitude rule, with which the calibration starts, the "
+        f"difference is at most {at_most(e['no_evm'])} dB at these targets. With the rule, the radiated distortion of D2 "
+        f"lies {f(a[0], 0)} to {f(a[1], 0)} dB relative to its linear part, while D3 works at {f(b[0], 0)} to "
+        f"{f(b[1], 0)} dB. Going from $s = 2$ to $s = 1$ costs D2 {f(e['loss']['D2'], 1)} dB of illumination and D3 "
+        f"{f(e['loss']['D3'], 1)} dB (medians). The output power at which an evenly driven array has the distortion ratio "
+        f"of D2 predicts the loss of D2 within {at_most(e['misfit'])} dB, but only {f(e['even_d3'], 1)} dB of that of D3. "
+        "The explanation was not tested on a prediction made in advance, and it does not carry over to S band, where, "
+        "with a leakage ratio of at least 24 dB and this error-vector magnitude limit, the leakage rule stops both designs on "
+        "the softer curves."
+    )
+    return [text, ""]
 
 
 def pairs(items) -> list[tuple]:
@@ -3205,71 +3687,56 @@ def others_text(cases) -> str:
     )
 
 
-def abstract(r: Results, lim: dict) -> str:
-    m = MAIN
-    cases = r.cases(LIMITED, "D3 - D2")
-    lowmid = max(abs(r.need(c, "D3 - D2")[k]) for c in cases for k in ("low", "middle"))
-    bound = r.cases(LIMITED, "D1g - D2")
-    g_mid, g_max = (r.span(bound, "D1g - D2", k)[1] for k in ("middle", "max"))
-    d4 = r.need(m, "D4 - D3, shaped")
-    ratio, why = r.power(m)["shaped"]["ratio_db"], advantage(r)
+S_USABLE = (-2.787, 1.713)  # targets of about 0.6 and 1.3 bit/s/Hz
+
+
+def s_gain_text(r: Results) -> str:
+    """The S-band gain at the two middle targets of the main case, where rates are usable."""
+    known = dc_rows(r, MAIN)
+    rows = [e for t in S_USABLE for e in known if abs(e["target"] - t) < 1e-3]
+    if len(rows) < len(S_USABLE):
+        return ""
     text = (
-        "Precoders for integrated sensing and communication (ISAC) from low-Earth-orbit satellites are "
-        "usually designed for an ideal transmitter with one total power budget. We study the transmit "
-        "side of a direct-radiating array in which every element has its own saturating amplifier whose "
-        "drive is limited by out-of-band emission requirements, and ask how the trade-off between "
-        "the minimum user rate and the power sent towards a sensing direction changes. Four designs are "
-        "compared with certified upper bounds: linear precoding that ignores the amplifier but uses the "
-        "best back-off, the same with clipping and filtering, linear precoding with the amplifier model "
-        "inside the optimisation, and block-optimised constant-envelope transmission. In a 600 km S-band "
-        f"scenario with {rules_text(r)}, amplifier-aware optimisation gains at most "
-        f"{at_most(lowmid)} dB over the distortion-unaware baseline at low and middle rates in the {len(cases)} "
-        "S-band cases computed with this limit and one reference saturation power"
-        + (f"; {largest}" if (largest := largest_text(r, cases, brief=True)) else "")
-        + ". An upper bound for Gaussian signalling under the same drive cap leaves at most "
-        f"{at_most(g_mid)} dB in the middle of the common rate range of these cases and at most {at_most(g_max)} dB anywhere in it"
-        f"{bound_note(r, bound)}. "
-        + (
-            "What decides the result is the output power that the emission limit permits: for the pulse-shaped "
-            f"signals {values(ratio, 1)} dB more for a constant envelope than for a Gaussian signal. "
-            if why["follows"]
-            else "The limits on the emission of a single amplifier permit an output power that is "
-            f"{values(ratio, 1, True)} dB for a pulse-shaped signal of constant envelope relative to a Gaussian one. "
-        )
-        + f"The constant-envelope design illuminates the sensing direction {more_text(d4['middle'])} than the "
-        "amplifier-aware linear design at the middle rate of the main case."
-        + behind_text(d4)
-        + ("" if why["follows"] else f" {cause_text(why, counts=False)}.")
+        f" In the main S-band case the gain over the baseline is {join_db(e['gain'] for e in rows)} dB at "
+        f"{targets_db(e['target'] for e in rows)}"
     )
-    d4c = r.gap(m, "D4 - D2c, shaped")
+    if all(e["capped"] is not None for e in rows):
+        text += f", and {join_db(e['capped'] for e in rows)} dB under this DC cap"
+    return text + "."
+
+
+def abstract(r: Results, lim: dict) -> str:
+    """About 250 words, led by the values at usable rates.
+
+    The Ku-band gain never stands without its DC cost (:func:`ku_gain_text`, :func:`dc_cost_text`).
+    No distance to a bound and no cause of the lead of D4 is quoted here: both need reservations
+    that the discussion and the conclusion carry.
+    """
+    d4 = r.need(MAIN, "D4 - D3, shaped")
+    ku = ku_gain_text(r, brief=True)
+    text = (
+        "Precoders for integrated sensing and communication from low-Earth-orbit satellites are usually designed for "
+        "ideal amplifiers. We simulate an array with a saturating amplifier per element, under limits on leakage, "
+        "out-of-band emission and error-vector magnitude, and compare the power sent towards a sensing direction at a "
+        "given signal-to-interference-noise-and-distortion ratio (SINDR) of every user. The baseline "
+        "is a linear precoder that compensates the gain curve of each amplifier and uses the best back-off, but does "
+        "not model where the array radiates the distortion."
+        + (ku + dc_cost_text(r, brief=True) + soft_curves_text(r) if ku else linear_gain_text(r))
+        + s_gain_text(r)
+        + " There, constant-envelope transmission illuminates the sensing direction "
+        f"{more_text(d4['middle'])} than the amplifier-aware design at the middle rate"
+    )
+    s = dc_signs(r, MAIN)
+    if s["capped"]:
+        text += f" and {more_text(s['capped']['middle'])} under the DC cap"
+    text += "." + behind_text(d4)
+    d4c = r.gap(MAIN, "D4 - D2c, shaped")
     if d4c is not None:
-        text += (
-            f" A linear precoder followed by clipping and filtering stays within {at_most(within(d4c))} dB "
-            "of the constant-envelope design over the common rate range of the main case, without block-level "
-            "optimisation"
-        )
-        others = [c for c in r.cases(LIMITED, "D4 - D2c, shaped") if c != m]
-        if others:
-            v = r.span(others, "D4 - D2c, shaped", "middle")
-            text += (
-                f"; in {others_text(others)} the constant envelope is {span_signed(v)} dB relative to it at the "
-                "middle rate"
-            )
-        text += "."
-    s = dc_signs(r, m)
-    if s["capped"] and s["middle"]:
-        text += (
-            f" At equal DC power and the middle rate of the main case the constant envelope is {f(s['capped']['middle'], 1, True)} dB "
-            "relative to the linear design with fixed amplifiers and a DC cap, and between "
-            f"{f(s['middle'][0], 1, True)} and {f(s['middle'][1], 1, True)} dB, by two estimates, if the "
-            "amplifiers are resized."
-        )
-    text += linear_gain_text(r)
-    text += (
-        " The amplifier model is memoryless, the sensing metric is illumination only, and the literature "
-        "basis is preliminary."
+        text += f" Clipping and filtering stays within {at_most(within(d4c))} dB of the constant-envelope design."
+    return text + (
+        " The amplifier models are memoryless, the sensing metric is illumination only, and the literature basis is "
+        "preliminary."
     )
-    return text
 
 
 def _finding_text(r: Results, p2: dict, free: list[float]) -> str:
@@ -3310,10 +3777,44 @@ def _finding_text(r: Results, p2: dict, free: list[float]) -> str:
                 else "."
             )
         )
+    unbound = [e for e in d3_gains(r, r.points(LIMITED)) if not e["binds"]]
+    top = max(unbound, key=lambda e: e["gain"], default=None)
+    if rule is not None and top and top["gain"] >= curves.gate.GATE_DB:
+        text += (
+            " The rule is not the only source of a gain: at one target near the end of a front "
+            f"({CASE_TEXT[top['case']]}, {f(top['target'])} dB) D3 gains {f(top['gain'])} dB where the rule does not bind for D2."
+        )
+    if ku_medians(r, SOFT[-1]):
+        return text + (
+            " Phase distortion was studied for D2 and D3 only, on one soft curve (Section “Sensitivity to the amplifier "
+            "curve”); an amplifier with memory was not studied and could change the finding."
+        )
     return (
         text
         + " An amplifier with memory or phase distortion was not studied and could change the finding."
     )
+
+
+def ku_summary_text(r: Results) -> str:
+    """Gain of D3 in Ku band against the strongest baselines, its DC cost and the softer curves."""
+    if gain := ku_gain_text(r):
+        return gain + dc_cost_text(r) + soft_curves_text(r) + s_dc_text(r)
+    return ""
+
+
+EQUAL_POWER_TEXT = (
+    "At equal consumed power or equal rate, an advantage of distortion-aware linear precoding is reported by @aghdam2020, "
+    "@aghdam2021 and @feys2025 for terrestrial arrays and by @qureshi2026 for a LEO array, while in our Ku-band case "
+    "little is left under a DC cap. The settings differ in several respects. Their baselines are zero forcing or a fixed "
+    "design for linear amplifiers that is only rescaled, whereas D2 chooses its back-off and margin on measured values. "
+    "They measure a rate or the power needed for it, and not the illumination of a sensing direction. They have no rule on "
+    "the error-vector magnitude and no drive cap from an emission rule. In @feys2025 the amplifiers are resized for each "
+    "precoder, and the phase distortion does not weaken with back-off. In @qureshi2026 the design that ignores the "
+    "amplifier draws 8.3 to 52 % more power, and it met all user targets in only 8 to 100 % of the instances, depending on "
+    "the load. From Fig. 8 of @aghdam2020 we read a consumed power that is about 0.3 dB lower for two designs scaled to one "
+    "rate, and about 0.8 dB lower for a design made for low consumption. We did not reproduce these settings and do not "
+    "know which of the differences matters."
+)
 
 
 def discussion(r: Results, lim: dict) -> str:
@@ -3381,8 +3882,8 @@ def discussion(r: Results, lim: dict) -> str:
                 else "*What the amplifier model inside the optimisation adds.*"
             )
             + " We expected the amplifier "
-            "model inside the optimisation to pay off, as it does in studies that fix a back-off or drive "
-            "the amplifiers into saturation. Once the baseline is allowed to choose its back-off and "
+            "model inside the optimisation to pay off, as it does in published studies with other "
+            "baselines (below). Once the baseline is allowed to choose its back-off and "
             "margin and the drive is capped by the emission rules, the gain is at most "
             f"{at_most(lowmid)} dB at low and middle rates and at most {at_most(whole)} dB at any common rate of the "
             f"{len(cases)} emission-limited cases in S band (Section “Scenario and drive limits”). "
@@ -3391,6 +3892,11 @@ def discussion(r: Results, lim: dict) -> str:
             f"these rates{bound_note(r, r.cases(LIMITED, 'D1g - D2'))}. "
             f"{_finding_text(r, p2, free)}" + linear_gain_text(r),
             "",
+            *(
+                ["*What the gain costs in DC power.*" + cost, ""]
+                if (cost := ku_summary_text(r))
+                else []
+            ),
             source
             + alphabet_clause(r)
             + "A constant envelope is paid for with a non-convex optimisation per block, knowledge of all "
@@ -3398,6 +3904,7 @@ def discussion(r: Results, lim: dict) -> str:
             "hardware." + note + clipping + practical,
             "",
             earlier,
+            *(["", EQUAL_POWER_TEXT] if ku_medians(r, "rapp2") else []),
             "",
             "*What would make the question interesting again.* The permitted output powers are measurable "
             "quantities. A single amplifier, a signal generator and a spectrum measurement suffice to "
@@ -3439,6 +3946,11 @@ def conclusion(r: Results, lim: dict) -> str:
         else f"In all {len(limited)} emission-limited cases computed"
         + (f", those {join(others)} included," if others else "")
     )
+    models = (
+        "memoryless amplifier models"
+        if ku_medians(r, SOFT[-1])
+        else "one memoryless amplifier model"
+    )
     text = (
         "For a LEO direct-radiating array with a saturating amplifier per element and "
         f"{rules_text(r)}, a distortion-unaware linear ISAC precoder with a well-chosen "
@@ -3456,6 +3968,7 @@ def conclusion(r: Results, lim: dict) -> str:
         )
         + behind_text(d4)
         + linear_gain_text(r)
+        + ku_summary_text(r)
     )
     if d4c is not None:
         text += (
@@ -3484,8 +3997,8 @@ def conclusion(r: Results, lim: dict) -> str:
             if all(waveform_pays(r, c) for c in limited)
             else ""
         )
-        + " The study is numerical, uses one memoryless "
-        "amplifier model and an illumination metric, and has not been checked against hardware."
+        + f" The study is numerical, uses {models} and an illumination metric, and has not been checked "
+        "against hardware."
     )
     return "\n".join(["# Conclusion", "", text, ""])
 

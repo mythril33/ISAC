@@ -1,6 +1,6 @@
 # Makale konusu ve yeri: danışman için seçim notu
 
-25 Aralık 2026. Ayrıntı: [`docs/c3/TAKVIM_VE_YAYIN.md`](../c3/TAKVIM_VE_YAYIN.md), Bölüm B; karar kaydı DEC-51 ve DEC-56.
+25 Aralık 2026; yumuşak eğriler ve kaynakların okuma düzeyi 1 Ocak 2027'de güncellendi. Ayrıntı: [`docs/c3/TAKVIM_VE_YAYIN.md`](../c3/TAKVIM_VE_YAYIN.md), Bölüm B; karar kaydı DEC-51 ve DEC-56.
 
 **Sorulan karar.** Tezin tesliminden önce, yalnızca benzetime dayanan bir makale denensin mi? Denenecekse aşağıdaki tek
 konu geliştirilsin mi ve nereye gönderilsin?
@@ -25,10 +25,15 @@ kullanıcı yerleşiminin ortancası olarak 1,50 / 1,32 / 1,14 dB.
 
 - **Lehte:** sonuç hazır; rakip güçlendirildi; QPSK simgelerle, tasarımlar yenilenmeden, ortanca aynı
   büyüklükte (1,64 / 1,29 / 1,04 dB; tek tek 0,56–1,78 dB). Bu yalnızca bir göstergedir.
+- **Lehte:** Daha yumuşak iki yükselteç eğrisinde de, yine DC gücüne sınır yokken, ortanca kazanç her hedefte 0,5 dB'nin
+  üstünde: 2,27 / 2,04 / 1,79 dB (Rapp s = 1) ve 2,09 / 1,87 / 1,62 dB (ölçülmüş bir GaN yükselteçten uydurulan eğri;
+  girişin çoğu ölçülen aralığın üstünde kaldığı için ölçülmüş bir yükselteci sınamaz; DEC-59).
 - **Aleyhte:** kazanç, %23–46 daha çok DC gücü çekilerek geliyor. Hakem ilk bunu sorar; makale bunu kendisi söylemeli.
 - **Aleyhte:** ilke yeni değil. Yenilik en çok "uydu durumunda sayısal örnek çalışma" düzeyinde. Belirleyici iki
-  kaynak yalnızca özetinden biliniyor: Lund Üniversitesi öğrenci tezi (Gunasekaran ve Sakalani, 2026) ve Tsinos vd.
-  (2020). Alıntılanacak öbür çalışmaları da öğrenci henüz okumadı.
+  kaynağı öğrenci henüz okumadı: Lund Üniversitesi öğrenci tezi (Gunasekaran ve Sakalani, 2026) ve Tsinos vd. (2020).
+  Hazırlık taramasında Tsinos vd.'nin yazar sürümünün bütün metni okundu, şekildeki eğriler görülmedi (kısmen; kayıt:
+  `docs/c3/literature/records/tsinos2020.md`); Lund tezinin metni de okundu, ama ayrı bir okuma kaydı yok
+  (`AKADEMIKEKARASTIRMA.md`, madde 41). Alıntılanacak öbür çalışmaları da öğrenci henüz okumadı.
 - **Bedeli:** 87–110 saat; haftada 10 saatle 9–11 hafta. Çekirdek tez bu kadar gecikir.
 
 ## Yer seçenekleri

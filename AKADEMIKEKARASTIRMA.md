@@ -394,5 +394,5 @@ Kurallar: Süreler tahmindir ve öğrencinin çalışma saatidir. Kayıtlı sonu
 - Kapalı oldukları için tam metni okunmayanlar tablolarda "özet" olarak duruyor.
 - Thys verisinin dosyaları indirilmedi. OwnDPDLab'in ölçüm kayıtları depoda bulunamadı.
 - M. Zhang vd. 2026 (31) açık lisanslı, ama tam metin sayfası açılmadı. Listede zaten var (iskelette 13 numara); öğrenci doğrudan okuyabilir.
-- Akca tezindeki ikinci çalışmanın hangi SNR'den sonra üstün olduğu doğrulanmadı; bu yüzden sayı yazılmadı. İncelenen metinde "DRAFT" işareti var; onaylı sürümle karşılaştırılmalı.
+- Akca tezinin ikinci çalışmasında, yükselteç modelini kullanan kestirici **bit hata oranında** yaklaşık 8 dB SNR'den (1. ve 2. yükselteç) ve 5 dB'den (3. yükselteç) sonra üstün, altında daha kötü (s. 49). Bu geçiş algılama ölçütü için geçerli değildir: kanalın ortalama karesel hatasında metin bir geçiş vermez; şekil betimlemesine göre yöntem 1. yükselteçte 0 ve 5 dB'de, 3. yükselteçte 0 dB'de daha kötüdür (s. 50; şekil görülmedi). Kayıt: `docs/c3/literature/records/akca2024tez.md`. İncelenen metinde "DRAFT" işareti var; onaylı sürümle karşılaştırılmalı.
 - Şu alt başlıklar için uygun bir kaynak görülmedi: S ya da Ku bandı GaN için ölçümden çıkarılmış hazır Rapp değeri (3GPP'nin 2,1 GHz GaN modeli Rapp değil, polinomdur); B210'un kendi sızıntı tabanını veren hakemli ölçüm.

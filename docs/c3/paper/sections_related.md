@@ -11,9 +11,21 @@ towards a small set of directions. Distortion-aware precoding for communication 
 gradient methods [@aghdam2020]; for LEO satellites @you2022 use a third-order polynomial and @qureshi2026 a
 modified Rapp model per antenna with a covariance series close to ours. In terrestrial ISAC, @zhang2026 design
 distortion-aware beamformers with a third-order polynomial and compare with a distortion-unaware version;
-@chukkapalli2025, read as an abstract only, maximise target illumination under SINDR constraints. None of these,
+@chukkapalli2025, read as an abstract only, maximise target illumination under SINDR constraints, and @salman2025
+compare a distortion-aware with a distortion-unaware ISAC precoder for an additive distortion without an amplifier
+curve. None of these,
 as far as they were read, combines a saturating model, a per-element drive limit derived from an emission
 requirement, and a certified bound on what amplifier awareness can gain.
+
+*Dependence on the amplifier curve and on consumed power.* That a design which knows the distortion gains more when
+the amplifier is less linear is published: @zhang2026 report it for a growing third-order coefficient, and
+@liu2025sigmadelta (read in part, as a preprint) find that the advantage of their spatial sigma-delta precoding over
+a backed-off precoder shrinks as the smoothness of a modified Rapp amplifier grows. Our Ku-band results point in the
+same direction and claim nothing beyond that; in S band, where one layout was run, no such trend is seen
+(Section 5.10). Advantages of distortion-aware linear precoding at equal consumed power or equal rate are reported by
+@aghdam2020, @aghdam2021 (text read almost in full, without the figures) and @feys2025 (read in full as a preprint)
+for terrestrial arrays and by @qureshi2026 for a LEO array. Our Ku-band case leaves little of the gain under a DC cap;
+the discussion lists how the settings differ.
 
 *Constant envelope.* Per-antenna constant-envelope precoding for many users is studied by @mohammed2013. The study
 closest to our second question is @mollen2016: with a Rapp amplifier, a class-B consumption law and an emission limit

@@ -20,7 +20,10 @@ $(R, R_1, \dots, R_K)$ and the relaxation is tight. We solve it in factorised fo
 by a dual bound: multipliers fitted to the solution and shifted to dual feasibility give an upper bound by
 weak duality, without a semidefinite solver.
 
-**D2.** The designer ignores the distortion but not the hardware limits. A D1-type design at a reduced
+**D2.** The designer ignores the distortion but not the hardware limits. We call this design *distortion-unaware*,
+and the word is narrower here than in most papers, where it stands for a design that assumes ideal amplifiers: D2
+knows the curve of one element and compensates its gain and phase, and its one back-off and one margin are chosen on
+measured values. What it does not model is where the array radiates the distortion. A D1-type design at a reduced
 per-element limit (the back-off) gives the wanted output of each element; each element is driven so that the
 linear part of its output equals the design, which compensates the gain compression. The design aims a margin
 above the target to leave room for the distortion. Back-off and margin are searched continuously, and the

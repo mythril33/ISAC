@@ -78,15 +78,35 @@ The findings hold inside the following model, and each item could change them.
   of 54 points without a DC cap of the eight emission-limited S-band cases and at all 16 such points in Ku band; for
   D2 and D3 at 32 and 33 of 55 points in S band, the lower targets of each case, and at 13 of 15 points each in Ku
   band.
-- *Amplifier.* One model: memoryless and identical Rapp amplifiers without phase distortion; the smoothness values are
-  not taken from a satellite amplifier. No predistortion model beyond the soft limiter. In Ku band the drive caps lie
-  more than 8 dB above saturation. The error-vector magnitude rule keeps the linear designs well below their cap:
-  without a DC cap the mean drive relative to saturation is −2.5 to +2.7 dB for D2 and +1.8 to +5.6 dB for D3. Without
-  a DC cap D4 works there within 1 dB of the saturated output power at symbol rate, so that its results lean on the
-  behaviour of the model deep in saturation. Nothing has been checked against a measured amplifier.
-- *DC power.* The class-B law is a textbook model without quiescent current or thermal limits. Of the two
-  meanings of equal DC power only the one with given amplifiers was designed for; for resized amplifiers there
-  are two estimates, which disagree at high rates.
+- *Amplifier.* All amplifiers are memoryless and identical. The main results use one model, the Rapp law without phase
+  distortion; its smoothness values are not taken from a satellite amplifier. No predistortion model beyond the soft
+  limiter. In Ku band the drive caps lie more than 8 dB above saturation. The error-vector magnitude rule keeps the
+  linear designs well below their cap: without a DC cap the mean drive relative to saturation is −2.5 to +2.7 dB for
+  D2 and +1.8 to +5.6 dB for D3. Without a DC cap D4 works there within 1 dB of the saturated output power at symbol
+  rate, so that its results lean on the behaviour of the model deep in saturation. An amplifier with memory was not
+  studied, and no design has been checked on a measured amplifier.
+- *Softer amplifier curves.* The designs of Section 5.10 cover D2, D3 and the stronger baselines. D2c and D4 were not
+  designed on these curves, so phase distortion was studied for D2 and D3 only, and S band has one arrangement of the
+  users. The GaN curve is a fit to one terrestrial amplifier at 8 GHz and is known only up to the largest input of its
+  measurement: 75 to 84 % of the input samples of D3 in Ku band and 40 % in S band (saturation 3.9 dB above the end of
+  the curve) lie above it, where the assumed continuation acts. The ratio of the permitted output powers was computed
+  with the same curve as well: in S band it is 2.14 to 2.22 dB against 1.84 dB with $s = 2$, with 24 to 40 % of the
+  Gaussian and 74 to 86 % of the constant-envelope samples above the measured range. In Ku band the curve does not test
+  this ratio, because our limit of 10 dB on the drive and not an emission rule stops the signals there.
+- *Knowledge of the amplifier curve.* Every design knows the curve it is evaluated on, D2 for its compensation and D3
+  for the whole design. As a check made after the results were seen, the stored Ku-band precoders at 2.4, 4.4 and 5.9
+  dB were evaluated at symbol rate on the other Rapp curve, without designing or calibrating them again. Made for
+  $s = 2$ and used with $s = 1$, both designs end 0.8 to 1.3 dB below their SINDR target, and the error-vector magnitude
+  of D2 rises by 1 to 8 % of its value, while that of D3 falls by 5 to 9 %. Made for $s = 1$ and used with $s = 2$, both
+  keep the target, but the error-vector magnitude of D3 rises by 12 to 16 %, while that of D2 changes by −7 to +4 %. A
+  design that has to work with an uncertain curve was not made.
+- *DC power.* The class-B law is a textbook model without quiescent current or thermal limits. It counts the final
+  stages only. D3 needs more input power than D2: in the main Ku-band case the mean input power per element is 6.3 to
+  10.3 dB higher over the five arrangements of the users at 2.4, 4.4 and 5.9 dB (medians 8.6, 8.4 and 7.4 dB), and the
+  stages that deliver it are not counted. As an illustration with assumed values, a final stage with 20 dB of gain and
+  a driver with an efficiency of 40 % turn the medians of D3 − D2 per unit of DC power at these targets, +0.22, +0.16
+  and +0.11 dB, into −0.13, −0.18 and −0.21 dB. Of the two meanings of equal DC power only the one with given
+  amplifiers was designed for; for resized amplifiers there are two estimates, which disagree at high rates.
 - *Sensing.* The results are about the illumination of a known direction only: no receiver, clutter, range or Doppler
   processing, and no detection or estimation performance. What a receiver can use also depends on how well its
   reference explains the waveform; this is the subject of the separate detection model (Section 2.5), whose results do
@@ -133,7 +153,7 @@ The findings hold inside the following model, and each item could change them.
   at the two lower targets its median is 0.16 to 0.38 dB.
   Other targets and the S band were not checked. The mapping from 3GPP beam parameters to an
   array and the saturation power per element are assumptions; in Ku band the array stands in for a satellite
-  antenna of much higher gain. Equal DC power is discussed mainly for S band.
+  antenna of much higher gain. For D4 and D2c equal DC power is discussed mainly for S band.
 - *Literature.* The related-work statements rest on two search interfaces, and many works found were read partly or
   at abstract level. Of the nearest works some were read in full text, mostly as preprints, and others only as
   abstracts, among them works on which the question of novelty depends. The statements about them are provisional.

@@ -168,7 +168,9 @@ def bind(r, cases, designs=("D2", "D3"), binding=2, stopped=()):
         }
 
 
-PARTS = (paper.abstract, paper.discussion, paper.conclusion)
+# The texts that give a reason for the lead of D4 or a distance to a bound. The abstract (about 250
+# words) does neither; test_the_abstract_gives_no_reason_and_no_distance holds it to that.
+PARTS = (paper.discussion, paper.conclusion)
 
 
 def first_record(r, design="D4"):
@@ -177,7 +179,6 @@ def first_record(r, design="D4"):
 
 
 SOLE_CAUSE = (  # the sentences that name the permitted power as the reason
-    "What decides the result is the output power",
     "What a constant envelope buys is permitted output power",
     "because the emission requirement permits it a larger output power",
 )
@@ -231,7 +232,7 @@ def test_a_binding_rule_forbids_the_simple_reason(stored, how):
         text = part(r, lim)
         assert claim not in text and "no net effect on the difference is visible" in text
         assert "contribute" not in text
-        assert where in text or part is paper.abstract  # no counts in the abstract
+        assert where in text
     assert "practical question behind Q2" not in paper.discussion(r, lim)
     turkish = notes.notes(r, lim)
     assert "belirleyici olan" not in turkish and turkish.count("net bir etkisi görünmüyor") == 2
@@ -397,9 +398,9 @@ def test_every_quoted_distance_to_the_bound_says_that_it_does_not_know_the_rule(
     note = "so the distance to it contains the cost of the rule"
     assert not any("does not know" in part(r, lim) for part in PARTS)
     assert "EVM kuralını bilmez" not in notes.notes(r, lim)
-    # the abstract and the discussion quote all limited cases, the conclusion the main case alone
+    # the discussion quotes all limited cases, the conclusion the main case alone
     bind(r, ["s8_nadir_p3_k4"])
-    assert note in paper.abstract(r, lim) and note in paper.discussion(r, lim)
+    assert note in paper.discussion(r, lim)
     assert "does not know" not in paper.conclusion(r, lim)
     bind(r, [paper.MAIN])
     assert all(part(r, lim).count(note) == 1 for part in PARTS)
@@ -412,6 +413,21 @@ def test_every_quoted_distance_to_the_bound_says_that_it_does_not_know_the_rule(
     r, lim = copy.deepcopy(stored)
     bind(r, [paper.MAIN], designs=("D4",))
     assert not any("does not know" in part(r, lim) for part in PARTS)
+
+
+@pytest.mark.parametrize("binding", [0, 2, None])
+@pytest.mark.parametrize("shift", [0.0, 1.5, -1.5])
+def test_the_abstract_gives_no_reason_and_no_distance(stored, binding, shift):
+    """Both need reservations that a short text cannot carry, so neither may come back alone."""
+    r, lim = copy.deepcopy(stored)
+    if binding != 0:
+        bind(r, r.cases(paper.LIMITED, "D3 - D2"), binding=binding)
+    gap = r.gaps[paper.MAIN]["D4 - D3, shaped"]
+    gap |= {k: gap[k] + shift for k in ("low", "middle")}
+    text = paper.abstract(r, lim)
+    for words in ("bound", "decides", "because", "contribute", "ratio is", "this ratio", "permit"):
+        assert words not in text
+    assert f"{paper.more_text(gap['middle'])} than the amplifier-aware design" in text
 
 
 # ------------------------------------------------------------------------------ results sections
@@ -1387,11 +1403,13 @@ def test_the_largest_gain_of_d3_is_given_with_its_case(current):
     )
     linear, discussion = "\n".join(paper._linear_text(r, lim)), paper.discussion(r, lim)
     rate = f"{r.gap(top, 'D3 - D2')['from_rate']:.3f}"
-    for text in (paper.abstract(r, lim), linear, discussion):
+    for text in (linear, discussion):
         assert all(x in text for x in clause)
         assert f"lowest common rate, {rate} bit/s/Hz)" in text
     # where a second value stands in between, the sentence repeats the one it is about
     value = f"The value of {paper.at_most(size[top])} dB for the low and middle rates belongs to"
+    # the abstract gives the main case at two targets instead, and no value over all cases
+    assert paper.at_most(size[top]) not in paper.abstract(r, lim)
     assert value in linear and value in discussion
     assert "this value belongs" not in linear + discussion
     assert paper.CASE_TEXT[top] in paper.largest_text(r, cases)
@@ -1543,8 +1561,12 @@ def test_the_scope_of_d4_against_d2c_in_other_cases_is_named(current):
     )
     middle = [g["middle"] for g in gaps]
     values = f"is {min(middle):+.2f} to {max(middle):+.2f} dB relative to it at the middle rate"
-    for part in (paper.abstract, paper.conclusion):
-        assert f"{scope} the constant envelope {values}" in part(r, lim)
+    assert f"{scope} the constant envelope {values}" in paper.conclusion(r, lim)
+    short = paper.abstract(r, lim)  # the main case only, and it says so before the two comparisons
+    assert "other S-band case" not in short
+    assert short.index("In the main S-band case") < short.index(
+        "Clipping and filtering stays within"
+    )
     top = math.ceil(100 * max(g["max"] for g in gaps)) / 100
     text = paper.discussion(r, lim)
     assert f"{scope} it falls behind by up to {top:.2f} dB at some rate" in text
@@ -1726,7 +1748,13 @@ def test_the_section_on_the_tighter_limit_follows_the_summary(current):
 def test_the_abstract_quotes_the_ku_band(current):
     r, lim = current
     text = paper.linear_gain_text(r)
-    assert text in paper.abstract(r, lim)
+    # with the gate the abstract gives the medians over five layouts, and their DC cost next to them
+    short = paper.abstract(r, lim)
+    assert paper.ku_gain_text(r, brief=True) in short and "more DC power." in short
+    assert text in paper.discussion(r, lim) and text in paper.conclusion(r, lim)
+    without = copy.copy(r)
+    without.gate = None
+    assert text in paper.abstract(without, lim)
     if text:
         d4 = r.gap(paper.KU[0], "D4 - D3, shaped")
         assert f"D4 − D3 is {paper.f(d4['low'], 2, True)} dB at the lowest common rate" in text
