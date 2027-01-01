@@ -54,3 +54,15 @@ def test_the_stored_report_is_current(script):
     assert text == script.render(data)
     found = script.controls(data)
     assert found["stored"] <= 0.05 and found["mc"] <= 0.1
+
+
+def test_equal_load_rows_hold_the_load_of_the_baseline(script):
+    data = json.loads((script.OUT / "data" / "curve_designs.json").read_text(encoding="utf-8"))
+    wanted = {(j[0], j[2], j[3]): load for j, load in script.unequal_loads(data)}
+    rows = {(e["curve"], e["layout"], e["target_db"]): e for e in data["equal_load"]}
+    assert rows.keys() == wanted.keys()
+    for key, e in rows.items():
+        assert e["load"] == wanted[key]
+        assert e["D3"]["feasible"] and e["D2"]["feasible"]
+        assert wanted[key] * 0.995 < e["D3"]["dc_load"] <= wanted[key] * (1 + 1e-6)
+    assert script.redesign_spread(data) < 0.1
