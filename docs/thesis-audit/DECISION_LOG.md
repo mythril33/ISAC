@@ -860,3 +860,20 @@ Entries DEC-08 to DEC-13 were taken on 9 and 10 Dec 2026, after a four-lens revi
   - Also known before the rule was written, and missing in the list above: 3.21 dB (GaN, headroom 0) against 2.70 dB at 30 dB, and 2.22 against
     1.83 dB at 24 dB, from 8192 symbols (`AKADEMIKEKARASTIRMA.md`, 2.3). The 30 dB row is therefore not a blind test. Rules and results
     entered the repository in one commit, so its history cannot show their order.
+
+### DEC-59, completion
+
+- **Result (1 Jan 2027): the rule holds for both softer curves.** In Ku the median over the five layouts of D3 minus the best baseline is
+  +2.27/+2.04/+1.79 dB with Rapp s = 1 and +2.09/+1.87/+1.62 dB with the GaN curve (headroom 3.9 dB) at 2.437/4.437/5.937 dB, against
+  +1.50/+1.32/+1.14 dB with s = 2; the threshold was 0.5 dB. The smallest single value is +1.48 dB. Within what these curves test, the claim
+  of the paper does not hang on the assumed curve. Report: `results/c3/CURVE_DESIGNS.md`.
+- **S, one layout, no verdict.** No target moves by more than 0.5 dB, so none is called sensitive. D3 − D2 stays at 1.06 to 1.19 dB at the
+  lowest target; the 0.20 dB at 1.713 dB goes to 0.00 dB with s = 1 and with GaN 3.9 dB. The larger gain on softer curves is seen in Ku only.
+- **Controls passed.** With s = 2 the stored D2 and D3 come back within 0.001 dB; analytic and Monte Carlo values agree within 0.04 dB.
+  A second evaluation of the stored precoders, written independently, found no error in the records.
+- **DC load of at most 0.60, no verdict.** D3 − D2 in Ku: +1.06/+0.67/+0.30 dB with s = 1 and +0.90/+0.51/+0.06 dB with GaN 3.9 dB. This is
+  **not a comparison at equal DC power**: with s = 1 the error-vector rule stops D2 at a load of 0.52 to 0.60 while D3 uses the whole 0.60.
+- **Added after these results were seen, no verdict:** D3 designed again at the DC load that D2 really draws, wherever the two
+  loads differ by more than 0.1 %. Two rough checks outside the study's calibration put the medians for s = 1 near +0.2 dB and below.
+- **What this does not show.** Both designs know the curve exactly. The drive cap of 10 dB stops the drive in Ku. That a more non-linear
+  amplifier gives a larger gain is published for other settings and is not a finding of this study.
