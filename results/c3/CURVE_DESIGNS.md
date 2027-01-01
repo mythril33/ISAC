@@ -32,6 +32,19 @@ DC yükü en çok 0,60 iken D3 eksi D2 (hüküm verilmez):
 | Rapp s = 1 | +1,06 (+0,94 – +1,16) | +0,67 (+0,58 – +0,77) | +0,30 (+0,14 – +0,36) |
 | GaN, pay 3,9 dB | +0,90 (+0,72 – +1,04) | +0,51 (+0,38 – +0,64) | +0,06 (0,00 – +0,12) |
 
+**Bu sınır eşit güç demek değildir.** D2'yi DC sınırından önce hata vektörü kuralı durdurabilir; D3 sınıra kadar kullanır.
+D2'nin sınırın altında kaldığı Ku noktaları: s = 2 için 3/15, s = 1 için 14/15, GaN (3,9 dB) için 6/15. Aşağıda D3, aynı arama ve kalibrasyonla,
+D2'nin gerçek DC yükünde yeniden tasarlandı. Bu hesap sonuçlar görüldükten sonra eklendi; hüküm verilmez.
+
+| Eğri | D2'nin yükü | 2,4 dB | 4,4 dB | 5,9 dB |
+|---|---|---|---|---|
+| Rapp s = 2 (ana durum) | 0,59 – 0,60 | +0,02 (0,00 – +0,03) | 0,00 (0,00 – +0,05) | 0,00 (0,00 – +0,11) |
+| Rapp s = 1 | 0,52 – 0,60 | +0,22 (+0,05 – +0,94) | +0,12 (+0,01 – +0,53) | +0,04 (−0,01 – +0,13) |
+| GaN, pay 3,9 dB | 0,57 – 0,60 | +0,71 (+0,49 – +0,84) | +0,38 (+0,13 – +0,47) | +0,06 (0,00 – +0,12) |
+
+Aynı hesapta D2 de yeniden tasarlandı ve saklanan D2'den en çok 0,06 dB ayrıldı. Bundan küçük farklar
+anlam taşımaz.
+
 ## S bandı: tek yerleşim, hüküm yok
 
 Hücre: D3 eksi D2 / D3 eksi en iyi rakip, dB. **\*** : s = 2'deki değerden 0,5 dB'den çok uzak.

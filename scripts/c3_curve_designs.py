@@ -289,6 +289,18 @@ def at_equal_load(data: dict) -> dict:
     }
 
 
+def redesign_spread(data: dict) -> float:
+    """Largest change of D2 when it is designed again for the load it already had (dB)."""
+    at = results(data)
+    return max(
+        abs(
+            e["D2"]["gs_db"]
+            - at[e["curve"], "Ku", e["layout"], e["target_db"]]["designs"]["D2" + CAPPED]["gs_db"]
+        )
+        for e in data["equal_load"]
+    )
+
+
 def below_cap(data: dict) -> str:
     """Of how many Ku points D2 under the cap draws less than D3, curve by curve."""
     left = [job[0] for job, _ in unequal_loads(data)]
@@ -399,6 +411,11 @@ def render(data: dict) -> str:
             low, high = load_range(data, curve)
             cells = " | ".join(median_text(r[t]) for t in TARGETS_DB["Ku"])
             lines.append(f"| {NAMES[curve]} | {num(low)} – {num(high)} | {cells} |")
+        lines += [
+            "",
+            f"Aynı hesapta D2 de yeniden tasarlandı ve saklanan D2'den en çok {num(redesign_spread(data))} dB ayrıldı. Bundan küçük farklar",
+            "anlam taşımaz.",
+        ]
     lines += [
         "",
         "## S bandı: tek yerleşim, hüküm yok",

@@ -877,3 +877,7 @@ Entries DEC-08 to DEC-13 were taken on 9 and 10 Dec 2026, after a four-lens revi
   loads differ by more than 0.1 %. Two rough checks outside the study's calibration put the medians for s = 1 near +0.2 dB and below.
 - **What this does not show.** Both designs know the curve exactly. The drive cap of 10 dB stops the drive in Ku. That a more non-linear
   amplifier gives a larger gain is published for other settings and is not a finding of this study.
+- **Result of the addition (1 Jan 2027).** At the DC load that D2 really draws, the medians of D3 − D2 in Ku are +0.02/0.00/0.00 dB with s = 2,
+  +0.22/+0.12/+0.04 dB with s = 1 (single layouts −0.01 to +0.94 dB) and +0.71/+0.38/+0.06 dB with GaN 3.9 dB. Designing D2 again changes it
+  by up to 0.06 dB, so smaller differences carry no meaning. No text may claim a gain at equal DC power from the values at "at most 0.60";
+  for softer curves the values here are quoted, with the spread over the layouts.
