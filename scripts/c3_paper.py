@@ -3862,7 +3862,7 @@ def abstract(r: Results, lim: dict) -> str:
     text += "." + behind_text(d4)
     d4c = r.gap(MAIN, "D4 - D2c, shaped")
     if d4c is not None:
-        text += f" Clipping and filtering stays within {at_most(within(d4c))} dB of the constant envelope."
+        text += f" Clipping and filtering stays within {at_most(within(d4c))} dB of the constant-envelope design."
     return text + " Amplifiers are memoryless; the metric is illumination only."
 
 
